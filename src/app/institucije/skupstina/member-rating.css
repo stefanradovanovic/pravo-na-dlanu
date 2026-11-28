@@ -53,12 +53,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.assembly-rating-score[data-pending] .assembly-rating-score-number {
-  background-color: hsl(
-    var(--score-hue) 100% calc(var(--score-lightness) - 2%)
-  );
-}
-
 .assembly-rating-score:focus-visible {
   outline: none;
 }

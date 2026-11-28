@@ -2,7 +2,14 @@
 
 import { ConvexProvider, useQuery } from "convex/react";
 import { Star } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  startTransition,
+  useEffect,
+  useOptimistic,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,6 +39,7 @@ const storageKey = "assembly-rating-guest";
 const confirmationDuration = 3_000;
 type RatingFeedback =
   { status: "saved" } | { status: "already-voted"; nextVoteAt: number };
+const savedFeedback = { status: "saved" } satisfies RatingFeedback;
 const newGuest: PrivateRating = {
   registered: false,
   score: null,
@@ -112,12 +120,16 @@ function RatingChoices({
   siteKey,
   term,
   member,
+  showChoices,
+  onVote,
   onRecorded,
 }: {
   endpoint: URL;
   siteKey: string;
   term: number;
   member: Member;
+  showChoices: boolean;
+  onVote: (record: () => Promise<void>) => void;
   onRecorded: (feedback: RatingFeedback) => void;
 }) {
   const memberId = member.id;
@@ -126,11 +138,9 @@ function RatingChoices({
     initialCredential ? null : newGuest,
   );
   const [readFailed, setReadFailed] = useState(false);
-  const [activeScore, setActiveScore] = useState<number | null>(null);
-  const [verification, setVerification] = useState<{
-    credential: string;
-    score: number;
-  } | null>(null);
+  const [completeVerification, setCompleteVerification] = useState<
+    ((token: string | null) => void) | null
+  >(null);
   const [error, setError] = useState("");
   const activeRequest = useRef<AbortController | null>(null);
   const loading = !current && !readFailed;
@@ -161,15 +171,12 @@ function RatingChoices({
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
-  function finish() {
-    activeRequest.current = null;
-    setActiveScore(null);
-    setVerification(null);
-  }
-
-  async function submit(credential: string, score: number, challenge?: string) {
-    const request = activeRequest.current;
-    if (!request) return;
+  async function submit(
+    request: AbortController,
+    credential: string,
+    score: number,
+    challenge?: string,
+  ) {
     const response = await ratingRequest(
       endpoint,
       {
@@ -184,7 +191,7 @@ function RatingChoices({
     ).catch(() => null);
     if (request.signal.aborted) return;
     if (response?.status === "ok") {
-      onRecorded({ status: "saved" });
+      startTransition(() => onRecorded(savedFeedback));
       return;
     }
     if (response?.status === "cooldown") {
@@ -201,23 +208,29 @@ function RatingChoices({
     } else {
       setError("Оцену тренутно није могуће сачувати. Покушајте поново.");
     }
-    finish();
   }
 
-  async function activate(score: number) {
+  function activate(score: number) {
     if (activeRequest.current || loading) return;
     const request = new AbortController();
     activeRequest.current = request;
-    setActiveScore(score);
     setError("");
+    onVote(async () => {
+      try {
+        await record(request, score);
+      } finally {
+        activeRequest.current = null;
+      }
+    });
+  }
 
+  async function record(request: AbortController, score: number) {
     const credential = await guestCredential().catch(() => null);
     if (request.signal.aborted) return;
     if (!credential) {
       setError(
         "Дозволите овом сајту да сачува податке у прегледачу, па покушајте поново.",
       );
-      finish();
       return;
     }
 
@@ -238,16 +251,40 @@ function RatingChoices({
       } catch {
         if (request.signal.aborted) return;
       }
-      if (!previous) {
-        finish();
-        return;
-      }
+      if (!previous) return;
     }
 
     if (previous.nextVoteAt != null) {
       onRecorded({ status: "already-voted", nextVoteAt: previous.nextVoteAt });
-    } else if (previous.registered) await submit(credential, score);
-    else setVerification({ credential, score });
+      return;
+    }
+    if (previous.registered) {
+      await submit(request, credential, score);
+      return;
+    }
+
+    const token = await new Promise<string | null>((resolve) => {
+      request.signal.addEventListener("abort", () => resolve(null), { once: true });
+      setCompleteVerification(() => resolve);
+    });
+    if (request.signal.aborted) return;
+    setCompleteVerification(null);
+    if (token) await submit(request, credential, score, token);
+    else {
+      setError(
+        "Провера посетиоца није успела. Изаберите оцену да покушате поново.",
+      );
+    }
+  }
+
+  if (!showChoices) {
+    return completeVerification ? (
+      <Turnstile
+        siteKey={siteKey}
+        onToken={completeVerification}
+        onFailure={() => completeVerification(null)}
+      />
+    ) : null;
   }
 
   if (loading) {
@@ -266,49 +303,31 @@ function RatingChoices({
       />
       <DialogTitle>Оцена рада</DialogTitle>
       <DialogDescription>{member.name}</DialogDescription>
-      <div className="grid gap-3" aria-busy={activeScore !== null}>
-        <div>
-          <Toolbar
-            aria-label="Оцена од 1 до 10"
-            className="assembly-rating-scores"
-            disabled={activeScore !== null}
-          >
-            {ratingScores.map((score) => (
-              <ToolbarButton
-                key={score}
-                className="assembly-rating-score"
-                data-pending={score === activeScore || undefined}
-                onClick={() => void activate(score)}
+      <div className="grid gap-3">
+        <Toolbar
+          aria-label="Оцена од 1 до 10"
+          className="assembly-rating-scores"
+        >
+          {ratingScores.map((score) => (
+            <ToolbarButton
+              key={score}
+              className="assembly-rating-score"
+              onClick={() => activate(score)}
+            >
+              <span
+                className="assembly-rating-score-number"
+                style={
+                  {
+                    "--score-hue": 4 + (score - 1) * 13,
+                    "--score-lightness": `${67 - (score - 1) * 3}%`,
+                  } as CSSProperties
+                }
               >
-                <span
-                  className="assembly-rating-score-number"
-                  style={
-                    {
-                      "--score-hue": 4 + (score - 1) * 13,
-                      "--score-lightness": `${67 - (score - 1) * 3}%`,
-                    } as CSSProperties
-                  }
-                >
-                  {score}
-                </span>
-              </ToolbarButton>
-            ))}
-          </Toolbar>
-          {verification && (
-            <Turnstile
-              siteKey={siteKey}
-              onToken={(token) =>
-                void submit(verification.credential, verification.score, token)
-              }
-              onFailure={() => {
-                finish();
-                setError(
-                  "Провера посетиоца није успела. Изаберите оцену да покушате поново.",
-                );
-              }}
-            />
-          )}
-        </div>
+                {score}
+              </span>
+            </ToolbarButton>
+          ))}
+        </Toolbar>
         {(error || readFailed) && (
           <p role="alert" className="text-destructive">
             {error ||
@@ -329,6 +348,14 @@ export function MemberRating({
 }) {
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState<RatingFeedback | null>(null);
+  const [displayedFeedback, setOptimisticFeedback] = useOptimistic(feedback);
+
+  function showVoteConfirmation(record: () => Promise<void>) {
+    startTransition(async () => {
+      setOptimisticFeedback(savedFeedback);
+      await record();
+    });
+  }
 
   useEffect(() => {
     if (!open || !feedback) return;
@@ -358,28 +385,31 @@ export function MemberRating({
           data-rating-feedback={feedback?.status}
           initialFocus="content"
         >
-          {feedback ? (
+          {displayedFeedback && (
             <div className="assembly-rating-feedback" aria-live="polite">
               <DialogTitle>
-                {feedback.status === "saved"
+                {displayedFeedback.status === "saved"
                   ? "Ваш глас је забележен."
                   : "Ваш глас је већ забележен."}
               </DialogTitle>
               <DialogDescription>
-                {feedback.status === "saved"
+                {displayedFeedback.status === "saved"
                   ? `Поново можете да гласате за ${ratingCooldownHours} сата.`
-                  : `Поново можете да гласате од ${voteTimeFormat.format(feedback.nextVoteAt)}.`}
+                  : `Поново можете да гласате од ${voteTimeFormat.format(displayedFeedback.nextVoteAt)}.`}
               </DialogDescription>
             </div>
-          ) : open ? (
+          )}
+          {open && !feedback && (
             <RatingChoices
               term={term}
               member={member}
               endpoint={configuration.endpoint}
               siteKey={configuration.siteKey}
+              showChoices={!displayedFeedback}
+              onVote={showVoteConfirmation}
               onRecorded={setFeedback}
             />
-          ) : null}
+          )}
         </DialogContent>
       </Dialog>
       <ConvexProvider client={configuration.client}>

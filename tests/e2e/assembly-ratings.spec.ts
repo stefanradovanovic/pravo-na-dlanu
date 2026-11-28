@@ -73,6 +73,57 @@ test("the rating circles are discoverable and arrows move focus without voting",
   await expect(page.getByRole("button", { name: "Оцените рад" })).toBeFocused();
 });
 
+test("choosing a score shows confirmation before the save completes and rolls back on failure", async ({
+  page,
+  hasTouch,
+}) => {
+  const endpoint = new URL("/assembly-ratings", localBackend);
+  const credential = randomUUID();
+  const releaseWrite = Promise.withResolvers<void>();
+  let writes = 0;
+  await page.addInitScript((value) => {
+    localStorage.setItem("assembly-rating-guest", value);
+  }, credential);
+  await page.route(endpoint.href, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    const request = route.request().postDataJSON();
+    if (request.operation === "write" && ++writes === 1) {
+      await releaseWrite.promise;
+      return route.fulfill({ status: 503, json: { status: "unavailable" } });
+    }
+    return route.fulfill({
+      json: {
+        status: "ok",
+        rating: { registered: true, score: null, nextVoteAt: null },
+      },
+    });
+  });
+
+  await page.goto(assemblyPath);
+  const dialog = await openRating(page);
+  const score = dialog.getByRole("button", { name: "6", exact: true });
+  const selectScore = () => (hasTouch ? score.tap() : score.press("Enter"));
+  await expect(score).toBeEnabled();
+  await selectScore();
+
+  const confirmation = page.getByRole("heading", {
+    name: "Ваш глас је забележен.",
+  });
+  try {
+    await expect(confirmation).toBeVisible({ timeout: 2_000 });
+    await expect(score).toBeHidden();
+  } finally {
+    releaseWrite.resolve();
+  }
+
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(confirmation).toBeHidden();
+  await expect(score).toBeEnabled();
+  await selectScore();
+  await expect(page.locator('[data-rating-feedback="saved"]')).toBeVisible();
+  expect(writes).toBe(2);
+});
+
 test("homepage, Assembly and ranking share live vote totals", async ({
   browser,
   page,
