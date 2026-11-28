@@ -20,6 +20,7 @@ import { lawPath, type RegistryRecord } from "../src/lib/registry-types";
 import { siteName, siteUrl } from "../src/lib/social-metadata";
 import { MobileNavigationLinks } from "../src/components/mobile-navigation-links";
 import { HeaderSearch } from "../src/components/header-search";
+import { SiteMapsNavigation } from "../src/components/site-maps-navigation";
 import { ThemeToggle } from "../src/components/theme-toggle";
 
 const root = path.resolve("out");
@@ -67,6 +68,13 @@ const headerSearch = $("#site-header-search");
 assert.equal(headerSearch.length, 1, "Missing header search shell");
 headerSearch.html(
   renderToString(<HeaderSearch />, { identifierPrefix: "site-header-search" }),
+);
+const headerMaps = $("#site-header-maps");
+assert.equal(headerMaps.length, 1, "Missing header maps shell");
+headerMaps.html(
+  renderToString(<SiteMapsNavigation current={false} />, {
+    identifierPrefix: "site-header-maps",
+  }),
 );
 const themeToggle = $("#site-theme-toggle");
 assert.equal(themeToggle.length, 1, "Missing theme toggle shell");

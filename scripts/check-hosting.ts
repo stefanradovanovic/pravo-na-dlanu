@@ -28,6 +28,7 @@ assert.ok(paths.has("404.html"), "Missing static 404 page");
 const publicPages = [
   "/",
   "/institucije",
+  "/institucije/tuzilastva",
   "/institucije/skupstina",
   "/institucije/skupstina/odbori",
   "/institucije/skupstina/rang-lista",

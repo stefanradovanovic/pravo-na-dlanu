@@ -73,6 +73,11 @@ function ProfileCard({
   const description = (
     <div className="institution-profile-description">
       <p>{profile.summary}</p>
+      {profile.mapLink && (
+        <a className="text-link" href={profile.mapLink.href}>
+          {profile.mapLink.title}
+        </a>
+      )}
       {profile.duties.length > 0 && (
         <ul className="institution-duties" aria-label="Изабране надлежности">
           {profile.duties.map((duty) => (

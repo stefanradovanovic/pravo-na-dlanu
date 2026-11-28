@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 const destinations = [
   { name: "Почетак", href: "/" },
   { name: "Институције", href: "/institucije" },
+  { name: "Мапа тужилаштава", href: "/institucije/tuzilastva" },
   { name: "Претрага", href: "/#pretraga" },
   { name: "Скупштина", href: "/institucije/skupstina" },
   { name: "Учење", href: "/ucenje" },
@@ -22,11 +23,18 @@ async function expectActive(page: Page, name: string) {
   await expect(navigation).toBeVisible();
   await expect(navigation.locator('a[aria-current="page"]')).toHaveCount(1);
   await expect(
-    navigation.getByRole("link", { name, exact: true }),
+    navigation.getByRole("link", { name, exact: true, includeHidden: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(
     page.getByRole("navigation", { name: "Главна навигација", exact: true }),
   ).toHaveCount(1);
+}
+
+async function openMapsIfNeeded(page: Page, name: string) {
+  if (name !== "Мапа тужилаштава") return;
+  const menu = page.locator(".mobile-navigation");
+  if (!(await menu.getByRole("link", { name, exact: true }).isVisible()))
+    await menu.getByRole("button", { name: "Мапе", exact: true }).click();
 }
 
 test("mobile search expands in place across the header", async ({ page }) => {
@@ -102,6 +110,7 @@ test("header menu crosses app and standalone law pages with correct history sele
   for (const destination of destinations
     .slice(1)
     .filter(({ name }) => name !== "Претрага")) {
+    await openMapsIfNeeded(page, destination.name);
     await page
       .locator(".mobile-navigation")
       .getByRole("link", {
@@ -164,6 +173,7 @@ test("mobile widths keep menu targets reachable and dismiss the menu with Escape
       await expect(navigation).toBeVisible();
       await expect(page.locator(".site-header nav")).toBeHidden();
       for (const destination of destinations) {
+        await openMapsIfNeeded(page, destination.name);
         const link = navigation.getByRole("link", {
           name: destination.name,
           exact: true,
@@ -184,6 +194,9 @@ test("mobile widths keep menu targets reachable and dismiss the menu with Escape
           box!.x + box!.width,
         );
       }
+      await navigation
+        .getByRole("button", { name: "Мапе", exact: true })
+        .click();
       await page.keyboard.press("Escape");
       await expect(navigation).toBeHidden();
       await expect(trigger).toBeFocused();
@@ -201,6 +214,7 @@ test("mobile widths keep menu targets reachable and dismiss the menu with Escape
 
 test("desktop keeps header navigation while the hamburger is hidden for desktop and print", async ({
   page,
+  isMobile,
 }) => {
   for (const width of [801, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -218,6 +232,31 @@ test("desktop keeps header navigation while the hamburger is hidden for desktop 
     await expect(
       page.getByRole("navigation", { name: "Главна навигација", exact: true }),
     ).toHaveCount(1);
+    const search = page.locator(".header-search");
+    await expect(search.getByRole("combobox")).toBeVisible();
+    await expect(search.locator('button[type="submit"]')).toBeHidden();
+    const maps = navigation.getByRole("button", { name: "Мапе", exact: true });
+    const map = navigation.getByRole("link", { name: "Мапа тужилаштава" });
+    await expect(map).toBeHidden();
+    if (!isMobile) {
+      await maps.hover();
+      await expect(map).toBeVisible();
+      await expect(map).toHaveCSS("text-decoration-line", "none");
+      await map.hover();
+      await expect(map).toBeVisible();
+      await expect(map).toHaveCSS("text-decoration-line", "underline");
+      await expect(map).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await page.getByRole("link", { name: "Право на длану — почетна" }).hover();
+      await expect(map).toBeHidden();
+    }
+    await maps.press("Enter");
+    await expect(map).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(map).toBeFocused();
+    await expect(map).toHaveCSS("text-decoration-line", "none");
+    await page.keyboard.press("Escape");
+    await expect(map).toBeHidden();
+    await expect(maps).toBeFocused();
     const assembly = navigation.getByRole("link", { name: "Скупштина" });
     await assembly.click();
     await expect(page).toHaveURL(/\/institucije\/skupstina\/?$/);
@@ -228,6 +267,26 @@ test("desktop keeps header navigation while the hamburger is hidden for desktop 
       "Скупштина",
     );
   }
+  await page.goto("/propisi/zakon-o-radu");
+  const maps = page.getByRole("button", { name: "Мапе", exact: true });
+  if (isMobile) await maps.tap();
+  else await maps.hover();
+  await page
+    .getByRole("link", { name: "Мапа тужилаштава", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/institucije\/tuzilastva\/?$/);
+  await expect(maps).toHaveAttribute("data-current", "true");
+  await page.mouse.move(0, 0);
+  await maps.press("Enter");
+  await expect(
+    page.getByRole("link", { name: "Мапа тужилаштава", exact: true }),
+  ).toHaveCSS("text-decoration-line", "none");
+  await page.keyboard.press("Escape");
+  const searchInput = page.locator(".header-search").getByRole("combobox");
+  await searchInput.fill("nepostojeci propis");
+  await searchInput.press("Enter");
+  await expect(page).toHaveURL(/\?q=nepostojeci\+propis&view=list/);
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Мени", exact: true }).click();
   await expect(page.locator(".mobile-navigation")).toBeVisible();
@@ -284,6 +343,13 @@ test("mobile navigation works without JavaScript and standalone laws retain thei
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "Народни посланици",
     );
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/propisi/zakon-o-radu");
+    await page
+      .locator(".site-header nav")
+      .getByRole("link", { name: "Мапа тужилаштава", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/institucije\/tuzilastva\/?$/);
   } finally {
     await context.close();
   }

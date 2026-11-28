@@ -17,6 +17,7 @@ export type InstitutionProfile = {
   sources: readonly InstitutionSource[];
   keywords?: string;
   mapId?: string;
+  mapLink?: InstitutionSource;
   leadership?: {
     heading: string;
     description: string;
@@ -538,6 +539,11 @@ export const institutionGroups: readonly InstitutionGroup[] = [
       {
         id: "javno-tuzilastvo",
         name: "Јавно тужилаштво",
+        mapLink: {
+          title: "Мапа јавних тужилаштава",
+          href: "/institucije/tuzilastva",
+        },
+        keywords: "тужилаштва тужилаштава мрежа хијерархија",
         summary:
           "Јавно тужилаштво је самосталан државни орган који гони учиниоце кривичних и других кажњивих дела. У кривичном поступку јавни тужилац руководи предистражним поступком, спроводи истрагу и заступа оптужбу пред судом, у складу са законом.",
         duties: [
@@ -865,13 +871,22 @@ export function filterInstitutionGroups(
   function matchingProfiles(section: InstitutionSection) {
     if (matches(section.title)) return section.profiles;
     return section.profiles.filter(
-      ({ name, summary, duties, keywords, ministryDetails, leadership }) =>
+      ({
+        name,
+        summary,
+        duties,
+        keywords,
+        mapLink,
+        ministryDetails,
+        leadership,
+      }) =>
         matches(
           [
             name,
             summary,
             ...duties,
             keywords,
+            mapLink?.title,
             leadership?.description,
             ministryDetails?.minister.name,
           ].join(" "),

@@ -1,6 +1,11 @@
 .institution-page {
   padding-block: var(--space-8);
 }
+@media (min-width: 1201px) {
+  .institution-page.prosecution-page {
+    padding-inline: var(--space-8);
+  }
+}
 .institution-intro {
   margin-bottom: var(--space-8);
 }
