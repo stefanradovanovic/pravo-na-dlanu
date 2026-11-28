@@ -146,17 +146,24 @@ test("the wider header search keeps abbreviated titles in its suggestions", asyn
   expect(field.width).toBeGreaterThan(340);
   expect(popup.width).toBeGreaterThanOrEqual(field.width - 1);
 
-  await page.setViewportSize({ width: 900, height: 900 });
-  await input.fill("saobra");
-  await expect(page.getByRole("option").first()).toHaveText(
-    "Закон о безбедности саобраћаја на путевима",
-  );
-  const narrowPopup = (await page
-    .locator(".header-search-suggestions")
-    .boundingBox())!;
-  expect(narrowPopup.width).toBeGreaterThan(350);
-  expect(narrowPopup.x).toBeGreaterThanOrEqual(0);
-  expect(narrowPopup.x + narrowPopup.width).toBeLessThanOrEqual(901);
+  for (const [width, minimumFieldWidth] of [
+    [1024, 200],
+    [900, 140],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await input.fill("saobra");
+    await expect(page.getByRole("option").first()).toHaveText(
+      "Закон о безбедности саобраћаја на путевима",
+    );
+    const field = (await input.boundingBox())!;
+    const popup = (await page
+      .locator(".header-search-suggestions")
+      .boundingBox())!;
+    expect(field.width).toBeGreaterThan(minimumFieldWidth);
+    expect(popup.width).toBeGreaterThan(350);
+    expect(popup.x).toBeGreaterThanOrEqual(0);
+    expect(popup.x + popup.width).toBeLessThanOrEqual(width + 1);
+  }
 });
 
 test("detailed search suggests matching passages and opens their articles", async ({
