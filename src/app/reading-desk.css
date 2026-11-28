@@ -591,7 +591,7 @@ html:has(.header-search .ui-input:focus) {
     justify-content: flex-end;
   }
 }
-@media (min-width: 801px) and (max-width: 1023px) {
+@media (min-width: 801px) and (max-width: 85rem) {
   .site-header nav {
     gap: var(--space-1);
   }
@@ -606,7 +606,7 @@ html:has(.header-search .ui-input:focus) {
     gap: var(--space-2);
   }
 }
-@media (min-width: 801px) and (max-width: 900px), (min-width: 801px) and (max-width: 1100px) and (scripting: none) {
+@media (min-width: 801px) and (max-width: 1100px) {
   .site-header .brand > span:not(.brand-mark) {
     display: none;
   }
