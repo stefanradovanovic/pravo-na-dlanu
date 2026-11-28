@@ -6,6 +6,12 @@ type NetworkEntry = { name: string; seat: string; area: string };
 
 const networkLawId = "f2d47680-3867-4d88-b830-fbbf70ab8a7f";
 
+export const belgradeNetworkStart = "2027-03-01";
+export const judicialNetworkDate = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Belgrade",
+  dateStyle: "short",
+});
+
 const courtGenitives: Record<string, string> = {
   Први: "Првог",
   Други: "Другог",
@@ -93,6 +99,32 @@ export const seatNames: Record<string, string> = {
   Шапцу: "Шабац",
   Шиду: "Шид",
 };
+
+const splitNames = (names: string) => names.split(/, | и /u);
+
+export function basicCourtReferences(area: string) {
+  const names = area
+    .replace(/^Подручје /u, "")
+    .replace(/^(.+?) основног суда у Београду(?=,)/u, (_, ordinals: string) =>
+      splitNames(ordinals)
+        .map((ordinal) => `${ordinal} основног суда у Београду`)
+        .join(", "),
+    );
+  return splitNames(names).map((name) =>
+    name.replace(/^Oсновног/u, "Основног"),
+  );
+}
+
+export function courtSeatReferences(area: string) {
+  return splitNames(area.split(" судова у ")[1]).map((seat) => seatNames[seat]);
+}
+
+export function prosecutionCourtReferences(area: string) {
+  return area
+    .replace(/^Подручје /u, "")
+    .split(", са одељењем")[0]
+    .split(" и ");
+}
 
 function readRoster(
   lines: string[],

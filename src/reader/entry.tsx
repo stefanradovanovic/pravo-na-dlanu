@@ -3,6 +3,7 @@ import { hydrateRoot } from "react-dom/client";
 import { ReaderControl, type ReaderControlProps } from "./controls";
 import { BackToTop } from "@/components/back-to-top";
 import { HeaderSearch } from "@/components/header-search";
+import { SiteMapsNavigation } from "@/components/site-maps-navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { redactAnalyticsUrl } from "@/lib/analytics";
 
@@ -23,9 +24,18 @@ if (headerSearch) {
   });
 }
 
+const headerMaps = document.getElementById("site-header-maps");
+if (headerMaps) {
+  hydrateRoot(headerMaps, <SiteMapsNavigation current={false} />, {
+    identifierPrefix: headerMaps.id,
+  });
+}
+
 const themeToggle = document.getElementById("site-theme-toggle");
 if (themeToggle) {
-  hydrateRoot(themeToggle, <ThemeToggle />, { identifierPrefix: themeToggle.id });
+  hydrateRoot(themeToggle, <ThemeToggle />, {
+    identifierPrefix: themeToggle.id,
+  });
 }
 
 for (const container of document.querySelectorAll<HTMLElement>(

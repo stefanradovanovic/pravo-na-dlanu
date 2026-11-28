@@ -79,6 +79,56 @@ html:has(.header-search .ui-input:focus) {
   background: var(--chrome-selected);
 }
 
+.site-header .site-maps-trigger {
+  color: var(--chrome-muted);
+  font-size: inherit;
+  font-weight: inherit;
+}
+.site-header .site-maps-trigger[data-current] {
+  color: var(--brand-foreground);
+  background: var(--chrome-selected);
+}
+.site-maps-popover {
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+#mobile-site-maps:popover-open {
+  position: fixed;
+  inset: anchor(bottom, var(--header-height)) auto auto
+    anchor(left, var(--space-4));
+  margin: var(--space-1) 0 0;
+}
+@media (scripting: none) {
+  #site-header-maps {
+    display: none;
+  }
+}
+.site-header nav .site-maps-link,
+.mobile-navigation .site-maps-link {
+  background: transparent;
+  color: var(--popover-foreground);
+  justify-content: flex-start;
+}
+.site-header nav .site-maps-link:is(:hover, :focus-visible, [aria-current="page"]),
+.mobile-navigation .site-maps-link:is(:hover, :focus-visible, [aria-current="page"]) {
+  background: transparent;
+  color: var(--primary);
+}
+.site-maps-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.mobile-navigation-link[data-current] {
+  background: var(--accent);
+  color: var(--primary);
+}
+.mobile-navigation-link[popovertarget="mobile-site-maps"] svg:last-child {
+  margin-inline-start: auto;
+}
+
 .site-header :focus-visible {
   outline-color: var(--chrome-active);
 }
@@ -106,6 +156,11 @@ html:has(.header-search .ui-input:focus) {
 }
 .header-search-mobile {
   display: none;
+}
+@media (min-width: 801px) {
+  .header-search > button[type="submit"] {
+    display: none;
+  }
 }
 .back-to-top {
   position: fixed;

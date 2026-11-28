@@ -2,7 +2,11 @@ import publishedContacts from "../../content/prosecution-contacts.json";
 import type { CourtDirectoryData } from "./court-directory";
 import type { InstitutionContact } from "./institution-directory";
 import type { InstitutionSource } from "./institution-map";
-import { courtAreaReference, getJudicialNetwork } from "./judicial-network";
+import {
+  courtAreaReference,
+  getJudicialNetwork,
+  prosecutionCourtReferences,
+} from "./judicial-network";
 
 type ProsecutionOffice = {
   name: string;
@@ -66,10 +70,7 @@ export function getProsecutionDirectory(
             name !== "Четврто основно јавно тужилаштво у Београду",
         )
         .map((office) => {
-          const references = office.area
-            .replace(/^Подручје /u, "")
-            .split(", са одељењем")[0]
-            .split(" и ");
+          const references = prosecutionCourtReferences(office.area);
           const places = references.flatMap((reference) => {
             const places = courtAreas.get(reference);
             if (!places)

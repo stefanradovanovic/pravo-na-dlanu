@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     "/",
     "/institucije",
+    "/institucije/tuzilastva",
     "/institucije/skupstina",
     "/institucije/skupstina/odbori",
     "/institucije/skupstina/rang-lista",

@@ -2,9 +2,12 @@ import { courtContacts, courtDepartmentContacts } from "./court-contacts";
 import type { InstitutionContact } from "./institution-directory";
 import type { InstitutionSource } from "./institution-map";
 import {
+  basicCourtReferences,
+  belgradeNetworkStart,
   courtAreaReference,
+  courtSeatReferences,
   getJudicialNetwork,
-  seatNames,
+  judicialNetworkDate,
 } from "./judicial-network";
 import { getLawDocument } from "./registry";
 import { lawPath } from "./registry-types";
@@ -44,7 +47,6 @@ export type CourtDirectoryData = {
 };
 
 const organizationLawId = "383452d3-7466-483f-ab55-b4e39eda2b9c";
-const newCourtStart = "2027-03-01";
 
 const splitNames = (names: string) => names.split(/, | и /u);
 
@@ -94,40 +96,18 @@ function inheritCoverage(
   });
 }
 
-function basicCourtReferences(area: string) {
-  const names = area
-    .replace(/^Подручје /u, "")
-    .replace(/^(.+?) основног суда у Београду(?=,)/u, (_, ordinals: string) =>
-      splitNames(ordinals)
-        .map((ordinal) => `${ordinal} основног суда у Београду`)
-        .join(", "),
-    );
-  return splitNames(names).map((name) =>
-    name.replace(/^Oсновног/u, "Основног"),
-  );
-}
-
-function courtSeatReferences(area: string) {
-  return splitNames(area.split(" судова у ")[1]).map((seat) => seatNames[seat]);
-}
-
 const bySeat = (courts: Court[]) =>
   new Map(courts.map((court) => [court.seat, court]));
 
-const courtNetworkDate = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Europe/Belgrade",
-  dateStyle: "short",
-});
-
 export function getCourtDirectory(
-  asOf = courtNetworkDate.format(),
+  asOf = judicialNetworkDate.format(),
 ): CourtDirectoryData {
   const { record: network, roster } = getJudicialNetwork();
   const organization = getLawDocument(organizationLawId);
   if (!organization) throw new Error("Court organization law is missing");
 
   const sourceDate = network.fetchedAt.slice(0, 10);
-  const beforeNewCourt = asOf < newCourtStart;
+  const beforeNewCourt = asOf < belgradeNetworkStart;
   const source = (
     record: typeof network,
     article: number,
@@ -225,7 +205,7 @@ export function getCourtDirectory(
     sourceDate,
     ...(beforeNewCourt && {
       transition: {
-        effectiveDate: newCourtStart,
+        effectiveDate: belgradeNetworkStart,
         source: source(network, 8, "-2", "Измене из 2026. године, члан 8."),
         changes: [
           {
