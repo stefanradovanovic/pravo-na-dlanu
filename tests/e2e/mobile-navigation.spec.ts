@@ -3,9 +3,11 @@ import { test, expect, type Page } from "@playwright/test";
 const destinations = [
   { name: "Почетак", href: "/" },
   { name: "Институције", href: "/institucije" },
+  { name: "Мапа тужилаштава", href: "/institucije/tuzilastva" },
   { name: "Претрага", href: "/#pretraga" },
   { name: "Скупштина", href: "/institucije/skupstina" },
   { name: "Учење", href: "/ucenje" },
+  { name: "Речник", href: "/ucenje/recnik" },
 ] as const;
 
 test.beforeEach(({ page }) => {
@@ -16,14 +18,23 @@ test.beforeEach(({ page }) => {
 
 async function expectActive(page: Page, name: string) {
   const navigation = page.locator(".mobile-navigation");
+  if (!(await navigation.isVisible()))
+    await page.getByRole("button", { name: "Мени", exact: true }).click();
   await expect(navigation).toBeVisible();
   await expect(navigation.locator('a[aria-current="page"]')).toHaveCount(1);
   await expect(
-    navigation.getByRole("link", { name, exact: true }),
+    navigation.getByRole("link", { name, exact: true, includeHidden: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(
     page.getByRole("navigation", { name: "Главна навигација", exact: true }),
   ).toHaveCount(1);
+}
+
+async function openMapsIfNeeded(page: Page, name: string) {
+  if (name !== "Мапа тужилаштава") return;
+  const menu = page.locator(".mobile-navigation");
+  if (!(await menu.getByRole("link", { name, exact: true }).isVisible()))
+    await menu.getByRole("button", { name: "Мапе", exact: true }).click();
 }
 
 test("mobile search expands in place across the header", async ({ page }) => {
@@ -41,13 +52,16 @@ test("mobile search expands in place across the header", async ({ page }) => {
     await page.goto(path);
     const url = page.url();
     const navigation = page.locator(".mobile-navigation");
+    await page.getByRole("button", { name: "Мени", exact: true }).click();
     const link = navigation.locator('a[href="/#pretraga"]');
     const input = page.getByRole("combobox", { name: "Претрага из заглавља" });
     await expect(input).toBeHidden();
     await link.click();
     await expect(page).toHaveURL(url);
     await expect(input).toBeFocused();
-    await expect(link).toHaveAttribute("aria-expanded", "true");
+    const searchTrigger = page.locator(".header-search-mobile");
+    await expect(navigation).toBeHidden();
+    await expect(searchTrigger).toHaveAttribute("aria-expanded", "true");
     const form = page.locator(".header-search");
     await expect(form).toHaveCSS(
       "animation-name",
@@ -72,8 +86,8 @@ test("mobile search expands in place across the header", async ({ page }) => {
     await expect(popup).toBeHidden();
     await form.getByRole("button", { name: "Затвори претрагу" }).click();
     await expect(input).toBeHidden();
-    await expect(link).toBeFocused();
-    await link.click();
+    await expect(searchTrigger).toBeFocused();
+    await searchTrigger.click();
     await expect(popup).toBeVisible();
     await input.fill("zakon o radu");
     await expect(
@@ -84,7 +98,7 @@ test("mobile search expands in place across the header", async ({ page }) => {
   await expect(page).toHaveURL(/\/propisi\/zakon-o-radu/);
 });
 
-test("bottom navigation crosses app and standalone law pages with correct history selection", async ({
+test("header menu crosses app and standalone law pages with correct history selection", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -96,6 +110,7 @@ test("bottom navigation crosses app and standalone law pages with correct histor
   for (const destination of destinations
     .slice(1)
     .filter(({ name }) => name !== "Претрага")) {
+    await openMapsIfNeeded(page, destination.name);
     await page
       .locator(".mobile-navigation")
       .getByRole("link", {
@@ -120,11 +135,11 @@ test("bottom navigation crosses app and standalone law pages with correct histor
   await expect(page.locator("#clan-1")).toHaveCount(1);
   await expect(page.locator("#clan-206")).toHaveCount(1);
   await page.goBack();
-  await expectActive(page, "Учење");
+  await expectActive(page, "Речник");
   await page.goBack();
-  await expectActive(page, "Скупштина");
-  await page.goForward();
   await expectActive(page, "Учење");
+  await page.goForward();
+  await expectActive(page, "Речник");
   await page.goForward();
   await expectActive(page, "Претрага");
   await page
@@ -144,7 +159,7 @@ test("bottom navigation crosses app and standalone law pages with correct histor
   await expect(page.locator("#clan-18")).toBeInViewport();
 });
 
-test("mobile widths keep every navigation target reachable and leave room below the footer", async ({
+test("mobile widths keep menu targets reachable and dismiss the menu with Escape or an outside tap", async ({
   page,
 }) => {
   for (const width of [320, 390, 800]) {
@@ -152,9 +167,13 @@ test("mobile widths keep every navigation target reachable and leave room below 
     for (const route of ["/institucije/skupstina", "/propisi/zakon-o-radu"]) {
       await page.goto(route);
       const navigation = page.locator(".mobile-navigation");
+      const trigger = page.getByRole("button", { name: "Мени", exact: true });
+      await expect(navigation).toBeHidden();
+      await trigger.click();
       await expect(navigation).toBeVisible();
       await expect(page.locator(".site-header nav")).toBeHidden();
       for (const destination of destinations) {
+        await openMapsIfNeeded(page, destination.name);
         const link = navigation.getByRole("link", {
           name: destination.name,
           exact: true,
@@ -175,38 +194,27 @@ test("mobile widths keep every navigation target reachable and leave room below 
           box!.x + box!.width,
         );
       }
-      await page.evaluate(() =>
-        window.scrollTo(0, document.documentElement.scrollHeight),
-      );
-      await expect
-        .poll(async () =>
-          page.evaluate(() => {
-            const nav =
-              document.querySelector<HTMLElement>(".mobile-navigation")!;
-            const navBox = nav.getBoundingClientRect();
-            const footerBox = document
-              .querySelector(".site-footer")!
-              .getBoundingClientRect();
-            return {
-              fixed: getComputedStyle(nav).position === "fixed",
-              bottom: Math.abs(navBox.bottom - innerHeight) <= 1,
-              footerClear: footerBox.bottom <= navBox.top + 1,
-              noOverflow: document.documentElement.scrollWidth <= innerWidth,
-            };
-          }),
-        )
-        .toEqual({
-          fixed: true,
-          bottom: true,
-          footerClear: true,
-          noOverflow: true,
-        });
+      await navigation
+        .getByRole("button", { name: "Мапе", exact: true })
+        .click();
+      await page.keyboard.press("Escape");
+      await expect(navigation).toBeHidden();
+      await expect(trigger).toBeFocused();
+      await trigger.click();
+      await page.mouse.click(4, 200);
+      await expect(navigation).toBeHidden();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
     }
   }
 });
 
-test("desktop keeps header navigation while the mobile bar is hidden for desktop and print", async ({
+test("desktop keeps header navigation while the hamburger is hidden for desktop and print", async ({
   page,
+  isMobile,
 }) => {
   for (const width of [801, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -219,10 +227,36 @@ test("desktop keeps header navigation while the mobile bar is hidden for desktop
       "Институције",
       "Скупштина",
       "Учење",
+      "Речник",
     ]);
     await expect(
       page.getByRole("navigation", { name: "Главна навигација", exact: true }),
     ).toHaveCount(1);
+    const search = page.locator(".header-search");
+    await expect(search.getByRole("combobox")).toBeVisible();
+    await expect(search.locator('button[type="submit"]')).toBeHidden();
+    const maps = navigation.getByRole("button", { name: "Мапе", exact: true });
+    const map = navigation.getByRole("link", { name: "Мапа тужилаштава" });
+    await expect(map).toBeHidden();
+    if (!isMobile) {
+      await maps.hover();
+      await expect(map).toBeVisible();
+      await expect(map).toHaveCSS("text-decoration-line", "none");
+      await map.hover();
+      await expect(map).toBeVisible();
+      await expect(map).toHaveCSS("text-decoration-line", "underline");
+      await expect(map).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await page.getByRole("link", { name: "Право на длану — почетна" }).hover();
+      await expect(map).toBeHidden();
+    }
+    await maps.press("Enter");
+    await expect(map).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(map).toBeFocused();
+    await expect(map).toHaveCSS("text-decoration-line", "none");
+    await page.keyboard.press("Escape");
+    await expect(map).toBeHidden();
+    await expect(maps).toBeFocused();
     const assembly = navigation.getByRole("link", { name: "Скупштина" });
     await assembly.click();
     await expect(page).toHaveURL(/\/institucije\/skupstina\/?$/);
@@ -233,7 +267,28 @@ test("desktop keeps header navigation while the mobile bar is hidden for desktop
       "Скупштина",
     );
   }
+  await page.goto("/propisi/zakon-o-radu");
+  const maps = page.getByRole("button", { name: "Мапе", exact: true });
+  if (isMobile) await maps.tap();
+  else await maps.hover();
+  await page
+    .getByRole("link", { name: "Мапа тужилаштава", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/institucije\/tuzilastva\/?$/);
+  await expect(maps).toHaveAttribute("data-current", "true");
+  await page.mouse.move(0, 0);
+  await maps.press("Enter");
+  await expect(
+    page.getByRole("link", { name: "Мапа тужилаштава", exact: true }),
+  ).toHaveCSS("text-decoration-line", "none");
+  await page.keyboard.press("Escape");
+  const searchInput = page.locator(".header-search").getByRole("combobox");
+  await searchInput.fill("nepostojeci propis");
+  await searchInput.press("Enter");
+  await expect(page).toHaveURL(/\?q=nepostojeci\+propis&view=list/);
+
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Мени", exact: true }).click();
   await expect(page.locator(".mobile-navigation")).toBeVisible();
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".mobile-navigation")).toBeHidden();
@@ -288,6 +343,13 @@ test("mobile navigation works without JavaScript and standalone laws retain thei
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "Народни посланици",
     );
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/propisi/zakon-o-radu");
+    await page
+      .locator(".site-header nav")
+      .getByRole("link", { name: "Мапа тужилаштава", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/institucije\/tuzilastva\/?$/);
   } finally {
     await context.close();
   }

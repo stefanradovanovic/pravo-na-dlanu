@@ -1,11 +1,14 @@
 import data from "../../../../content/assembly-directory.json";
-import { socialMetadata } from "@/lib/social-metadata";
 import { AssemblyShell } from "./assembly-shell";
 import { MemberDirectory } from "./member-directory";
 
+import { siteMetadata } from "@/lib/social-metadata";
+
 export const metadata = {
-  ...socialMetadata("/institucije/skupstina"),
+  ...siteMetadata("/institucije/skupstina"),
   title: "Народни посланици",
+  description:
+    "Именик народних посланика Србије са посланичким групама, мапом седења у Великој сали и везама ка изворима Народне скупштине.",
 };
 
 export default function MembersPage() {
@@ -15,7 +18,11 @@ export default function MembersPage() {
       description={`Број посланика: ${data.members.length}`}
       accessedAt={data.accessedAt}
     >
-      <MemberDirectory members={data.members} groups={data.groups} />
+      <MemberDirectory
+        members={data.members}
+        groups={data.groups}
+        term={data.term}
+      />
       <p className="assembly-links">
         <a className="text-link" href={data.memberSource}>
           Скупштински именик посланика

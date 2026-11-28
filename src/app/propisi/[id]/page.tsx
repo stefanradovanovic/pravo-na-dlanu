@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getRegistry, getLawDocument } from "@/lib/registry";
 import { FullLawDocument } from "@/components/full-law-document";
 import { lawPath } from "@/lib/registry-types";
-import { socialMetadata } from "@/lib/social-metadata";
+import { lawMetadata } from "@/lib/law-metadata";
 import { LawUrlRedirect } from "@/components/law-url-redirect";
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -21,10 +21,7 @@ export async function generateMetadata({
   const record = getRegistry().records.find(
     (r) => r.id === id || r.slug === id,
   );
-  return {
-    ...socialMetadata(record ? lawPath(record) : undefined),
-    title: record?.title ?? "Документ није пронађен",
-  };
+  return record ? lawMetadata(record) : { title: "Документ није пронађен" };
 }
 export default async function DocumentPage({
   params,

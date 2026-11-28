@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Scale, Search } from "lucide-react";
+import { Menu, Scale, Search } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { HeaderSearch } from "./header-search";
+import { SiteMapsNavigation } from "./site-maps-navigation";
 import { ThemeToggle } from "./theme-toggle";
 import {
   getCurrentNavigationHref,
@@ -33,16 +34,36 @@ export function SiteHeader() {
       <nav aria-label="Главна навигација">
         {siteNavigation
           .filter((link) => "desktop" in link)
-          .map(({ href, desktop }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-label={desktop.accessibleLabel}
-              aria-current={selectedHref === href ? "page" : undefined}
-            >
-              {desktop.label}
-            </Link>
-          ))}
+          .map((item) => {
+            const { href, desktop } = item;
+            if ("maps" in item)
+              return (
+                <div key={href}>
+                  <div id="site-header-maps">
+                    <SiteMapsNavigation current={selectedHref === href} />
+                  </div>
+                  <noscript>
+                    <a
+                      href={href}
+                      aria-current={selectedHref === href ? "page" : undefined}
+                    >
+                      {item.label}
+                    </a>
+                  </noscript>
+                </div>
+              );
+            return (
+              <Link
+                key={href}
+                href={href}
+                prefetch={href === "/ucenje/recnik" ? false : undefined}
+                aria-label={desktop.accessibleLabel}
+                aria-current={selectedHref === href ? "page" : undefined}
+              >
+                {desktop.label}
+              </Link>
+            );
+          })}
       </nav>
       <div className="site-header-actions">
         <div id="site-header-search" className="contents">
@@ -62,6 +83,18 @@ export function SiteHeader() {
         <div id="site-theme-toggle" className="contents">
           <ThemeToggle />
         </div>
+        <button
+          type="button"
+          popoverTarget="mobile-site-navigation"
+          aria-label="Мени"
+          className={buttonVariants({
+            variant: "ghost",
+            size: "icon",
+            className: "mobile-navigation-trigger",
+          })}
+        >
+          <Menu size={22} aria-hidden="true" />
+        </button>
       </div>
     </header>
   );

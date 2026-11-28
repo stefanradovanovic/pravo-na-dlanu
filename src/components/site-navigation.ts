@@ -1,6 +1,18 @@
-import { BookOpen, House, Landmark, Search, UsersRound } from "lucide-react";
+import {
+  BookA,
+  BookOpen,
+  House,
+  Landmark,
+  Map,
+  Search,
+  UsersRound,
+} from "lucide-react";
 
 export const searchNavigationHref = "/#pretraga";
+export const prosecutionMapNavigation = {
+  href: "/institucije/tuzilastva",
+  label: "Мапа тужилаштава",
+} as const;
 
 export const siteNavigation = [
   {
@@ -15,6 +27,12 @@ export const siteNavigation = [
     icon: Landmark,
     desktop: { label: "Институције", accessibleLabel: "Мапе институција" },
   },
+  {
+    ...prosecutionMapNavigation,
+    icon: Map,
+    maps: true,
+    desktop: { label: "Мапе", accessibleLabel: "Мапе" },
+  },
   { href: searchNavigationHref, label: "Претрага", icon: Search },
   {
     href: "/institucije/skupstina",
@@ -27,6 +45,12 @@ export const siteNavigation = [
     label: "Учење",
     icon: BookOpen,
     desktop: { label: "Учење", accessibleLabel: "Учи кроз примере" },
+  },
+  {
+    href: "/ucenje/recnik",
+    label: "Речник",
+    icon: BookA,
+    desktop: { label: "Речник", accessibleLabel: "Речник" },
   },
 ] as const;
 

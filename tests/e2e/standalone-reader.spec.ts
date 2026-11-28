@@ -39,14 +39,17 @@ test("law text and metadata are complete without JavaScript", async ({
   await expect(
     page.locator('.article-navigation a[href="#clan-3"]'),
   ).toContainText("Владавина права");
-  const canonical = "https://pravonadlanu.com/propisi/ustav-republike-srbije";
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
-    canonical,
+    "https://pravonadlanu.com/propisi/ustav-republike-srbije",
   );
   await expect(page.locator('head meta[property="og:url"]')).toHaveAttribute(
     "content",
-    canonical,
+    "https://pravonadlanu.com/propisi/ustav-republike-srbije",
+  );
+  await expect(page.locator('head meta[name="description"]')).toHaveAttribute(
+    "content",
+    /Устав Републике Србије.*98\/2006-3/,
   );
   const shareImage = "https://pravonadlanu.com/share-open-palm.jpg";
   await expect(page.locator('head meta[property="og:image"]')).toHaveAttribute(

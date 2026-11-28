@@ -3,20 +3,24 @@ import type { Metadata } from "next";
 export const siteOrigin = new URL("https://pravonadlanu.com");
 export const siteName = "Право на длану";
 
-export function socialMetadata(
+export function siteUrl(pathname: string) {
+  return new URL(pathname, siteOrigin).href;
+}
+
+export function siteMetadata(
   pathname?: string,
 ): Pick<Metadata, "alternates" | "openGraph" | "twitter"> {
-  const pageUrl = pathname ? new URL(pathname, siteOrigin) : undefined;
+  const url = pathname ? siteUrl(pathname) : undefined;
   return {
-    alternates: pageUrl ? { canonical: pageUrl } : undefined,
+    alternates: url ? { canonical: url } : undefined,
     openGraph: {
       type: "website",
       siteName,
       locale: "sr_RS",
-      url: pageUrl,
+      url,
       images: [
         {
-          url: new URL("/share-open-palm.jpg", siteOrigin),
+          url: siteUrl("/share-open-palm.jpg"),
           type: "image/jpeg",
           width: 1200,
           height: 630,
