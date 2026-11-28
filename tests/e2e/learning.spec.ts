@@ -100,6 +100,41 @@ test("each topic starts its quiz and resumes its own confirmed answer", async ({
   }
 });
 
+test("selecting an answer moves the accent edge and keeps the resting background", async ({
+  page,
+}) => {
+  await page.goto("/ucenje?tema=rad");
+  const choices = page
+    .getByRole("group", { name: "Понуђени одговори" })
+    .getByRole("button");
+  const first = choices.first();
+  const second = choices.nth(1);
+  const resting = await first.evaluate((button) => {
+    const { backgroundColor, borderTopColor } = getComputedStyle(button);
+    return { backgroundColor, borderTopColor };
+  });
+
+  for (const [selected, other] of [
+    [first, second],
+    [second, first],
+  ]) {
+    await selected.click();
+    await page.mouse.move(0, 0);
+    await page.getByRole("button", { name: "Провери одговор" }).focus();
+    await expect(selected).toHaveAttribute("aria-pressed", "true");
+    await expect(other).toHaveAttribute("aria-pressed", "false");
+    await expect(selected).toHaveCSS(
+      "background-color",
+      resting.backgroundColor,
+    );
+    await expect(selected).not.toHaveCSS(
+      "border-top-color",
+      resting.borderTopColor,
+    );
+    await expect(other).toHaveCSS("border-top-color", resting.borderTopColor);
+  }
+});
+
 test("quiz confirms once, resumes after reload, links to the real article and reviews mistakes", async ({
   page,
 }) => {

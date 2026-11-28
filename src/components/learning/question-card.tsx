@@ -124,31 +124,31 @@ export function QuestionCard({
                 <Button
                   key={choice.id}
                   type="button"
-                  variant={
-                    !answer && selected === choice.id ? "default" : "outline"
-                  }
+                  variant="outline"
                   aria-pressed={(answer ?? selected) === choice.id}
                   data-result={result}
                   onClick={() => setSelected(choice.id)}
                   className="h-auto min-h-11 w-full justify-start whitespace-normal py-3 text-left"
                 >
-                  {result ? (
-                    <>
-                      {result === "correct" ? (
-                        <Check aria-hidden="true" />
-                      ) : (
-                        <X aria-hidden="true" />
-                      )}
+                  <span className="learning-choice-marker" aria-hidden="true">
+                    {result === "correct" ? (
+                      <Check />
+                    ) : result === "incorrect" ? (
+                      <X />
+                    ) : (
+                      ["А", "Б", "В", "Г"][i] + "."
+                    )}
+                  </span>
+                  <span>
+                    {result && (
                       <span className="sr-only">
                         {result === "correct"
                           ? "Тачан одговор."
                           : "Нетачан одговор."}{" "}
                       </span>
-                    </>
-                  ) : (
-                    <span aria-hidden="true">{["А", "Б", "В", "Г"][i]}.</span>
-                  )}
-                  {choice.text}
+                    )}
+                    {choice.text}
+                  </span>
                 </Button>
               );
             })}
