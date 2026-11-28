@@ -276,8 +276,20 @@ html:has(.institution-page),
   gap: 10px;
 }
 .learning-choices [data-slot="button"] {
-  align-items: baseline;
+  align-items: flex-start;
   line-height: var(--leading-body);
+}
+.learning-choice-marker {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1lh;
+  block-size: 1lh;
+}
+.learning-choices [aria-pressed="true"]:enabled {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+  background: var(--card);
 }
 .learning-choices .ui-button:disabled {
   opacity: 1;
@@ -342,6 +354,22 @@ html:has(.institution-page),
   height: 60dvh;
   min-height: 0;
   border: 0;
+}
+.learning-article-dialog iframe:not([data-ready]) {
+  visibility: hidden;
+}
+.quiz-law-page .complete-legal-text > :not([data-quiz-article]),
+.quiz-law-page .complete-legal-text .article-permalink {
+  display: none;
+}
+.quiz-law-page .complete-legal-text {
+  margin: 0;
+}
+.quiz-law-page .complete-legal-text > h2[data-quiz-article] {
+  margin-top: 0;
+}
+.quiz-law-page .complete-legal-text ol {
+  padding-inline-start: 4ch;
 }
 html.quiz-law-page {
   background: var(--popover);

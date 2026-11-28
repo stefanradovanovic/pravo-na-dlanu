@@ -4,6 +4,7 @@ import { z } from "zod";
 import { topics } from "./topics";
 import type { Library } from "./types";
 import { practiceSchema } from "./learning-schema";
+import { parseQuizMarkdown } from "./quiz-markdown";
 
 const topic = z.enum([
   "rad",
@@ -50,6 +51,10 @@ const articleSchema = z.object({
   ),
 });
 
+const articleMetadataSchema = articleSchema.extend({
+  practice: practiceSchema.omit({ questions: true }).strict().optional(),
+});
+
 export function readLearningContent(
   root = path.join(process.cwd(), "content"),
 ) {
@@ -67,10 +72,28 @@ export function getLibrary(
   const laws = z
     .array(lawSchema)
     .parse(JSON.parse(fs.readFileSync(path.join(root, "laws.json"), "utf8")));
+  const questions = parseQuizMarkdown(
+    fs.readFileSync(path.join(root, "quiz-questions.md"), "utf8"),
+  );
   const articles = z
-    .array(articleSchema)
+    .array(articleMetadataSchema)
     .parse(readLearningContent(root).articles)
+    .map((article) => {
+      if (!article.practice) return articleSchema.parse(article);
+      const entries = questions.get(article.id);
+      if (!entries?.length)
+        throw new Error(`Missing quiz questions for ${article.id}`);
+      questions.delete(article.id);
+      return articleSchema.parse({
+        ...article,
+        practice: { ...article.practice, questions: entries },
+      });
+    })
     .sort((a, b) => a.number - b.number);
+  if (questions.size)
+    throw new Error(
+      `Unknown quiz article: ${[...questions.keys()].join(", ")}`,
+    );
   if (new Set(laws.map((l) => l.id)).size !== laws.length)
     throw new Error("Duplicate law ID");
   if (new Set(articles.map((a) => a.id)).size !== articles.length)

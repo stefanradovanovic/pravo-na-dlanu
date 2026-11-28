@@ -73,6 +73,36 @@ test("only the answered question exposes its related lesson", async ({
   }
 });
 
+test("the consumer article preview includes its last definition and stops before the next section", async ({
+  page,
+}) => {
+  await resumeSavedQuiz(page, "potrosaci", "what-if");
+  await answerWithKeyboard(page, "potrosaci");
+  await page
+    .getByRole("button", { name: "Прочитај члан 5", exact: true })
+    .click();
+  const frame = page.getByRole("dialog").frameLocator("iframe");
+  const article = frame.locator(".complete-legal-text");
+  await expect(article.locator("h2:visible")).toHaveCount(1);
+  await expect(article.locator("#clan-5")).toBeInViewport();
+  const items = article.locator("ol:visible > li");
+  await expect(items).toHaveCount(57);
+  const last = items.last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toContainText("пружалац онлајн тржишта");
+  expect(
+    await last.evaluate((item) => {
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      ctx.font = getComputedStyle(item).font;
+      return item.getBoundingClientRect().left >= ctx.measureText("57. ").width;
+    }),
+  ).toBe(true);
+  await expect(article.locator(":scope > :visible").last()).toContainText(
+    "природни женски и мушки пол",
+  );
+  await expect(article.locator("#clan-6")).toBeHidden();
+});
+
 test("constitutional practice works with a keyboard and allows mistakes to be reviewed", async ({
   page,
 }) => {
