@@ -126,6 +126,31 @@ test("the directory finds institutions across Serbian scripts and diacritics", (
   );
 });
 
+test("the RIK directory includes 19 sourced leadership profiles and finds former names", () => {
+  const group = institutionGroups.find(
+    ({ id }) => id === "samostalni-republicki-organi-i-tela",
+  );
+  assert.ok(group);
+  assert.equal(group.profiles.length, 19);
+  for (const profile of group.profiles) {
+    assert.ok(profile.summary && profile.leadership?.description, profile.id);
+    assert.match(profile.leadership.sources[0].href, /^https:\/\//);
+    assert.match(profile.leadership.accessedAt, /^\d{4}-\d{2}-\d{2}$/);
+  }
+  for (const query of [
+    "Државно веће тужилаца",
+    "Drzavno vece tuzilaca",
+    "Miroslav Djordjevic",
+  ]) {
+    assert.deepEqual(
+      filterInstitutionGroups(institutionGroups, query).flatMap(
+        ({ profiles }) => profiles.map(({ id }) => id),
+      ),
+      ["visoki-savet-tuzilastva"],
+    );
+  }
+});
+
 test("the court directory counts courts separately from departments and applies the 2027 changes on their start date", () => {
   const before = getCourtDirectory("2027-02-28");
   const after = getCourtDirectory("2027-03-01");
