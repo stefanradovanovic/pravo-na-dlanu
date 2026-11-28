@@ -91,6 +91,8 @@ const { CourtDirectory } =
 const { institutionGroups } = await import("../src/lib/institution-directory");
 const { LearningWorkspace } =
   await import("../src/components/learning/learning-workspace");
+const { ElectionArchive } = await import("../src/app/izbori/election-archive");
+const { electionEras } = await import("../content/elections/archive");
 const agent = createAgent();
 after(() => {
   cleanup();
@@ -287,6 +289,40 @@ test("an agent can search the glossary through its named input and reset the fil
     );
     assert.equal(document.activeElement, view.getByRole("searchbox"));
     assert.ok(view.getByRole("heading", { name: /^Суд$/ }));
+  } finally {
+    view.unmount();
+  }
+});
+
+test("an agent can find and filter the election archive through its named controls", async () => {
+  const view = render(h(ElectionArchive, { eras: electionEras }));
+  try {
+    assert.ok(
+      agent
+        .snapshot()
+        .some(({ label, offPage }) => !offPage && label === "Пронађи изборе"),
+    );
+    assert.ok(
+      agent
+        .snapshot()
+        .some(({ label, offPage }) => !offPage && label === "Врста избора"),
+    );
+    await act(async () => {
+      const result = await agent.act({
+        steps: [
+          { ref: "Пронађи изборе", action: "setValue", args: ["Vucic 2022"] },
+        ],
+      });
+      assert.ok(result.ok, result.error?.message);
+    });
+    assert.match(
+      view.getByRole("status").textContent ?? "",
+      /Пронађени записи: 2/,
+    );
+    assert.ok(
+      view.getByRole("heading", { name: "Избори за председника Републике" }),
+    );
+    assert.equal(view.queryByRole("heading", { name: "После Тита" }), null);
   } finally {
     view.unmount();
   }

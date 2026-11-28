@@ -1,0 +1,35 @@
+export const electionLawPaths = {
+  assembly: "/propisi/zakon-o-izboru-narodnih-poslanika",
+  president: "/propisi/zakon-o-izboru-predsednika-republike",
+  local: "/propisi/zakon-o-lokalnim-izborima",
+  voterRoll: "/propisi/zakon-o-jedinstvenom-birackom-spisku",
+  constitution: "/propisi/ustav-republike-srbije",
+} as const;
+
+export const rikRoster = {
+  date: "28. новембра 2026.",
+  source: "https://www.rik.parlament.gov.rs/tekst/42162/sastav-komisije.php",
+  chair: "Владимир Димитријевић",
+  deputyChair: "Марко Јанковић",
+  members: [
+    ["Весна Стојковић", "Бранибор Јовичић"],
+    ["Татјана Китановић", "Милован Амиџић"],
+    ["Марија Јовановић", "Милош Срећковић"],
+    ["Вељко Перовић", "Немања Поповић"],
+    ["Зоран Лукић", "Марина Ђукановић"],
+    ["Маја Пејчић", "Махир Бећировић"],
+    ["Јасмина Милошевић", "Владимир Јестратијевић"],
+    ["Танасије Маринковић", "Јасмина Белић"],
+    ["Злата Јусуфовић", "Милош Павловић"],
+    ["Миљкан Карличић", "Дијана Стојановић"],
+    ["Марко Даниловић", "Ана Дамњановић"],
+    ["Владимир Драгаш", "Марица Бурсаћ"],
+    ["Софија Мандић", "Весна Бољевић Грујичић"],
+    ["Душан Динчић", "Марко Живановић"],
+    ["Ана Стаматовић Јевђић", "Јелена Миленковић"],
+    ["Ђула Ладоцки", "Бранкица Јовић"],
+  ],
+  secretary: "Срђан Смиљанић",
+  deputySecretary: "Драгана Одовић",
+  statisticians: ["Бранко Јосиповић", "Владимир Шутић"],
+} as const;

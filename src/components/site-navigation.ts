@@ -6,6 +6,7 @@ import {
   Map,
   Search,
   UsersRound,
+  Vote,
 } from "lucide-react";
 
 export const searchNavigationHref = "/#pretraga";
@@ -34,6 +35,12 @@ export const siteNavigation = [
     desktop: { label: "Мапе", accessibleLabel: "Мапе" },
   },
   { href: searchNavigationHref, label: "Претрага", icon: Search },
+  {
+    href: "/izbori",
+    label: "Избори",
+    icon: Vote,
+    desktop: { label: "Избори", accessibleLabel: "Избори" },
+  },
   {
     href: "/institucije/skupstina",
     label: "Скупштина",
