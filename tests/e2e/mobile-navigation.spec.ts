@@ -5,6 +5,7 @@ const destinations = [
   { name: "Институције", href: "/institucije" },
   { name: "Мапа тужилаштава", href: "/institucije/tuzilastva" },
   { name: "Претрага", href: "/#pretraga" },
+  { name: "Избори", href: "/izbori" },
   { name: "Скупштина", href: "/institucije/skupstina" },
   { name: "Учење", href: "/ucenje" },
   { name: "Речник", href: "/ucenje/recnik" },
@@ -225,6 +226,7 @@ test("desktop keeps header navigation while the hamburger is hidden for desktop 
     await expect(navigation.locator("a")).toHaveText([
       "Прописи",
       "Институције",
+      "Избори",
       "Скупштина",
       "Учење",
       "Речник",

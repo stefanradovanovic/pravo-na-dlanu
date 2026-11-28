@@ -9,6 +9,7 @@
 - Keep quoted law, editorial explanations, and fictional examples clearly separated. Never describe an excerpt as a complete law or a source-access date as legal verification.
 - Every law needs a PIS source, the source's actual version, an access date, and an explicit coverage statement. Do not silently replace the law's wording.
 - Validate content references and run `npm test`, `npm run typecheck`, and `npm run build` before publishing source changes.
+- When adding, renaming, or removing a public page, update its canonical path in `src/lib/public-page-paths.ts`. After `npm run build`, run `npm run hosting:check` to verify the exported sitemap and page metadata.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

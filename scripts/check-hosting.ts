@@ -3,6 +3,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { load } from "cheerio";
 import { lawMetadata } from "../src/lib/law-metadata";
+import { publicPagePaths } from "../src/lib/public-page-paths";
 import { getRegistry } from "../src/lib/registry";
 import { lawPath } from "../src/lib/registry-types";
 import { siteUrl } from "../src/lib/social-metadata";
@@ -25,17 +26,6 @@ const paths = new Set(files.map((file) => file.file));
 const registry = getRegistry();
 assert.ok(paths.has("index.html"), "Missing static homepage");
 assert.ok(paths.has("404.html"), "Missing static 404 page");
-const publicPages = [
-  "/",
-  "/institucije",
-  "/institucije/tuzilastva",
-  "/institucije/skupstina",
-  "/institucije/skupstina/odbori",
-  "/institucije/skupstina/rang-lista",
-  "/o-projektu",
-  "/ucenje",
-  "/ucenje/recnik",
-];
 const sitemap = load(
   await fs.readFile(path.join(root, "sitemap.xml"), "utf8"),
   {
@@ -45,8 +35,13 @@ const sitemap = load(
 const sitemapUrls = sitemap("urlset > url > loc")
   .map((_, location) => sitemap(location).text())
   .get();
-const expectedUrls = [...publicPages, ...registry.records.map(lawPath)].map(
+const expectedUrls = [...publicPagePaths, ...registry.records.map(lawPath)].map(
   siteUrl,
+);
+assert.equal(
+  new Set(sitemapUrls).size,
+  sitemapUrls.length,
+  "Sitemap contains duplicate URLs",
 );
 assert.deepEqual(
   sitemapUrls.toSorted(),
@@ -91,14 +86,14 @@ function checkPageMetadata(html: string, pathname: string) {
 }
 
 const publicDescriptions = new Set<string>();
-for (const pathname of publicPages) {
+for (const pathname of publicPagePaths) {
   const file = pathname === "/" ? "index.html" : pathname.slice(1) + ".html";
   const html = await fs.readFile(path.join(root, file), "utf8");
   publicDescriptions.add(checkPageMetadata(html, pathname));
 }
 assert.equal(
   publicDescriptions.size,
-  publicPages.length,
+  publicPagePaths.length,
   "Public pages must have distinct descriptions",
 );
 
