@@ -189,7 +189,7 @@ export function InstitutionDirectory({
         <div role="search" aria-label="Претрага институција">
           <InstitutionSearchInput
             label="Пронађи институцију"
-            placeholder="Назив, надлежност или министар"
+            placeholder="Назив, надлежност или име особе"
             value={query}
             onValueChange={setQuery}
           />
