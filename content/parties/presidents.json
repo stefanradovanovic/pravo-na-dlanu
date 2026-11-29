@@ -1,0 +1,666 @@
+{
+  "Демократска странка": {
+    "role": "Председник",
+    "source": "https://ds.org.rs/team",
+    "people": [
+      {
+        "name": "Срђан Миливојевић",
+        "src": "/politicke-stranke/portreti/srdjan-milivojevic.webp",
+        "credit": "СРБИН.инфо",
+        "source": "https://commons.wikimedia.org/wiki/File:Sr%C4%91an_Milivojevi%C4%87_12_May_2023_2.png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "Социјалдемократска партија Србије": {
+    "role": "Председник",
+    "source": "https://sdpsrbije.rs/kategorija/vesti/",
+    "people": [
+      {
+        "name": "Југ Радивојевић",
+        "src": "/politicke-stranke/portreti/jug-radivojevic.webp",
+        "credit": "Београдско драмско позориште",
+        "source": "https://www.bdp.rs/rukovodstvo"
+      }
+    ]
+  },
+  "ПАРТИЈА УЈЕДИЊЕНИХ ПЕНЗИОНЕРА, ПОЉОПРИВРЕДНИКА И ПРОЛЕТЕРА СРБИЈЕ - СОЛИДАРНОСТ И ПРАВДА": {
+    "role": "Председник",
+    "source": "https://pups.org.rs/2026/03/06/%D0%BF%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA-%D0%BF%D1%83%D0%BF%D1%81-%D0%B0-%D0%BC%D0%B8%D0%BB%D0%B0%D0%BD-%D0%BA%D1%80%D0%BA%D0%BE%D0%B1%D0%B0%D0%B1%D0%B8%D1%9B-%D0%B8%D0%B7-%D0%BE/",
+    "people": [
+      {
+        "name": "Милан Кркобабић",
+        "src": "/institucije/portreti/milan-krkobabic.jpg",
+        "credit": "Влада Републике Србије",
+        "source": "https://www.srbija.gov.rs/biografija/270934/milan-krkobabic.php",
+        "license": "CC BY-NC-ND 3.0 RS",
+        "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/3.0/rs/"
+      }
+    ]
+  },
+  "Српски покрет обнове": {
+    "role": "Председник",
+    "source": "https://www.spo.rs/predsednistvo/",
+    "people": [
+      {
+        "name": "Александар Цветковић",
+        "src": "/politicke-stranke/portreti/aleksandar-cvetkovic.webp",
+        "credit": "Српски покрет обнове",
+        "source": "https://www.spo.rs/predsednistvo/"
+      }
+    ]
+  },
+  "Нова Демократска странка Србије": {
+    "role": "Председник",
+    "source": "https://www.novidss.rs/srp/o-nama/struktura/predsednistvo/",
+    "people": [
+      {
+        "name": "Милош Јовановић",
+        "src": "/politicke-stranke/portreti/milos-jovanovic.webp",
+        "credit": "Novi DSS",
+        "source": "https://commons.wikimedia.org/wiki/File:Milo%C5%A1_Jovanovi%C4%87_2023_(crop).jpg",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+      }
+    ]
+  },
+  "Српска радикална странка": {
+    "role": "Председник",
+    "source": "https://www.srpskaradikalnastranka.org.rs/predsednik.html",
+    "people": [
+      {
+        "name": "Војислав Шешељ",
+        "src": "/politicke-stranke/portreti/vojislav-seselj.webp",
+        "credit": "council.gov.ru",
+        "source": "https://commons.wikimedia.org/wiki/File:Vojislav_%C5%A0e%C5%A1elj_(2016).jpg",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+      }
+    ]
+  },
+  "Покрет СНАГА СРБИЈЕ -БК": {
+    "role": "Председник",
+    "source": "https://www.tanjug.rs/srbija/politika/246670/zavrsene-konsultacije-vucica-sa-predstavnicima-stranke-pokret-snaga-srbije-bk/vest",
+    "people": [
+      {
+        "name": "Драгомир Карић",
+        "src": "/politicke-stranke/portreti/dragomir-karic.webp",
+        "credit": "Ванилица",
+        "source": "https://commons.wikimedia.org/wiki/File:Dragomir_Kari%C4%87_crop.jpg",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+      }
+    ]
+  },
+  "Странка демократске акције Санџака – Stranka demokratske akcije Sandžaka": {
+    "role": "Председник",
+    "source": "https://sda.rs/predsjednik-stranke",
+    "people": [
+      {
+        "name": "Сулејман Угљанин",
+        "src": "/politicke-stranke/portreti/sulejman-ugljanin.webp",
+        "credit": "Medija centar Beograd",
+        "source": "https://commons.wikimedia.org/wiki/File:Sulejman_Ugljanin_MC.jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      }
+    ]
+  },
+  "Либерално демократска партија": {
+    "role": "Председник",
+    "source": "https://www.danas.rs/vesti/politika/cedomir-jovanovic-ldp/",
+    "people": [
+      {
+        "name": "Чедомир Јовановић",
+        "src": "/politicke-stranke/portreti/cedomir-jovanovic.webp",
+        "credit": "Medija Centar Beograd",
+        "source": "https://commons.wikimedia.org/wiki/File:Ceda_Jovanovic_Crop.jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      }
+    ]
+  },
+  "Социјалистичка партија Србије": {
+    "role": "Председник",
+    "source": "https://www.sps.org.rs/predsednistvo/",
+    "people": [
+      {
+        "name": "Ивица Дачић",
+        "src": "/institucije/portreti/ivica-dacic.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Ivica_Dacic_(cropped).jpg",
+        "credit": "Драган Жебељан",
+        "license": "CC BY-SA 3.0 RS",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/rs/"
+      }
+    ]
+  },
+  "Лига социјалдемократа Војводине - ВОЈВОЂАНИ": {
+    "role": "Председник",
+    "source": "https://fonet.rs/politika/izbori-2026/36894936/vucic-nas-deli.html",
+    "people": [
+      {
+        "name": "Бојан Костреш",
+        "src": "/politicke-stranke/portreti/bojan-kostres.webp",
+        "credit": "Непознат аутор",
+        "source": "https://commons.wikimedia.org/wiki/File:Bojan_Kostre%C5%A1_(cropped).jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      }
+    ]
+  },
+  "Савез војвођанских Мађара-Vajdasági Magyar Szövetség": {
+    "role": "Председник",
+    "source": "https://www.vmsz.org.rs/sr/o-nama/predsednistvo",
+    "people": [
+      {
+        "name": "Балинт Пастор",
+        "src": "/politicke-stranke/portreti/balint-pastor.webp",
+        "credit": "Molnár Edvárd",
+        "source": "https://commons.wikimedia.org/wiki/File:B%C3%A1lint_P%C3%A1sztor_(cropped).jpg",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+      }
+    ]
+  },
+  "Странка слободе и правде": {
+    "role": "Председник",
+    "source": "https://ssp.rs/nasi-ljudi/",
+    "people": [
+      {
+        "name": "Драган Ђилас",
+        "src": "/politicke-stranke/portreti/dragan-djilas.webp",
+        "credit": "Medija centar Beograd",
+        "source": "https://commons.wikimedia.org/wiki/File:DraganDjilasMCB.jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      }
+    ]
+  },
+  "ПАРТИЈА ЗА ДЕМОКРАТСКО ДЕЛОВАЊЕ – PARTIA PËR VEPRIM DEMOKRATIK": {
+    "role": "Председник",
+    "source": "https://otvoreniparlament.rs/index.php/poslanik/9898",
+    "people": [
+      {
+        "name": "Шаип Камбери",
+        "src": "/politicke-stranke/portreti/saip-kamberi.webp",
+        "credit": "Južne vesti",
+        "source": "https://commons.wikimedia.org/wiki/File:Shaip_Kamberi.png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "Ново лице Србије": {
+    "role": "Председник",
+    "source": "https://novolicesrbije.rs/novo-lice-srbije-raca/",
+    "people": [
+      {
+        "name": "Милош Парандиловић",
+        "src": "/politicke-stranke/portreti/milos-parandilovic.webp",
+        "credit": "Rtv Stara Pazova",
+        "source": "https://commons.wikimedia.org/wiki/File:Milo%C5%A1_parandilovi%C4%87.png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "Српска напредна странка": {
+    "role": "Председник",
+    "source": "https://sns.org.rs/o-nama/predsednik",
+    "people": [
+      {
+        "name": "Милош Вучевић",
+        "src": "/politicke-stranke/portreti/milos-vucevic.webp",
+        "credit": "Bor Slana",
+        "source": "https://commons.wikimedia.org/wiki/File:Milo%C5%A1_Vu%C4%8Devi%C4%87_(53965807723).jpg",
+        "license": "Јавно власништво"
+      }
+    ]
+  },
+  "Ромска партија": {
+    "role": "Председник",
+    "source": "https://fonet.rs/politika/Srbija/36913365/romska-partija-cestitala-cupicu.html",
+    "people": [
+      {
+        "name": "Срђан Шајн",
+        "src": "/politicke-stranke/portreti/srdjan-sajn.webp",
+        "credit": "Medija centar Beograd",
+        "source": "https://commons.wikimedia.org/wiki/File:Sr%C4%91an_%C5%A0ajn_MC.jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      }
+    ]
+  },
+  "Покрет слободних грађана": {
+    "role": "Председник",
+    "source": "https://pokretslobodnih.rs/predsednistvo/",
+    "people": [
+      {
+        "name": "Павле Грбовић",
+        "src": "/politicke-stranke/portreti/pavle-grbovic.webp",
+        "credit": "СРБИН.инфо",
+        "source": "https://commons.wikimedia.org/wiki/File:Pavle_Grbovi%C4%87,_November_2023.png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "Уједињена сељачка странка": {
+    "role": "Председник",
+    "source": "https://otvoreniparlament.rs/index.php/poslanik/10168",
+    "people": [
+      {
+        "name": "Милија Милетић",
+        "src": "/politicke-stranke/portreti/milija-miletic.webp",
+        "credit": "Južne vesti",
+        "source": "https://commons.wikimedia.org/wiki/File:Milija_Mileti%C4%87.png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "„Заједно за Војводину“": {
+    "role": "Председница",
+    "source": "https://rusini.rs/wp-content/uploads/2025/01/30.12.2024-Odluka-o-izvestaju-analizi-i-oceni-Kodeksa-do-20.12.2024.pdf",
+    "people": [
+      {
+        "name": "Олена Папуга",
+        "src": "/politicke-stranke/portreti/olena-papuga.webp",
+        "credit": "RTV Stara Pazova",
+        "source": "https://commons.wikimedia.org/wiki/File:Olena_Papuga.png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "ПОКРЕТ ЕКОЛОШКИ УСТАНАК Политичка странка": {
+    "role": "Председник",
+    "source": "https://n1info.rs/vesti/ekoloski-ustanak-predlaze-da-voda-postane-ustavna-kategorija/",
+    "people": [
+      {
+        "name": "Александар Јовановић",
+        "src": "/politicke-stranke/portreti/aleksandar-jovanovic.webp",
+        "credit": "tvpirot pirot",
+        "source": "https://commons.wikimedia.org/wiki/File:Aleksandar_Jovanovi%C4%87_%C4%86uta_2022_(cropped).png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "„Нова - Да се струка пита“": {
+    "role": "Председник",
+    "source": "https://www.danas.rs/vesti/politika/nova-da-se-struka-pita-pozvala-clanove-i-simpatizere-da-podrze-studentsku-listu/",
+    "people": [
+      {
+        "name": "Владимир Ковачевић",
+        "src": "/politicke-stranke/portreti/vladimir-kovacevic.webp",
+        "credit": "СРБИН.инфо",
+        "source": "https://commons.wikimedia.org/wiki/File:Vladimir_Kova%C4%8Devi%C4%87.png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "Руска странка": {
+    "role": "Председник",
+    "source": "https://otvoreniparlament.rs/poslanik/9897",
+    "people": [
+      {
+        "name": "Слободан Николић",
+        "src": "/politicke-stranke/portreti/slobodan-nikolic.webp",
+        "credit": "Plus Online",
+        "source": "https://commons.wikimedia.org/wiki/File:Slobodan_Nikoli%C4%87.png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "Странка правде и помирења/Stranka pravde i pomirenja": {
+    "role": "Председник",
+    "source": "https://spp.rs/spp-pod-brojem-6-na-izborima-rik-proglasio-listu-usame-zukorlic-spp-pokret-za-ujedinjenje/",
+    "people": [
+      {
+        "name": "Усаме Зукорлић",
+        "src": "/institucije/portreti/usame-zukorlic.jpg",
+        "credit": "Влада Републике Србије",
+        "source": "https://www.srbija.gov.rs/biografija/493639/usame-zukorlic.php",
+        "license": "CC BY-NC-ND 3.0 RS",
+        "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/3.0/rs/"
+      }
+    ]
+  },
+  "Социјалдемократска странка": {
+    "role": "Председник",
+    "source": "https://www.sds-org.rs/organizacija/organizacija/predsednik/",
+    "people": [
+      {
+        "name": "Борис Тадић",
+        "src": "/izbori/portreti/boris-tadic.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Boris_Tadić_(cropped).jpg",
+        "credit": "Европска комисија / © European Union, 2026",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    ]
+  },
+  "Српска народна партија": {
+    "role": "Председник",
+    "source": "https://srpskanarodnapartija.rs/",
+    "people": [
+      {
+        "name": "Ненад Поповић",
+        "src": "/institucije/portreti/nenad-popovic.jpg",
+        "credit": "Влада Републике Србије",
+        "source": "https://www.srbija.gov.rs/biografija/779965/nenad-popovic.php",
+        "license": "CC BY-NC-ND 3.0 RS",
+        "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/3.0/rs/"
+      }
+    ]
+  },
+  "НАРОДНА СТРАНКА": {
+    "role": "Председник",
+    "source": "https://narodna.org.rs/",
+    "people": [
+      {
+        "name": "Владимир Гајић",
+        "src": "/politicke-stranke/portreti/vladimir-gajic.webp",
+        "credit": "Gigig997",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80_%D0%93%D0%B0%D1%98%D0%B8%D1%9B_.jpg",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+      }
+    ]
+  },
+  "Покрет обнове Краљевине Србије": {
+    "role": "Председник",
+    "source": "https://fonet.rs/politika/Srbija/36916870/mihailovic-podrska-studentima.html",
+    "people": [
+      {
+        "name": "Војислав Михаиловић",
+        "src": "/politicke-stranke/portreti/vojislav-mihailovic.webp",
+        "credit": "СРБИН.инфо",
+        "source": "https://commons.wikimedia.org/wiki/File:Vojislav_Mihailovi%C4%87.png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "ЗДРАВА СРБИЈА": {
+    "role": "Председник",
+    "source": "https://zdravasrbija.org.rs/predsednik/",
+    "people": [
+      {
+        "name": "Милан Стаматовић",
+        "src": "/politicke-stranke/portreti/milan-stamatovic.webp",
+        "credit": "Medija centar Beograd",
+        "source": "https://commons.wikimedia.org/wiki/File:Milan_Stamatovi%C4%87_(cropped).jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      }
+    ]
+  },
+  "Српска странка Заветници": {
+    "role": "Председница",
+    "source": "https://zavetnici.rs/vesti/",
+    "people": [
+      {
+        "name": "Милица Ђурђевић Стаменковски",
+        "src": "/institucije/portreti/milica-djurdjevic-stamenkovski.jpg",
+        "credit": "Влада Републике Србије",
+        "source": "https://www.srbija.gov.rs/templates/vlada/sastav.php?id=177",
+        "license": "CC BY-NC-ND 3.0 RS",
+        "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/3.0/rs/"
+      }
+    ]
+  },
+  "„Доста је било\"": {
+    "role": "Председник",
+    "source": "https://dostajebilo.rs/blog/2024/05/27/dosta-je-bilo-predstavila-tim-za-beograd/?0=lat",
+    "people": [
+      {
+        "name": "Саша Радуловић",
+        "src": "/politicke-stranke/portreti/sasa-radulovic.webp",
+        "credit": "MediaCentar.rs",
+        "source": "https://commons.wikimedia.org/wiki/File:Sasa_Radulovic_Crop.jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      }
+    ]
+  },
+  "Бошњачко српски савез": {
+    "role": "Председник",
+    "source": "https://boss.org.rs/odrzana-ii-izborna-skupstina-boss-a-tandir-i-vucevic-obratili-se-delegatima/",
+    "people": [
+      {
+        "name": "Самир Тандир",
+        "src": "/politicke-stranke/portreti/samir-tandir.webp",
+        "credit": "EmperorHimself",
+        "source": "https://commons.wikimedia.org/wiki/File:Samir_Tandir.png",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+      }
+    ]
+  },
+  "СРБИЈА ЦЕНТАР": {
+    "role": "Председник",
+    "source": "https://srce-org.rs/predsednistvo/",
+    "people": [
+      {
+        "name": "Здравко Понош",
+        "src": "/izbori/portreti/zdravko-ponos.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Zdravko_Ponoš_2022.jpg",
+        "credit": "Јужне вести",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      }
+    ]
+  },
+  "Зелено-леви фронт": {
+    "role": "Копредседници",
+    "source": "https://zelenolevifront.rs/organi/kopredsednici/",
+    "people": [
+      {
+        "name": "Биљана Ђорђевић",
+        "src": "/politicke-stranke/portreti/biljana-djordjevic.webp",
+        "credit": "Medija centar Beograd",
+        "source": "https://commons.wikimedia.org/wiki/File:Biljana_%C4%90or%C4%91evi%C4%87_(cropped).jpg",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+      },
+      {
+        "name": "Радомир Лазовић",
+        "src": "/politicke-stranke/portreti/radomir-lazovic.webp",
+        "credit": "Južne vesti",
+        "source": "https://commons.wikimedia.org/wiki/File:Radomir_Lazovi%C4%87_2022.png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "Народни покрет Србије": {
+    "role": "Председник",
+    "source": "https://nps.org.rs/nas-tim/?lat=lat",
+    "people": [
+      {
+        "name": "Мирослав Алексић",
+        "src": "/politicke-stranke/portreti/miroslav-aleksic.webp",
+        "credit": "Voice of America",
+        "source": "https://commons.wikimedia.org/wiki/File:Miroslav_Aleksi%C4%87_2023.png",
+        "license": "Јавно власништво"
+      }
+    ]
+  },
+  "ПОКРЕТ МИ СНАГА НАРОДА": {
+    "role": "Председник",
+    "source": "https://mi-snaganaroda.rs/o-nama/struktura/predsednik/",
+    "people": [
+      {
+        "name": "Бранимир Несторовић",
+        "src": "/politicke-stranke/portreti/branimir-nestorovic.webp",
+        "credit": "СРБИН.инфо",
+        "source": "https://commons.wikimedia.org/wiki/File:Branimir_Nestorovi%C4%87.png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "Радничка партија": {
+    "role": "Председник",
+    "source": "https://radnickapartija.rs/vise-od-300-novih-clanova-za-nedelju-dana-pristupnica-broj-1-urucena-zoranu-adamovu",
+    "people": [
+      {
+        "name": "Жељко Веселиновић",
+        "src": "/politicke-stranke/portreti/zeljko-veselinovic.webp",
+        "credit": "Naša Televizija",
+        "source": "https://commons.wikimedia.org/wiki/File:%C5%BDeljko_Veselinovi%C4%87.png",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+      }
+    ]
+  },
+  "Српски покрет Двери": {
+    "role": "Председник",
+    "source": "https://dveri.rs/ko-smo-mi",
+    "people": [
+      {
+        "name": "Иван Костић",
+        "src": "/politicke-stranke/portreti/ivan-kostic.webp",
+        "credit": "Народна скупштина Републике Србије",
+        "source": "https://www.parlament.gov.rs/%D0%98%D0%92%D0%90%D0%9D_%D0%9A%D0%9E%D0%A1%D0%A2%D0%98%D0%8B.983.245.html"
+      }
+    ]
+  },
+  "Народна сељачка странка": {
+    "role": "Председник",
+    "source": "https://srpskaenciklopedija.org/doku.php?id=%D0%BC%D0%B0%D1%80%D0%B8%D1%98%D0%B0%D0%BD_%D1%80%D0%B8%D1%81%D1%82%D0%B8%D1%87%D0%B5%D0%B2%D0%B8%D1%9B",
+    "people": [
+      {
+        "name": "Маријан Ристичевић",
+        "src": "/politicke-stranke/portreti/marijan-risticevic.webp",
+        "credit": "Народна скупштина Републике Србије",
+        "source": "https://www.parlament.gov.rs/narodna-skupstina-/sastav/narodni-poslanici/arhiva-saziva/saziv-od-6-februara-2024-.5175.html"
+      }
+    ]
+  },
+  "Бошњачка народна странка/Bošnjačka narodna stranka": {
+    "role": "Председник",
+    "source": "https://otvoreniparlament.rs/osoba/966",
+    "people": [
+      {
+        "name": "Мујо Муковић",
+        "src": "/politicke-stranke/portreti/mujo-mukovic.webp",
+        "credit": "Народна скупштина Републике Србије",
+        "source": "https://www.parlament.gov.rs/narodna-skupstina-/sastav/narodni-poslanici/arhiva-saziva/saziv-od-16-aprila-2014.3422.html"
+      }
+    ]
+  },
+  "„Зелени Србије’’": {
+    "role": "Председник",
+    "source": "https://srpskaenciklopedija.org/doku.php?id=%D0%B7%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8_%D1%81%D1%80%D0%B1%D0%B8%D1%98%D0%B5",
+    "people": [
+      {
+        "name": "Иван Карић",
+        "src": "/politicke-stranke/portreti/ivan-karic.webp",
+        "credit": "Народна скупштина Републике Србије",
+        "source": "https://www.parlament.gov.rs/narodna-skupstina-/sastav/narodni-poslanici/arhiva-saziva/saziv-od-6-februara-2024-.5175.html"
+      }
+    ]
+  },
+  "Странка Руско-Српских Родољуба": {
+    "role": "Председник",
+    "source": "https://strankaruskosrpskihrodoljuba.rs/",
+    "people": [
+      {
+        "name": "Дејан Банковић",
+        "src": "/politicke-stranke/portreti/dejan-bankovic.webp",
+        "credit": "Странка руско-српских родољуба",
+        "source": "https://strankaruskosrpskihrodoljuba.rs/"
+      }
+    ]
+  },
+  "Српско Руски Фронт": {
+    "role": "Председник",
+    "source": "https://www.srpskoruskifront.rs/",
+    "people": [
+      {
+        "name": "Добросав Марић",
+        "src": "/politicke-stranke/portreti/dobrosav-maric.webp",
+        "credit": "Српско руски фронт",
+        "source": "https://www.srpskoruskifront.rs/"
+      }
+    ]
+  },
+  "НАРОДНИ ПОКРЕТ ДИНАРА-ДРИНА-ДУНАВ": {
+    "role": "Председник",
+    "source": "https://npddd.rs/Home/Index",
+    "people": [
+      {
+        "name": "Томислав Бокан",
+        "src": "/politicke-stranke/portreti/tomislav-bokan.webp",
+        "credit": "Народни покрет Динара-Дрина-Дунав",
+        "source": "https://npddd.rs/Home/Index"
+      }
+    ]
+  },
+  "Демократска партија Македонаца – Демократска партија на македонците": {
+    "role": "Председница",
+    "source": "https://dpm-srbija.rs/organizacija/",
+    "people": [
+      {
+        "name": "Маја Георгиевска",
+        "src": "/politicke-stranke/portreti/maja-georgievska.webp",
+        "credit": "Демократска партија Македонаца",
+        "source": "https://dpm-srbija.rs/organizacija/"
+      }
+    ]
+  },
+  "ИСТИНА - ADAVIERA": {
+    "role": "Председница",
+    "source": "https://istina.org.rs/ko-smo-mi/?pismo=cir",
+    "people": [
+      {
+        "name": "Ивана Вујасин",
+        "src": "/politicke-stranke/portreti/ivana-vujasin.webp",
+        "credit": "Истина",
+        "source": "https://istina.org.rs/ko-smo-mi/?pismo=cir"
+      }
+    ]
+  },
+  "Самостална српска странка": {
+    "role": "Председник",
+    "source": "https://samostalna.rs/organizacija/",
+    "people": [
+      {
+        "name": "Андреја Младеновић",
+        "src": "/politicke-stranke/portreti/andreja-mladenovic.webp",
+        "credit": "Самостална српска странка",
+        "source": "https://samostalna.rs/"
+      }
+    ]
+  },
+  "Демократска заједница војвођанских Мађара – Vajdasági Magyarok Demokratikus Közössége": {
+    "role": "Председник",
+    "source": "https://www.vmdk.org.rs/elnokseg/",
+    "people": [
+      {
+        "name": "Чонка Арон",
+        "src": "/politicke-stranke/portreti/conka-aron.webp",
+        "credit": "Демократска заједница војвођанских Мађара",
+        "source": "https://www.vmdk.org.rs/elnokseg/"
+      }
+    ]
+  },
+  "Санџачка демократска партија": {
+    "role": "Председник",
+    "source": "https://rtvnp.rs/2026/09/10/sdp-spremna-za-izbore-prikupljanje-potpisa-podrske-od-petka-11-septrmbra/207626",
+    "people": [
+      {
+        "name": "Самир Лекић",
+        "src": "/politicke-stranke/portreti/samir-lekic.webp",
+        "credit": "Скупштина града Новог Пазара",
+        "source": "https://www.eskupstina.novipazar.rs/sr-rs/sastav-skupstine/odbornici/evropski-novi-pazar-rasim-ljajic/219-samir-lekic"
+      }
+    ]
+  }
+}

@@ -1,0 +1,230 @@
+.parties {
+  width: min(100%, var(--layout-wide));
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-8) var(--space-16);
+  overflow-wrap: anywhere;
+}
+.parties-heading {
+  padding-bottom: var(--space-6);
+  margin-bottom: var(--space-8);
+  border-bottom: 1px solid var(--border);
+}
+.parties-heading h1,
+.party-entry h2,
+.party-feature h2,
+.party-story h2,
+.party-history nav h2 {
+  font-family: var(--type-editorial);
+  line-height: var(--leading-title);
+  font-weight: 500;
+}
+.parties-heading h1 {
+  font-size: clamp(var(--text-title), 4vw, var(--text-display));
+}
+.parties-heading nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+.party-columns,
+.party-history {
+  display: grid;
+  align-items: start;
+  gap: var(--space-8);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.party-directory .ui-input {
+  width: 100%;
+}
+.party-coverage,
+.party-portrait figcaption,
+.party-members small {
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+}
+.party-coverage {
+  margin-block: var(--space-2);
+}
+.parties :where(p, figcaption, section, article) a:not(.ui-button),
+.party-next {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.party-entry {
+  padding-block: var(--space-6) var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.party-entry:first-of-type {
+  margin-top: var(--space-4);
+}
+.party-entry h2,
+.party-feature h2,
+.party-story h2 {
+  font-size: var(--text-title);
+}
+.party-entry h2 small {
+  color: var(--muted-foreground);
+  font: 500 var(--text-reading)/var(--leading-body) var(--type-ui);
+}
+.party-entry > p,
+.party-story p,
+.party-feature > p {
+  margin-top: var(--space-2);
+}
+.party-entry > p {
+  max-width: var(--measure-reading);
+}
+.party-entry .ui-accordion {
+  margin-top: var(--space-2);
+}
+.party-roster-heading {
+  color: var(--muted-foreground);
+}
+.party-members {
+  padding: 0;
+  margin-block: var(--space-2) var(--space-4);
+  list-style: none;
+}
+.party-members li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.party-feature {
+  padding: var(--space-4);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.party-portrait {
+  margin: 0;
+}
+.party-portrait img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5/4;
+  height: auto;
+  object-fit: cover;
+  object-position: 50% 28%;
+  border-radius: var(--radius);
+}
+.party-portrait figcaption {
+  margin-top: var(--space-1);
+}
+.party-feature h2,
+.party-next {
+  margin-top: var(--space-4);
+}
+.party-fact {
+  background: var(--editorial);
+  color: var(--editorial-foreground);
+  padding: var(--space-4);
+  margin-block: var(--space-4);
+  border-radius: var(--radius);
+}
+.party-fact a {
+  font-size: var(--text-caption);
+}
+.party-next {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ring);
+}
+.party-history {
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr);
+}
+.party-history nav {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+.party-history nav a {
+  display: grid;
+  gap: var(--space-1);
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: var(--space-4);
+}
+.party-history nav strong,
+.party-year {
+  color: var(--ring);
+}
+.party-story {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  padding-block: var(--space-8);
+  border-top: 1px solid var(--border);
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+.party-story .party-portrait img {
+  aspect-ratio: 4/5;
+}
+.party-year {
+  display: block;
+  font-family: var(--type-editorial);
+  margin-bottom: var(--space-2);
+}
+@media (max-width: 800px) {
+  .parties {
+    padding: var(--space-6) var(--space-4) var(--space-12);
+  }
+  .party-columns,
+  .party-history {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .party-history nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .party-history nav h2 {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .party-story {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .party-story .party-portrait {
+    max-width: 15rem;
+  }
+}
+
+.party-presidents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  margin-block: var(--space-4);
+}
+.party-president {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+}
+.party-president img {
+  width: calc(var(--space-12) * 2);
+  height: calc(var(--space-6) * 5);
+  flex: none;
+  object-fit: contain;
+  background: var(--surface-subtle);
+  border-radius: var(--radius);
+}
+.party-president figcaption {
+  display: grid;
+  gap: var(--space-1);
+}
+.party-president-role,
+.party-president small {
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}
+.party-president-name {
+  font-weight: 600;
+  font-size: var(--text-reading);
+}
