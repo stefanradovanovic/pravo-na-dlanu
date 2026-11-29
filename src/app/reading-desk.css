@@ -542,8 +542,6 @@ html:has(.header-search .ui-input:focus) {
   max-height: max(10rem, calc(100dvh - 21rem - var(--header-height)));
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--input) transparent;
 }
 .article-navigation li a {
   display: flex;

@@ -1,15 +1,4 @@
 /* Learning uses the shared shadcn controls; these rules arrange the content. */
-html:has(.learning-page),
-html.quiz-law-page,
-.learning-article-dialog,
-html:has(.institution-page),
-.institution-page .institution-directory-sidebar,
-.institution-page .institution-group-index > ul {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--brand) 70%, var(--background))
-    transparent;
-}
-
 .learning-result-heading {
   display: flex;
   align-items: flex-start;
