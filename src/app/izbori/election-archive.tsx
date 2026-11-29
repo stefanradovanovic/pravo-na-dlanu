@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowDownRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,19 +33,19 @@ import {
   formatNumber,
 } from "./election-record";
 import {
+  ElectionPeriodDrawer,
   ElectionPeriodNavigation,
   yearAtReadingPosition,
   type ElectionEraWithYears,
 } from "./election-period-navigation";
 
 const kindTabs = [
-  "all",
+  "assembly",
   "president",
   "local",
-  "assembly",
   "provincial",
   "delegates",
-] as const satisfies readonly (ElectionKind | "all")[];
+] as const satisfies readonly ElectionKind[];
 const comparisonOptions = [
   { value: "assembly", label: electionKinds.assembly },
   { value: "president", label: electionKinds.president },
@@ -62,10 +62,10 @@ const highlights = [
 
 function ArchiveHighlights({
   elections,
-  resetFilters,
+  showElection,
 }: {
   elections: Election[];
-  resetFilters?: () => void;
+  showElection: (kind: ElectionKind) => void;
 }) {
   return (
     <nav className="elections-highlights" aria-label="Издвојено из хронологије">
@@ -79,14 +79,13 @@ function ArchiveHighlights({
             href={`#${id}`}
             onClick={(event) => {
               if (
-                resetFilters &&
                 !event.metaKey &&
                 !event.ctrlKey &&
                 !event.shiftKey &&
                 !event.altKey
               ) {
                 // Restore the target before the browser follows the fragment.
-                flushSync(resetFilters);
+                flushSync(() => showElection(election.kind));
               }
             }}
           >
@@ -121,12 +120,46 @@ export function ElectionArchive({ eras }: { eras: ElectionEra[] }) {
   const resultsPanel = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
-  const [kind, setKind] = useState<ElectionKind | "all">("all");
+  // Export every record for readers without JavaScript and for incoming fragments.
+  const [kind, setKind] = useState<ElectionKind | null>(null);
+  const selectedKind = kind ?? kindTabs[0];
+  const pendingFragment = useRef("");
   const elections = useMemo(() => eras.flatMap((era) => era.elections), [eras]);
+
+  useLayoutEffect(() => {
+    function followFragment(initial: boolean) {
+      const id = window.location.hash.slice(1);
+      if (!initial && document.getElementById(id)) return;
+      const era = eras.find((era) => era.id === id);
+      const candidates =
+        era?.elections ??
+        elections.filter(
+          (record) => record.id === id || `godina-${record.year}` === id,
+        );
+      const targetKind = kindTabs.find((tab) =>
+        candidates.some((record) => record.kind === tab),
+      );
+      if (!initial && !targetKind) return;
+      pendingFragment.current = id;
+      setQuery("");
+      setKind(targetKind ?? kindTabs[0]);
+    }
+    followFragment(true);
+    const onHashChange = () => followFragment(false);
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [elections, eras]);
+
+  useLayoutEffect(() => {
+    if (kind && pendingFragment.current) {
+      document.getElementById(pendingFragment.current)?.scrollIntoView();
+      pendingFragment.current = "";
+    }
+  }, [kind, query]);
   const visibleEras = eras
     .map((era) => {
       const elections = era.elections.filter((election) =>
-        matchesElection(election, query, kind, era.title),
+        matchesElection(election, query, kind ?? "all", era.title),
       );
       return { ...era, elections, years: groupByYear(elections) };
     })
@@ -135,7 +168,22 @@ export function ElectionArchive({ eras }: { eras: ElectionEra[] }) {
     (total, { elections }) => total + elections.length,
     0,
   );
-  const filtered = Boolean(query.trim()) || kind !== "all";
+  const filtered = Boolean(query.trim()) || selectedKind !== kindTabs[0];
+  const hasResults = count > 0;
+
+  useLayoutEffect(() => {
+    const tab = typeStrip.current?.querySelector<HTMLElement>(
+      '[role="tab"][aria-selected="true"]',
+    );
+    const scroller = tab?.closest<HTMLElement>(".elections-type-scroll");
+    if (!tab || !scroller) return;
+    const bounds = scroller.getBoundingClientRect();
+    const item = tab.getBoundingClientRect();
+    if (item.left < bounds.left || item.right > bounds.right) {
+      scroller.scrollLeft +=
+        item.left - bounds.left - (bounds.width - item.width) / 2;
+    }
+  }, [selectedKind, hasResults]);
 
   function changeKind(value: string | null) {
     const nextKind = kindTabs.find((tab) => tab === value);
@@ -171,21 +219,18 @@ export function ElectionArchive({ eras }: { eras: ElectionEra[] }) {
     });
   }
 
-  function clearFilters() {
-    setQuery("");
-    setKind("all");
-    if (typeStrip.current) typeStrip.current.scrollLeft = 0;
-  }
-
   return (
     <>
       <ArchiveHighlights
         elections={elections}
-        resetFilters={filtered ? clearFilters : undefined}
+        showElection={(nextKind) => {
+          setQuery("");
+          setKind(nextKind);
+        }}
       />
       <Tabs
         className="elections-archive-tabs"
-        value={kind}
+        value={selectedKind}
         onValueChange={changeKind}
       >
         <div className="elections-lookup">
@@ -202,24 +247,31 @@ export function ElectionArchive({ eras }: { eras: ElectionEra[] }) {
           </div>
           <ElectionComparison elections={elections} />
         </div>
-        <div
-          id="vrsta-izbora"
-          className="elections-type-scroll"
-          ref={typeStrip}
-        >
-          <TabsList variant="line" aria-label="Врста избора">
-            {kindTabs.map((tab) => (
-              <TabsTrigger key={tab} value={tab}>
-                {tab === "all" ? "Сви избори" : electionKinds[tab]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <div id="vrsta-izbora" className="elections-type-bar" ref={typeStrip}>
+          {hasResults && (
+            <div className="elections-period-trigger">
+              <ElectionPeriodDrawer
+                eras={visibleEras}
+                timelineRef={timelineRef}
+                typeStripRef={typeStrip}
+              />
+            </div>
+          )}
+          <div className="elections-type-scroll">
+            <TabsList variant="line" aria-label="Врста избора">
+              {kindTabs.map((tab) => (
+                <TabsTrigger key={tab} value={tab}>
+                  {electionKinds[tab]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
         </div>
         <p role="status" className="elections-search-status">
           {filtered ? `Пронађени записи: ${count}` : ""}
         </p>
-        <TabsContent ref={resultsPanel} value={kind}>
-          {count ? (
+        <TabsContent ref={resultsPanel} value={selectedKind}>
+          {hasResults ? (
             <div className="elections-archive-layout">
               <ElectionPeriodNavigation
                 eras={visibleEras}
@@ -238,11 +290,11 @@ export function ElectionArchive({ eras }: { eras: ElectionEra[] }) {
               <Button
                 variant="outline"
                 onClick={() => {
-                  clearFilters();
+                  setQuery("");
                   searchInput.current?.focus();
                 }}
               >
-                Прикажи све изборе
+                Очисти претрагу
               </Button>
             </div>
           )}
@@ -295,6 +347,7 @@ function EraSection({ era }: { era: ElectionEraWithYears }) {
     <section
       className="elections-era"
       id={era.id}
+      tabIndex={-1}
       aria-labelledby={`${era.id}-title`}
     >
       <header>
@@ -307,6 +360,7 @@ function EraSection({ era }: { era: ElectionEraWithYears }) {
           className="elections-year"
           id={`godina-${year}`}
           data-year={year}
+          tabIndex={-1}
           key={year}
         >
           <h4 className="elections-year-label">{year}.</h4>

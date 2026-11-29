@@ -318,11 +318,9 @@ test("an agent can find and filter the election archive through its named contro
     });
     assert.match(
       view.getByRole("status").textContent ?? "",
-      /Пронађени записи: 3/,
+      /Пронађени записи: 1/,
     );
-    assert.ok(
-      view.getByRole("heading", { name: "Избори за председника Републике" }),
-    );
+    assert.ok(view.container.querySelector("#skupstina-2022"));
     assert.equal(view.queryByRole("heading", { name: "После Тита" }), null);
     await act(async () => {
       const result = await agent.act({
@@ -331,6 +329,23 @@ test("an agent can find and filter the election archive through its named contro
       assert.ok(result.ok, result.error?.message);
     });
     assert.ok(view.getByRole("tab", { name: "Локални", selected: true }));
+    await act(async () => {
+      const result = await agent.act({
+        steps: [{ ref: "Периоди", action: "setOpen", args: [true] }],
+      });
+      assert.ok(result.ok, result.error?.message);
+    });
+    const periods = view.getByRole("button", { name: "Периоди" });
+    assert.ok(periods.hasAttribute("data-open"));
+    await act(async () => {
+      const result = await agent.act({
+        steps: [
+          { ref: "Историјски периоди", action: "setOpen", args: [false] },
+        ],
+      });
+      assert.ok(result.ok, result.error?.message);
+    });
+    assert.ok(periods.hasAttribute("data-closed"));
     assert.ok(
       view.getByRole("heading", { name: "Избори за Скупштину града Београда" }),
     );
