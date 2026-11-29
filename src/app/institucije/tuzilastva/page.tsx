@@ -1,13 +1,12 @@
+import { InstitutionHierarchyMap } from "../hierarchy/institution-hierarchy-map";
+import { mapLabels } from "../hierarchy/map-labels";
+import { prosecutionKeywords } from "@/lib/prosecution-hierarchy-search";
 import type { Metadata } from "next";
 import { getProsecutionHierarchy } from "@/lib/prosecution-hierarchy";
 import { siteMetadata } from "@/lib/social-metadata";
 import { InstitutionSources } from "../institution-sources";
 import { SourceAccessDate } from "../ministry-profile";
 import { UpcomingTerritorialChange } from "../territorial-directory-parts";
-import { ProsecutionExplorer } from "./prosecution-explorer";
-import "../institutions.css";
-import "../court-directory.css";
-import "../institution-directory.css";
 
 export const metadata: Metadata = {
   ...siteMetadata("/institucije/tuzilastva"),
@@ -17,45 +16,50 @@ export const metadata: Metadata = {
 };
 
 export default function ProsecutionMapPage() {
-  const { offices, sources, sourceDate, transition } = getProsecutionHierarchy();
+  const { offices, sources, sourceDate, transition } =
+    getProsecutionHierarchy();
   return (
-    <main id="main" className="institution-page prosecution-page">
-      <header className="institution-intro">
-        <a
-          className="text-link"
-          href="/institucije#institucija-javno-tuzilastvo"
-        >
-          ← Јавно тужилаштво
-        </a>
-        <h1>Мапа јавних тужилаштава</h1>
-        <p className="heading-description">
-          Изаберите тужилаштво да видите шта ради и како је повезано са другим
-          тужилаштвима.
-        </p>
-      </header>
-      <ProsecutionExplorer offices={offices} />
-      <details className="mt-6">
-        <summary>Извори и обухват мапе</summary>
-        <p className="my-3">
-          Свака тачка означава самостално јавно тужилаштво. Линија га повезује
-          са непосредно вишим тужилаштвом. Опис надлежности је уредничко
-          објашњење засновано на прописима.
-        </p>
-        <p className="my-3">
-          Више и основно јавно тужилаштво у Косовској Митровици приказани су
-          према прелазним одредбама о законској мрежи тужилаштава.
-        </p>
-        {transition && (
-          <UpcomingTerritorialChange
-            {...transition}
-            description="Четврто основно јавно тужилаштво у Београду преузима Земун и Сурчин."
-          />
-        )}
-        <InstitutionSources sources={sources} />
-        <p className="mt-3">
-          <SourceAccessDate accessedAt={sourceDate} />
-        </p>
-      </details>
-    </main>
+    <InstitutionHierarchyMap
+      header={{
+        title: "Мапа јавних тужилаштава",
+        description:
+          "Изаберите тужилаштво да видите шта ради и како је повезано са другим тужилаштвима.",
+        backHref: "/institucije#institucija-javno-tuzilastvo",
+        backLabel: "Јавно тужилаштво",
+      }}
+      content={{
+        copy: mapLabels.prosecutions,
+        entries: offices.map((office) => ({
+          ...office,
+          searchKeywords: prosecutionKeywords(office),
+          placement: office.level === "special" ? "below-parent" : undefined,
+        })),
+        countLabel: `Тужилаштава у мрежи · ${offices.length}`,
+        visitInformation: true,
+      }}
+      sources={
+        <>
+          <p className="my-3">
+            Свака тачка означава самостално јавно тужилаштво. Линија га повезује
+            са непосредно вишим тужилаштвом. Опис надлежности је уредничко
+            објашњење засновано на прописима.
+          </p>
+          <p className="my-3">
+            Више и основно јавно тужилаштво у Косовској Митровици приказани су
+            према прелазним одредбама о законској мрежи тужилаштава.
+          </p>
+          {transition && (
+            <UpcomingTerritorialChange
+              {...transition}
+              description="Четврто основно јавно тужилаштво у Београду преузима Земун и Сурчин."
+            />
+          )}
+          <InstitutionSources sources={sources} />
+          <p className="mt-3">
+            <SourceAccessDate accessedAt={sourceDate} />
+          </p>
+        </>
+      }
+    />
   );
 }

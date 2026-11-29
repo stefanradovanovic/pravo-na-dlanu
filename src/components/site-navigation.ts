@@ -1,3 +1,4 @@
+import { authorityMaps } from "@/lib/authority-maps";
 import {
   BookA,
   BookOpen,
@@ -13,6 +14,11 @@ export const searchNavigationHref = "/#pretraga";
 export const mapNavigation = [
   { href: "/institucije/tuzilastva", label: "Мапа тужилаштава" },
   { href: "/institucije/sudovi", label: "Мапа судова Србије" },
+  { href: authorityMaps.local.href, label: authorityMaps.local.title },
+  {
+    href: authorityMaps.provincial.href,
+    label: authorityMaps.provincial.title,
+  },
 ] as const;
 
 export const siteNavigation = [

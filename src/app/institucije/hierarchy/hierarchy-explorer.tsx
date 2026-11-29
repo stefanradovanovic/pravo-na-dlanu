@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type ComponentType } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ChevronDown, ListTree, LocateFixed, Network } from "lucide-react";
 import {
   Dialog,
@@ -13,9 +13,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { normalizeCourtSearch } from "@/lib/court-search";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type {
-  HierarchyConnection,
   HierarchyEntry,
+  HierarchyContent,
 } from "@/lib/institution-hierarchy";
+import { searchHierarchyEntries } from "@/lib/hierarchy-search";
 import { OfficeVisitDetails } from "./office-visit-details";
 import { InstitutionSearchInput } from "../institution-search-input";
 import { InstitutionSources } from "../institution-sources";
@@ -56,7 +57,7 @@ function ancestryOf(
   return ancestry.reverse();
 }
 
-export function EntryLink({
+function EntryLink({
   office,
   onSelect,
   current,
@@ -87,26 +88,39 @@ function EntryList({
   selectedId,
   onSelect,
   childrenLabel,
+  locate,
 }: {
   branches: HierarchyBranch[];
   ancestry: Set<string>;
   selectedId: string | undefined;
   onSelect: EntryLinkHandler;
   childrenLabel: string;
+  locate: (id: string) => void;
 }) {
   return (
     <ul className="prosecution-office-list">
       {branches.map(({ office, children }) => (
         <li key={office.id}>
-          <EntryLink
-            office={office}
-            onSelect={onSelect}
-            current={selectedId === office.id}
-          />
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <EntryLink
+              office={office}
+              onSelect={onSelect}
+              current={selectedId === office.id}
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => locate(office.id)}
+              aria-label={`Прикажи на мапи · ${office.name}`}
+            >
+              <LocateFixed aria-hidden="true" />
+              На мапи
+            </Button>
+          </div>
           {children.length > 0 && (
             <details
               open={
-                office.level === "supreme" ||
+                (!office.parentId && office.placement !== "row") ||
                 ancestry.has(office.id) ||
                 undefined
               }
@@ -123,6 +137,7 @@ function EntryList({
                 selectedId={selectedId}
                 onSelect={onSelect}
                 childrenLabel={childrenLabel}
+                locate={locate}
               />
             </details>
           )}
@@ -132,30 +147,18 @@ function EntryList({
   );
 }
 
-export type HierarchyDetailsProps<T extends HierarchyEntry> = {
-  entry: T;
-  entries: T[];
-  connections: HierarchyConnection[];
-  onSelect: EntryLinkHandler;
-};
-
-export function HierarchyExplorer<T extends HierarchyEntry>({
-  offices,
-  search,
+export function HierarchyExplorer({
+  entries: offices,
+  copy: labels,
   countLabel,
-  courtConnections,
-  Details,
-}: {
-  offices: T[];
-  search: (entries: T[], query: string) => T[];
-  countLabel: string;
-  courtConnections?: HierarchyConnection[];
-  Details?: ComponentType<HierarchyDetailsProps<T>>;
-}) {
-  const courts = Boolean(courtConnections);
+  connections,
+  visitInformation,
+  guides,
+}: HierarchyContent) {
   const [query, setQuery] = useState("");
   const [chosenTarget, setChosenTarget] = useState<MapSearchTarget>();
   const [view, setView] = useState("map");
+  const [lastEntryId, setLastEntryId] = useState<string>();
   const fragment = useInstitutionFragment();
   const { roots, branches } = useMemo(() => buildHierarchy(offices), [offices]);
   const selected = fragment ? branches.get(fragment) : undefined;
@@ -171,8 +174,8 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
   const mapTab = useRef<HTMLButtonElement>(null);
   const searching = query.trim().length > 0;
   const results = useMemo(
-    () => search(offices, query),
-    [offices, query, search],
+    () => searchHierarchyEntries(offices, query),
+    [offices, query],
   );
   const normalizedQuery = normalizeCourtSearch(query);
   const specificMatch =
@@ -187,6 +190,23 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
     [matchId],
   );
   const searchTarget = chosenTarget ?? automaticTarget;
+  const guideEntry =
+    selected?.office ??
+    branches.get(searchTarget?.id ?? lastEntryId ?? "")?.office;
+  const guide = guideEntry?.guideKey && guides?.[guideEntry.guideKey];
+  const relationGroups = new Map<string, HierarchyEntry[]>();
+  if (selected && labels.relationHeadings) {
+    for (const edge of connections ?? []) {
+      const incoming = edge.childId === selectedId;
+      if (!incoming && edge.parentId !== selectedId) continue;
+      const title = labels.relationHeadings[edge.kind]?.[incoming ? 0 : 1];
+      const neighbor = branches.get(incoming ? edge.parentId : edge.childId);
+      if (!title || !neighbor) continue;
+      const group = relationGroups.get(title) ?? [];
+      group.push(neighbor.office);
+      relationGroups.set(title, group);
+    }
+  }
 
   function changeQuery(value: string) {
     setQuery(value);
@@ -194,6 +214,7 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
   }
 
   function locateResult(id: string, focus: boolean) {
+    setLastEntryId(id);
     setView("map");
     setChosenTarget({ id, focus });
   }
@@ -204,6 +225,7 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
     fromSearch = false,
   ) {
     if (window.location.hash === `#${id}`) return;
+    setLastEntryId(id);
     if (fromSearch) locateResult(id, false);
     if (selected) {
       window.history.replaceState(window.history.state, "", `#${id}`);
@@ -217,6 +239,7 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
 
   function clearSelection() {
     if (!selected) return;
+    setLastEntryId(selected.office.id);
     if (openedFromSearch.current) locateResult(selected.office.id, true);
     window.history.replaceState(
       window.history.state,
@@ -247,7 +270,7 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
     <div className="prosecution-explorer">
       <form
         role="search"
-        aria-label={courts ? "Претрага судова" : "Претрага јавних тужилаштава"}
+        aria-label={labels.form}
         className="prosecution-search"
         onSubmit={(event) => {
           event.preventDefault();
@@ -264,10 +287,8 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
         }}
       >
         <InstitutionSearchInput
-          label={courts ? "Претрага судова" : "Претрага тужилаштава"}
-          placeholder={
-            courts ? "Пронађите суд или место" : "Пронађите тужилаштво или град"
-          }
+          label={labels.search}
+          placeholder={labels.placeholder}
           value={query}
           onValueChange={changeQuery}
         />
@@ -280,9 +301,7 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
           {searching
             ? results.length
               ? `Број резултата · ${results.length}`
-              : courts
-                ? "Нема судова за овај упит."
-                : "Нема тужилаштава за овај упит."
+              : labels.empty
             : countLabel}
         </p>
         {searching && results.length > 0 && (
@@ -315,10 +334,7 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
       </section>
       <div className="prosecution-workspace" ref={workspace}>
         <Tabs value={view} onValueChange={(value) => value && setView(value)}>
-          <TabsList
-            variant="line"
-            aria-label={courts ? "Приказ судова" : "Приказ тужилаштава"}
-          >
+          <TabsList variant="line" aria-label={labels.views}>
             <TabsTrigger value="map" ref={mapTab}>
               <Network aria-hidden="true" />
               Мапа
@@ -337,10 +353,34 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
               onSelect={handleEntryLink}
               onReset={() => {
                 clearSelection();
+                setLastEntryId(undefined);
                 changeQuery("");
               }}
-              courtConnections={courtConnections}
+              copy={labels}
+              mapConnections={connections}
             />
+            {guide && guideEntry && (
+              <section
+                className="mt-6"
+                aria-label={guide.title + " · " + guideEntry.seat}
+              >
+                <h2 className="font-semibold">
+                  {guide.title} · {guideEntry.seat}
+                </h2>
+                <div className="mt-3 grid gap-4 lg:grid-cols-3">
+                  {guide.sections.map((section) => (
+                    <div key={section.title}>
+                      <h3 className="font-semibold">{section.title}</h3>
+                      <p>{section.text}</p>
+                    </div>
+                  ))}
+                </div>
+                <details className="mt-3">
+                  <summary>Правни основ</summary>
+                  <InstitutionSources sources={guide.sources} />
+                </details>
+              </section>
+            )}
           </TabsContent>
           <TabsContent value="list">
             <EntryList
@@ -348,7 +388,8 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
               selectedId={selectedId}
               ancestry={ancestors}
               onSelect={handleEntryLink}
-              childrenLabel={courts ? "Судови и одељења" : "Нижа тужилаштва"}
+              childrenLabel={labels.children}
+              locate={(id) => locateResult(id, true)}
             />
           </TabsContent>
         </Tabs>
@@ -389,16 +430,31 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
                       {selected.office.transitionalNote}
                     </p>
                   )}
-                  <OfficeVisitDetails office={selected.office} />
-                  {Details && courtConnections && (
-                    <Details
-                      entry={selected.office}
-                      entries={offices}
-                      connections={courtConnections}
-                      onSelect={handleEntryLink}
-                    />
+                  {visitInformation && (
+                    <OfficeVisitDetails office={selected.office} />
                   )}
-                  {!Details && ancestry.length > 1 && (
+                  {selected.office.paragraphs?.map((text) => (
+                    <p key={text}>{text}</p>
+                  ))}
+                  {Array.from(relationGroups, ([label, neighbors]) => (
+                    <section key={label} className="prosecution-relations">
+                      <h3>{label}</h3>
+                      <ul
+                        aria-label={label}
+                        className="prosecution-office-list"
+                      >
+                        {neighbors.map((office) => (
+                          <li key={office.id}>
+                            <EntryLink
+                              office={office}
+                              onSelect={handleEntryLink}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                  {!labels.relationHeadings && ancestry.length > 1 && (
                     <div className="prosecution-relations">
                       <h3 id="prosecution-ancestry">Пут од врха хијерархије</h3>
                       <ol
@@ -417,10 +473,10 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
                       </ol>
                     </div>
                   )}
-                  {!Details && selected.children.length > 0 && (
+                  {!labels.relationHeadings && selected.children.length > 0 && (
                     <div className="prosecution-relations">
                       <h3 id="prosecution-children">
-                        Непосредно нижа тужилаштва
+                        {labels.childHeading ?? labels.children}
                       </h3>
                       <ul
                         aria-labelledby="prosecution-children"

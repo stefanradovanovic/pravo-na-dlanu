@@ -39,6 +39,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## UI development
 
+- For every new or updated institutional hierarchy map, use `InstitutionHierarchyMap` in `src/app/institucije/hierarchy/institution-hierarchy-map.tsx`. Supply the header and map content (entries, connections, labels, sources and explanations). Implement shared interaction or layout changes in this component and its shared internals. The public prosecutions map at `/institucije/tuzilastva` is the reference for behavior and appearance.
+
 - For UI implementation or review, read and apply the relevant installed AI for UI `SKILL.md` files in `.agents/skills/`. Use `emil-design-eng` for general UI work and the matching focused skill for a specific task. Follow the workflow in `docs/design/skills.md`.
 - Compose shared components and variants from the shadcn/ui facade. Make recurring UI patterns reusable and use the default `Button` variant from `src/components/ui/button.tsx` for primary actions.
 - Use the shared design tokens for typography, spacing, colors, radii, and other visual properties. If a design requirement needs a new shared token or component variant, propose it and get approval before adding or using it. Define the approved option in the shared design system.

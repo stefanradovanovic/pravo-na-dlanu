@@ -11,11 +11,11 @@ import {
 import { Minus, Plus, Scan } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  isTerritorialConnection,
   type HierarchyConnection,
   type HierarchyEntry,
 } from "@/lib/institution-hierarchy";
-import { courtEdgePath, measureCourtColumns } from "./court-edge-path";
+import type { MapCopy } from "@/lib/institution-hierarchy";
+import { hierarchyEdgePath, measureColumns } from "./hierarchy-edge-path";
 import "@xyflow/react/dist/style.css";
 
 const maxZoom = 8;
@@ -43,12 +43,13 @@ type LabelSize = { width: number; height: number };
 function layout(
   roots: HierarchyBranch[],
   sizes: ReadonlyMap<string, LabelSize>,
-  courts: boolean,
+  columnCount: number,
+  columnWidth: number,
+  explicitConnections: boolean,
 ) {
-  const columnWidth = courts ? 304 : 280;
-  const graphWidth = columnWidth * 7;
-  const rowGap = courts ? 16 : 8;
-  const branchGap = courts ? 32 : rowGap;
+  const graphWidth = columnWidth * columnCount;
+  const rowGap = explicitConnections ? 16 : 8;
+  const branchGap = explicitConnections ? 32 : rowGap;
   const positions = new Map<string, MapPoint>();
   function place(
     branch: HierarchyBranch,
@@ -88,9 +89,13 @@ function layout(
 
   let bottom = 64;
   for (const root of roots) {
-    if (root.office.level === "constitutional") {
-      const supreme = roots.find(({ office }) => office.level === "supreme");
-      const center = supreme && positions.get(supreme.office.id);
+    if (root.office.placement === "row") {
+      bottom = place(root, -Math.floor(columnCount / 2), bottom, 1) + branchGap;
+      continue;
+    }
+    if (root.office.placement === "detached") {
+      const mainRoot = roots.find(({ office }) => !office.placement);
+      const center = mainRoot && positions.get(mainRoot.office.id);
       if (center) {
         positions.set(root.office.id, {
           office: root.office,
@@ -108,10 +113,10 @@ function layout(
       branches: [] as HierarchyBranch[],
     }));
     const special = root.children.filter(
-      ({ office }) => office.level === "special",
+      ({ office }) => office.placement === "below-parent",
     );
     for (const branch of root.children) {
-      if (branch.office.level === "special") continue;
+      if (special.includes(branch)) continue;
       const group = sides[0].bottom <= sides[1].bottom ? sides[0] : sides[1];
       group.branches.push(branch);
       group.bottom = place(branch, 1, group.bottom, group.side) + branchGap;
@@ -129,21 +134,20 @@ function layout(
       side: 1,
     });
     for (const { branches } of sides) {
-      stack(branches, center, courts ? 40 : 32);
-      if (courts) continue;
-      const appeals = branches.filter(
-        ({ office }) => office.level === "appeal",
+      stack(
+        branches,
+        center,
+        branches.every((branch) => !branch.children.length)
+          ? branchGap
+          : explicitConnections
+            ? 40
+            : 32,
       );
-      if (!appeals.length) continue;
-      const higher = appeals.flatMap(({ children }) =>
-        children.filter(({ office }) => office.level === "higher"),
+      if (explicitConnections) continue;
+      const intermediate = branches.flatMap((branch) =>
+        branch.children.filter((child) => child.children.length),
       );
-      const appealCenter =
-        appeals.reduce(
-          (sum, { office }) => sum + positions.get(office.id)!.y,
-          0,
-        ) / appeals.length;
-      stack(higher, appealCenter, 16);
+      if (intermediate.length) stack(intermediate, center, 16);
     }
     const specialY = center + 144;
     special.forEach(({ office }, index) => {
@@ -167,43 +171,25 @@ function layout(
   return {
     positions,
     points,
-    columns: courts ? measureCourtColumns(points, sizes) : [],
+    columns: explicitConnections ? measureColumns(points, sizes) : [],
     width: graphWidth,
     height: Math.ceil(bottom),
   };
 }
 function MapLevels({
   worldWidth,
-  courts,
+  levels,
 }: {
   worldWidth: number;
-  courts: boolean;
+  levels: readonly string[];
 }) {
   const [x, , zoom] = useStore((state) => state.transform);
-  const levels = courts
-    ? [
-        "Основни",
-        "Судови и одељења",
-        "Апелациони и Управни",
-        "Републички ниво",
-        "Апелациони и Управни",
-        "Судови и одељења",
-        "Основни",
-      ]
-    : [
-        "Основна",
-        "Виша",
-        "Апелациона",
-        "Врховно",
-        "Апелациона",
-        "Виша",
-        "Основна",
-      ];
   return (
     <div className="prosecution-map-levels" aria-hidden="true">
       <div
         style={{
           width: worldWidth,
+          gridTemplateColumns: `repeat(${levels.length}, 1fr)`,
           transformOrigin: "left center",
           transform: `translateX(${x}px) scale(${zoom})`,
         }}
@@ -279,7 +265,8 @@ type MapProps = {
   highlighted: ReadonlySet<string>;
   onSelect: EntryLinkHandler;
   onReset: () => void;
-  courtConnections?: HierarchyConnection[];
+  copy: MapCopy;
+  mapConnections?: HierarchyConnection<string>[];
 };
 
 function MapContent({
@@ -289,7 +276,8 @@ function MapContent({
   highlighted,
   onSelect,
   onReset,
-  courtConnections,
+  copy,
+  mapConnections,
 }: MapProps) {
   const width = useStore((state) => state.width);
   const height = useStore((state) => state.height);
@@ -299,15 +287,37 @@ function MapContent({
   const plot = useRef<HTMLDivElement>(null);
   const [drawing, setDrawing] = useState<HTMLDivElement | null>(null);
   const [sizes, setSizes] = useState<ReadonlyMap<string, LabelSize>>(new Map());
-  const courts = Boolean(courtConnections);
+  const [overviewHeight, setOverviewHeight] = useState(0);
+  const columnCount = copy.columns.length;
+  const explicitConnections = Boolean(mapConnections);
+  const columnWidth =
+    columnCount <= 3
+      ? Math.max(240, width / columnCount + 48)
+      : explicitConnections
+        ? 304
+        : 280;
   const graph = useMemo(
-    () => layout(roots, sizes, courts),
-    [roots, sizes, courts],
+    () => layout(roots, sizes, columnCount, columnWidth, explicitConnections),
+    [roots, sizes, columnCount, columnWidth, explicitConnections],
+  );
+  const centerRoot = roots.find((root) => !root.office.placement)?.office.id;
+  const lowerPorts = useMemo(
+    () =>
+      new Set(
+        roots
+          .filter((root) =>
+            root.children.some(
+              (child) => child.office.placement === "below-parent",
+            ),
+          )
+          .map((root) => root.office.id),
+      ),
+    [roots],
   );
   const { points, positions, columns, width: graphWidth } = graph;
   const connections = useMemo(
     () =>
-      courtConnections ??
+      mapConnections ??
       points.flatMap(({ office }) =>
         office.parentId
           ? [
@@ -319,18 +329,22 @@ function MapContent({
             ]
           : [],
       ),
-    [courtConnections, points],
+    [mapConnections, points],
   );
-  const [showTerritory, setShowTerritory] = useState(false);
+  const [showExtraConnections, setShowExtraConnections] = useState(false);
+  const hiddenKinds = useMemo(
+    () => new Set(showExtraConnections ? [] : copy.extraConnections?.kinds),
+    [showExtraConnections, copy.extraConnections],
+  );
   const [hoveredId, setHoveredId] = useState<string>();
   const [dragging, setDragging] = useState(false);
   const traceId = hoveredId ?? (selectedId ? undefined : searchTarget?.id);
   const activeId = dragging ? undefined : (traceId ?? selectedId);
   const activePath = useMemo(() => {
-    if (courts && activeId) {
+    if (mapConnections && activeId) {
       const neighbors = new Set([activeId]);
       for (const edge of connections) {
-        if (!showTerritory && isTerritorialConnection(edge)) continue;
+        if (hiddenKinds.has(edge.kind)) continue;
         if (edge.childId === activeId) neighbors.add(edge.parentId);
         if (edge.parentId === activeId) neighbors.add(edge.childId);
       }
@@ -355,9 +369,9 @@ function MapContent({
     highlighted,
     points,
     positions,
-    courts,
+    mapConnections,
     connections,
-    showTerritory,
+    hiddenKinds,
     activeId,
   ]);
   const [viewport, setCamera] = useState<Viewport>({ x: 0, y: 0, zoom: 1 });
@@ -372,7 +386,6 @@ function MapContent({
     if (!element) return;
     const scrollHorizontally = (event: WheelEvent) => {
       if (event.ctrlKey || event.metaKey) return;
-      event.preventDefault();
       const bar = scrollbar.current;
       const horizontal = event.shiftKey
         ? event.deltaX || event.deltaY
@@ -380,6 +393,7 @@ function MapContent({
       const sideways =
         event.shiftKey ||
         (horizontal !== 0 && Math.abs(horizontal) >= Math.abs(event.deltaY));
+      event.preventDefault();
       const unit =
         event.deltaMode === WheelEvent.DOM_DELTA_PAGE
           ? sideways
@@ -400,7 +414,6 @@ function MapContent({
     });
     return () => element.removeEventListener("wheel", scrollHorizontally, true);
   }, []);
-  const [overviewHeight, setOverviewHeight] = useState(0);
   useLayoutEffect(() => {
     const element = canvas.current;
     if (!element) return;
@@ -596,7 +609,7 @@ function MapContent({
       requestAnimationFrame(() => {
         if (cancelled || window.location.hash || located.current) return;
         const root = drawing.querySelector<HTMLElement>(
-          '[data-level="supreme"]',
+          `[data-office="${CSS.escape(centerRoot ?? "")}"]`,
         );
         if (!root || !plot.current) return;
         const bounds = plot.current.getBoundingClientRect();
@@ -609,12 +622,12 @@ function MapContent({
       cancelled = true;
       initialPositionSet.current = false;
     };
-  }, [drawing, sizes.size, viewportInitialized]);
+  }, [drawing, sizes.size, viewportInitialized, centerRoot]);
 
   const edges = useMemo(
     () =>
       connections.flatMap((connection) => {
-        if (isTerritorialConnection(connection) && !showTerritory) return [];
+        if (hiddenKinds.has(connection.kind)) return [];
         const from = positions.get(connection.parentId);
         const to = positions.get(connection.childId);
         const label = from && sizes.get(from.office.id);
@@ -626,37 +639,58 @@ function MapContent({
         const bend = (start + end) / 2;
         return [
           {
-            id: courts
+            id: mapConnections
               ? `${connection.parentId}--${connection.childId}`
               : to.office.id,
             parentId: from.office.id,
             childId: to.office.id,
             kind: connection.kind,
-            path: courts
-              ? courtEdgePath(columns, from, to, label.width, target.width)
-              : to.office.level === "special"
+            path:
+              to.office.placement === "below-parent"
                 ? `M ${from.x} ${from.y + label.height / 2} C ${from.x} ${(from.y + to.y) / 2} ${to.x} ${(from.y + to.y) / 2} ${to.x} ${to.y - target.height / 2}`
-                : `M ${start} ${from.y} C ${bend} ${from.y} ${bend} ${to.y} ${end} ${to.y}`,
+                : explicitConnections
+                  ? hierarchyEdgePath(
+                      columns,
+                      from,
+                      to,
+                      label.width,
+                      target.width,
+                    )
+                  : `M ${start} ${from.y} C ${bend} ${from.y} ${bend} ${to.y} ${end} ${to.y}`,
           },
         ];
       }),
-    [columns, connections, courts, positions, showTerritory, sizes],
+    [
+      columns,
+      connections,
+      explicitConnections,
+      mapConnections,
+      positions,
+      hiddenKinds,
+      sizes,
+    ],
+  );
+
+  const toolbar = (
+    <MapToolbar
+      minZoom={Math.min(0.5, fitZoom)}
+      onFit={() => {
+        fitted.current = true;
+        void setViewport(overview);
+        onReset();
+      }}
+    />
   );
 
   return (
-    <section
-      className="prosecution-map"
-      aria-label={
-        courts ? "Мапа судова Србије" : "Мапа хијерархије јавних тужилаштава"
-      }
-    >
+    <section className="prosecution-map" aria-label={copy.title}>
       <header className="prosecution-map-caption">
         <p id="prosecution-map-instructions">
           Увећајте мапу дугметом + или са два прста. Превуците је да је померите
-          и изаберите {courts ? "суд" : "тужилаштво"} за детаље.
+          и изаберите {copy.subject} за детаље.
         </p>
       </header>
-      <MapLevels worldWidth={graphWidth} courts={courts} />
+      <MapLevels worldWidth={graphWidth} levels={copy.columns} />
       <div
         ref={canvas}
         onPointerLeave={() => setHoveredId(undefined)}
@@ -728,14 +762,7 @@ function MapContent({
         }}
         aria-describedby="prosecution-map-instructions"
       >
-        <MapToolbar
-          minZoom={Math.min(0.5, fitZoom)}
-          onFit={() => {
-            fitted.current = true;
-            void setViewport(overview);
-            onReset();
-          }}
-        />
+        {toolbar}
         <div ref={plot} className="prosecution-map-plot">
           <div
             style={{
@@ -799,7 +826,7 @@ function MapContent({
                             href={`#prosecution-edge-${edge.id}`}
                             data-connection={edge.kind}
                             data-highlighted={
-                              (courts
+                              (mapConnections
                                 ? activeId === edge.childId ||
                                   activeId === edge.parentId
                                 : activePath.has(edge.childId) &&
@@ -828,6 +855,7 @@ function MapContent({
                           }
                           data-side={side === -1 ? "left" : "right"}
                           data-level={office.level}
+                          data-placement={office.placement}
                           data-search-match={
                             office.id === searchTarget?.id || undefined
                           }
@@ -856,17 +884,16 @@ function MapContent({
                             data-visible
                             aria-hidden="true"
                           >
-                            {office.level !== "constitutional" && (
-                              <span className="prosecution-map-marker" />
-                            )}
-                            {office.level === "supreme" && !courts && (
+                            {office.placement !== "detached" &&
+                              office.placement !== "row" && (
+                                <span className="prosecution-map-marker" />
+                              )}
+                            {lowerPorts.has(office.id) && (
                               <span className="prosecution-map-outlet prosecution-map-bottom-dot" />
                             )}
                             {office.name}
-                            {office.level === "constitutional" && (
-                              <small className="block">
-                                Самосталан уставни орган
-                              </small>
+                            {office.subtitle && (
+                              <small className="block">{office.subtitle}</small>
                             )}
                             {hasChildren && (
                               <span className="prosecution-map-outlet" />
@@ -899,67 +926,36 @@ function MapContent({
         )}
       </div>
       <p className="prosecution-map-legend">
-        <span>
-          <span className="prosecution-map-legend-line" aria-hidden="true" />
-          {courts
-            ? "Непосредно виши суд"
-            : "Веза са непосредно вишим тужилаштвом"}
-        </span>
-        {courts && (
-          <>
-            <span>
+        {copy.legend.map(({ kind, text }) => {
+          if (hiddenKinds.has(kind)) return null;
+          return (
+            <span key={text}>
               <span
-                className="prosecution-map-legend-line"
-                data-connection="conditional"
                 aria-hidden="true"
+                className={
+                  kind === "transitional"
+                    ? "prosecution-map-legend-diamond"
+                    : "prosecution-map-legend-line"
+                }
+                data-connection={kind}
               />
-              Виши суд у одређеним питањима
+              {text}
             </span>
-            <span>
-              <span
-                className="prosecution-map-legend-line"
-                data-connection="department"
-                aria-hidden="true"
-              />
-              Одељење суда
+          );
+        })}
+        {copy.extraConnections && (
+          <Button
+            className="max-w-full"
+            size="sm"
+            variant={showExtraConnections ? "secondary" : "outline"}
+            aria-pressed={showExtraConnections}
+            onClick={() => setShowExtraConnections(!showExtraConnections)}
+          >
+            <span className="whitespace-normal">
+              {copy.extraConnections.label}
             </span>
-            <Button
-              className="max-w-full"
-              size="sm"
-              variant={showTerritory ? "secondary" : "outline"}
-              aria-pressed={showTerritory}
-              onClick={() => setShowTerritory(!showTerritory)}
-            >
-              <span className="whitespace-normal">
-                Подручја одељења и пренета надлежност
-              </span>
-            </Button>
-            {showTerritory && (
-              <>
-                <span>
-                  <span
-                    className="prosecution-map-legend-line"
-                    data-connection="territory"
-                    aria-hidden="true"
-                  />
-                  Територијални обухват
-                </span>
-                <span>
-                  <span
-                    className="prosecution-map-legend-line"
-                    data-connection="transfer"
-                    aria-hidden="true"
-                  />
-                  Привремено пренета надлежност
-                </span>
-              </>
-            )}
-          </>
+          </Button>
         )}
-        <span>
-          <span className="prosecution-map-legend-diamond" aria-hidden="true" />
-          Прелазни законски положај
-        </span>
       </p>
     </section>
   );

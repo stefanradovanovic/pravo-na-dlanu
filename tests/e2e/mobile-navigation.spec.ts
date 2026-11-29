@@ -5,6 +5,14 @@ const destinations = [
   { name: "Институције", href: "/institucije" },
   { name: "Мапа тужилаштава", href: "/institucije/tuzilastva" },
   { name: "Мапа судова Србије", href: "/institucije/sudovi" },
+  {
+    name: "Локална самоуправа",
+    href: "/institucije/lokalna-samouprava",
+  },
+  {
+    name: "Покрајинска власт",
+    href: "/institucije/pokrajinska-vlast",
+  },
   { name: "Претрага", href: "/#pretraga" },
   { name: "Избори", href: "/izbori" },
   { name: "Скупштина", href: "/institucije/skupstina" },
@@ -33,7 +41,6 @@ async function expectActive(page: Page, name: string) {
 }
 
 async function openMapsIfNeeded(page: Page, name: string) {
-  if (!name.startsWith("Мапа ")) return;
   const menu = page.locator(".mobile-navigation");
   if (!(await menu.getByRole("link", { name, exact: true }).isVisible()))
     await menu.getByRole("button", { name: "Мапе", exact: true }).click();
@@ -249,7 +256,9 @@ test("desktop keeps header navigation while the hamburger is hidden for desktop 
       await expect(map).toBeVisible();
       await expect(map).toHaveCSS("text-decoration-line", "underline");
       await expect(map).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      await page.getByRole("link", { name: "Право на длану — почетна" }).hover();
+      await page
+        .getByRole("link", { name: "Право на длану — почетна" })
+        .hover();
       await expect(map).toBeHidden();
     }
     await maps.press("Enter");

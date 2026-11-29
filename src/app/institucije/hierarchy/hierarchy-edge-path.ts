@@ -1,4 +1,4 @@
-type CourtPoint = {
+type HierarchyPoint = {
   x: number;
   y: number;
   side: -1 | 1;
@@ -12,8 +12,8 @@ type Column = {
   rows: { y: number; top: number; bottom: number }[];
 };
 
-export function measureCourtColumns(
-  points: CourtPoint[],
+export function measureColumns(
+  points: HierarchyPoint[],
   sizes: ReadonlyMap<string, LabelSize>,
 ) {
   const columns = new Map<number, Column>();
@@ -51,10 +51,10 @@ function clearRow(column: Column, y: number) {
   return top + fraction * (below.top - clearance - top);
 }
 
-export function courtEdgePath(
+export function hierarchyEdgePath(
   columns: Column[],
-  from: CourtPoint,
-  to: CourtPoint,
+  from: HierarchyPoint,
+  to: HierarchyPoint,
   fromWidth: number,
   toWidth: number,
 ) {
