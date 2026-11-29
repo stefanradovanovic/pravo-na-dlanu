@@ -302,11 +302,12 @@ test("an agent can find and filter the election archive through its named contro
         .snapshot()
         .some(({ label, offPage }) => !offPage && label === "Пронађи изборе"),
     );
-    assert.ok(
-      agent
-        .snapshot()
-        .some(({ label, offPage }) => !offPage && label === "Врста избора"),
-    );
+    const types = agent
+      .snapshot()
+      .find(({ label, offPage }) => !offPage && label === "Врста избора");
+    const local = types?.items?.find((item) => item.label === "Локални");
+    const typeLabel = types?.label;
+    assert.ok(typeLabel && local);
     await act(async () => {
       const result = await agent.act({
         steps: [
@@ -317,12 +318,26 @@ test("an agent can find and filter the election archive through its named contro
     });
     assert.match(
       view.getByRole("status").textContent ?? "",
-      /Пронађени записи: 2/,
+      /Пронађени записи: 3/,
     );
     assert.ok(
       view.getByRole("heading", { name: "Избори за председника Републике" }),
     );
     assert.equal(view.queryByRole("heading", { name: "После Тита" }), null);
+    await act(async () => {
+      const result = await agent.act({
+        steps: [{ ref: typeLabel, action: "setValue", args: [local.value] }],
+      });
+      assert.ok(result.ok, result.error?.message);
+    });
+    assert.ok(view.getByRole("tab", { name: "Локални", selected: true }));
+    assert.ok(
+      view.getByRole("heading", { name: "Избори за Скупштину града Београда" }),
+    );
+    assert.equal(
+      view.queryByRole("heading", { name: "Избори за председника Републике" }),
+      null,
+    );
   } finally {
     view.unmount();
   }
