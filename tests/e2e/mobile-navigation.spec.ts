@@ -4,6 +4,7 @@ const destinations = [
   { name: "Почетак", href: "/" },
   { name: "Институције", href: "/institucije" },
   { name: "Мапа тужилаштава", href: "/institucije/tuzilastva" },
+  { name: "Мапа судова Србије", href: "/institucije/sudovi" },
   { name: "Претрага", href: "/#pretraga" },
   { name: "Избори", href: "/izbori" },
   { name: "Скупштина", href: "/institucije/skupstina" },
@@ -32,7 +33,7 @@ async function expectActive(page: Page, name: string) {
 }
 
 async function openMapsIfNeeded(page: Page, name: string) {
-  if (name !== "Мапа тужилаштава") return;
+  if (!name.startsWith("Мапа ")) return;
   const menu = page.locator(".mobile-navigation");
   if (!(await menu.getByRole("link", { name, exact: true }).isVisible()))
     await menu.getByRole("button", { name: "Мапе", exact: true }).click();
@@ -352,6 +353,11 @@ test("mobile navigation works without JavaScript and standalone laws retain thei
       .getByRole("link", { name: "Мапа тужилаштава", exact: true })
       .click();
     await expect(page).toHaveURL(/\/institucije\/tuzilastva\/?$/);
+    await page
+      .locator(".site-header nav")
+      .getByRole("link", { name: "Мапа судова Србије", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/institucije\/sudovi\/?$/);
   } finally {
     await context.close();
   }

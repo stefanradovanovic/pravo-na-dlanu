@@ -10,25 +10,28 @@ import {
 } from "@xyflow/react";
 import { Minus, Plus, Scan } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { ProsecutionHierarchyOffice } from "@/lib/prosecution-hierarchy";
+import {
+  isTerritorialConnection,
+  type HierarchyConnection,
+  type HierarchyEntry,
+} from "@/lib/institution-hierarchy";
+import { courtEdgePath, measureCourtColumns } from "./court-edge-path";
 import "@xyflow/react/dist/style.css";
 
-const columnWidth = 280;
-const graphWidth = columnWidth * 7;
 const maxZoom = 8;
 const zoomStep = 1.45;
-export type ProsecutionBranch = {
-  office: ProsecutionHierarchyOffice;
-  children: ProsecutionBranch[];
+export type HierarchyBranch<T extends HierarchyEntry = HierarchyEntry> = {
+  office: T;
+  children: HierarchyBranch<T>[];
 };
 
-export type OfficeLinkHandler = (
+export type EntryLinkHandler = (
   event: MouseEvent<HTMLAnchorElement>,
   id: string,
 ) => void;
 
 type MapPoint = {
-  office: ProsecutionHierarchyOffice;
+  office: HierarchyEntry;
   side: -1 | 1;
   hasChildren: boolean;
   x: number;
@@ -38,22 +41,27 @@ type MapPoint = {
 type LabelSize = { width: number; height: number };
 
 function layout(
-  roots: ProsecutionBranch[],
+  roots: HierarchyBranch[],
   sizes: ReadonlyMap<string, LabelSize>,
+  courts: boolean,
 ) {
+  const columnWidth = courts ? 304 : 280;
+  const graphWidth = columnWidth * 7;
+  const rowGap = courts ? 16 : 8;
+  const branchGap = courts ? 32 : rowGap;
   const positions = new Map<string, MapPoint>();
   function place(
-    branch: ProsecutionBranch,
+    branch: HierarchyBranch,
     column: number,
     top: number,
     side: -1 | 1,
   ): number {
     let childrenBottom = top;
     for (const child of branch.children) {
-      childrenBottom = place(child, column + 1, childrenBottom, side) + 8;
+      childrenBottom = place(child, column + 1, childrenBottom, side) + rowGap;
     }
     const labelHeight = sizes.get(branch.office.id)?.height ?? 42;
-    const bottom = Math.max(top + labelHeight, childrenBottom - 8);
+    const bottom = Math.max(top + labelHeight, childrenBottom - rowGap);
     positions.set(branch.office.id, {
       office: branch.office,
       side,
@@ -63,7 +71,7 @@ function layout(
     });
     return bottom;
   }
-  function stack(offices: ProsecutionBranch[], center: number, gap: number) {
+  function stack(offices: HierarchyBranch[], center: number, gap: number) {
     let offset = 0;
     let previousParent: string | null = null;
     for (const { office } of offices) {
@@ -80,10 +88,24 @@ function layout(
 
   let bottom = 64;
   for (const root of roots) {
+    if (root.office.level === "constitutional") {
+      const supreme = roots.find(({ office }) => office.level === "supreme");
+      const center = supreme && positions.get(supreme.office.id);
+      if (center) {
+        positions.set(root.office.id, {
+          office: root.office,
+          x: center.x,
+          y: center.y + 92,
+          side: 1,
+          hasChildren: false,
+        });
+        continue;
+      }
+    }
     const sides = ([-1, 1] as const).map((side) => ({
       side,
       bottom,
-      branches: [] as ProsecutionBranch[],
+      branches: [] as HierarchyBranch[],
     }));
     const special = root.children.filter(
       ({ office }) => office.level === "special",
@@ -92,7 +114,7 @@ function layout(
       if (branch.office.level === "special") continue;
       const group = sides[0].bottom <= sides[1].bottom ? sides[0] : sides[1];
       group.branches.push(branch);
-      group.bottom = place(branch, 1, group.bottom, group.side) + 8;
+      group.bottom = place(branch, 1, group.bottom, group.side) + branchGap;
     }
     const end = Math.max(
       ...sides.map((group) => group.bottom),
@@ -107,7 +129,8 @@ function layout(
       side: 1,
     });
     for (const { branches } of sides) {
-      stack(branches, center, 32);
+      stack(branches, center, courts ? 40 : 32);
+      if (courts) continue;
       const appeals = branches.filter(
         ({ office }) => office.level === "appeal",
       );
@@ -140,14 +163,42 @@ function layout(
         ),
       ) + 16;
   }
+  const points = Array.from(positions.values());
   return {
     positions,
-    points: Array.from(positions.values()),
+    points,
+    columns: courts ? measureCourtColumns(points, sizes) : [],
+    width: graphWidth,
     height: Math.ceil(bottom),
   };
 }
-function MapLevels({ worldWidth }: { worldWidth: number }) {
+function MapLevels({
+  worldWidth,
+  courts,
+}: {
+  worldWidth: number;
+  courts: boolean;
+}) {
   const [x, , zoom] = useStore((state) => state.transform);
+  const levels = courts
+    ? [
+        "Основни",
+        "Судови и одељења",
+        "Апелациони и Управни",
+        "Републички ниво",
+        "Апелациони и Управни",
+        "Судови и одељења",
+        "Основни",
+      ]
+    : [
+        "Основна",
+        "Виша",
+        "Апелациона",
+        "Врховно",
+        "Апелациона",
+        "Виша",
+        "Основна",
+      ];
   return (
     <div className="prosecution-map-levels" aria-hidden="true">
       <div
@@ -157,13 +208,9 @@ function MapLevels({ worldWidth }: { worldWidth: number }) {
           transform: `translateX(${x}px) scale(${zoom})`,
         }}
       >
-        <span>Основна</span>
-        <span>Виша</span>
-        <span>Апелациона</span>
-        <span>Врховно</span>
-        <span>Апелациона</span>
-        <span>Виша</span>
-        <span>Основна</span>
+        {levels.map((label, column) => (
+          <span key={column}>{label}</span>
+        ))}
       </div>
     </div>
   );
@@ -223,20 +270,26 @@ function MapToolbar({
   );
 }
 
+export type MapSearchTarget = { id: string; focus?: boolean };
+
 type MapProps = {
-  roots: ProsecutionBranch[];
+  roots: HierarchyBranch[];
   selectedId?: string;
+  searchTarget?: MapSearchTarget;
   highlighted: ReadonlySet<string>;
-  onSelect: OfficeLinkHandler;
+  onSelect: EntryLinkHandler;
   onReset: () => void;
+  courtConnections?: HierarchyConnection[];
 };
 
 function MapContent({
   roots,
   selectedId,
+  searchTarget,
   highlighted,
   onSelect,
   onReset,
+  courtConnections,
 }: MapProps) {
   const width = useStore((state) => state.width);
   const height = useStore((state) => state.height);
@@ -246,25 +299,67 @@ function MapContent({
   const plot = useRef<HTMLDivElement>(null);
   const [drawing, setDrawing] = useState<HTMLDivElement | null>(null);
   const [sizes, setSizes] = useState<ReadonlyMap<string, LabelSize>>(new Map());
-  const graph = useMemo(() => layout(roots, sizes), [roots, sizes]);
-  const { points, positions } = graph;
+  const courts = Boolean(courtConnections);
+  const graph = useMemo(
+    () => layout(roots, sizes, courts),
+    [roots, sizes, courts],
+  );
+  const { points, positions, columns, width: graphWidth } = graph;
+  const connections = useMemo(
+    () =>
+      courtConnections ??
+      points.flatMap(({ office }) =>
+        office.parentId
+          ? [
+              {
+                parentId: office.parentId,
+                childId: office.id,
+                kind: "higher" as const,
+              },
+            ]
+          : [],
+      ),
+    [courtConnections, points],
+  );
+  const [showTerritory, setShowTerritory] = useState(false);
   const [hoveredId, setHoveredId] = useState<string>();
   const [dragging, setDragging] = useState(false);
+  const traceId = hoveredId ?? (selectedId ? undefined : searchTarget?.id);
+  const activeId = dragging ? undefined : (traceId ?? selectedId);
   const activePath = useMemo(() => {
-    if (!hoveredId || dragging) return highlighted;
+    if (courts && activeId) {
+      const neighbors = new Set([activeId]);
+      for (const edge of connections) {
+        if (!showTerritory && isTerritorialConnection(edge)) continue;
+        if (edge.childId === activeId) neighbors.add(edge.parentId);
+        if (edge.parentId === activeId) neighbors.add(edge.childId);
+      }
+      return neighbors;
+    }
+    if (!traceId || dragging) return highlighted;
     const path = new Set<string>();
-    let point = positions.get(hoveredId);
+    let point = positions.get(traceId);
     while (point) {
       path.add(point.office.id);
       point = positions.get(point.office.parentId ?? "");
     }
     if (path.size === 1) {
       for (const child of points) {
-        if (child.office.parentId === hoveredId) path.add(child.office.id);
+        if (child.office.parentId === traceId) path.add(child.office.id);
       }
     }
     return path;
-  }, [hoveredId, dragging, highlighted, points, positions]);
+  }, [
+    traceId,
+    dragging,
+    highlighted,
+    points,
+    positions,
+    courts,
+    connections,
+    showTerritory,
+    activeId,
+  ]);
   const [viewport, setCamera] = useState<Viewport>({ x: 0, y: 0, zoom: 1 });
   const scrollbar = useRef<HTMLDivElement>(null);
   const scrollable = width > 0 && graphWidth * zoom > width + 1;
@@ -319,7 +414,7 @@ function MapContent({
     Math.min(1, width / graphWidth, overviewHeight / graph.height) || 1;
   const overview = useMemo(
     () => ({ x: (width - graphWidth * fitZoom) / 2, y: 0, zoom: fitZoom }),
-    [width, fitZoom],
+    [width, fitZoom, graphWidth],
   );
   const fitted = useRef(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -365,14 +460,14 @@ function MapContent({
     return () => observer.disconnect();
   }, [drawing, roots]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!viewportInitialized || !width) return;
     void setViewport(
       fitted.current
         ? overview
         : { x: (width - graphWidth) / 2, y: 0, zoom: 1 },
     );
-  }, [overview, width, setViewport, viewportInitialized]);
+  }, [overview, width, graphWidth, setViewport, viewportInitialized]);
 
   const previousZoom = useRef(zoom);
   useLayoutEffect(() => {
@@ -384,6 +479,105 @@ function MapContent({
     }
     previousZoom.current = zoom;
   }, [zoom]);
+
+  const located = useRef<{
+    target: MapSearchTarget;
+    point: MapPoint;
+    width: number;
+    height: number;
+  } | null>(null);
+  useLayoutEffect(() => {
+    if (!searchTarget) {
+      located.current = null;
+      return;
+    }
+    const point = positions.get(searchTarget.id);
+    const label = sizes.get(searchTarget.id);
+    const scroller = plot.current;
+    if (
+      !viewportInitialized ||
+      !drawing ||
+      !point ||
+      !label ||
+      !scroller ||
+      !width ||
+      !overviewHeight
+    )
+      return;
+    const previous = located.current;
+    if (
+      previous?.target === searchTarget &&
+      previous.point === point &&
+      previous.width === width &&
+      previous.height === overviewHeight
+    )
+      return;
+
+    // A result must be readable after “Цела мрежа” and fit even on a narrow screen.
+    const readableFit = Math.max(
+      1,
+      Math.min(
+        (width - 16) / label.width,
+        (overviewHeight - 16) / label.height,
+      ),
+    );
+    const targetZoom = Math.min(Math.max(1, zoom), readableFit);
+    fitted.current = false;
+    void setViewport({
+      x: width / 2 - point.x * targetZoom,
+      y: 0,
+      zoom: targetZoom,
+    });
+    // The scrollable canvas takes on its new height when React Flow commits the zoom.
+    if (Math.abs(zoom - targetZoom) > 0.001) return;
+    scroller.scrollTop = point.y * zoom - scroller.clientHeight / 2;
+    const match = drawing.querySelector<HTMLAnchorElement>(
+      "[data-search-match]",
+    );
+    if (match && previous?.target !== searchTarget) {
+      if (searchTarget.focus) {
+        canvas.current
+          ?.closest(".prosecution-map")
+          ?.scrollIntoView({ block: "center", behavior: "instant" });
+        match.focus({ preventScroll: true });
+      } else if (!selectedId) {
+        const box = match.getBoundingClientRect();
+        const visible = window.visualViewport;
+        const top =
+          Math.max(
+            visible?.offsetTop ?? 0,
+            document.querySelector(".site-header")?.getBoundingClientRect()
+              .bottom ?? 0,
+          ) + 16;
+        const bottom =
+          (visible?.offsetTop ?? 0) +
+          (visible?.height ?? window.innerHeight) -
+          16;
+        const delta =
+          box.bottom > bottom
+            ? box.bottom - bottom
+            : Math.min(0, box.top - top);
+        if (delta) window.scrollBy({ top: delta, behavior: "instant" });
+      }
+    }
+    located.current = {
+      target: searchTarget,
+      point,
+      width,
+      height: overviewHeight,
+    };
+  }, [
+    searchTarget,
+    selectedId,
+    positions,
+    sizes,
+    drawing,
+    width,
+    overviewHeight,
+    zoom,
+    setViewport,
+    viewportInitialized,
+  ]);
 
   const initialPositionSet = useRef(false);
   useEffect(() => {
@@ -400,7 +594,7 @@ function MapContent({
     let cancelled = false;
     void document.fonts.ready.then(() => {
       requestAnimationFrame(() => {
-        if (cancelled || window.location.hash) return;
+        if (cancelled || window.location.hash || located.current) return;
         const root = drawing.querySelector<HTMLElement>(
           '[data-level="supreme"]',
         );
@@ -417,38 +611,52 @@ function MapContent({
     };
   }, [drawing, sizes.size, viewportInitialized]);
 
-  const edges = points.flatMap((to) => {
-    const from = positions.get(to.office.parentId ?? "");
-    const label = from && sizes.get(from.office.id);
-    const target = sizes.get(to.office.id);
-    if (!from || !label || !target) return [];
-    const start = from.x + (to.side * label.width) / 2;
-    const end = to.x - (to.side * target.width) / 2;
-    const bend = (start + end) / 2;
-    return [
-      {
-        id: to.office.id,
-        active: activePath.has(to.office.id) && activePath.has(from.office.id),
-        path:
-          to.office.level === "special"
-            ? `M ${from.x} ${from.y + label.height / 2} C ${from.x} ${(from.y + to.y) / 2} ${to.x} ${(from.y + to.y) / 2} ${to.x} ${to.y - target.height / 2}`
-            : `M ${start} ${from.y} C ${bend} ${from.y} ${bend} ${to.y} ${end} ${to.y}`,
-      },
-    ];
-  });
+  const edges = useMemo(
+    () =>
+      connections.flatMap((connection) => {
+        if (isTerritorialConnection(connection) && !showTerritory) return [];
+        const from = positions.get(connection.parentId);
+        const to = positions.get(connection.childId);
+        const label = from && sizes.get(from.office.id);
+        const target = to && sizes.get(to.office.id);
+        if (!from || !to || !label || !target) return [];
+        const side = to.x < from.x ? -1 : 1;
+        const start = from.x + (side * label.width) / 2;
+        const end = to.x - (side * target.width) / 2;
+        const bend = (start + end) / 2;
+        return [
+          {
+            id: courts
+              ? `${connection.parentId}--${connection.childId}`
+              : to.office.id,
+            parentId: from.office.id,
+            childId: to.office.id,
+            kind: connection.kind,
+            path: courts
+              ? courtEdgePath(columns, from, to, label.width, target.width)
+              : to.office.level === "special"
+                ? `M ${from.x} ${from.y + label.height / 2} C ${from.x} ${(from.y + to.y) / 2} ${to.x} ${(from.y + to.y) / 2} ${to.x} ${to.y - target.height / 2}`
+                : `M ${start} ${from.y} C ${bend} ${from.y} ${bend} ${to.y} ${end} ${to.y}`,
+          },
+        ];
+      }),
+    [columns, connections, courts, positions, showTerritory, sizes],
+  );
 
   return (
     <section
       className="prosecution-map"
-      aria-label="Мапа хијерархије јавних тужилаштава"
+      aria-label={
+        courts ? "Мапа судова Србије" : "Мапа хијерархије јавних тужилаштава"
+      }
     >
       <header className="prosecution-map-caption">
         <p id="prosecution-map-instructions">
           Увећајте мапу дугметом + или са два прста. Превуците је да је померите
-          и изаберите тужилаштво за детаље.
+          и изаберите {courts ? "суд" : "тужилаштво"} за детаље.
         </p>
       </header>
-      <MapLevels worldWidth={graphWidth} />
+      <MapLevels worldWidth={graphWidth} courts={courts} />
       <div
         ref={canvas}
         onPointerLeave={() => setHoveredId(undefined)}
@@ -577,7 +785,7 @@ function MapContent({
                           key={edge.id}
                           onPointerEnter={(event) => {
                             if (event.pointerType !== "touch")
-                              setHoveredId(edge.id);
+                              setHoveredId(edge.childId);
                           }}
                           onPointerLeave={() => setHoveredId(undefined)}
                         >
@@ -589,7 +797,14 @@ function MapContent({
                           </defs>
                           <use
                             href={`#prosecution-edge-${edge.id}`}
-                            data-highlighted={edge.active || undefined}
+                            data-connection={edge.kind}
+                            data-highlighted={
+                              (courts
+                                ? activeId === edge.childId ||
+                                  activeId === edge.parentId
+                                : activePath.has(edge.childId) &&
+                                  activePath.has(edge.parentId)) || undefined
+                            }
                           />
                           <use
                             href={`#prosecution-edge-${edge.id}`}
@@ -613,6 +828,9 @@ function MapContent({
                           }
                           data-side={side === -1 ? "left" : "right"}
                           data-level={office.level}
+                          data-search-match={
+                            office.id === searchTarget?.id || undefined
+                          }
                           data-highlighted={
                             activePath.has(office.id) || undefined
                           }
@@ -638,11 +856,18 @@ function MapContent({
                             data-visible
                             aria-hidden="true"
                           >
-                            <span className="prosecution-map-marker" />
-                            {office.level === "supreme" && (
+                            {office.level !== "constitutional" && (
+                              <span className="prosecution-map-marker" />
+                            )}
+                            {office.level === "supreme" && !courts && (
                               <span className="prosecution-map-outlet prosecution-map-bottom-dot" />
                             )}
                             {office.name}
+                            {office.level === "constitutional" && (
+                              <small className="block">
+                                Самосталан уставни орган
+                              </small>
+                            )}
                             {hasChildren && (
                               <span className="prosecution-map-outlet" />
                             )}
@@ -676,8 +901,61 @@ function MapContent({
       <p className="prosecution-map-legend">
         <span>
           <span className="prosecution-map-legend-line" aria-hidden="true" />
-          Веза са непосредно вишим тужилаштвом
+          {courts
+            ? "Непосредно виши суд"
+            : "Веза са непосредно вишим тужилаштвом"}
         </span>
+        {courts && (
+          <>
+            <span>
+              <span
+                className="prosecution-map-legend-line"
+                data-connection="conditional"
+                aria-hidden="true"
+              />
+              Виши суд у одређеним питањима
+            </span>
+            <span>
+              <span
+                className="prosecution-map-legend-line"
+                data-connection="department"
+                aria-hidden="true"
+              />
+              Одељење суда
+            </span>
+            <Button
+              className="max-w-full"
+              size="sm"
+              variant={showTerritory ? "secondary" : "outline"}
+              aria-pressed={showTerritory}
+              onClick={() => setShowTerritory(!showTerritory)}
+            >
+              <span className="whitespace-normal">
+                Подручја одељења и пренета надлежност
+              </span>
+            </Button>
+            {showTerritory && (
+              <>
+                <span>
+                  <span
+                    className="prosecution-map-legend-line"
+                    data-connection="territory"
+                    aria-hidden="true"
+                  />
+                  Територијални обухват
+                </span>
+                <span>
+                  <span
+                    className="prosecution-map-legend-line"
+                    data-connection="transfer"
+                    aria-hidden="true"
+                  />
+                  Привремено пренета надлежност
+                </span>
+              </>
+            )}
+          </>
+        )}
         <span>
           <span className="prosecution-map-legend-diamond" aria-hidden="true" />
           Прелазни законски положај
@@ -686,7 +964,7 @@ function MapContent({
     </section>
   );
 }
-export function ProsecutionMap(props: MapProps) {
+export function HierarchyMap(props: MapProps) {
   return (
     <ReactFlowProvider>
       <MapContent {...props} />

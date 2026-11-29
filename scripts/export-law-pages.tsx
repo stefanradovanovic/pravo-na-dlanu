@@ -72,7 +72,7 @@ headerSearch.html(
 const headerMaps = $("#site-header-maps");
 assert.equal(headerMaps.length, 1, "Missing header maps shell");
 headerMaps.html(
-  renderToString(<SiteMapsNavigation current={false} />, {
+  renderToString(<SiteMapsNavigation />, {
     identifierPrefix: "site-header-maps",
   }),
 );

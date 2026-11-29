@@ -31,8 +31,9 @@ export type ProsecutionDirectoryData = {
   };
 };
 
-const contacts: Readonly<Record<string, InstitutionContact | undefined>> =
-  publishedContacts;
+export const prosecutionContacts: Readonly<
+  Record<string, InstitutionContact | undefined>
+> = publishedContacts;
 
 const officeGroups = [
   { article: 9, title: "Основна јавна тужилаштва" },
@@ -80,7 +81,7 @@ export function getProsecutionDirectory(
           return {
             ...office,
             places: [...new Set(places)],
-            contact: contacts[office.name],
+            contact: prosecutionContacts[office.name],
           };
         }),
     })),

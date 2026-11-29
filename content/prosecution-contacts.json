@@ -1131,5 +1131,31 @@
       "address": "uprava@trece.ojt.rs"
     },
     "source": "https://trece.ojt.rs/kontakt-7/"
+  },
+  "Јавно тужилаштво за ратне злочине": {
+    "addresses": [
+      "Устаничка 29, Београд"
+    ],
+    "phone": {
+      "number": "+381 11 3082 650"
+    },
+    "email": {
+      "address": "kabinet@jtrz.jt.rs",
+      "label": "Кабинет"
+    },
+    "source": "https://www.tuzilastvorz.org.rs/sr-lat/kontakt"
+  },
+  "Јавно тужилаштво за организовани криминал": {
+    "addresses": [
+      "Устаничка 29, Београд"
+    ],
+    "phone": {
+      "number": "+381 11 3082 670"
+    },
+    "email": {
+      "address": "info@tok.jt.rs",
+      "label": "Контакт тужилаштва"
+    },
+    "source": "https://tok.jt.rs/html_tok/kontakt_cir.htm"
   }
 }

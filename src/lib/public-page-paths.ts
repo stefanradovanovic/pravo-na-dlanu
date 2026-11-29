@@ -1,6 +1,7 @@
 export const publicPagePaths = [
   "/",
   "/institucije",
+  "/institucije/sudovi",
   "/institucije/tuzilastva",
   "/institucije/skupstina",
   "/institucije/skupstina/odbori",

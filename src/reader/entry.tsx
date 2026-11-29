@@ -26,7 +26,7 @@ if (headerSearch) {
 
 const headerMaps = document.getElementById("site-header-maps");
 if (headerMaps) {
-  hydrateRoot(headerMaps, <SiteMapsNavigation current={false} />, {
+  hydrateRoot(headerMaps, <SiteMapsNavigation />, {
     identifierPrefix: headerMaps.id,
   });
 }

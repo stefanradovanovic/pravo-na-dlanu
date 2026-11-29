@@ -8,6 +8,7 @@ import { SiteMapsNavigation } from "./site-maps-navigation";
 import { ThemeToggle } from "./theme-toggle";
 import {
   getCurrentNavigationHref,
+  mapNavigation,
   searchNavigationHref,
   siteNavigation,
 } from "./site-navigation";
@@ -40,15 +41,22 @@ export function SiteHeader() {
               return (
                 <div key={href}>
                   <div id="site-header-maps">
-                    <SiteMapsNavigation current={selectedHref === href} />
+                    <SiteMapsNavigation currentHref={selectedHref} />
                   </div>
                   <noscript>
-                    <a
-                      href={href}
-                      aria-current={selectedHref === href ? "page" : undefined}
-                    >
-                      {item.label}
-                    </a>
+                    <div className="grid">
+                      {mapNavigation.map((map) => (
+                        <a
+                          key={map.href}
+                          href={map.href}
+                          aria-current={
+                            selectedHref === map.href ? "page" : undefined
+                          }
+                        >
+                          {map.label}
+                        </a>
+                      ))}
+                    </div>
                   </noscript>
                 </div>
               );

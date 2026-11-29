@@ -7,6 +7,7 @@ import { UpcomingTerritorialChange } from "../territorial-directory-parts";
 import { ProsecutionExplorer } from "./prosecution-explorer";
 import "../institutions.css";
 import "../court-directory.css";
+import "../institution-directory.css";
 
 export const metadata: Metadata = {
   ...siteMetadata("/institucije/tuzilastva"),

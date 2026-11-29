@@ -32,6 +32,11 @@
 }
 
 .prosecution-map {
+  --map-path-color: color-mix(
+    in srgb,
+    var(--muted-foreground) 48%,
+    var(--border)
+  );
   display: grid;
   grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
   height: calc(100svh - var(--header-height) - var(--space-4));
@@ -144,13 +149,43 @@
 
 .prosecution-map-edges use {
   fill: none;
-  stroke: color-mix(in srgb, var(--muted-foreground) 48%, var(--border));
-  stroke-width: 1.15;
+  stroke: var(--map-path-color);
+  stroke-width: 0.8;
 }
 
 .prosecution-map-edges use[data-highlighted] {
   stroke: var(--ring);
-  stroke-width: 2;
+  stroke-width: 1.5;
+}
+
+.prosecution-map-edges use[data-connection="conditional"] {
+  stroke-dasharray: 6 4;
+}
+.prosecution-map-edges use[data-connection="department"] {
+  stroke-dasharray: 2 3;
+}
+.prosecution-map-edges use[data-connection="territory"] {
+  stroke: var(--muted-foreground);
+  stroke-dasharray: 1 5;
+}
+.prosecution-map-edges use[data-connection="transfer"] {
+  stroke: var(--muted-foreground);
+  stroke-dasharray: 8 3 2 3;
+}
+.prosecution-map-edges use[data-connection][data-highlighted] {
+  stroke: var(--ring);
+}
+.prosecution-map-legend-line[data-connection="conditional"] {
+  border-top-style: dashed;
+}
+.prosecution-map-legend-line[data-connection="department"] {
+  border-top-style: dotted;
+}
+.prosecution-map-legend-line[data-connection="territory"] {
+  border-top: 2px dotted;
+}
+.prosecution-map-legend-line[data-connection="transfer"] {
+  border-top: 2px dashed;
 }
 
 .prosecution-map-edges .prosecution-edge-target {
@@ -238,7 +273,7 @@
   max-width: 220px;
   width: max-content;
   padding: 2px var(--space-2) 2px calc(var(--space-2) + 2px);
-  border: 1px solid var(--border);
+  border: 1px solid var(--map-path-color);
   border-radius: var(--radius);
   background: var(--surface-map);
   color: var(--foreground);
@@ -253,6 +288,12 @@
 }
 .prosecution-map-point[data-highlighted] .prosecution-map-label {
   border-color: var(--ring);
+}
+.prosecution-map-point[data-search-match] .prosecution-map-label {
+  border-color: var(--ring);
+  outline: 1px solid var(--ring);
+  background: var(--accent);
+  color: var(--accent-foreground);
 }
 .prosecution-map-legend {
   display: flex;
@@ -286,6 +327,45 @@
   display: grid;
   gap: var(--space-3);
   overflow-wrap: anywhere;
+}
+
+.judicial-visit {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.judicial-visit .institution-contact,
+.judicial-visit dl {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.judicial-visit .institution-contact dl > div {
+  display: block;
+}
+.judicial-visit dd {
+  color: var(--foreground);
+  font-size: var(--text-body);
+}
+.judicial-visit dd + dd {
+  margin-top: var(--space-2);
+}
+.judicial-photo img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 18rem;
+  margin-inline: auto;
+  object-fit: contain;
+  background: var(--muted);
+  border-radius: var(--radius);
+}
+.judicial-photo figcaption {
+  margin-top: var(--space-1);
+  font-size: var(--text-caption);
 }
 
 .prosecution-relations h3 {

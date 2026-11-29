@@ -119,7 +119,7 @@
   },
   "Основни суд у Великом Градишту": {
     "addresses": [
-      "Житни Трг бб, 12220 Велико Градиште"
+      "Житни трг 3, 12220 Велико Градиште"
     ],
     "phone": {
       "number": "+381 12 662 151"
@@ -128,11 +128,11 @@
       "label": "Електронски контакт суда",
       "address": "uprava@vg.os.sud.rs"
     },
-    "source": "https://portal.sud.rs/cr/sudovi/osnovni-sudovi/osnovni-sud-u-velikom-gradistu"
+    "source": "https://www.vg.os.sud.rs/O_nama.html"
   },
   "Основни суд у Врању": {
     "addresses": [
-      "V Kонгреса бр. 2, Врање"
+      "V конгреса бр. 2, Врање"
     ],
     "phone": {
       "number": "+381 17 423 990"
@@ -329,7 +329,7 @@
   },
   "Основни суд у Куршумлији": {
     "addresses": [
-      "Палих бораца 37, 18430 Куршумлијаja"
+      "Палих бораца 37, 18430 Куршумлија"
     ],
     "phone": {
       "number": "+381 27 381 702"
@@ -433,7 +433,8 @@
   },
   "Основни суд у Неготину": {
     "addresses": [
-      "22. Септембра број 26, 19320 Кладово"
+      "Трг Стевана Мокрањца 1, 19300 Неготин (седиште)",
+      "22. септембра 26, 19320 Кладово (судска јединица)"
     ],
     "phone": {
       "number": "+381 19 542 158"
@@ -442,7 +443,7 @@
       "label": "Електронски контакт суда",
       "address": "uprava@ne.os.sud.rs"
     },
-    "source": "https://portal.sud.rs/cr/sudovi/osnovni-sudovi/osnovni-sud-u-negotinu"
+    "source": "https://ne.os.sud.rs/sekcija/65/osnovni-sud-u-negotinu.php"
   },
   "Основни суд у Новом Пазару": {
     "addresses": [

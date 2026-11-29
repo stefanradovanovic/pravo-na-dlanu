@@ -909,7 +909,6 @@ a {
   --node-color: light-dark(var(--brand), var(--primary));
   width: 285px;
   background: var(--warning);
-  border-color: light-dark(var(--editorial-border), var(--brand));
   padding-top: 23px;
   padding-bottom: 23px;
 }
@@ -1868,6 +1867,7 @@ a {
 }
 .registry-node {
   --node-color: light-dark(var(--editorial-foreground), var(--primary));
+  border-color: var(--registry-path-color);
   align-items: flex-start;
   height: auto;
   min-height: 100px;
@@ -1898,6 +1898,11 @@ a {
   min-width: 0;
 }
 .registry-canvas {
+  --registry-path-color: color-mix(
+    in srgb,
+    var(--brand) var(--registry-path-strength, 45%),
+    var(--surface-map)
+  );
   --registry-path-highlight: light-dark(
     var(--chart-1),
     oklch(from var(--chart-1) calc(l + 0.08) calc(c + 0.013) h)
@@ -1934,19 +1939,15 @@ a {
   display: block;
 }
 .registry-canvas .react-flow__edge-path {
-  stroke: color-mix(
-    in srgb,
-    var(--brand) var(--registry-path-strength, 45%),
-    var(--surface-map)
-  );
-  stroke-width: 1;
+  stroke: var(--registry-path-color);
+  stroke-width: 0.8;
 }
 .registry-canvas:has(.react-flow__edge.is-highlighted) {
   --registry-path-strength: 16%;
 }
 .registry-canvas .react-flow__edge.is-highlighted .react-flow__edge-path {
   stroke: var(--registry-path-highlight);
-  stroke-width: 3;
+  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }

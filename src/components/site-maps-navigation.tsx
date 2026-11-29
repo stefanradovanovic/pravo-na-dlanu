@@ -8,15 +8,16 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
-import { prosecutionMapNavigation } from "./site-navigation";
+import { mapNavigation } from "./site-navigation";
 
 export function SiteMapsNavigation({
-  current,
+  currentHref,
   mobile = false,
 }: {
-  current: boolean;
+  currentHref?: string;
   mobile?: boolean;
 }) {
+  const current = mapNavigation.some(({ href }) => href === currentHref);
   if (!mobile) {
     return (
       <NavigationMenu render={<div />} openOnHover delay={100} closeDelay={140}>
@@ -38,16 +39,21 @@ export function SiteMapsNavigation({
               sideOffset={4}
               className="site-maps-popover"
             >
-              <NavigationMenuLink
-                href={prosecutionMapNavigation.href}
-                current={current}
-                className={buttonVariants({
-                  variant: "ghost",
-                  className: "site-maps-link",
-                })}
-              >
-                {prosecutionMapNavigation.label}
-              </NavigationMenuLink>
+              <div className="grid">
+                {mapNavigation.map(({ href, label }) => (
+                  <NavigationMenuLink
+                    key={href}
+                    href={href}
+                    current={href === currentHref}
+                    className={buttonVariants({
+                      variant: "ghost",
+                      className: "site-maps-link",
+                    })}
+                  >
+                    {label}
+                  </NavigationMenuLink>
+                ))}
+              </div>
             </NavigationMenuContent>
           </NavigationMenuItem>
         </NavigationMenuList>
@@ -71,16 +77,21 @@ export function SiteMapsNavigation({
         <ChevronDown className="size-4" aria-hidden="true" />
       </button>
       <div id="mobile-site-maps" popover="auto" className="site-maps-popover">
-        <a
-          href={prosecutionMapNavigation.href}
-          aria-current={current ? "page" : undefined}
-          className={buttonVariants({
-            variant: "ghost",
-            className: "site-maps-link",
-          })}
-        >
-          <span>{prosecutionMapNavigation.label}</span>
-        </a>
+        <div className="grid">
+          {mapNavigation.map(({ href, label }) => (
+            <a
+              key={href}
+              href={href}
+              aria-current={href === currentHref ? "page" : undefined}
+              className={buttonVariants({
+                variant: "ghost",
+                className: "site-maps-link",
+              })}
+            >
+              <span>{label}</span>
+            </a>
+          ))}
+        </div>
       </div>
     </>
   );

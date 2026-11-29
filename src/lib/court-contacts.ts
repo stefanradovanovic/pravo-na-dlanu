@@ -1,13 +1,19 @@
+import networkContacts from "../../content/court-network-contacts.json";
 import basicCourtContacts from "../../content/basic-court-contacts.json";
 import type { InstitutionContact } from "./institution-directory";
 
 const administrativeContact = "https://www.up.sud.rs/kontaktirajte-nas-2/";
+const administrativeRegistry = {
+  label: "Писарница Управног суда у седишту",
+  address: "pisarnica@up.sud.rs",
+};
 const misdemeanorAppealContact =
   "https://pkap.sud.rs/prekrsajni-apelacioni-sud-kontakti.html";
 
 export const courtContacts: Readonly<
   Record<string, InstitutionContact | undefined>
 > = {
+  ...networkContacts,
   ...basicCourtContacts,
   "Врховни суд": {
     addresses: ["Немањина 9, Београд"],
@@ -111,8 +117,8 @@ export const courtContacts: Readonly<
   "Привредни суд у Београду": {
     addresses: ["Масарикова 2, Београд"],
     phone: { number: "+381 11 206 00 00" },
-    source:
-      "https://www.beograd.rs/cir/gradska-vlast/a87952/Drzavni-organi.html",
+    email: { label: "Судска управа", address: "uprava@bg.pr.sud.rs" },
+    source: "https://www.vrh.sud.rs/sr/node/544",
   },
   "Прекршајни суд у Београду": {
     addresses: ["Устаничка 14, Београд"],
@@ -161,16 +167,19 @@ export const courtDepartmentContacts: Readonly<
     "Одељење у Крагујевцу": {
       addresses: ["Палата правде, Слободе 4, Крагујевац"],
       phone: { number: "+381 34 619 66 29" },
+      email: administrativeRegistry,
       source: administrativeContact,
     },
     "Одељење у Нишу": {
       addresses: ["Војводе Путника 2б, Ниш"],
       phone: { number: "+381 18 415 00 92" },
+      email: administrativeRegistry,
       source: administrativeContact,
     },
     "Одељење у Новом Саду": {
       addresses: ["Булевар Михајла Пупина 6, Нови Сад"],
       phone: { number: "+381 21 661 68 93" },
+      email: administrativeRegistry,
       source: administrativeContact,
     },
   },
