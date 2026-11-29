@@ -1,5 +1,6 @@
 import type { Election, ElectionEra } from "../../src/lib/elections-types";
 import historicalRecords from "./history.json";
+import { electionPortraits, portraitsByElection } from "./portraits";
 import { regionalElections } from "./regional";
 import { republicElections } from "./republic";
 
@@ -60,13 +61,45 @@ const historicalElections: Election[] = historicalRecords.map((record) => ({
   details: record.details ?? undefined,
   kind: record.kind as Election["kind"],
   level: record.level as Election["level"],
+  shareBasis: record.shareBasis as Election["shareBasis"],
+  resultCoverage: record.resultCoverage as Election["resultCoverage"],
 }));
 
 const elections = [
   ...republicElections,
   ...regionalElections,
   ...historicalElections,
+].map((election) => ({
+  ...election,
+  portraits: portraitsByElection[election.id]?.map(({ portrait, role }) => ({
+    ...electionPortraits[portrait],
+    role,
+  })),
+}));
+
+// Records use the first voting day to order elections that span several rounds.
+const monthNames = [
+  "јануар",
+  "фебруар",
+  "март",
+  "април",
+  "мај",
+  "јун",
+  "јул",
+  "август",
+  "септембар",
+  "октобар",
+  "новембар",
+  "децембар",
 ];
+function firstVotingDay(dateLabel = "") {
+  const month = dateLabel
+    .match(/[а-шђјљњћџ]+/gu)
+    ?.find((word) => monthNames.includes(word));
+  if (!month) return 0;
+  const day = Number.parseInt(dateLabel, 10) || 0;
+  return (monthNames.indexOf(month) + 1) * 32 + day;
+}
 
 export const electionEras: ElectionEra[] = periods.map(
   ({ from, ...period }, index) => ({
@@ -76,6 +109,10 @@ export const electionEras: ElectionEra[] = periods.map(
         ({ year }) =>
           year >= from && (index === 0 || year < periods[index - 1].from),
       )
-      .sort((first, second) => second.year - first.year),
+      .sort(
+        (first, second) =>
+          second.year - first.year ||
+          firstVotingDay(second.dateLabel) - firstVotingDay(first.dateLabel),
+      ),
   }),
 );
