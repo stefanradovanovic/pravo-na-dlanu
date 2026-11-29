@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { MouseEvent } from "react";
+import type { MouseEvent, TouchEvent } from "react";
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -338,6 +338,7 @@ function MapContent({
   );
   const [hoveredId, setHoveredId] = useState<string>();
   const [dragging, setDragging] = useState(false);
+  const [touchPanning, setTouchPanning] = useState(false);
   const traceId = hoveredId ?? (selectedId ? undefined : searchTarget?.id);
   const activeId = dragging ? undefined : (traceId ?? selectedId);
   const activePath = useMemo(() => {
@@ -430,7 +431,20 @@ function MapContent({
     [width, fitZoom, graphWidth],
   );
   const fitted = useRef(false);
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const touchStart = useRef<{ x: number; y: number; scroll: number } | null>(
+    null,
+  );
+  function trackTouch(event: TouchEvent<HTMLDivElement>) {
+    const touch = event.touches[0];
+    touchStart.current =
+      event.touches.length === 1
+        ? {
+            x: touch.clientX,
+            y: touch.clientY,
+            scroll: event.currentTarget.scrollTop,
+          }
+        : null;
+  }
   const pageDrag = useRef<{
     pointer: number;
     x: number;
@@ -689,6 +703,14 @@ function MapContent({
           Увећајте мапу дугметом + или са два прста. Превуците је да је померите
           и изаберите {copy.subject} за детаље.
         </p>
+        <Button
+          className="not-any-pointer-coarse:hidden"
+          variant={touchPanning ? "default" : "outline"}
+          size="sm"
+          onClick={() => setTouchPanning(!touchPanning)}
+        >
+          {touchPanning ? "Заврши померање" : "Померај мапу"}
+        </Button>
       </header>
       <MapLevels worldWidth={graphWidth} levels={copy.columns} />
       <div
@@ -696,25 +718,8 @@ function MapContent({
         onPointerLeave={() => setHoveredId(undefined)}
         data-dragging={dragging || undefined}
         className="prosecution-map-canvas"
-        onTouchStartCapture={(event) => {
-          const touch = event.touches[0];
-          touchStart.current =
-            event.touches.length === 1
-              ? { x: touch.clientX, y: touch.clientY }
-              : null;
-        }}
-        onTouchMoveCapture={(event) => {
-          const start = touchStart.current;
-          if (!start || event.touches.length !== 1) return;
-          const touch = event.touches[0];
-          if (
-            Math.abs(touch.clientY - start.y) >
-            Math.abs(touch.clientX - start.x)
-          ) {
-            event.stopPropagation();
-          }
-        }}
         onPointerDownCapture={(event) => {
+          suppressClick.current = false;
           if (
             event.pointerType !== "mouse" ||
             event.button !== 0 ||
@@ -724,7 +729,6 @@ function MapContent({
             )
           )
             return;
-          suppressClick.current = false;
           (event.target as Element).setPointerCapture(event.pointerId);
           pageDrag.current = {
             pointer: event.pointerId,
@@ -763,7 +767,27 @@ function MapContent({
         aria-describedby="prosecution-map-instructions"
       >
         {toolbar}
-        <div ref={plot} className="prosecution-map-plot">
+        <div
+          ref={plot}
+          className="prosecution-map-plot"
+          data-touch-panning={touchPanning || undefined}
+          onTouchStartCapture={trackTouch}
+          onTouchEndCapture={trackTouch}
+          onTouchCancelCapture={trackTouch}
+          onTouchMoveCapture={(event) => {
+            const start = touchStart.current;
+            if (!start || event.touches.length !== 1) return;
+            const dx = event.touches[0].clientX - start.x;
+            const dy = event.touches[0].clientY - start.y;
+            if (touchPanning) {
+              // React Flow owns horizontal pan and pinch. The plot owns vertical pan.
+              event.currentTarget.scrollTop = start.scroll - dy;
+              if (Math.hypot(dx, dy) >= 4) suppressClick.current = true;
+            } else if (Math.abs(dy) > Math.abs(dx)) {
+              event.stopPropagation();
+            }
+          }}
+        >
           <div
             style={{
               height: Math.max(overviewHeight, Math.ceil(graph.height * zoom)),
