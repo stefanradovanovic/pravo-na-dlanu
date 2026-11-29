@@ -26,7 +26,7 @@ test("opens the election archive, filters records, compares results and reads th
     page.getByRole("heading", { name: "Избори кроз време" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "После Тита" }),
+    page.getByRole("heading", { name: "Самостална Србија" }),
   ).toBeAttached();
   await expect(page.locator(".elections-archive-layout")).toHaveCSS(
     "display",
@@ -36,9 +36,9 @@ test("opens the election archive, filters records, compares results and reads th
   const search = page.getByRole("searchbox", { name: "Пронађи изборе" });
   await search.fill("Vucic 2022");
   await expect(
-    page.getByRole("status").filter({ hasText: "Пронађени записи: 3" }),
+    page.getByRole("status").filter({ hasText: "Пронађени записи: 1" }),
   ).toBeVisible();
-  await expect(page.locator("#beograd-2022")).toBeVisible();
+  await expect(page.locator("#skupstina-2022")).toBeVisible();
   const types = page.getByRole("tablist", { name: "Врста избора" });
   await types.getByRole("tab", { name: "Председнички" }).click();
   await expect(search).toHaveValue("Vucic 2022");
@@ -59,11 +59,11 @@ test("opens the election archive, filters records, compares results and reads th
   await expect(record.getByRole("cell", { name: "58,59%" })).toBeVisible();
 
   await search.fill("nema podatka");
-  await page.getByRole("button", { name: "Прикажи све изборе" }).click();
+  await page.getByRole("button", { name: "Очисти претрагу" }).click();
   await expect(search).toHaveValue("");
   await expect(search).toBeFocused();
   await expect(
-    types.getByRole("tab", { name: "Сви избори", selected: true }),
+    types.getByRole("tab", { name: "Председнички", selected: true }),
   ).toBeVisible();
 
   await page.getByText("Упореди два избора", { exact: true }).click();
@@ -103,12 +103,18 @@ test("switches election types along a single keyboard-accessible tab row", async
   await page.goto("/izbori#vrsta-izbora");
   const types = page.getByRole("tablist", { name: "Врста избора" });
   const selected = types.getByRole("tab", { selected: true });
-  await expect(selected).toHaveAccessibleName("Сви избори");
+  await expect(types.getByRole("tab")).toHaveText([
+    "Парламентарни",
+    "Председнички",
+    "Локални",
+    "Покрајински",
+    "Делегатски",
+  ]);
+  await expect(selected).toHaveAccessibleName("Парламентарни");
   await selected.focus();
   for (const [type, record] of [
     ["Председнички", "predsednik-2022"],
     ["Локални", "beograd-2022"],
-    ["Парламентарни", "skupstina-2022"],
     ["Покрајински", "vojvodina-2012"],
     ["Делегатски", "delegatski-izbori-1989"],
   ]) {
@@ -122,14 +128,15 @@ test("switches election types along a single keyboard-accessible tab row", async
   }
   await expect(page.locator("#beograd-2022")).toHaveCount(0);
   await selected.press("Home");
-  await expect(selected).toHaveAccessibleName("Сви избори");
-  await expect(page.locator("#beograd-2022")).toBeAttached();
+  await expect(selected).toHaveAccessibleName("Парламентарни");
+  await expect(page.locator("#skupstina-2022")).toBeAttached();
+  await expect(page.locator("#beograd-2022")).toHaveCount(0);
   await selected.press("End");
   await page
     .getByRole("searchbox", { name: "Пронађи изборе" })
     .fill("безрезултата");
-  await page.getByRole("button", { name: "Прикажи све изборе" }).click();
-  await expect(selected).toHaveAccessibleName("Сви избори");
+  await page.getByRole("button", { name: "Очисти претрагу" }).click();
+  await expect(selected).toHaveAccessibleName("Делегатски");
   await expect(selected).toBeInViewport({ ratio: 1 });
   expect(
     await types
@@ -144,6 +151,23 @@ test("switches election types along a single keyboard-accessible tab row", async
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+
+test("opens linked records and years in the matching election type", async ({
+  page,
+}) => {
+  await page.goto("/izbori#predsednik-2012");
+  const selected = page.getByRole("tab", { selected: true });
+  await expect(selected).toHaveText("Председнички");
+  await expect(page.locator("#predsednik-2012")).toBeInViewport();
+  await page.getByRole("link", { name: /Ко је водио Светоандрејску/ }).click();
+  await expect(selected).toHaveText("Парламентарни");
+  await page.goBack();
+  await expect(selected).toHaveText("Председнички");
+  await expect(page.locator("#predsednik-2012")).toBeInViewport();
+  await page.goto("/izbori#godina-1982");
+  await expect(selected).toHaveText("Делегатски");
+  await expect(page.locator("#godina-1982 h4")).toBeInViewport();
 });
 
 test("opens a portrait highlight from a filtered timeline and reads its historical source", async ({
@@ -163,7 +187,7 @@ test("opens a portrait highlight from a filtered timeline and reads its historic
   await expect(page).toHaveURL(/#sfrj-i-srbija-1963$/);
   await expect(search).toHaveValue("");
   await expect(types.getByRole("tab", { selected: true })).toHaveAccessibleName(
-    "Сви избори",
+    "Парламентарни",
   );
   const entry = page.locator("#sfrj-i-srbija-1963");
   await expect(
@@ -191,8 +215,11 @@ test("opens a portrait highlight from a filtered timeline and reads its historic
 
 test("jumps to a year from an expandable period and switches types while reading it", async ({
   page,
-}) => {
+}, testInfo) => {
+  const mobile = testInfo.project.name === "mobile";
   await page.goto("/izbori#republic");
+  const trigger = page.getByRole("button", { name: "Периоди", exact: true });
+  if (mobile) await trigger.click();
   const navigation = page.getByRole("navigation", {
     name: "Историјски периоди",
   });
@@ -205,12 +232,16 @@ test("jumps to a year from an expandable period and switches types while reading
   await expect(period).toHaveJSProperty("open", false);
   await toggle.press("Enter");
   await expect(period).toHaveJSProperty("open", true);
-  await expect(navigation.locator("details li")).toHaveText(
+  await expect(navigation.locator('a[href^="#godina-"]')).toHaveText(
     await page.locator(".elections-year-label").allTextContents(),
   );
   await expect(period.getByRole("link", { name: "2023." })).toBeVisible();
   await period.getByRole("link", { name: "2012." }).click();
   await expect(page).toHaveURL(/#godina-2012$/);
+  if (mobile) {
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("#godina-2012")).toBeFocused();
+  }
   await expect(
     page.getByRole("button", { name: "Назад на врх странице" }),
   ).toHaveCount(0);
@@ -221,19 +252,64 @@ test("jumps to a year from an expandable period and switches types while reading
   const year2012 = page.locator("#godina-2012");
   await expectDirectlyBelow(strip, header);
   await expectDirectlyBelow(year2012, strip);
-  await page.evaluate(() => window.scrollBy(0, window.innerHeight));
+  await year2012.evaluate((row) =>
+    window.scrollBy(0, Math.min(row.clientHeight / 2, window.innerHeight)),
+  );
   await expectDirectlyBelow(strip, header);
   await types.getByRole("tab", { name: "Председнички" }).click();
   await expect(page.locator("#predsednik-2012")).toBeInViewport();
   await expectDirectlyBelow(year2012, strip);
+  if (mobile) await trigger.click();
   await expect(period.locator('a[href="#godina-2023"]')).toHaveCount(0);
+  if (mobile) {
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await expect(page.locator(".elections-period-sheet")).toBeHidden();
+  }
 
   await types.getByRole("tab", { name: "Делегатски" }).click();
+  await expect(types.getByRole("tab", { selected: true })).toHaveText(
+    "Делегатски",
+  );
   await expectDirectlyBelow(page.locator("#godina-1989"), strip);
+  if (mobile) await trigger.click();
   await expect(navigation.getByText("Самостална Србија")).toHaveCount(0);
   await expect(navigation.locator('a[aria-current="location"]')).toHaveText(
     "1989.",
   );
+});
+
+test("opens a period introduction from full-screen navigation on a small phone", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/izbori#godina-2012");
+  const trigger = page.getByRole("button", { name: "Периоди", exact: true });
+  await trigger.tap();
+  const drawer = page.getByRole("dialog", { name: "Историјски периоди" });
+  await expect(drawer).toHaveAttribute("data-side", "left");
+  await expect
+    .poll(() => drawer.boundingBox())
+    .toEqual({
+      x: 0,
+      y: 0,
+      width: 320,
+      height: 640,
+    });
+  const period = drawer.locator("details").filter({
+    has: page.locator("summary", { hasText: "Социјалистичка Југославија" }),
+  });
+  await period.locator("summary").tap();
+  const intro = period.getByRole("link", { name: "Почетак периода" });
+  const target = await intro.getAttribute("href");
+  await intro.tap();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator(`${target} h3`)).toBeInViewport();
+  await expect(page.locator(target!)).toBeFocused();
+  await expect(trigger).toBeInViewport({ ratio: 1 });
+  await page.goBack();
+  await expect(page).toHaveURL(/#godina-2012$/);
 });
 
 test("follows the reading year and opens its period as the timeline scrolls in either direction", async ({
@@ -241,19 +317,27 @@ test("follows the reading year and opens its period as the timeline scrolls in e
 }, testInfo) => {
   const desktop = testInfo.project.name === "desktop";
   if (desktop) await page.setViewportSize({ width: 1050, height: 580 });
-  await page.goto("/izbori#godina-2025");
+  await page.goto("/izbori#godina-2023");
+  const trigger = page.getByRole("button", { name: "Периоди", exact: true });
+  if (!desktop) await trigger.click();
   const nav = page.getByRole("navigation", { name: "Историјски периоди" });
   const current = nav.locator('a[aria-current="location"]');
-  await expect(current).toHaveText("2025.");
-  for (const year of [2007, 1986, 2004, 1858]) {
+  await expect(current).toHaveText("2023.");
+  for (const year of [2007, 1963, 2004, 1858]) {
+    if (!desktop)
+      await page.getByRole("button", { name: "Затвори", exact: true }).click();
     await page.locator(`#godina-${year}`).evaluate((row) => {
       const edge = document
         .getElementById("vrsta-izbora")!
         .getBoundingClientRect().bottom;
       window.scrollBy(0, row.getBoundingClientRect().top - edge + 8);
     });
+    if (!desktop) {
+      await expect(trigger).toBeInViewport({ ratio: 1 });
+      await trigger.click();
+    }
     await expect(current).toHaveText(`${year}.`);
-    if (desktop) await expect(current).toBeInViewport({ ratio: 1 });
+    await expect(current).toBeInViewport({ ratio: 1 });
     await expect(nav.locator("details[open]")).toHaveCount(1);
     await expect(nav.locator("details[open]")).toContainText(`${year}.`);
     const list = nav.locator("details[open] .elections-year-links");
@@ -276,7 +360,7 @@ test("follows the reading year and opens its period as the timeline scrolls in e
         }),
       )
       .toBe(true);
-    await expect(page).toHaveURL(/#godina-2025$/);
+    await expect(page).toHaveURL(/#godina-2023$/);
   }
   expect(
     await page.evaluate(
