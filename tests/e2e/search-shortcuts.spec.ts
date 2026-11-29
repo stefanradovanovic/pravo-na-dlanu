@@ -124,7 +124,7 @@ test("typing into the sticky header search preserves document scroll", async ({
   expect(await page.evaluate(() => window.scrollY)).toBe(680);
 });
 
-test("the wider header search keeps abbreviated titles in its suggestions", async ({
+test("the compact header search keeps long titles readable in its suggestions", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -143,11 +143,15 @@ test("the wider header search keeps abbreviated titles in its suggestions", asyn
   }
   const field = (await input.boundingBox())!;
   const popup = (await page.locator(".ui-autocomplete-content").boundingBox())!;
-  expect(field.width).toBeGreaterThan(340);
-  expect(popup.width).toBeGreaterThanOrEqual(field.width - 1);
+  expect(field.width).toBeGreaterThanOrEqual(160);
+  expect(field.width).toBeLessThanOrEqual(240);
+  expect(popup.width).toBeGreaterThan(350);
+  const header = page.locator(".site-header");
+  await expect(header).toHaveCSS("display", "flex");
+  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(60);
 
   for (const [width, minimumFieldWidth] of [
-    [1024, 200],
+    [1024, 160],
     [900, 140],
   ]) {
     await page.setViewportSize({ width, height: 900 });
