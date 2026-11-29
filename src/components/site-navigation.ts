@@ -48,6 +48,12 @@ export const siteNavigation = [
     desktop: { label: "Избори", accessibleLabel: "Избори" },
   },
   {
+    href: "/politicke-stranke",
+    label: "Политичке странке",
+    icon: UsersRound,
+    desktop: { label: "Странке", accessibleLabel: "Политичке странке" },
+  },
+  {
     href: "/institucije/skupstina",
     label: "Скупштина",
     icon: UsersRound,

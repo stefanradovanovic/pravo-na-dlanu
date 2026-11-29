@@ -12,6 +12,8 @@ export const publicPagePaths = [
   "/izbori",
   "/izbori/kako-funkcionisu",
   "/izbori/institucije",
+  "/politicke-stranke",
+  "/politicke-stranke/istorijske",
   "/o-projektu",
   "/ucenje",
   "/ucenje/recnik",

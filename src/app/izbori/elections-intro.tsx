@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { SectionNavigation } from "@/components/section-navigation";
 
 const sections = [
   { id: "archive", href: "/izbori", label: "Ко је победио?" },
@@ -21,25 +20,12 @@ export function ElectionsIntro({
   active: (typeof sections)[number]["id"];
 }) {
   return (
-    <header className="page-intro elections-intro">
-      <h1>Избори</h1>
-      <p className="heading-description">
-        Историја избора у Србији и пут гласа од листића до резултата.
-      </p>
-      <nav aria-label="Одељци о изборима" className="elections-entry-points">
-        {sections.map(({ id, href, label }) => (
-          <Link
-            key={id}
-            href={href}
-            aria-current={id === active ? "page" : undefined}
-            className={buttonVariants({
-              variant: id === active ? "default" : "outline",
-            })}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
-    </header>
+    <SectionNavigation
+      title="Избори"
+      description="Историја избора у Србији и пут гласа од листића до резултата."
+      label="Одељци о изборима"
+      links={sections}
+      active={active}
+    />
   );
 }

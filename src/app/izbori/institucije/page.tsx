@@ -34,10 +34,7 @@ export default function ElectionInstitutionsPage() {
           Ко спроводи изборе, ко именује чланове и где се објављују одлуке.
         </p>
         <div className="elections-archive-layout elections-guide-layout">
-          <nav
-            aria-label="Списак изборних институција"
-            className="elections-era-navigation"
-          >
+          <nav aria-label="Списак изборних институција" className="page-index">
             <p>На овој страници</p>
             <ul>
               {institutions.map(({ id, label }) => (

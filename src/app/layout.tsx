@@ -12,6 +12,7 @@ import "./design-tokens.css";
 import "./components.css";
 import "./site.css";
 import "./reading-desk.css";
+import "@/components/section-navigation.css";
 export const viewport: Viewport = {
   viewportFit: "cover",
 };
