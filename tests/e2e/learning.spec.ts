@@ -249,9 +249,13 @@ test("what-if pairs show the changed fact; research uses the real collection", a
     page.getByRole("link", { name: "Отвори закон" }),
   ).toHaveAttribute("href", /^\/propisi\//);
   await page.getByText("Мала помоћ", { exact: true }).click();
-  await expect(
-    page.getByText("Потражите речи из питања.", { exact: false }),
-  ).toBeVisible();
+  const title = await page.locator("#question-title").textContent();
+  const research = questions.find(
+    (q) =>
+      q.topicId === "privatnost" && q.kind === "research" && q.title === title,
+  );
+  expect(research?.hint).toBeTruthy();
+  await expect(page.getByText(research!.hint!, { exact: true })).toBeVisible();
 });
 
 test("bad saved data and unavailable storage leave quizzes usable", async ({
