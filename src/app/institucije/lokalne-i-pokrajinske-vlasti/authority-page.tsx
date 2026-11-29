@@ -5,6 +5,13 @@ import { InstitutionSources } from "../institution-sources";
 import { InstitutionHierarchyMap } from "../hierarchy/institution-hierarchy-map";
 import { mapLabels } from "../hierarchy/map-labels";
 import { localGuide } from "./local-guide";
+import profiles from "../../../../content/local-government-profiles.json";
+import {
+  localDirectorySource,
+  type LocalGovernmentProfile,
+} from "@/lib/local-government-profiles";
+
+const localProfiles: Record<string, LocalGovernmentProfile> = profiles;
 
 export function AuthorityPage({ scope }: { scope: AuthorityMap }) {
   const local = scope === "local";
@@ -29,6 +36,10 @@ export function AuthorityPage({ scope }: { scope: AuthorityMap }) {
         copy: mapLabels[scope],
         entries: entries.map((entry) => ({
           ...entry,
+          searchKeywords:
+            local && entry.id.endsWith("-predsednik")
+              ? localProfiles[entry.seat]?.leader?.name
+              : undefined,
           placement:
             local && entry.level === "place"
               ? "row"
@@ -42,6 +53,7 @@ export function AuthorityPage({ scope }: { scope: AuthorityMap }) {
             : undefined,
         })),
         connections,
+        localProfiles: local ? localProfiles : undefined,
         guides: local
           ? { city: localGuide(true), municipality: localGuide(false) }
           : undefined,
@@ -70,6 +82,17 @@ export function AuthorityPage({ scope }: { scope: AuthorityMap }) {
                 : provincialStatute,
             ]}
           />
+          {local && (
+            <p className="my-3">
+              Адресе и службени контакти преузети су из{" "}
+              <a className="text-link" href={localDirectorySource}>
+                адресара Министарства државне управе и локалне самоуправе
+              </a>
+              . Адресар обухвата 145 од 174 града и општине на мапи. Извори
+              података о руководству и фотографијама наведени су у приказу
+              сваког места.
+            </p>
+          )}
         </>
       }
     >

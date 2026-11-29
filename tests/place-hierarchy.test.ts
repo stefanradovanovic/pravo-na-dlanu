@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test from "node:test";
+import profiles from "../content/local-government-profiles.json";
+import type { LocalGovernmentProfile } from "../src/lib/local-government-profiles";
 import { getLocalGovernmentPlaces } from "../src/lib/local-government-places";
 import {
   buildPlaceHierarchy,
@@ -7,6 +10,40 @@ import {
 } from "../src/lib/place-hierarchy";
 import { getRegistry } from "../src/lib/registry";
 import { lawPath } from "../src/lib/registry-types";
+
+test("local profiles match the statutory roster and cite their photographs and leadership data", () => {
+  const places = getLocalGovernmentPlaces();
+  const byPlace: Record<string, LocalGovernmentProfile> = profiles;
+  assert.deepEqual(
+    new Set(Object.keys(byPlace)),
+    new Set(places.map((place) => place.name)),
+  );
+  for (const { name } of places) {
+    const { photo, leader } = byPlace[name];
+    assert.ok(photo, name);
+    for (const image of [photo, leader?.portrait]) {
+      if (!image) continue;
+      assert.ok(
+        image.credit && image.caption && image.width > 0 && image.height > 0,
+        name,
+      );
+      assert.match(image.source, /^https?:\/\//);
+      if (image.preview.startsWith("/")) {
+        assert.ok(existsSync("public" + image.preview), image.preview);
+      } else {
+        assert.match(image.preview, /^https:\/\//);
+      }
+    }
+    if (leader) {
+      assert.match(leader.source, /^https?:\/\//);
+      assert.ok(leader.portrait, name);
+      assert.notEqual(Boolean(leader.party), Boolean(leader.civicGroup), name);
+      const affiliation = leader.party ?? leader.civicGroup;
+      assert.ok(affiliation?.name, name);
+      assert.match(affiliation.source, /^https?:\/\//);
+    }
+  }
+});
 
 test("the statutory place roster counts cities once and routes only Vojvodina places to its assembly", () => {
   const places = getLocalGovernmentPlaces();

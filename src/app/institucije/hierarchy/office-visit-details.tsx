@@ -3,8 +3,15 @@ import type { HierarchyEntry } from "@/lib/institution-hierarchy";
 import { officeMapsUrl } from "@/lib/judicial-place";
 import { InstitutionContactDetails } from "../institution-contact-details";
 import { OfficePhoto } from "./office-photo";
+import type { ReactNode } from "react";
 
-export function OfficeVisitDetails({ office }: { office: HierarchyEntry }) {
+export function OfficeVisitDetails({
+  office,
+  children,
+}: {
+  office: HierarchyEntry;
+  children?: ReactNode;
+}) {
   const { name, seat, contact } = office;
   if (!contact) {
     return (
@@ -19,7 +26,7 @@ export function OfficeVisitDetails({ office }: { office: HierarchyEntry }) {
         <MapPin size={16} aria-hidden="true" />
         Посета и контакт
       </h3>
-      <OfficePhoto officeId={office.id} name={name} />
+      {children ?? <OfficePhoto officeId={office.id} name={name} />}
       <InstitutionContactDetails
         name={name}
         contact={contact}

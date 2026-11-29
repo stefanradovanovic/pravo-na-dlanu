@@ -75,6 +75,15 @@ test("a local search stays within the municipal assembly and executive bodies", 
   await expect(target).toBeFocused();
   await target.click();
   const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByText("Бранислав Шушница", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("link", { name: "Српска напредна странка" }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("link", { name: "predsednik@backapalanka.org.rs" }),
+  ).toHaveAttribute("href", "mailto:predsednik@backapalanka.org.rs");
   await dialog
     .getByRole("link", {
       name: "Скупштина општине · Бачка Паланка",
@@ -90,6 +99,24 @@ test("a local search stays within the municipal assembly and executive bodies", 
   await expect(
     dialog.getByRole("link", { name: "Скупштина АП Војводине", exact: true }),
   ).toHaveCount(0);
+  await expect(
+    dialog.getByText("Бранислав Шушница", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    dialog.getByRole("link", {
+      name: "predsednikskupstine@backapalanka.org.rs",
+    }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await field.fill("zarko micin");
+  await field.press("Enter");
+  await expect(dialog.getByText("Жарко Мићин", { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByRole("img", { name: "Жарко Мићин · Нови Сад" }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("link", { name: "zarko.micin@novisad.rs" }),
+  ).toBeVisible();
 });
 
 test("the provincial map includes only its territory and follows the Assembly to the Government", async ({
