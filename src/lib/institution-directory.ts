@@ -756,6 +756,10 @@ export const institutionGroups: readonly InstitutionGroup[] = [
           articleSource(localGovernmentLaw, 45),
         ],
         keywords: "скупштина града одборник локални избори",
+        mapLink: {
+          title: "Локална самоуправа",
+          href: "/institucije/lokalna-samouprava",
+        },
         mapId: "lokalna-samouprava",
       },
       {

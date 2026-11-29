@@ -1,4 +1,4 @@
-import { normalizeCourtSearch } from "./court-search";
+import { searchHierarchyEntries } from "./hierarchy-search";
 import type { ProsecutionHierarchyOffice } from "./prosecution-hierarchy";
 
 const abbreviations = {
@@ -14,19 +14,17 @@ const specialAbbreviations: Readonly<Record<string, string>> = {
   "ratni-zlocini": "ЈТРЗ",
 };
 
+export function prosecutionKeywords({
+  id,
+  label,
+  level,
+}: ProsecutionHierarchyOffice) {
+  return label + " " + (specialAbbreviations[id] ?? abbreviations[level]);
+}
+
 export function searchProsecutionOffices(
   offices: ProsecutionHierarchyOffice[],
   query: string,
 ) {
-  const normalized = normalizeCourtSearch(query);
-  if (!normalized) return [];
-
-  const terms = normalized.split(" ");
-  return offices.filter(({ id, label, name, seat, level }) => {
-    const abbreviation = specialAbbreviations[id] ?? abbreviations[level];
-    const text = normalizeCourtSearch(
-      `${name} ${label} ${seat} ${abbreviation}`,
-    );
-    return terms.every((term) => text.includes(term));
-  });
+  return searchHierarchyEntries(offices, query, prosecutionKeywords);
 }

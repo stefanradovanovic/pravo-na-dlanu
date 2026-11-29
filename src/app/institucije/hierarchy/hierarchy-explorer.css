@@ -161,6 +161,7 @@
 .prosecution-map-edges use[data-connection="conditional"] {
   stroke-dasharray: 6 4;
 }
+.prosecution-map-edges use[data-connection="covers"],
 .prosecution-map-edges use[data-connection="department"] {
   stroke-dasharray: 2 3;
 }
@@ -178,6 +179,7 @@
 .prosecution-map-legend-line[data-connection="conditional"] {
   border-top-style: dashed;
 }
+.prosecution-map-legend-line[data-connection="covers"],
 .prosecution-map-legend-line[data-connection="department"] {
   border-top-style: dotted;
 }
@@ -242,10 +244,10 @@
   inset-inline: auto -1px;
   translate: 50% -50%;
 }
-.prosecution-map-point[data-level="special"] .prosecution-map-label {
+.prosecution-map-point[data-placement="below-parent"] .prosecution-map-label {
   max-width: 168px;
 }
-.prosecution-map-point[data-level="special"] .prosecution-map-marker,
+.prosecution-map-point[data-placement="below-parent"] .prosecution-map-marker,
 .prosecution-map-point .prosecution-map-bottom-dot {
   inset-inline: 50% auto;
   top: -1px;

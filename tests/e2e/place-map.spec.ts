@@ -1,0 +1,141 @@
+import { test, expect } from "@playwright/test";
+
+test("the municipality canvas scrolls and pans at its opening scale", async ({
+  page,
+  isMobile,
+}) => {
+  if (!isMobile) await page.setViewportSize({ width: 1920, height: 880 });
+  await page.goto("/institucije/pokrajinska-vlast");
+  const map = page.locator(".prosecution-map");
+  const plot = map.locator(".prosecution-map-plot");
+  const bar = map.getByRole("region", { name: "Хоризонтално померање мапе" });
+  await plot.scrollIntoViewIfNeeded();
+  const top = () => plot.evaluate((element) => element.scrollTop);
+  const left = () => bar.evaluate((element) => element.scrollLeft);
+  await expect.poll(top).toBeGreaterThan(30);
+  await expect.poll(left).toBeGreaterThan(30);
+  await expect(
+    map.locator('[data-level="provincial-assembly"]'),
+  ).toBeInViewport();
+  if (!isMobile) {
+    const visible = await plot.evaluate((canvas) => {
+      const bounds = canvas.getBoundingClientRect();
+      return Array.from(canvas.querySelectorAll('[data-level="place"]')).filter(
+        (place) => {
+          const rect = place.getBoundingClientRect();
+          return (
+            rect.top >= bounds.top &&
+            rect.bottom <= bounds.bottom &&
+            rect.left >= bounds.left &&
+            rect.right <= bounds.right
+          );
+        },
+      ).length;
+    });
+    expect(visible).toBeGreaterThan(1);
+  }
+  const initialTop = await top();
+  const initialLeft = await left();
+  const bounds = (await plot.boundingBox())!;
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2 - 60;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 30, y + 30, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(left).toBeCloseTo(initialLeft - 30, 0);
+  await expect.poll(top).toBeCloseTo(initialTop - 30, 0);
+  const pageY = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, 40);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(pageY);
+  expect(await top()).toBeCloseTo(initialTop - 30, 0);
+  await expect(map.getByText("100%", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("a local search stays within the municipal assembly and executive bodies", async ({
+  page,
+}) => {
+  await page.goto("/institucije/lokalna-samouprava");
+  await expect(page.locator(".prosecution-map-point")).toHaveCount(696);
+  await expect(page.locator("use[data-connection]")).toHaveCount(522);
+  const field = page.getByRole("searchbox", {
+    name: "Претрага органа и места",
+  });
+  await field.fill("backa palanka");
+  await page
+    .getByRole("button", {
+      name: "Прикажи на мапи · Бачка Паланка",
+      exact: true,
+    })
+    .click();
+  const target = page.locator(".prosecution-map-point[data-search-match]");
+  await expect(target).toBeFocused();
+  await target.click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("link", {
+      name: "Скупштина општине · Бачка Паланка",
+      exact: true,
+    })
+    .click();
+  await expect(
+    dialog.getByRole("link", {
+      name: "Општинско веће · Бачка Паланка",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("link", { name: "Скупштина АП Војводине", exact: true }),
+  ).toHaveCount(0);
+});
+
+test("the provincial map includes only its territory and follows the Assembly to the Government", async ({
+  page,
+}) => {
+  await page.goto("/institucije/lokalne-i-pokrajinske-vlasti");
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Покрајинска власт", exact: true })
+    .click();
+  await expect(page.locator(".prosecution-map-point")).toHaveCount(47);
+  await expect(page.locator("use[data-connection]")).toHaveCount(46);
+  const search = page.getByRole("searchbox");
+  await search.fill("nis");
+  await expect(
+    page.getByText("Нема места или органа за овај упит."),
+  ).toBeVisible();
+  await search.fill("backa palanka");
+  await page
+    .getByRole("button", {
+      name: "Прикажи на мапи · Бачка Паланка",
+      exact: true,
+    })
+    .click();
+  await page.locator(".prosecution-map-point[data-search-match]").click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("link", { name: "Скупштина АП Војводине", exact: true })
+    .click();
+  await dialog
+    .getByRole("link", { name: "Покрајинска влада", exact: true })
+    .click();
+  await expect(
+    dialog.getByRole("heading", { name: "Покрајинска влада", exact: true }),
+  ).toBeVisible();
+});
+
+test("previously shared links open the same institution on its own map", async ({
+  page,
+}) => {
+  for (const [fragment, slug] of [
+    ["pokrajinska-vlada", "pokrajinska-vlast"],
+    ["nis-skupstina", "lokalna-samouprava"],
+  ]) {
+    await page.goto("/institucije/po-mestu#" + fragment);
+    await expect(page).toHaveURL(new RegExp(slug + "#" + fragment + "$"));
+    await expect(page.getByRole("dialog")).toBeVisible();
+  }
+});

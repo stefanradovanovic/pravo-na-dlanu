@@ -95,10 +95,13 @@ html:has(.header-search .ui-input:focus) {
   background: var(--popover);
   color: var(--popover-foreground);
 }
+.mobile-navigation-link[popovertarget="mobile-site-maps"] {
+  anchor-name: --mobile-maps-trigger;
+}
 #mobile-site-maps:popover-open {
   position: fixed;
-  inset: anchor(bottom, var(--header-height)) auto auto
-    anchor(left, var(--space-4));
+  position-anchor: --mobile-maps-trigger;
+  inset: anchor(bottom, var(--header-height)) anchor(right, var(--space-4)) auto auto;
   margin: var(--space-1) 0 0;
 }
 @media (scripting: none) {
