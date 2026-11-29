@@ -50,18 +50,127 @@
 }
 
 .elections-lookup {
-  margin-block: var(--space-6) var(--space-8);
-}
-
-.elections-filters,
-.elections-compare-fields {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.48fr);
-  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-3) var(--space-6);
 }
 
-.elections-filters {
-  max-width: 44rem;
+.elections-archive-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+
+.elections-archive-intro > div {
+  max-width: var(--measure-reading);
+}
+
+.elections-archive-intro .elections-coverage {
+  margin-top: 0;
+}
+
+.elections-archive-intro .elections-coverage[open] {
+  flex-basis: 100%;
+}
+
+.elections-highlights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-block: var(--space-6);
+}
+
+.elections-highlights a {
+  display: grid;
+  grid-template-columns: minmax(var(--space-16), 27%) minmax(0, 1fr);
+  position: relative;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.elections-highlights a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .elections-highlights a:hover strong {
+    color: var(--ring);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+}
+
+.elections-highlights img {
+  width: 100%;
+  height: 100%;
+  max-height: 10rem;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.elections-highlights a > span {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.elections-highlights small {
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+}
+
+.elections-highlights strong {
+  font: 500 var(--text-reading) / var(--leading-title) var(--type-editorial);
+}
+
+.elections-highlights svg {
+  position: absolute;
+  inset: auto var(--space-2) var(--space-2) auto;
+  color: var(--ring);
+}
+
+.elections-search {
+  max-width: var(--measure-reading);
+}
+
+.elections-archive-tabs {
+  --elections-type-bar-height: var(--space-16);
+}
+
+body:has(.elections-archive-tabs) > #site-top-control {
+  display: none;
+}
+
+.elections-type-scroll {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  height: var(--elections-type-bar-height);
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scroll-padding-inline: var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
+  background: var(--background);
+}
+
+.elections-type-scroll > .ui-tabs-list {
+  flex: none;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
 }
 
 .elections-field {
@@ -78,9 +187,12 @@
   font-weight: 400;
 }
 
-.elections-search-status:not(:empty) {
-  margin-block: var(--space-3);
+.elections-search-status {
   color: var(--muted-foreground);
+}
+
+.elections-search-status:empty {
+  position: absolute;
 }
 
 .elections-archive-layout {
@@ -97,10 +209,47 @@
   padding: var(--space-4);
 }
 
+.elections-archive-tabs .elections-era-navigation {
+  min-width: 0;
+  padding: 0;
+  scrollbar-width: thin;
+}
+
+.elections-archive-tabs .elections-era-navigation > p {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--sidebar-border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface-subtle);
+  font: 500 var(--text-reading) / var(--leading-title) var(--type-editorial);
+}
+
+.elections-archive-tabs .elections-era-navigation > ul {
+  padding: var(--space-1) var(--space-3);
+}
+
+.elections-archive-tabs .elections-era-navigation > ul > li + li {
+  border-block-start: 1px solid var(--sidebar-border);
+}
+
 @media (min-width: 901px) and (min-height: 620px) {
   .elections-era-navigation {
     position: sticky;
     top: calc(var(--header-height) + var(--space-4));
+  }
+}
+
+@media (min-width: 901px) {
+  .elections-archive-tabs .elections-era-navigation {
+    position: sticky;
+    top: calc(
+      var(--header-height) + var(--elections-type-bar-height) + var(--space-4)
+    );
+    max-height: calc(
+      100dvh - var(--header-height) - var(--elections-type-bar-height) -
+        var(--space-8)
+    );
+    overflow-y: auto;
   }
 }
 
@@ -110,7 +259,7 @@
   margin-bottom: var(--space-2);
 }
 
-.elections-era-navigation a {
+.elections-era-navigation :is(a, summary) {
   display: grid;
   align-content: center;
   min-height: var(--control-height);
@@ -119,13 +268,13 @@
   line-height: var(--leading-title);
 }
 
-.elections-era-navigation a:focus-visible {
+.elections-era-navigation :is(a, summary):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
 
 @media (hover: hover) {
-  .elections-era-navigation a:hover {
+  .elections-era-navigation :is(a, summary):hover {
     background: var(--sidebar-accent);
   }
 }
@@ -139,7 +288,92 @@
 }
 
 .elections-era-navigation small {
-  margin-top: var(--space-1);
+  display: block;
+}
+
+.elections-era-navigation summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-1);
+  cursor: pointer;
+}
+
+.elections-era-navigation summary strong {
+  display: block;
+  font-weight: 500;
+}
+
+.elections-era-navigation summary::-webkit-details-marker {
+  display: none;
+}
+
+.elections-era-navigation summary svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.elections-era-navigation details[open] > summary strong,
+.elections-era-navigation details[open] > summary svg {
+  color: var(--ring);
+}
+
+.elections-era-navigation details[open] > summary svg {
+  transform: rotate(90deg);
+}
+
+.elections-year-links {
+  max-block-size: min(36dvh, calc(5 * var(--space-8)));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scroll-padding-block: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.elections-year-links li {
+  margin-inline-start: var(--space-2);
+  border-inline-start: 1px solid var(--sidebar-border);
+}
+
+.elections-year-links a {
+  position: relative;
+  min-height: var(--space-6);
+  padding: var(--space-1) var(--space-3);
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+}
+
+.elections-year-links a::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1px;
+  top: 50%;
+  translate: -50% -50%;
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: 50%;
+  background: var(--sidebar-border);
+}
+
+.elections-year-links a[aria-current="location"] {
+  background: var(--sidebar-accent);
+  color: var(--ring);
+  font-weight: 600;
+}
+
+.elections-year-links a[aria-current="location"]::before {
+  width: var(--space-2);
+  height: var(--space-2);
+  background: var(--ring);
+}
+
+@media (pointer: coarse) {
+  .elections-year-links a {
+    min-height: var(--control-height);
+  }
 }
 
 .elections-timeline {
@@ -156,6 +390,19 @@
   max-width: var(--measure-reading);
 }
 
+.elections-archive-tabs
+  :is(
+    .elections-era,
+    .elections-record,
+    .ui-tab-panel,
+    .elections-record summary,
+    .elections-record a
+  ) {
+  scroll-margin-block-start: calc(
+    var(--elections-type-bar-height) + var(--space-3)
+  );
+}
+
 .elections-period {
   margin-bottom: var(--space-1);
   font-weight: 600;
@@ -164,28 +411,42 @@
 
 .elections-year {
   display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
-  align-items: baseline;
-  column-gap: var(--space-4);
-  padding-block: var(--space-4);
-  border-bottom: 1px solid var(--border);
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--space-3);
+  scroll-margin-block-start: var(--elections-type-bar-height);
 }
 
 .elections-year-label {
-  font-size: var(--text-reading);
+  padding-block-start: var(--space-6);
+  color: var(--ring);
+  font: 500 var(--text-reading) / var(--leading-title) var(--type-editorial);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
   white-space: nowrap;
 }
 
 .elections-entries {
   display: grid;
+  position: relative;
+  min-width: 0;
   gap: var(--space-4);
+  padding: var(--space-6) 0 var(--space-4) var(--space-6);
+  border-inline-start: 1px solid var(--border);
+}
+
+.elections-entries::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--space-6) + var(--space-2));
+  left: 0;
+  translate: -50%;
+  width: var(--space-2);
+  height: var(--space-2);
+  background: var(--ring);
+  border-radius: 50%;
 }
 
 .elections-record {
   min-width: 0;
-  padding-block: var(--space-1);
 }
 
 .elections-record + .elections-record {
@@ -202,6 +463,147 @@
 
 .elections-outcome {
   margin-top: var(--space-1);
+}
+
+.elections-evidence {
+  display: grid;
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+}
+
+.elections-evidence:has(.elections-plot):has(.elections-portraits) {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.elections-plot {
+  width: 100%;
+  max-width: var(--measure-reading);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-subtle);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+
+.elections-plot figcaption,
+.elections-turnout,
+.elections-credits,
+.elections-counts dt,
+.elections-results caption small {
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+}
+
+.elections-plot figcaption {
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+.elections-plot ul,
+.elections-portraits {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.elections-plot li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-caption);
+}
+
+.elections-plot li > span:first-child {
+  overflow-wrap: anywhere;
+}
+
+.elections-bar {
+  grid-column: 1 / -1;
+  display: block;
+  overflow: hidden;
+  height: var(--space-1);
+  border-radius: var(--radius);
+  background: var(--border);
+}
+
+.elections-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ring);
+}
+
+.elections-portraits figure {
+  display: grid;
+  grid-template-columns: var(--space-16) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.elections-portraits img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.elections-portraits figcaption {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-caption);
+  line-height: var(--leading-title);
+}
+
+.elections-portraits figcaption strong {
+  font-size: var(--text-body);
+}
+
+.elections-portraits figcaption small,
+.elections-portraits figcaption span {
+  color: var(--muted-foreground);
+}
+
+.elections-portraits figcaption small {
+  font-size: inherit;
+}
+
+.elections-record-results {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.elections-record > .elections-record-results:not(:empty) {
+  margin-top: var(--space-3);
+}
+
+.elections-record-results h6 {
+  font-weight: 600;
+}
+
+.elections-comparison-result .elections-turnout {
+  margin-top: var(--space-3);
+}
+
+.elections-turnout strong,
+.elections-counts dd {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.elections-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+}
+
+.elections-credits {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+}
+
+.elections-credits > p {
+  margin-bottom: var(--space-1);
 }
 
 .elections-details {
@@ -245,6 +647,11 @@
   padding-bottom: var(--space-2);
 }
 
+.elections-results caption small {
+  display: block;
+  font-weight: 400;
+}
+
 .elections-results :is(th, td) {
   border-bottom: 1px solid var(--border);
   padding: var(--space-2);
@@ -280,15 +687,35 @@
   border-radius: var(--radius);
   background: var(--card);
   padding-inline: var(--space-4);
-  margin-top: var(--space-4);
+  margin-top: 0;
 }
 
 .elections-compare > .elections-detail-body {
   padding-bottom: var(--space-4);
 }
 
+@media (min-width: 901px) {
+  .elections-lookup {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+  }
+
+  .elections-compare {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .elections-compare[open] {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+
 .elections-compare-fields {
+  display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
 }
 
 .elections-comparison-results {
@@ -448,14 +875,17 @@
     gap: var(--space-6);
   }
 
-  .elections-era-navigation ul {
+  .elections-guide-layout .elections-era-navigation > ul {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  }
+
+  .elections-highlights {
+    gap: var(--space-2);
   }
 }
 
 @media (max-width: 680px) {
-  .elections-filters,
   .elections-compare-fields,
   .elections-comparison-results {
     grid-template-columns: minmax(0, 1fr);
@@ -463,12 +893,48 @@
 
   .elections-year {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--space-2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .elections-entries {
+    padding: var(--space-2) 0 var(--space-4);
+    border: 0;
+  }
+
+  .elections-entries::before {
+    display: none;
+  }
+
+  .elections-highlights,
+  .elections-evidence:has(.elections-plot):has(.elections-portraits) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .elections-highlights a {
+    grid-template-columns: var(--space-16) minmax(0, 1fr);
+  }
+
+  .elections-highlights a > span {
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-6) var(--space-2) var(--space-3);
+  }
+
+  .elections-portraits {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+
+  .elections-results :is(th, td) {
+    padding-inline: var(--space-1);
   }
 }
 
 @media (scripting: none) {
-  .elections-lookup {
+  .elections-archive-tabs {
+    --elections-type-bar-height: 0px;
+  }
+
+  .elections-lookup,
+  .elections-type-scroll {
     display: none;
   }
 }

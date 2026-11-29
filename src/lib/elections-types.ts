@@ -25,7 +25,41 @@ export type ElectionResult = {
   share?: number;
 };
 
-export type Election = {
+export type ElectionParticipation = {
+  registered?: number;
+  attended?: number;
+  ballotsCast?: number;
+  validBallots?: number;
+  turnout?: number;
+  label?: string;
+};
+
+export type ElectionPortrait = {
+  name: string;
+  src: string;
+  credit: string;
+  sourceUrl: string;
+  license: string;
+  licenseUrl?: string;
+  dateLabel?: string;
+};
+
+export const voteShareLabels = {
+  attended: "Од бирача који су приступили гласању",
+  ballotsCast: "Од свих датих гласова",
+  validBallots: "Од важећих гласова",
+} as const;
+
+export type ElectionBallot = {
+  results?: ElectionResult[];
+  participation?: ElectionParticipation;
+  shareBasis?: keyof typeof voteShareLabels;
+  resultScope?: string;
+  resultCoverage?: "all" | "seated";
+  totalSeats?: number;
+};
+
+export type Election = ElectionBallot & {
   id: string;
   year: number;
   dateLabel?: string;
@@ -34,10 +68,16 @@ export type Election = {
   title: string;
   outcome: string;
   details?: string;
-  results?: ElectionResult[];
+  firstRound?: ElectionBallot & { results: ElectionResult[] };
+  resultNameLabel?: string;
+  composition?: {
+    label: string;
+    total: number;
+    groups: { name: string; count: number }[];
+  };
+  portraits?: (ElectionPortrait & { role: string })[];
   sources: ElectionSource[];
   comparison?: "assembly" | "president";
-  totalSeats?: number;
 };
 
 export type ElectionEra = {

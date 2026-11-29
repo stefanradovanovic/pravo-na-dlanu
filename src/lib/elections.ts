@@ -3,8 +3,30 @@ import {
   electionKinds,
   electionLevels,
   type Election,
+  type ElectionBallot,
   type ElectionKind,
+  type ElectionResult,
 } from "./elections-types";
+
+export function voteShare(election: ElectionBallot, row: ElectionResult) {
+  const total =
+    election.shareBasis && election.participation?.[election.shareBasis];
+  return (
+    row.share ??
+    (total && row.votes !== undefined ? (row.votes / total) * 100 : undefined)
+  );
+}
+
+export function turnout({ participation }: ElectionBallot) {
+  if (!participation) return undefined;
+  const { registered, attended } = participation;
+  return (
+    participation.turnout ??
+    (registered && attended !== undefined
+      ? (attended / registered) * 100
+      : undefined)
+  );
+}
 
 export function matchesElection(
   election: Election,
@@ -13,15 +35,22 @@ export function matchesElection(
   era = "",
 ) {
   if (kind !== "all" && election.kind !== kind) return false;
+  if (!query.trim()) return true;
   const searchText = [
     election.year,
     election.dateLabel,
     election.title,
     election.outcome,
+    election.details,
+    election.resultScope,
+    election.composition?.label,
+    ...(election.composition?.groups.map(({ name }) => name) ?? []),
+    ...(election.portraits?.map(({ name, role }) => `${name} ${role}`) ?? []),
     electionKinds[election.kind],
     electionLevels[election.level],
     era,
     ...(election.results?.map(({ name }) => name) ?? []),
+    ...(election.firstRound?.results.map(({ name }) => name) ?? []),
   ].join(" ");
   const normalized = normalizeElectionSearch(searchText);
   return normalizeElectionSearch(query)
