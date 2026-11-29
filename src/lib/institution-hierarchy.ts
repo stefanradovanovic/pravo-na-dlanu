@@ -1,5 +1,6 @@
 import type { InstitutionContact } from "./institution-directory";
 import type { InstitutionSource } from "./institution-map";
+import type { LocalGovernmentProfile } from "./local-government-profiles";
 
 export type HierarchyEntry = {
   id: string;
@@ -66,5 +67,6 @@ export type HierarchyContent = {
   copy: MapCopy;
   countLabel: string;
   visitInformation?: boolean;
+  localProfiles?: Record<string, LocalGovernmentProfile>;
   guides?: Record<string, HierarchyGuide>;
 };

@@ -18,6 +18,7 @@ import type {
 } from "@/lib/institution-hierarchy";
 import { searchHierarchyEntries } from "@/lib/hierarchy-search";
 import { OfficeVisitDetails } from "./office-visit-details";
+import { LocalPlaceDetails } from "./local-place-details";
 import { InstitutionSearchInput } from "../institution-search-input";
 import { InstitutionSources } from "../institution-sources";
 import { useInstitutionFragment } from "../use-institution-fragment";
@@ -153,6 +154,7 @@ export function HierarchyExplorer({
   countLabel,
   connections,
   visitInformation,
+  localProfiles,
   guides,
 }: HierarchyContent) {
   const [query, setQuery] = useState("");
@@ -432,6 +434,12 @@ export function HierarchyExplorer({
                   )}
                   {visitInformation && (
                     <OfficeVisitDetails office={selected.office} />
+                  )}
+                  {localProfiles && (
+                    <LocalPlaceDetails
+                      office={selected.office}
+                      profile={localProfiles[selected.office.seat]}
+                    />
                   )}
                   {selected.office.paragraphs?.map((text) => (
                     <p key={text}>{text}</p>

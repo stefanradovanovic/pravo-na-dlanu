@@ -370,6 +370,43 @@
   font-size: var(--text-caption);
 }
 
+.local-place-photo img {
+  margin-inline: 0;
+}
+.local-place-photo[data-assembly] img {
+  width: min(100%, 18rem);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.local-leader:has(.local-leader-portrait) {
+  grid-template-columns: min(35%, 9rem) minmax(0, 1fr);
+  align-items: stretch;
+}
+.local-leader-portrait {
+  grid-row: 1 / span 2;
+  position: relative;
+  min-height: 7rem;
+}
+.local-leader-portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  border-radius: var(--radius);
+}
+
+@media (max-width: 23rem) {
+  .local-leader-portrait {
+    grid-row: 1;
+  }
+  .local-leader-sources {
+    grid-column: 1 / -1;
+  }
+}
+
 .prosecution-relations h3 {
   margin-block-end: var(--space-1);
   color: var(--muted-foreground);
