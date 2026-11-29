@@ -1,0 +1,448 @@
+"use client";
+
+import { useMemo, useRef, useState, type ComponentType } from "react";
+import { ChevronDown, ListTree, LocateFixed, Network } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { normalizeCourtSearch } from "@/lib/court-search";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type {
+  HierarchyConnection,
+  HierarchyEntry,
+} from "@/lib/institution-hierarchy";
+import { OfficeVisitDetails } from "./office-visit-details";
+import { InstitutionSearchInput } from "../institution-search-input";
+import { InstitutionSources } from "../institution-sources";
+import { useInstitutionFragment } from "../use-institution-fragment";
+import {
+  HierarchyMap,
+  type EntryLinkHandler,
+  type HierarchyBranch,
+  type MapSearchTarget,
+} from "./hierarchy-map";
+import "./hierarchy-explorer.css";
+
+function buildHierarchy<T extends HierarchyEntry>(offices: T[]) {
+  const branches = new Map<string, HierarchyBranch<T>>(
+    offices.map((office) => [office.id, { office, children: [] }]),
+  );
+  const roots: HierarchyBranch<T>[] = [];
+  for (const branch of branches.values()) {
+    const parent =
+      branch.office.parentId && branches.get(branch.office.parentId);
+    if (parent) parent.children.push(branch);
+    else roots.push(branch);
+  }
+  return { roots, branches };
+}
+
+function ancestryOf(
+  branch: HierarchyBranch | undefined,
+  branches: Map<string, HierarchyBranch>,
+) {
+  const ancestry: HierarchyEntry[] = [];
+  let current = branch;
+  while (current) {
+    ancestry.push(current.office);
+    const { parentId } = current.office;
+    current = parentId ? branches.get(parentId) : undefined;
+  }
+  return ancestry.reverse();
+}
+
+export function EntryLink({
+  office,
+  onSelect,
+  current,
+}: {
+  office: HierarchyEntry;
+  onSelect: EntryLinkHandler;
+  current?: boolean;
+}) {
+  return (
+    <a
+      href={`#${office.id}`}
+      className={buttonVariants({
+        variant: "ghost",
+        size: "sm",
+        className: "prosecution-office-link",
+      })}
+      aria-current={current ? "true" : undefined}
+      onClick={(event) => onSelect(event, office.id)}
+    >
+      {office.name}
+    </a>
+  );
+}
+
+function EntryList({
+  branches,
+  ancestry,
+  selectedId,
+  onSelect,
+  childrenLabel,
+}: {
+  branches: HierarchyBranch[];
+  ancestry: Set<string>;
+  selectedId: string | undefined;
+  onSelect: EntryLinkHandler;
+  childrenLabel: string;
+}) {
+  return (
+    <ul className="prosecution-office-list">
+      {branches.map(({ office, children }) => (
+        <li key={office.id}>
+          <EntryLink
+            office={office}
+            onSelect={onSelect}
+            current={selectedId === office.id}
+          />
+          {children.length > 0 && (
+            <details
+              open={
+                office.level === "supreme" ||
+                ancestry.has(office.id) ||
+                undefined
+              }
+            >
+              <summary
+                className={buttonVariants({ variant: "ghost", size: "sm" })}
+              >
+                <ChevronDown aria-hidden="true" />
+                {childrenLabel} ({children.length})
+              </summary>
+              <EntryList
+                branches={children}
+                ancestry={ancestry}
+                selectedId={selectedId}
+                onSelect={onSelect}
+                childrenLabel={childrenLabel}
+              />
+            </details>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export type HierarchyDetailsProps<T extends HierarchyEntry> = {
+  entry: T;
+  entries: T[];
+  connections: HierarchyConnection[];
+  onSelect: EntryLinkHandler;
+};
+
+export function HierarchyExplorer<T extends HierarchyEntry>({
+  offices,
+  search,
+  countLabel,
+  courtConnections,
+  Details,
+}: {
+  offices: T[];
+  search: (entries: T[], query: string) => T[];
+  countLabel: string;
+  courtConnections?: HierarchyConnection[];
+  Details?: ComponentType<HierarchyDetailsProps<T>>;
+}) {
+  const courts = Boolean(courtConnections);
+  const [query, setQuery] = useState("");
+  const [chosenTarget, setChosenTarget] = useState<MapSearchTarget>();
+  const [view, setView] = useState("map");
+  const fragment = useInstitutionFragment();
+  const { roots, branches } = useMemo(() => buildHierarchy(offices), [offices]);
+  const selected = fragment ? branches.get(fragment) : undefined;
+  const selectedId = selected?.office.id;
+  const ancestry = ancestryOf(selected, branches);
+  const ancestors = new Set(ancestry.map(({ id }) => id));
+  const highlighted = new Set(ancestors);
+  for (const child of selected?.children ?? [])
+    highlighted.add(child.office.id);
+  const opener = useRef<HTMLElement | null>(null);
+  const openedFromSearch = useRef(false);
+  const workspace = useRef<HTMLDivElement>(null);
+  const mapTab = useRef<HTMLButtonElement>(null);
+  const searching = query.trim().length > 0;
+  const results = useMemo(
+    () => search(offices, query),
+    [offices, query, search],
+  );
+  const normalizedQuery = normalizeCourtSearch(query);
+  const specificMatch =
+    results.length === 1
+      ? results[0]
+      : results.find(
+          ({ name }) => normalizeCourtSearch(name) === normalizedQuery,
+        );
+  const matchId = specificMatch?.id;
+  const automaticTarget = useMemo(
+    () => (matchId ? { id: matchId } : undefined),
+    [matchId],
+  );
+  const searchTarget = chosenTarget ?? automaticTarget;
+
+  function changeQuery(value: string) {
+    setQuery(value);
+    setChosenTarget(undefined);
+  }
+
+  function locateResult(id: string, focus: boolean) {
+    setView("map");
+    setChosenTarget({ id, focus });
+  }
+
+  function selectOffice(
+    id: string,
+    trigger: HTMLElement | null,
+    fromSearch = false,
+  ) {
+    if (window.location.hash === `#${id}`) return;
+    if (fromSearch) locateResult(id, false);
+    if (selected) {
+      window.history.replaceState(window.history.state, "", `#${id}`);
+    } else {
+      opener.current = trigger;
+      openedFromSearch.current = fromSearch;
+      window.history.pushState(null, "", `#${id}`);
+    }
+    window.dispatchEvent(new Event("hashchange"));
+  }
+
+  function clearSelection() {
+    if (!selected) return;
+    if (openedFromSearch.current) locateResult(selected.office.id, true);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + window.location.search,
+    );
+    window.dispatchEvent(new Event("hashchange"));
+  }
+
+  function handleEntryLink(
+    event: Parameters<EntryLinkHandler>[0],
+    id: string,
+    fromSearch = false,
+  ) {
+    if (
+      event.button ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    event.preventDefault();
+    selectOffice(id, event.currentTarget, fromSearch);
+  }
+
+  return (
+    <div className="prosecution-explorer">
+      <form
+        role="search"
+        aria-label={courts ? "Претрага судова" : "Претрага јавних тужилаштава"}
+        className="prosecution-search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const result = specificMatch ?? results[0];
+          if (result)
+            selectOffice(
+              result.id,
+              event.currentTarget.querySelector("input"),
+              true,
+            );
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") changeQuery("");
+        }}
+      >
+        <InstitutionSearchInput
+          label={courts ? "Претрага судова" : "Претрага тужилаштава"}
+          placeholder={
+            courts ? "Пронађите суд или место" : "Пронађите тужилаштво или град"
+          }
+          value={query}
+          onValueChange={changeQuery}
+        />
+      </form>
+      <section
+        className="prosecution-search-results"
+        aria-label="Резултати претраге"
+      >
+        <p role="status" className="prosecution-caption">
+          {searching
+            ? results.length
+              ? `Број резултата · ${results.length}`
+              : courts
+                ? "Нема судова за овај упит."
+                : "Нема тужилаштава за овај упит."
+            : countLabel}
+        </p>
+        {searching && results.length > 0 && (
+          <ul className="prosecution-office-list">
+            {results.map((office) => (
+              <li
+                key={office.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1"
+              >
+                <EntryLink
+                  office={office}
+                  onSelect={(event, id) => handleEntryLink(event, id, true)}
+                  current={(selectedId ?? searchTarget?.id) === office.id}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  title="Прикажи на мапи"
+                  aria-label={`Прикажи на мапи · ${office.name}`}
+                  onClick={() => locateResult(office.id, true)}
+                >
+                  <LocateFixed aria-hidden="true" />
+                  На мапи
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <div className="prosecution-workspace" ref={workspace}>
+        <Tabs value={view} onValueChange={(value) => value && setView(value)}>
+          <TabsList
+            variant="line"
+            aria-label={courts ? "Приказ судова" : "Приказ тужилаштава"}
+          >
+            <TabsTrigger value="map" ref={mapTab}>
+              <Network aria-hidden="true" />
+              Мапа
+            </TabsTrigger>
+            <TabsTrigger value="list">
+              <ListTree aria-hidden="true" />
+              Списак
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="map">
+            <HierarchyMap
+              roots={roots}
+              selectedId={selectedId}
+              searchTarget={view === "map" ? searchTarget : undefined}
+              highlighted={highlighted}
+              onSelect={handleEntryLink}
+              onReset={() => {
+                clearSelection();
+                changeQuery("");
+              }}
+              courtConnections={courtConnections}
+            />
+          </TabsContent>
+          <TabsContent value="list">
+            <EntryList
+              branches={roots}
+              selectedId={selectedId}
+              ancestry={ancestors}
+              onSelect={handleEntryLink}
+              childrenLabel={courts ? "Судови и одељења" : "Нижа тужилаштва"}
+            />
+          </TabsContent>
+        </Tabs>
+        <Dialog
+          open={Boolean(selected)}
+          onOpenChange={(open) => {
+            if (!open) clearSelection();
+          }}
+        >
+          <DialogContent
+            initialFocus="content"
+            finalFocus={() => {
+              if (openedFromSearch.current) {
+                const match =
+                  workspace.current?.querySelector<HTMLAnchorElement>(
+                    "[data-search-match]",
+                  );
+                if (match) return match;
+              }
+              return opener.current?.isConnected
+                ? opener.current
+                : mapTab.current;
+            }}
+          >
+            {selected && (
+              <>
+                <DialogHeader>
+                  <DialogTitle>{selected.office.name}</DialogTitle>
+                  <DialogDescription>{selected.office.role}</DialogDescription>
+                </DialogHeader>
+                <div
+                  key={selected.office.id}
+                  className="prosecution-details-body"
+                >
+                  {selected.office.transitionalNote && (
+                    <p className="prosecution-transition">
+                      {selected.office.transitionalNote}
+                    </p>
+                  )}
+                  <OfficeVisitDetails office={selected.office} />
+                  {Details && courtConnections && (
+                    <Details
+                      entry={selected.office}
+                      entries={offices}
+                      connections={courtConnections}
+                      onSelect={handleEntryLink}
+                    />
+                  )}
+                  {!Details && ancestry.length > 1 && (
+                    <div className="prosecution-relations">
+                      <h3 id="prosecution-ancestry">Пут од врха хијерархије</h3>
+                      <ol
+                        aria-labelledby="prosecution-ancestry"
+                        className="prosecution-office-list"
+                      >
+                        {ancestry.map((office) => (
+                          <li key={office.id}>
+                            <EntryLink
+                              office={office}
+                              onSelect={handleEntryLink}
+                              current={selectedId === office.id}
+                            />
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+                  {!Details && selected.children.length > 0 && (
+                    <div className="prosecution-relations">
+                      <h3 id="prosecution-children">
+                        Непосредно нижа тужилаштва
+                      </h3>
+                      <ul
+                        aria-labelledby="prosecution-children"
+                        className="prosecution-office-list"
+                      >
+                        {selected.children.map(({ office }) => (
+                          <li key={office.id}>
+                            <EntryLink
+                              office={office}
+                              onSelect={handleEntryLink}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <InstitutionSources sources={selected.office.sources} />
+                </div>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    </div>
+  );
+}

@@ -197,16 +197,16 @@ export function CourtDirectory({ data }: { data: CourtDirectoryData }) {
                 Прекршајни суд у Прокупљу.{" "}
                 <a
                   className="text-link"
-                  href="https://www.vrh.sud.rs/sr/%D1%801-1052026-3201"
+                  href={data.transferSources.general.href}
                 >
                   Решење Врховног суда
                 </a>
                 {" · "}
                 <a
                   className="text-link"
-                  href="https://pkap.sud.rs/psudovi.html"
+                  href={data.transferSources.misdemeanor.href}
                 >
-                  Списак Прекршајног апелационог суда
+                  {data.transferSources.misdemeanor.title}
                 </a>
               </p>
             </>

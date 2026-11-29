@@ -21,6 +21,7 @@ type Court = {
 };
 
 export type CourtGroup = {
+  kind: CourtKind;
   jurisdiction: "supreme" | "general" | "special";
   title: string;
   responsibility: string;
@@ -44,9 +45,26 @@ export type CourtDirectoryData = {
     changes: CourtChange[];
   };
   territorialScope: InstitutionSource[];
+  transferSources: {
+    general: InstitutionSource;
+    misdemeanor: InstitutionSource;
+  };
 };
 
 const organizationLawId = "383452d3-7466-483f-ab55-b4e39eda2b9c";
+
+const jurisdictionArticles = {
+  supreme: 32,
+  appeal: 26,
+  higher: 25,
+  basic: 24,
+  commercialAppeal: 28,
+  commercial: 27,
+  misdemeanorAppeal: 30,
+  misdemeanor: 29,
+  administrative: 31,
+} as const;
+export type CourtKind = keyof typeof jurisdictionArticles;
 
 const splitNames = (names: string) => names.split(/, | и /u);
 
@@ -129,11 +147,12 @@ export function getCourtDirectory(
     jurisdiction: CourtGroup["jurisdiction"],
     title: string,
     responsibility: string,
-    jurisdictionArticle: number,
+    kind: CourtKind,
     courts: Court[],
     networkArticle?: number,
     departments?: Court[],
   ): CourtGroup => ({
+    kind,
     jurisdiction,
     title,
     responsibility,
@@ -146,10 +165,10 @@ export function getCourtDirectory(
       contact: courtDepartmentContacts[title]?.[department.name],
     })),
     sources: [
-      source(organization.record, jurisdictionArticle),
+      source(organization.record, jurisdictionArticles[kind]),
       ...(networkArticle ? [source(network, networkArticle)] : []),
       ...(courts.length === 1
-        ? [source(organization.record, jurisdictionArticle === 32 ? 15 : 16)]
+        ? [source(organization.record, kind === "supreme" ? 15 : 16)]
         : []),
     ],
   });
@@ -227,19 +246,29 @@ export function getCourtDirectory(
       source(network, 12, "", "Члан 12."),
       source(network, 17, "", "Члан 17."),
     ],
+    transferSources: {
+      general: {
+        title: "Решење Врховног суда Р1 105/2026",
+        href: "https://www.vrh.sud.rs/sr/%D1%801-1052026-3201",
+      },
+      misdemeanor: {
+        title: "Списак Прекршајног апелационог суда",
+        href: "https://pkap.sud.rs/psudovi.html",
+      },
+    },
     groups: [
       group(
         "supreme",
         "Врховни суд",
         "Највиши суд у Србији. Одлучује о ванредним правним средствима, у законом предвиђеним случајевима решава сукобе надлежности и стара се о јединственој судској примени права.",
-        32,
+        "supreme",
         nationalCourt("Врховни суд"),
       ),
       group(
         "general",
         "Апелациони судови",
         "Одлучују о жалбама на одлуке виших судова и о жалбама на одлуке основних судова у кривичним и грађанским предметима за које је надлежан апелациони суд.",
-        26,
+        "appeal",
         inheritCoverage(roster(6), higherBySeat, courtSeatReferences),
         6,
       ),
@@ -247,7 +276,7 @@ export function getCourtDirectory(
         "general",
         "Виши судови",
         "Суде у првом степену за тежа и друга законом одређена кривична дела, у поступцима према малолетницима и у појединим грађанским споровима. Одлучују и о одређеним жалбама на одлуке основних судова.",
-        25,
+        "higher",
         higherWithCoverage,
         4,
       ),
@@ -255,7 +284,7 @@ export function getCourtDirectory(
         "general",
         "Основни судови",
         "У првом степену решавају грађанске спорове и суде за кривична дела за која је прописана новчана казна или затвор до десет година, осим кад је надлежан други суд. Воде и ванпарничне и извршне поступке у складу са законом.",
-        24,
+        "basic",
         activeBasicCourts,
         3,
       ),
@@ -263,14 +292,14 @@ export function getCourtDirectory(
         "special",
         "Привредни апелациони суд",
         "Одлучује о жалбама на одлуке привредних судова и о сукобима надлежности између њих.",
-        28,
+        "commercialAppeal",
         nationalCourt("Привредни апелациони суд"),
       ),
       group(
         "special",
         "Привредни судови",
         "У првом степену решавају привредне спорове, воде стечајне поступке и суде за привредне преступе, у складу са законом.",
-        27,
+        "commercial",
         addDirectCoverage(roster(5), belgradeBoroughs),
         5,
       ),
@@ -278,7 +307,7 @@ export function getCourtDirectory(
         "special",
         "Прекршајни апелациони суд",
         "Одлучује о жалбама на одлуке прекршајних судова и на одлуке органа управе у прекршајном поступку.",
-        30,
+        "misdemeanorAppeal",
         nationalCourt("Прекршајни апелациони суд"),
         7,
         inheritCoverage(
@@ -291,7 +320,7 @@ export function getCourtDirectory(
         "special",
         "Прекршајни судови",
         "У првом степену суде у прекршајним поступцима, на пример за саобраћајне прекршаје.",
-        29,
+        "misdemeanor",
         misdemeanorCourts,
         2,
       ),
@@ -299,7 +328,7 @@ export function getCourtDirectory(
         "special",
         "Управни суд",
         "Решава управне спорове, у којима се, између осталог, испитује законитост коначних управних аката.",
-        31,
+        "administrative",
         nationalCourt("Управни суд"),
         8,
         inheritCoverage(roster(8), higherBySeat, courtSeatReferences),

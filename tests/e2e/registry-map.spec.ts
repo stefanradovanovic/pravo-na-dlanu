@@ -183,6 +183,13 @@ test("hover and keyboard focus match a law to its path and dim other paths", asy
   const category = page.getByRole("button", { name: /Монетарни систем/ });
   const brickAccent = "rgb(228, 161, 153)";
   await expect(category.locator(".node-icon")).toHaveCSS("color", brickAccent);
+  const overviewEdge = page
+    .locator(".registry-canvas .react-flow__edge-path")
+    .first();
+  await expect(page.locator(".registry-node.root")).toHaveCSS(
+    "border-top-color",
+    await overviewEdge.evaluate((edge) => getComputedStyle(edge).stroke),
+  );
   await category.click();
 
   const law = page.locator(".registry-node.law").first();
@@ -197,9 +204,10 @@ test("hover and keyboard focus match a law to its path and dim other paths", asy
   const highlighted = page.locator(".react-flow__edge.is-highlighted");
 
   await expect(law.locator(".node-icon")).toHaveCSS("color", brickAccent);
-  await expect(path).toHaveCSS("stroke-width", "1px");
+  await expect(law).toHaveCSS("border-top-color", restingStroke);
+  await expect(path).toHaveCSS("stroke-width", "0.8px");
   await law.hover();
-  await expect(path).toHaveCSS("stroke-width", "3px");
+  await expect(path).toHaveCSS("stroke-width", "1.5px");
   const activeAccent = await path.evaluate(
     (edge) => getComputedStyle(edge).stroke,
   );
@@ -214,7 +222,7 @@ test("hover and keyboard focus match a law to its path and dim other paths", asy
     .getByRole("tabpanel", { name: "Мапа" })
     .getByRole("group", { name: "Контроле мапе" })
     .hover();
-  await expect(path).toHaveCSS("stroke-width", "1px");
+  await expect(path).toHaveCSS("stroke-width", "0.8px");
   await expect(otherPath).toHaveCSS("stroke", restingStroke);
 
   await page.locator(".registry-node.category").focus();

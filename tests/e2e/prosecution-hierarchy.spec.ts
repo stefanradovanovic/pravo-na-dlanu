@@ -4,6 +4,26 @@ const hierarchyPath = "/institucije/tuzilastva";
 const cacakOffice = "Основно јавно тужилаштво у Чачку";
 const nisOffice = "Апелационо јавно тужилаштво у Нишу";
 
+test("a failed building image preserves the original link and office contact details", async ({
+  page,
+}) => {
+  await page.route("https://nis.apjt.rs/**", (route) => route.abort());
+  await page.goto(hierarchyPath + "#apelaciono-nis");
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("link", { name: /Оригинална фотографија/u })
+    .scrollIntoViewIfNeeded();
+  await expect(
+    dialog.getByText("Фотографија тренутно није доступна."),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("link", { name: /Оригинална фотографија/u }),
+  ).toHaveAttribute("href", /^https:\/\/nis\.apjt\.rs\//);
+  await expect(
+    dialog.getByRole("link", { name: /Отвори на Google мапама/u }).first(),
+  ).toBeVisible();
+});
+
 test("the page opens at the top with the supreme office centered inside the map", async ({
   page,
 }) => {
@@ -238,6 +258,11 @@ test("open the prosecution hierarchy from institutions and select an office on t
   await expect(page).toHaveURL(/#vrhovno$/);
   const dialog = page.getByRole("dialog", { name: await supreme.innerText() });
   await expect(dialog).toBeVisible();
+  const visit = dialog.getByRole("region", { name: "Посета и контакт" });
+  await expect(visit.locator('a[href^="tel:"]')).toBeVisible();
+  await expect(
+    visit.getByRole("link", { name: /Отвори на Google мапама/u }),
+  ).toHaveAttribute("target", "_blank");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(map.locator('a[href="#vrhovno"]')).toBeFocused();

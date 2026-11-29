@@ -54,6 +54,7 @@ export const seatNames: Record<string, string> = {
   Ивањици: "Ивањица",
   Јагодини: "Јагодина",
   Кикинди: "Кикинда",
+  "Косовској Митровици": "Косовска Митровица",
   Књажевцу: "Књажевац",
   Крагујевцу: "Крагујевац",
   Краљеву: "Краљево",
@@ -152,8 +153,8 @@ function readRoster(
   });
 }
 
-export function getJudicialNetwork() {
-  const law = getLawDocument(networkLawId);
+export function getJudicialNetwork(lawId = networkLawId) {
+  const law = getLawDocument(lawId);
   if (!law) throw new Error("Court network law is missing");
 
   const { record, markdown } = law;

@@ -10,10 +10,10 @@ import {
 } from "lucide-react";
 
 export const searchNavigationHref = "/#pretraga";
-export const prosecutionMapNavigation = {
-  href: "/institucije/tuzilastva",
-  label: "Мапа тужилаштава",
-} as const;
+export const mapNavigation = [
+  { href: "/institucije/tuzilastva", label: "Мапа тужилаштава" },
+  { href: "/institucije/sudovi", label: "Мапа судова Србије" },
+] as const;
 
 export const siteNavigation = [
   {
@@ -29,7 +29,7 @@ export const siteNavigation = [
     desktop: { label: "Институције", accessibleLabel: "Мапе институција" },
   },
   {
-    ...prosecutionMapNavigation,
+    ...mapNavigation[0],
     icon: Map,
     maps: true,
     desktop: { label: "Мапе", accessibleLabel: "Мапе" },
@@ -64,6 +64,8 @@ export const siteNavigation = [
 export function getCurrentNavigationHref(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (/^\/(propisi|zakoni)(\/|$)/.test(path)) return searchNavigationHref;
+  const map = mapNavigation.find(({ href }) => href === path);
+  if (map) return map.href;
 
   const matches = siteNavigation.filter(
     ({ href }) =>

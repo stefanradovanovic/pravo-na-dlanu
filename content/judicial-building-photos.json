@@ -1,0 +1,379 @@
+[
+  {
+    "src": "/institucije/zgrade/beograd-nemanjina.webp",
+    "caption": "Зграда судова, Немањина 9, Београд",
+    "author": "George Groutas from Idalion, Cyprus",
+    "source": "https://commons.wikimedia.org/wiki/File:Supreme_court_of_Serbia.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "offices": [
+      "vrhovni-sud",
+      "apelacioni-sud-u-beogradu",
+      "privredni-apelacioni-sud",
+      "upravni-sud"
+    ],
+    "width": 880,
+    "height": 589
+  },
+  {
+    "src": "/institucije/zgrade/beograd-kataniceva.webp",
+    "caption": "Зграда правосудних органа, Катанићева 15, Београд",
+    "author": "Андрей Романенко",
+    "source": "https://commons.wikimedia.org/wiki/File:Second_Basic_Court_in_Belgrade.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "offices": [
+      "drugi-osnovni-sud-u-beogradu",
+      "prekrsajni-apelacioni-sud",
+      "apelaciono-beograd",
+      "osnovno-beograd-prvo"
+    ],
+    "width": 497,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/beograd-tesla.webp",
+    "caption": "Грађанско одељење Првог основног суда, Булевар Николе Тесле 42а, Нови Београд",
+    "author": "Fred Romero from Paris, France",
+    "source": "https://commons.wikimedia.org/wiki/File:Beograd_-_Prvi_osnovni_sud_u_Beogradu_(44355372085).jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "offices": ["prvi-osnovni-sud-u-beogradu"],
+    "width": 880,
+    "height": 587
+  },
+  {
+    "src": "/institucije/zgrade/beograd-palata.webp",
+    "caption": "Палата правде у Београду",
+    "author": "Pisanija",
+    "source": "https://commons.wikimedia.org/wiki/File:Palata_pravde_Beograd.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "offices": ["visi-sud-u-beogradu", "vise-beograd", "osnovno-beograd-drugo"],
+    "width": 880,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/ustavni.webp",
+    "caption": "Зграда Главне поште у којој је Уставни суд, Булевар краља Александра 15, Београд",
+    "author": "Radosław Botev",
+    "source": "https://commons.wikimedia.org/wiki/File:Main_Post_Office_in_Belgrade.jpg",
+    "license": "CC BY 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/pl/deed.en",
+    "offices": ["ustavni-sud"],
+    "width": 880,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/valjevo-visi.webp",
+    "caption": "Виши суд, Карађорђева 48, Ваљево",
+    "author": "Dungodung",
+    "source": "https://commons.wikimedia.org/wiki/File:Valjevo,_Zgrada_Vi%C5%A1eg_suda,_01.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "offices": ["visi-sud-u-valjevu"],
+    "width": 495,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/valjevo-osnovni.webp",
+    "caption": "Основни суд, Карађорђева 50, Ваљево",
+    "author": "Dungodung",
+    "source": "https://commons.wikimedia.org/wiki/File:Valjevo,_Osnovni_sud,_01.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "offices": ["osnovni-sud-u-valjevu"],
+    "width": 880,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/vrbas.webp",
+    "caption": "Зграда Основног суда и Основног јавног тужилаштва у Врбасу",
+    "author": "Mickey Mystique",
+    "source": "https://commons.wikimedia.org/wiki/File:Osnovni_sud_u_Vrbasu.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "offices": ["osnovni-sud-u-vrbasu", "osnovno-vrbas"],
+    "width": 880,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/kursumlija.webp",
+    "caption": "Улаз у зграду правосудних органа у Куршумлији",
+    "author": "Katarina Z",
+    "source": "https://commons.wikimedia.org/wiki/File:Osnovni_sud,_Prekr%C5%A1ajni_sud,_Osnovno_javno_tu%C5%BEila%C5%A1tvo,_Kur%C5%A1umlija.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "offices": ["osnovni-sud-u-kursumliji", "osnovno-kursumlija"],
+    "width": 880,
+    "height": 588
+  },
+  {
+    "src": "/institucije/zgrade/zrenjanin.webp",
+    "caption": "Зграда правосудних органа, Кеј 2. октобра 1, Зрењанин",
+    "author": "Bojan Kojičić",
+    "source": "https://commons.wikimedia.org/wiki/File:Zgrada_suda_u_Zrenjaninu.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "offices": [
+      "visi-sud-u-zrenjaninu",
+      "osnovni-sud-u-zrenjaninu",
+      "privredni-sud-u-zrenjaninu",
+      "vise-zrenjanin",
+      "osnovno-zrenjanin"
+    ],
+    "width": 880,
+    "height": 394
+  },
+  {
+    "src": "/institucije/zgrade/jagodina.webp",
+    "caption": "Основни суд поред Завичајног музеја у Јагодини",
+    "author": "Novolanistanac",
+    "source": "https://commons.wikimedia.org/wiki/File:Osnovni_Sud_i_Zavicajni_muzej_Jagodina.JPG",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "offices": ["osnovni-sud-u-jagodini"],
+    "width": 880,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/nis.webp",
+    "caption": "Зграда правосудних органа, Вожда Карађорђа 23, Ниш",
+    "author": "Davorin Dinic",
+    "source": "https://commons.wikimedia.org/wiki/File:Zgrada_Vi%C5%A1eg_suda_u_Ni%C5%A1u.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "offices": [
+      "visi-sud-u-nisu",
+      "osnovni-sud-u-nisu",
+      "vise-nis",
+      "osnovno-nis"
+    ],
+    "width": 880,
+    "height": 587
+  },
+  {
+    "src": "/institucije/zgrade/pancevo.webp",
+    "caption": "Зграда правосудних органа, Војводе Радомира Путника 13–15, Панчево",
+    "author": "Laslovarga",
+    "source": "https://commons.wikimedia.org/wiki/File:11._2025_May_10_Pancevo_(1)_Sud_Laslovarga.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "offices": [
+      "visi-sud-u-pancevu",
+      "osnovni-sud-u-pancevu",
+      "privredni-sud-u-pancevu",
+      "vise-pancevo",
+      "osnovno-pancevo"
+    ],
+    "width": 495,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/pirot.webp",
+    "caption": "Зграда некадашњег Општинског, данас Основног суда у Пироту",
+    "author": "Foto duga Pirot",
+    "source": "https://commons.wikimedia.org/wiki/File:Zgrada_suda_u_Pirotu.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "offices": ["osnovni-sud-u-pirotu"],
+    "width": 880,
+    "height": 533
+  },
+  {
+    "src": "/institucije/zgrade/pozarevac.webp",
+    "caption": "Зграда Вишег и Привредног суда, Јована Шербановића 4, Пожаревац",
+    "author": "Bojan Cvetanović",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Commercial_and_Higher_Court_Building_in_Po%C5%BEarevac.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "offices": [
+      "visi-sud-u-pozarevcu",
+      "privredni-sud-u-pozarevcu",
+      "vise-pozarevac",
+      "osnovno-pozarevac"
+    ],
+    "width": 880,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/smederevo.webp",
+    "caption": "Зграда суда, Трг Републике 2, Смедерево",
+    "author": "Lošmi",
+    "source": "https://commons.wikimedia.org/wiki/File:Zgrada_Okru%C5%BEnog_suda_u_Smederevu.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "offices": [
+      "visi-sud-u-smederevu",
+      "osnovni-sud-u-smederevu",
+      "vise-smederevo"
+    ],
+    "width": 880,
+    "height": 554
+  },
+  {
+    "src": "/institucije/zgrade/sabac-visi.webp",
+    "caption": "Виши суд, Господар Јевремова 8, Шабац",
+    "author": "LjuBo015",
+    "source": "https://commons.wikimedia.org/wiki/File:%D0%97%D0%B3%D1%80%D0%B0%D0%B4%D0%B0_%D0%9E%D0%BA%D1%80%D1%83%D0%B6%D0%BD%D0%BE%D0%B3_%D1%81%D1%83%D0%B4%D0%B0_%D1%83_%D0%A8%D0%B0%D0%BF%D1%86%D1%83,_%D1%83%D0%BB%D0%B8%D1%86%D0%B0_%D0%93%D0%BE%D1%81%D0%BF%D0%BE%D0%B4%D0%B0%D1%80_%D0%88%D0%B5%D0%B2%D1%80%D0%B5%D0%BC%D0%BE%D0%B2%D0%B0_%D0%B1%D1%80.8,_%D0%BF%D0%BE%D0%B4%D0%B8%D0%B3%D0%BD%D1%83%D1%82%D0%B0_%D1%98%D0%B5_1907.jpg",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "offices": ["visi-sud-u-sapcu", "vise-sabac"],
+    "width": 459,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/sabac-osnovni.webp",
+    "caption": "Мурал на згради Основног суда, Карађорђева 25, Шабац",
+    "author": "Ванилица",
+    "source": "https://commons.wikimedia.org/wiki/File:Mural_na_zgradi_osnovnog_suda_%C5%A0abac_001.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "offices": ["osnovni-sud-u-sapcu", "osnovno-sabac"],
+    "width": 440,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/vranje.webp",
+    "caption": "Зграда Основног суда, улица V конгреса 2, Врање",
+    "author": "Manedj",
+    "source": "https://commons.wikimedia.org/wiki/File:Palata_pravde_Vranje_1.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "offices": ["osnovni-sud-u-vranju"],
+    "width": 880,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/leskovac.webp",
+    "caption": "Зграда Вишег суда, Пана Ђукића 13, Лесковац",
+    "author": "Miljan Simonović",
+    "source": "https://commons.wikimedia.org/wiki/File:Palata_pravde_Leskovac_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "offices": ["visi-sud-u-leskovcu", "vise-leskovac"],
+    "width": 495,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/sombor.webp",
+    "caption": "Зграда Жупаније, Трг цара Уроша 1, Сомбор",
+    "author": "Zekoja",
+    "source": "https://commons.wikimedia.org/wiki/File:%C5%BDupanija_Sombor_Serbia.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "offices": ["prekrsajni-sud-u-somboru"],
+    "width": 847,
+    "height": 660
+  },
+  {
+    "src": "/institucije/zgrade/novi-sad-banovina.webp",
+    "caption": "Бановина, Булевар Михајла Пупина 6, Нови Сад",
+    "author": "MikyM",
+    "source": "https://commons.wikimedia.org/wiki/File:Banovina_Palace_2024_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "offices": ["odeljenje-u-novom-sadu-upravni-sud"],
+    "width": 880,
+    "height": 396
+  },
+  {
+    "src": "/institucije/zgrade/valjevo-vuka-karadzica.webp",
+    "caption": "Улаз у зграду правосудних органа у улици Вука Караџића 5, Ваљево",
+    "author": "Министарство правде Републике Србије",
+    "source": "https://www.srbija.gov.rs/vest/909016/sanirana-ostecenja-na-zgradi-javnog-tuzilastva-u-valjevu.php",
+    "license": "CC BY-NC-ND 3.0 RS",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/3.0/rs/",
+    "offices": ["prekrsajni-sud-u-valjevu", "vise-valjevo", "osnovno-valjevo"],
+    "width": 800,
+    "height": 533
+  },
+  {
+    "src": "/institucije/zgrade/uzice-magazinovic.jpg",
+    "caption": "Зграда Прекршајног и Привредног суда, Марије Маге Магазиновић 11, Ужице",
+    "author": "Влада Републике Србије",
+    "source": "https://www.srbija.gov.rs/vest/295288/nova-zgrada-za-prekrsajni-i-privredni-sud-u-uzicu.php",
+    "license": "CC BY-NC-ND 3.0 RS",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/3.0/rs/",
+    "offices": ["prekrsajni-sud-u-uzicu", "privredni-sud-u-uzicu"],
+    "width": 165,
+    "height": 127
+  },
+  {
+    "src": "/institucije/zgrade/beograd-tosin-bunar.jpg",
+    "caption": "Парнично одељење Трећег основног суда, Тошин бунар 274г, Нови Београд",
+    "author": "Влада Републике Србије",
+    "source": "https://www.srbija.gov.rs/vest/470678/nova-zgrada-pravosudnih-organa-na-tosinom-bunaru.php",
+    "license": "CC BY-NC-ND 3.0 RS",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/3.0/rs/",
+    "offices": ["treci-osnovni-sud-u-beogradu"],
+    "width": 1024,
+    "height": 662
+  },
+  {
+    "src": "/institucije/zgrade/aleksinac.jpg",
+    "caption": "Зграда Основног суда и Основног јавног тужилаштва, Аце Милојевића 2, Алексинац",
+    "author": "Влада Републике Србије",
+    "source": "https://www.srbija.gov.rs/vest/275935/jacanje-infrastrukturnih-kapaciteta-prioritet-ministarstva-pravde.php",
+    "license": "CC BY-NC-ND 3.0 RS",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/3.0/rs/",
+    "offices": ["osnovni-sud-u-aleksincu", "osnovno-aleksinac"],
+    "width": 350,
+    "height": 233
+  },
+  {
+    "src": "/institucije/zgrade/nis-vojvode-putnika.jpg",
+    "caption": "Судница у згради правосудних органа у некадашњој касарни „Филип Кљајић“, Ниш",
+    "author": "Слободан Миљевић / Влада Републике Србије",
+    "source": "https://www.srbija.gov.rs/vest/786121/novi-objekat-za-pravosudne-organe-u-nisu.php",
+    "license": "CC BY-NC-ND 3.0 RS",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/3.0/rs/",
+    "offices": [
+      "privredni-sud-u-nisu",
+      "odeljenje-u-nisu-upravni-sud",
+      "prekrsajni-sud-u-nisu"
+    ],
+    "width": 800,
+    "height": 533
+  },
+  {
+    "src": "/institucije/zgrade/sremska-mitrovica.png",
+    "caption": "Зграда правосудних органа, Светог Димитрија 39, Сремска Митровица. Снимак из извештаја из 2014. године.",
+    "author": "Светска банка",
+    "source": "https://hdl.handle.net/10986/21531",
+    "license": "CC BY 3.0 IGO",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/igo/",
+    "offices": [
+      "visi-sud-u-sremskoj-mitrovici",
+      "osnovni-sud-u-sremskoj-mitrovici",
+      "privredni-sud-u-sremskoj-mitrovici",
+      "prekrsajni-sud-u-sremskoj-mitrovici",
+      "vise-sremska-mitrovica",
+      "osnovno-sremska-mitrovica"
+    ],
+    "width": 280,
+    "height": 223
+  },
+  {
+    "src": "/institucije/zgrade/kraljevo-pljakina.jpg",
+    "caption": "Ознака Основног суда на згради у Пљакиној 4, Краљево",
+    "author": "Делегација Европске уније у Србији",
+    "source": "https://europa.rs/basic-court-in-kraljevo-gets-reconstructed-with-eu-support/?lang=en",
+    "license": "Услови коришћења ЕУ",
+    "licenseUrl": "https://www.eeas.europa.eu/eeas/legal-notice_en",
+    "offices": ["osnovni-sud-u-kraljevu", "osnovno-kraljevo"],
+    "width": 900,
+    "height": 636
+  },
+  {
+    "src": "/institucije/zgrade/mionica.webp",
+    "caption": "Зграда Општине у којој су Основни суд и Основно јавно тужилаштво, Војводе Мишића 28, Мионица",
+    "author": "Dungodung",
+    "source": "https://commons.wikimedia.org/wiki/File:Mionica,_Zgrada_op%C5%A1tine_Mionica,_05.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "offices": ["osnovni-sud-u-mionici", "osnovno-mionica"],
+    "width": 800,
+    "height": 600
+  }
+]

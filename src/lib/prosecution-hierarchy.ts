@@ -1,3 +1,6 @@
+import type { InstitutionContact } from "./institution-directory";
+import { prosecutionContacts } from "./prosecution-directory";
+import { supremeProsecutionContact } from "./judicial-office-contacts";
 import type { InstitutionSource } from "./institution-map";
 import {
   basicCourtReferences,
@@ -17,6 +20,7 @@ export type ProsecutionHierarchyOffice = {
   id: string;
   name: string;
   label: string;
+  contact?: InstitutionContact;
   seat: string;
   role: string;
   parentId: string | null;
@@ -165,6 +169,7 @@ export function getProsecutionHierarchy(
 
     return {
       id: territorialId(level, seat, ordinal),
+      contact: prosecutionContacts[name],
       name,
       label: ordinal ? `${seat} · ${ordinal.toLowerCase()}` : seat,
       seat,
@@ -273,6 +278,7 @@ export function getProsecutionHierarchy(
     offices: [
       {
         id: supremeId,
+        contact: supremeProsecutionContact,
         name: "Врховно јавно тужилаштво",
         label: "Врховно ЈТ",
         seat: "Београд",
@@ -292,6 +298,8 @@ export function getProsecutionHierarchy(
       ]),
       {
         id: "organizovani-kriminal",
+        contact:
+          prosecutionContacts["Јавно тужилаштво за организовани криминал"],
         name: "Јавно тужилаштво за организовани криминал",
         label: "Организовани криминал",
         seat: "Београд",
@@ -302,6 +310,7 @@ export function getProsecutionHierarchy(
       },
       {
         id: "ratni-zlocini",
+        contact: prosecutionContacts["Јавно тужилаштво за ратне злочине"],
         name: "Јавно тужилаштво за ратне злочине",
         label: "Ратни злочини",
         seat: "Београд",

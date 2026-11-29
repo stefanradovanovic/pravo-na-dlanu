@@ -1,0 +1,958 @@
+{
+  "Апелациони суд у Крагујевцу": {
+    "addresses": ["Слободе 4, Крагујевац"],
+    "source": "https://www.kg.ap.sud.rs/lokacija-suda-i-kontakt.html",
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@kg.ap.sud.rs"
+    },
+    "phone": {
+      "number": "+381 34 6196 000",
+      "label": "Централа"
+    }
+  },
+  "Апелациони суд у Нишу": {
+    "addresses": ["Војводе Путника бб, Ниш"],
+    "source": "https://portal.sud.rs/cr/sudovi/apelacioni-sudovi/apelacioni-sud-u-nisu",
+    "phone": {
+      "number": "+381 18 506801",
+      "label": "Судска управа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@ni.ap.sud.rs"
+    }
+  },
+  "Апелациони суд у Новом Саду": {
+    "addresses": ["Нови Сад, ул. Сутјеска бр. 3"],
+    "source": "https://portal.sud.rs/cr/sudovi/apelacioni-sudovi/apelacioni-sud-u-novom-sadu",
+    "phone": {
+      "number": "+381 21 4876100"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@ns.ap.sud.rs"
+    }
+  },
+  "Виши суд у Ваљеву": {
+    "addresses": ["Карађорђева 48, 14000 Ваљево"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-valjevu",
+    "phone": {
+      "number": "+381 14 294294",
+      "label": "Писарница"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@va.vi.sud.rs"
+    }
+  },
+  "Виши суд у Врању": {
+    "addresses": ["Краља Стефана Првовенчаног бр. 1, 17500 Врање"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-vranju",
+    "phone": {
+      "number": "+381 17 422710"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@vr.vi.sud.rs"
+    }
+  },
+  "Виши суд у Зајечару": {
+    "addresses": ["Генерала Гамбете бб, Зајечар"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-zajecaru",
+    "phone": {
+      "number": "+381 19 421111"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@za.vi.sud.rs"
+    }
+  },
+  "Виши суд у Зрењанину": {
+    "addresses": ["Кеј 2. октобра број 1, 23000 Зрењанин"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-zrenjaninu",
+    "phone": {
+      "number": "+381 23 564712",
+      "label": "Централа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@zr.vi.sud.rs"
+    }
+  },
+  "Виши суд у Јагодини": {
+    "addresses": ["Кнегиње Милице 86, Јагодина"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-jagodini",
+    "phone": {
+      "number": "+381 35 252277"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@ja.vi.sud.rs"
+    }
+  },
+  "Виши суд у Крагујевцу": {
+    "addresses": ["Слободе 4, Крагујевац"],
+    "source": "https://kg.vi.sud.rs/tekst/274/kontakt-podaci.php",
+    "phone": {
+      "number": "+381 34 619 6000",
+      "label": "Централа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@kg.vi.sud.rs"
+    }
+  },
+  "Виши суд у Краљеву": {
+    "addresses": ["Карађорђева бр 5, 36000 Краљево"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-kraljevu",
+    "phone": {
+      "number": "+381 36 313350"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@kv.vi.sud.rs"
+    }
+  },
+  "Виши суд у Крушевцу": {
+    "addresses": ["Трг косовских јунака број 3, Крушевац"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-krusevcu",
+    "phone": {
+      "number": "+381 37 413668",
+      "label": "Судска управа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@ks.vi.sud.rs"
+    }
+  },
+  "Виши суд у Лесковцу": {
+    "addresses": ["ул. Пана Ђукића 13, 16000 Лесковац"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-leskovcu",
+    "phone": {
+      "number": "+381 16 250313",
+      "label": "Централа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@le.vi.sud.rs"
+    }
+  },
+  "Виши суд у Неготину": {
+    "addresses": ["Трг Стевана Мокрањца 1, 19300 Неготин"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-negotinu",
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@ne.vi.sud.rs"
+    },
+    "phone": {
+      "number": "+381 19 542 366"
+    }
+  },
+  "Виши суд у Нишу": {
+    "addresses": ["Вожда Карађорђа 23, 18000 Ниш"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-nisu",
+    "phone": {
+      "number": "+381 18 504207"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@ni.vi.sud.rs"
+    }
+  },
+  "Виши суд у Новом Пазару": {
+    "addresses": ["Житни трг бр.16, Нови Пазар"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-novom-pazaru",
+    "phone": {
+      "number": "+381 20 314391",
+      "label": "Централа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@np.vi.sud.rs"
+    }
+  },
+  "Виши суд у Новом Саду": {
+    "addresses": ["Сутјеска 3, Нови Сад"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-novom-sadu",
+    "phone": {
+      "number": "+381 21 4876 100",
+      "label": "Централа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@ns.vi.sud.rs"
+    }
+  },
+  "Виши суд у Панчеву": {
+    "addresses": ["Војводе Радомира Путника број 13-15, 26000 Панчево"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-pancevu",
+    "phone": {
+      "number": "+381 13 344366"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@pa.vi.sud.rs"
+    }
+  },
+  "Виши суд у Пироту": {
+    "addresses": ["ул. Српских владара 126, 18300 Пирот"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-pirotu",
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@pi.vi.sud.rs"
+    },
+    "phone": {
+      "number": "+381 10 312 447"
+    }
+  },
+  "Виши суд у Пожаревцу": {
+    "addresses": ["Пожаревац, ул. Јована Шербановића број 4"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-pozarevcu",
+    "phone": {
+      "number": "+381 12 523886"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@po.vi.sud.rs"
+    }
+  },
+  "Виши суд у Прокупљу": {
+    "addresses": ["XXI српске дивизије бр. 2, Прокупље"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-prokuplju",
+    "phone": {
+      "number": "+381 27 321667"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@pk.vi.sud.rs"
+    }
+  },
+  "Виши суд у Смедереву": {
+    "addresses": ["Трг Републике 2, 11300 Смедерево"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-smederevu",
+    "phone": {
+      "number": "+381 26 4626666"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@sd.vi.sud.rs"
+    }
+  },
+  "Виши суд у Сомбору": {
+    "addresses": ["Венац војводе Степе Степановића 13, 25000 Сомбор"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-somboru",
+    "phone": {
+      "number": "+381 25 412464",
+      "label": "Писарница"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@so.vi.sud.rs"
+    }
+  },
+  "Виши суд у Сремској Митровици": {
+    "addresses": ["Светог Димитрија бр.39, 22000 Сремска Митровица"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-sremskoj-mitrovici",
+    "phone": {
+      "number": "+381 22 600100"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@sm.vi.sud.rs"
+    }
+  },
+  "Виши суд у Суботици": {
+    "addresses": ["24000 Суботица, ул. Сенћански пут бр. 1"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-subotici",
+    "phone": {
+      "number": "+381 24 554111",
+      "label": "Централа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@su.vi.sud.rs"
+    }
+  },
+  "Виши суд у Ужицу": {
+    "addresses": ["Наде Матић бр.6, 31 000 Ужице"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-uzicu",
+    "phone": {
+      "number": "+381 31 524276",
+      "label": "Писарница"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@ue.vi.sud.rs"
+    }
+  },
+  "Виши суд у Чачку": {
+    "addresses": ["Цара Душана 6, 32000 Чачак"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-cacku",
+    "phone": {
+      "number": "+381 32 327257",
+      "label": "Централа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@ca.vi.sud.rs"
+    }
+  },
+  "Виши суд у Шапцу": {
+    "addresses": ["Шабац, Господар Јевремова бр. 8"],
+    "source": "https://portal.sud.rs/cr/sudovi/visi-sudovi/visi-sud-u-sapcu",
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@sa.vi.sud.rs"
+    },
+    "phone": {
+      "number": "+381 15 346 948"
+    }
+  },
+  "Привредни суд у Ваљеву": {
+    "addresses": ["ул. Карађорђева бр. 48а, Ваљево"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-valjevu",
+    "phone": {
+      "number": "+381 14 222144"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@va.pr.sud.rs"
+    }
+  },
+  "Привредни суд у Зајечару": {
+    "addresses": ["Трг ослобођења 30, 19000 Зајечар"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-zajecaru",
+    "phone": {
+      "number": "+381 19 442072"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@za.pr.sud.rs"
+    }
+  },
+  "Привредни суд у Зрењанину": {
+    "addresses": ["Кеј 2. октобра бр. 1, 23101 Зрењанин"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-zrenjaninu",
+    "phone": {
+      "number": "+381 23 561929"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@zr.pr.sud.rs"
+    }
+  },
+  "Привредни суд у Краљеву": {
+    "addresses": ["Цара Душана 41, 36000 Краљево"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-kraljevu",
+    "phone": {
+      "number": "+381 36 312519",
+      "label": "Судска управа"
+    },
+    "email": {
+      "address": "uprava@kv.pr.sud.rs",
+      "label": "Контакт суда"
+    }
+  },
+  "Привредни суд у Крагујевцу": {
+    "addresses": ["Слободе 4, Крагујевац"],
+    "source": "https://www.kg.pr.sud.rs/kontakt.html",
+    "phone": {
+      "number": "+381 34 619 6000",
+      "label": "Централа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@kg.pr.sud.rs"
+    }
+  },
+  "Привредни суд у Лесковцу": {
+    "addresses": ["ул. Булевар ослобођења бр. 2, 16000 Лесковац"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-leskovcu",
+    "phone": {
+      "number": "+381 16 230502"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@le.pr.sud.rs"
+    }
+  },
+  "Привредни суд у Нишу": {
+    "addresses": ["Војводе Путника 2Б, Ниш (Палилула)"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-nisu",
+    "phone": {
+      "number": "+381 18 4156896"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@ni.pr.sud.rs"
+    }
+  },
+  "Привредни суд у Новом Саду": {
+    "addresses": ["Сутјеска 3, 21101 Нови Сад"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-novom-sadu",
+    "phone": {
+      "number": "+381 21 4876205"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "prijem.poste@ns.pr.sud.rs"
+    }
+  },
+  "Привредни суд у Панчеву": {
+    "addresses": ["Војводе Радомира Путника 13 - 15, Панчево"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-pancevu",
+    "phone": {
+      "number": "+381 13 344366"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@pa.pr.sud.rs"
+    }
+  },
+  "Привредни суд у Пожаревцу": {
+    "addresses": ["ул. Јована Шербановића бр. 4, 12000 Пожаревац"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-pozarevcu",
+    "phone": {
+      "number": "+381 12 521652",
+      "label": "Судска управа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@po.pr.sud.rs"
+    }
+  },
+  "Привредни суд у Сомбору": {
+    "addresses": ["Косовска 2, Сомбор (улаз из Благојевићеве улице)"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-somboru",
+    "phone": {
+      "number": "+381 25 415822"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "gordana.djukanovic@so.pr.sud.rs"
+    }
+  },
+  "Привредни суд у Сремској Митровици": {
+    "addresses": ["ул. Светог Димитрија бр. 39, Сремска Митровица"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-sremskoj-mitrovici",
+    "phone": {
+      "number": "+381 22 600182",
+      "label": "Судска управа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@sm.pr.sud.rs"
+    }
+  },
+  "Привредни суд у Суботици": {
+    "addresses": ["Сенћански пут бр. 1, 24000 Суботица"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-subotici",
+    "phone": {
+      "number": "+381 24 524861"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@su.pr.sud.rs"
+    }
+  },
+  "Привредни суд у Ужицу": {
+    "addresses": ["Марије Маге Магазиновић бр. 11, 31000 Ужице"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-uzicu",
+    "phone": {
+      "number": "+381 31 513931"
+    },
+    "email": {
+      "address": "uprava@ue.pr.sud.rs",
+      "label": "Контакт суда"
+    }
+  },
+  "Привредни суд у Чачку": {
+    "addresses": ["ул. Цара Душана бр. 6, Чачак"],
+    "source": "https://portal.sud.rs/cr/sudovi/privredni-sudovi/privredni-sud-u-cacku",
+    "phone": {
+      "number": "+381 32 227251",
+      "label": "Судска управа"
+    },
+    "email": {
+      "label": "Контакт суда",
+      "address": "uprava@ca.pr.sud.rs"
+    }
+  },
+  "Прекршајни суд у Аранђеловцу": {
+    "addresses": ["Књаза Милоша 102, 34300 Аранђеловац"],
+    "phone": {
+      "number": "+381 34 723908"
+    },
+    "email": {
+      "address": "uprava@ar.pk.sud.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Бачкој Паланци": {
+    "addresses": ["Краља Петра Првог 18, 21400 Бачка Паланка"],
+    "phone": {
+      "number": "+381 21 751098"
+    },
+    "email": {
+      "address": "prekrsajnisudbp@mts.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Бечеју": {
+    "addresses": ["Данила Киша 8, 21220 Бечеј"],
+    "phone": {
+      "number": "+381 21 6912329"
+    },
+    "email": {
+      "address": "uprava@bc.pk.sud.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Ваљеву": {
+    "addresses": ["Вука Караџића 5, 14000 Ваљево"],
+    "phone": {
+      "number": "+381 14 295700"
+    },
+    "email": {
+      "address": "sudskauprava@va.pk.sud.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Врању": {
+    "addresses": ["Задарска 2, 17500 Врање"],
+    "phone": {
+      "number": "+381 17 421275"
+    },
+    "email": {
+      "address": "prekrsajnisudvranje@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Вршцу": {
+    "addresses": ["Васка Попе 7, 26300 Вршац"],
+    "phone": {
+      "number": "+381 13 836433"
+    },
+    "email": {
+      "address": "prekrsajnisudvrsac@live.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Горњем Милановцу": {
+    "addresses": ["Кнеза Александра 29, 32300 Горњи Милановац"],
+    "phone": {
+      "number": "+381 32 711245"
+    },
+    "email": {
+      "address": "prekrsajnisudgm2010@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Зајечару": {
+    "addresses": ["Генерала Гамбете 44/IV, 19000 Зајечар"],
+    "phone": {
+      "number": "+381 19 442176"
+    },
+    "email": {
+      "address": "prekrsajnisudza@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Зрењанину": {
+    "addresses": [
+      "Житни трг б.б., Пословни центар \"Мала Варош\", 23101 Зрењанин"
+    ],
+    "phone": {
+      "number": "+381 23 525253"
+    },
+    "email": {
+      "address": "preksudzr_upr@mts.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Јагодини": {
+    "addresses": ["Кнегиње Милице 15, 35000 Јагодина"],
+    "phone": {
+      "number": "+381 35 245254"
+    },
+    "email": {
+      "address": "sud.pr.ja@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Кикинди": {
+    "addresses": ["Светозара Милетића 1, 23300 Кикинда"],
+    "phone": {
+      "number": "+381 230 426231"
+    },
+    "email": {
+      "address": "uprava@ki.pk.sud.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Крагујевцу": {
+    "addresses": ["Слободе 4, Крагујевац"],
+    "phone": {
+      "number": "+381 34 619 6167",
+      "label": "Писарница"
+    },
+    "email": {
+      "address": "prekrsajnisudkg@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://kg.pk.sud.rs/prekrsajni-sud-u-kragujevcu-kontakti-prekrsajnog-suda.html"
+  },
+  "Прекршајни суд у Краљеву": {
+    "addresses": ["Трг Јована Сарића 1, 36000 Краљево"],
+    "phone": {
+      "number": "+381 36 321591"
+    },
+    "email": {
+      "address": "prekrsajnisudkv@mts.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Крушевцу": {
+    "addresses": ["Стевана Синђелића 1, 37000 Крушевац"],
+    "phone": {
+      "number": "+381 37 423723"
+    },
+    "email": {
+      "address": "prekrsajnisudks@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Лазаревцу": {
+    "addresses": ["Карађорђева 19, 11550 Лазаревац"],
+    "phone": {
+      "number": "+381 11 8120080"
+    },
+    "email": {
+      "address": "preksudlz@mts.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Лесковцу": {
+    "addresses": ["Пана Ђукића 18, 16000 Лесковац"],
+    "phone": {
+      "number": "+381 16 213304"
+    },
+    "email": {
+      "address": "prekrsajnile@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Лозници": {
+    "addresses": ["Јована Цвијића б.б., 15300 Лозница"],
+    "phone": {
+      "number": "+381 15 882262"
+    },
+    "email": {
+      "address": "pksudloznica@lo.pk.sud.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Младеновцу": {
+    "addresses": ["Краља Александра Обреновића 76, 11400 Младеновац"],
+    "phone": {
+      "number": "+381 11 8230240"
+    },
+    "email": {
+      "address": "prekrsajnisudmladenovac@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Неготину": {
+    "addresses": ["Краљевића Марка 2, 19300 Неготин"],
+    "phone": {
+      "number": "+381 19 542864"
+    },
+    "email": {
+      "address": "prekrsaji.ngt@mts.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Нишу": {
+    "addresses": ["Војводе Путника б.б., 18106 Ниш"],
+    "phone": {
+      "number": "+381 18 4156802"
+    },
+    "email": {
+      "address": "upravapksudnis@ni.pk.sud.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Новом Пазару": {
+    "addresses": ["Житни трг 16, 36300 Нови Пазар"],
+    "phone": {
+      "number": "+381 20 311820"
+    },
+    "email": {
+      "address": "prekrsajnisudnp@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Новом Саду": {
+    "addresses": ["Булевар Ослобођења 58, 21102 Нови Сад"],
+    "phone": {
+      "number": "+381 21 4896100"
+    },
+    "email": {
+      "address": "prek.sud.ns@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Обреновцу": {
+    "addresses": ["Александра Аце Симовића 9а, 11500 Обреновац"],
+    "phone": {
+      "number": "+381 11 8721100"
+    },
+    "email": {
+      "address": "prekrsajnisudobre@mts.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Панчеву": {
+    "addresses": ["Стевана Шупљикца 33, 26101 Панчево"],
+    "phone": {
+      "number": "+381 13 2156360"
+    },
+    "email": {
+      "address": "prekrsajnisudpancevo@hotmail.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Параћину": {
+    "addresses": ["Томе Живановића 10, 35250 Параћин"],
+    "phone": {
+      "number": "+381 35 569690"
+    },
+    "email": {
+      "address": "prekrsajnisudpn@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Пироту": {
+    "addresses": ["Српских владара 126, 18300 Пирот"],
+    "phone": {
+      "number": "+381 10 320412"
+    },
+    "email": {
+      "address": "prekrsajnisud.pirot@open.telekom.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Пожаревцу": {
+    "addresses": ["Поречка 2а, 12000 Пожаревац"],
+    "phone": {
+      "number": "+381 12 222353"
+    },
+    "email": {
+      "address": "uprava@po.pk.sud.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Пожеги": {
+    "addresses": ["Уче Димитријевића 6, 31210 Пожега"],
+    "phone": {
+      "number": "+381 31 811254"
+    },
+    "email": {
+      "address": "prekrsajnisudpozega@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Прешеву": {
+    "addresses": ["Маршала Тита бб, 17523 Прешево"],
+    "phone": {
+      "number": "+381 17 668966"
+    },
+    "email": {
+      "address": "prekrsajni.sud.presevo@hotmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Пријепољу": {
+    "addresses": ["Валтерова 173, 31300 Пријепоље"],
+    "phone": {
+      "number": "+381 33 716405"
+    },
+    "email": {
+      "address": "prekrsajnisudpr@open.telekom.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Прокупљу": {
+    "addresses": ["Таткова 1, 18400 Прокупље"],
+    "phone": {
+      "number": "+381 27 329552"
+    },
+    "email": {
+      "address": "prekrsajnisudprokuplje@outlook.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Рашки": {
+    "addresses": ["Милуна Ивановића б.б., 36350 Рашка"],
+    "phone": {
+      "number": "+381 36 736243"
+    },
+    "email": {
+      "address": "prekrsajnisudraska@mts.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Руми": {
+    "addresses": ["Железничка 13, 22400 Рума"],
+    "phone": {
+      "number": "+381 22 474324"
+    },
+    "email": {
+      "address": "prekrsajiruma@orion.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Сенти": {
+    "addresses": ["Главни трг 2, 24400 Сента"],
+    "phone": {
+      "number": "+381 24 811580"
+    },
+    "email": {
+      "address": "office@prekrsajnisudsenta.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Сјеници": {
+    "addresses": ["Ивана Васојевића Васкета 11, 36310 Сјеница"],
+    "phone": {
+      "number": "+381 20 741099"
+    },
+    "email": {
+      "address": "prek.sudsjenica@hotmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Смедереву": {
+    "addresses": ["Омладинска 1, 11300 Смедерево"],
+    "phone": {
+      "number": "+381 26 4627134"
+    },
+    "email": {
+      "address": "uprava@sd.pk.sud.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Сомбору": {
+    "addresses": ["Трг Цара Уроша 1, 25000 Сомбор"],
+    "phone": {
+      "number": "+381 25 421494"
+    },
+    "email": {
+      "address": "prekrsajnisudsombor@mts.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Сремској Митровици": {
+    "addresses": ["Светог Димитрија 39, 22000 Сремска Митровица"],
+    "phone": {
+      "number": "+381 22 600192"
+    },
+    "email": {
+      "address": "prekrsajnisud.sm@gmail.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Суботици": {
+    "addresses": ["Трг Лазара Нешића 1, 24000 Суботица"],
+    "phone": {
+      "number": "+381 24 554955"
+    },
+    "email": {
+      "address": "prekrsajnisudsub@mts.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Трстенику": {
+    "addresses": ["Доктора Милуновића б.б., 37240 Трстеник"],
+    "phone": {
+      "number": "+381 37 712195"
+    },
+    "email": {
+      "address": "prekrsts@ptt.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Ужицу": {
+    "addresses": ["Марије Маге Магазиновић 11, 31109 Ужице"],
+    "phone": {
+      "number": "+381 31 517590"
+    },
+    "email": {
+      "address": "prekrsajnisuduzice@live.com",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Чачку": {
+    "addresses": ["Краља Петра Првог б.б., 32102 Чачак"],
+    "phone": {
+      "number": "+381 32 325273"
+    },
+    "email": {
+      "address": "prekrsajnisudca@mts.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  },
+  "Прекршајни суд у Шапцу": {
+    "addresses": ["Хајдук Вељкова 1, 15000 Шабац"],
+    "phone": {
+      "number": "+381 15 314355"
+    },
+    "email": {
+      "address": "saprekrsaji@open.telekom.rs",
+      "label": "Контакт суда"
+    },
+    "source": "https://pkap.sud.rs/psudovi.html"
+  }
+}

@@ -1,11 +1,14 @@
 import type { InstitutionContact } from "@/lib/institution-directory";
+import type { ReactNode } from "react";
 
 export function InstitutionContactDetails({
   contact,
   name,
+  renderAddress,
 }: {
   contact: InstitutionContact;
   name: string;
+  renderAddress?: (address: string) => ReactNode;
 }) {
   const { addresses, phone, email, source } = contact;
   return (
@@ -14,7 +17,9 @@ export function InstitutionContactDetails({
         <div>
           <dt>{addresses.length === 1 ? "Адреса" : "Адресе"}</dt>
           {addresses.map((address) => (
-            <dd key={address}>{address}</dd>
+            <dd key={address}>
+              {renderAddress ? renderAddress(address) : address}
+            </dd>
           ))}
         </div>
         {phone && (

@@ -17,11 +17,7 @@ export function MobileNavigationLinks({ pathname }: { pathname: string }) {
         const { href, label, icon: Icon } = item;
         if ("maps" in item)
           return (
-            <SiteMapsNavigation
-              key={href}
-              current={selectedHref === href}
-              mobile
-            />
+            <SiteMapsNavigation key={href} currentHref={selectedHref} mobile />
           );
         return (
           // Ordinary links keep every destination usable in standalone laws and without JavaScript.
