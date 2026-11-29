@@ -140,6 +140,11 @@
   cursor: grabbing;
 }
 
+.prosecution-map-plot[data-touch-panning]
+  :is(.react-flow__pane, .prosecution-map-point, .prosecution-edge-target) {
+  touch-action: none;
+}
+
 .prosecution-map-edges {
   position: absolute;
   inset: 0;

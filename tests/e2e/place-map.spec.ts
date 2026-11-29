@@ -1,5 +1,62 @@
 import { test, expect } from "@playwright/test";
 
+test("touch users can pan the hierarchy and return to scrolling the page", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(!hasTouch, "Requires a touch viewport.");
+  await page.goto("/institucije/pokrajinska-vlast");
+  const plot = page.locator(".prosecution-map-plot");
+  const map = page.locator(".prosecution-map");
+  const bar = map.getByRole("region", { name: "Хоризонтално померање мапе" });
+  const top = () => plot.evaluate((element) => element.scrollTop);
+  const left = () => bar.evaluate((element) => element.scrollLeft);
+  const pageTop = () => page.evaluate(() => window.scrollY);
+  const cdp = await page.context().newCDPSession(page);
+  async function swipe(dx: number, dy: number) {
+    const box = (await plot.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    for (let i = 1; i <= 6; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + (dx * i) / 6, y: y + (dy * i) / 6 }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  }
+
+  await expect.poll(top).toBeGreaterThan(60);
+  await expect.poll(left).toBeGreaterThan(60);
+  await map.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const initialTop = await top();
+  await expect(plot).not.toHaveAttribute("data-touch-panning");
+  await map.getByRole("button", { name: "Померај мапу" }).tap();
+  await expect(plot).toHaveAttribute("data-touch-panning", "true");
+  await map.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const beforePan = await pageTop();
+  const initialLeft = await left();
+  await swipe(45, 60);
+  await expect.poll(top).toBeCloseTo(initialTop - 60, 0);
+  await expect.poll(left).toBeCloseTo(initialLeft - 45, 0);
+  expect(await pageTop()).toBe(beforePan);
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await map.getByRole("button", { name: "Заврши померање" }).tap();
+  await expect(plot).not.toHaveAttribute("data-touch-panning");
+  const beforeScroll = await pageTop();
+  await swipe(0, -60);
+  await expect.poll(pageTop).toBeGreaterThan(beforeScroll);
+  expect(await top()).toBeCloseTo(initialTop - 60, 0);
+});
+
 test("the municipality canvas scrolls and pans at its opening scale", async ({
   page,
   isMobile,
