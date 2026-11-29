@@ -22,8 +22,7 @@ export default function PartiesPage() {
   return (
     <>
       <PartyHeader />
-      <div className="party-columns">
-        <PartyDirectory />
+      <PartyDirectory>
         <aside className="party-feature">
           <LeaderPortrait id={featured.portrait} />
           <h2>Никола Пашић</h2>
@@ -39,7 +38,7 @@ export default function PartiesPage() {
             <ArrowRight aria-hidden="true" size={18} />
           </Link>
         </aside>
-      </div>
+      </PartyDirectory>
     </>
   );
 }

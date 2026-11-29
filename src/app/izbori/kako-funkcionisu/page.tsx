@@ -24,7 +24,7 @@ export default function ElectionsGuidePage() {
         </p>
 
         <div className="elections-archive-layout elections-guide-layout">
-          <nav aria-label="Садржај водича" className="elections-era-navigation">
+          <nav aria-label="Садржај водича" className="page-index">
             <p>На овој страници</p>
             <ul>
               <li>

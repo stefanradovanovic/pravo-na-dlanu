@@ -1,23 +1,8 @@
-.page-intro.elections-intro {
-  padding-block: var(--space-8);
-}
-
-.elections-intro h1 {
-  margin-top: 0;
-}
-
-@media (max-width: 680px) {
-  .page-intro.elections-intro {
-    padding-block: var(--space-6);
-  }
-}
-
-.elections-entry-points {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
+.elections-meta,
+.elections-period {
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
 }
 
 .elections-content {
@@ -142,7 +127,7 @@
 }
 
 .elections-archive-tabs {
-  --elections-type-bar-height: var(--space-16);
+  --index-bar-height: var(--space-16);
 }
 
 body:has(.elections-archive-tabs) > #site-top-control {
@@ -155,12 +140,8 @@ body:has(.elections-archive-tabs) > #site-top-control {
   z-index: 20;
   display: flex;
   align-items: center;
-  height: var(--elections-type-bar-height);
+  height: var(--index-bar-height);
   background: var(--background);
-}
-
-.elections-period-trigger {
-  display: none;
 }
 
 .elections-type-scroll {
@@ -209,178 +190,6 @@ body:has(.elections-archive-tabs) > #site-top-control {
   align-items: start;
 }
 
-.elections-era-navigation {
-  background: var(--sidebar);
-  border: 1px solid var(--sidebar-border);
-  border-radius: var(--radius);
-  padding: var(--space-4);
-}
-
-.elections-archive-tabs .elections-era-navigation {
-  min-width: 0;
-  padding: 0;
-}
-
-.elections-archive-tabs .elections-era-navigation > p {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--sidebar-border);
-  border-radius: var(--radius) var(--radius) 0 0;
-  background: var(--surface-subtle);
-  font: 500 var(--text-reading) / var(--leading-title) var(--type-editorial);
-}
-
-.elections-archive-tabs .elections-era-navigation > ul {
-  padding: var(--space-1) var(--space-3);
-}
-
-.elections-archive-tabs .elections-era-navigation > ul > li + li {
-  border-block-start: 1px solid var(--sidebar-border);
-}
-
-@media (min-width: 901px) and (min-height: 620px) {
-  .elections-era-navigation {
-    position: sticky;
-    top: calc(var(--header-height) + var(--space-4));
-  }
-}
-
-@media (min-width: 901px) {
-  .elections-archive-tabs .elections-era-navigation {
-    position: sticky;
-    top: calc(
-      var(--header-height) + var(--elections-type-bar-height) + var(--space-4)
-    );
-    max-height: calc(
-      100dvh - var(--header-height) - var(--elections-type-bar-height) -
-        var(--space-8)
-    );
-    overflow-y: auto;
-  }
-}
-
-.elections-era-navigation > p {
-  font-weight: 600;
-  padding-inline: var(--space-2);
-  margin-bottom: var(--space-2);
-}
-
-.elections-era-navigation :is(a, summary) {
-  display: grid;
-  align-content: center;
-  min-height: var(--control-height);
-  padding: var(--space-2);
-  border-radius: var(--radius);
-  line-height: var(--leading-title);
-}
-
-.elections-era-navigation :is(a, summary):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
-
-@media (hover: hover) {
-  .elections-era-navigation :is(a, summary):hover {
-    background: var(--sidebar-accent);
-  }
-}
-
-.elections-era-navigation small,
-.elections-meta,
-.elections-period {
-  color: var(--muted-foreground);
-  font-size: var(--text-caption);
-  font-variant-numeric: tabular-nums;
-}
-
-.elections-era-navigation small {
-  display: block;
-}
-
-.elections-era-navigation summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-1);
-  cursor: pointer;
-}
-
-.elections-era-navigation summary strong {
-  display: block;
-  font-weight: 500;
-}
-
-.elections-era-navigation summary::-webkit-details-marker {
-  display: none;
-}
-
-.elections-era-navigation summary svg {
-  flex: none;
-  color: var(--muted-foreground);
-}
-
-.elections-era-navigation details[open] > summary strong,
-.elections-era-navigation details[open] > summary svg {
-  color: var(--ring);
-}
-
-.elections-era-navigation details[open] > summary svg {
-  transform: rotate(90deg);
-}
-
-.elections-year-links {
-  max-block-size: min(36dvh, calc(5 * var(--space-8)));
-  overflow-y: auto;
-  scroll-padding-block: var(--space-1);
-  margin: 0 0 var(--space-2);
-  padding: var(--space-1);
-  font-variant-numeric: tabular-nums;
-}
-
-.elections-year-links li {
-  margin-inline-start: var(--space-2);
-  border-inline-start: 1px solid var(--sidebar-border);
-}
-
-.elections-year-links a {
-  position: relative;
-  min-height: var(--space-6);
-  padding: var(--space-1) var(--space-3);
-  color: var(--muted-foreground);
-  font-size: var(--text-caption);
-}
-
-.elections-year-links a::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: -1px;
-  top: 50%;
-  translate: -50% -50%;
-  width: var(--space-1);
-  height: var(--space-1);
-  border-radius: 50%;
-  background: var(--sidebar-border);
-}
-
-.elections-year-links a[aria-current="location"] {
-  background: var(--sidebar-accent);
-  color: var(--ring);
-  font-weight: 600;
-}
-
-.elections-year-links a[aria-current="location"]::before {
-  width: var(--space-2);
-  height: var(--space-2);
-  background: var(--ring);
-}
-
-@media (pointer: coarse) {
-  .elections-year-links a {
-    min-height: var(--control-height);
-  }
-}
-
 .elections-timeline {
   display: grid;
   gap: var(--space-12);
@@ -403,9 +212,7 @@ body:has(.elections-archive-tabs) > #site-top-control {
     .elections-record summary,
     .elections-record a
   ) {
-  scroll-margin-block-start: calc(
-    var(--elections-type-bar-height) + var(--space-3)
-  );
+  scroll-margin-block-start: calc(var(--index-bar-height) + var(--space-3));
 }
 
 .elections-period {
@@ -418,7 +225,7 @@ body:has(.elections-archive-tabs) > #site-top-control {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   column-gap: var(--space-3);
-  scroll-margin-block-start: var(--elections-type-bar-height);
+  scroll-margin-block-start: var(--index-bar-height);
 }
 
 .elections-year-label {
@@ -880,7 +687,7 @@ body:has(.elections-archive-tabs) > #site-top-control {
     gap: var(--space-6);
   }
 
-  .elections-guide-layout .elections-era-navigation > ul {
+  .elections-guide-layout .page-index > ul {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   }
@@ -888,55 +695,6 @@ body:has(.elections-archive-tabs) > #site-top-control {
   .elections-highlights {
     gap: var(--space-2);
   }
-}
-
-@media (max-width: 900px) and (scripting: enabled) {
-  .elections-archive-tabs
-    .elections-archive-layout
-    > .elections-era-navigation {
-    display: none;
-  }
-
-  .elections-period-trigger {
-    display: flex;
-    flex: none;
-    margin-inline-end: var(--space-3);
-  }
-}
-
-.elections-period-sheet {
-  width: 100%;
-  height: 100dvh;
-  gap: 0;
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-  border: 0;
-  overflow: hidden;
-}
-
-.elections-period-sheet .ui-dialog-title {
-  padding: var(--space-4);
-  padding-inline-end: calc(var(--control-height) + var(--space-4));
-  border-bottom: 1px solid var(--border);
-}
-
-.elections-period-sheet .ui-dialog-close {
-  top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
-  right: calc(env(safe-area-inset-right, 0px) + var(--space-2));
-}
-
-.elections-period-sheet .elections-era-navigation {
-  flex: 1;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-padding-block: var(--space-2);
-  border: 0;
-  border-radius: 0;
-}
-
-.elections-period-sheet .elections-year-links {
-  max-block-size: none;
-  overflow: visible;
 }
 
 @media (max-width: 680px) {
@@ -984,7 +742,7 @@ body:has(.elections-archive-tabs) > #site-top-control {
 
 @media (scripting: none) {
   .elections-archive-tabs {
-    --elections-type-bar-height: 0px;
+    --index-bar-height: 0px;
   }
 
   .elections-lookup,

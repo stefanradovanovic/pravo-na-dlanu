@@ -264,7 +264,7 @@ test("jumps to a year from an expandable period and switches types while reading
   if (mobile) {
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
-    await expect(page.locator(".elections-period-sheet")).toBeHidden();
+    await expect(page.locator(".page-index-sheet")).toBeHidden();
   }
 
   await types.getByRole("tab", { name: "Делегатски" }).click();
@@ -340,7 +340,7 @@ test("follows the reading year and opens its period as the timeline scrolls in e
     await expect(current).toBeInViewport({ ratio: 1 });
     await expect(nav.locator("details[open]")).toHaveCount(1);
     await expect(nav.locator("details[open]")).toContainText(`${year}.`);
-    const list = nav.locator("details[open] .elections-year-links");
+    const list = nav.locator("details[open] .page-index-children");
     expect(
       await list.locator("a").evaluateAll((links) => {
         const rows = links.map((link) => link.getBoundingClientRect());

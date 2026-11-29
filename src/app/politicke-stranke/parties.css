@@ -4,35 +4,45 @@
   padding: var(--space-8) var(--space-8) var(--space-16);
   overflow-wrap: anywhere;
 }
-.parties-heading {
-  padding-bottom: var(--space-6);
-  margin-bottom: var(--space-8);
-  border-bottom: 1px solid var(--border);
-}
-.parties-heading h1,
 .party-entry h2,
 .party-feature h2,
-.party-story h2,
-.party-history nav h2 {
+.party-story h2 {
   font-family: var(--type-editorial);
   line-height: var(--leading-title);
   font-weight: 500;
-}
-.parties-heading h1 {
-  font-size: clamp(var(--text-title), 4vw, var(--text-display));
-}
-.parties-heading nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-6);
 }
 .party-columns,
 .party-history {
   display: grid;
   align-items: start;
   gap: var(--space-8);
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.4fr) minmax(12rem, 1fr);
+}
+.party-directory {
+  grid-column: 2;
+}
+.party-feature {
+  grid-column: 3;
+}
+.party-index-bar {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 20;
+  align-items: center;
+  height: var(--space-16);
+  background: var(--background);
+}
+.party-entry,
+.party-story {
+  scroll-margin-block-start: 0;
+}
+@media (min-width: 901px) and (max-width: 1200px) {
+  .party-columns {
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.4fr);
+  }
+  .party-feature {
+    grid-column: 2;
+  }
 }
 .party-directory .ui-input {
   width: 100%;
@@ -139,18 +149,6 @@
 .party-history {
   grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr);
 }
-.party-history nav {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-}
-.party-history nav a {
-  display: grid;
-  gap: var(--space-1);
-  border-inline-start: 2px solid var(--border);
-  padding-inline-start: var(--space-4);
-}
-.party-history nav strong,
 .party-year {
   color: var(--ring);
 }
@@ -160,7 +158,6 @@
   gap: var(--space-6);
   padding-block: var(--space-8);
   border-top: 1px solid var(--border);
-  scroll-margin-top: calc(var(--header-height) + var(--space-4));
 }
 .party-story .party-portrait img {
   aspect-ratio: 4/5;
@@ -170,19 +167,21 @@
   font-family: var(--type-editorial);
   margin-bottom: var(--space-2);
 }
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .parties {
     padding: var(--space-6) var(--space-4) var(--space-12);
+  }
+  .party-feature,
+  .party-directory {
+    grid-column: 1;
+  }
+  .party-entry,
+  .party-story {
+    scroll-margin-block-start: var(--space-16);
   }
   .party-columns,
   .party-history {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .party-history nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .party-history nav h2 {
-    grid-column: 1 / -1;
   }
 }
 @media (max-width: 560px) {

@@ -33,12 +33,12 @@ import {
   formatNumber,
 } from "./election-record";
 import {
-  ElectionPeriodDrawer,
-  ElectionPeriodNavigation,
-  yearAtReadingPosition,
-  type ElectionEraWithYears,
-} from "./election-period-navigation";
+  PageIndex,
+  PageIndexDrawer,
+  entryAtReadingPosition,
+} from "@/components/page-index";
 
+type ElectionEraWithYears = ElectionEra & { years: Map<number, Election[]> };
 const kindTabs = [
   "assembly",
   "president",
@@ -164,6 +164,22 @@ export function ElectionArchive({ eras }: { eras: ElectionEra[] }) {
       return { ...era, elections, years: groupByYear(elections) };
     })
     .filter(({ elections }) => elections.length);
+  const index = {
+    title: "Периоди",
+    label: "Историјски периоди",
+    contentId: "election-timeline",
+    barId: "vrsta-izbora",
+    items: visibleEras.map(({ id, title, period, years }) => ({
+      id,
+      label: title,
+      detail: period,
+      overviewLabel: "Почетак периода",
+      children: Array.from(years.keys(), (year) => ({
+        id: `godina-${year}`,
+        label: `${year}.`,
+      })),
+    })),
+  };
   const count = visibleEras.reduce(
     (total, { elections }) => total + elections.length,
     0,
@@ -193,7 +209,7 @@ export function ElectionArchive({ eras }: { eras: ElectionEra[] }) {
     const strip = typeStrip.current;
     const row =
       timeline && strip
-        ? yearAtReadingPosition(
+        ? entryAtReadingPosition(
             timeline,
             strip.getBoundingClientRect().bottom + 1,
           )
@@ -249,12 +265,8 @@ export function ElectionArchive({ eras }: { eras: ElectionEra[] }) {
         </div>
         <div id="vrsta-izbora" className="elections-type-bar" ref={typeStrip}>
           {hasResults && (
-            <div className="elections-period-trigger">
-              <ElectionPeriodDrawer
-                eras={visibleEras}
-                timelineRef={timelineRef}
-                typeStripRef={typeStrip}
-              />
+            <div className="page-index-trigger">
+              <PageIndexDrawer {...index} />
             </div>
           )}
           <div className="elections-type-scroll">
@@ -273,12 +285,12 @@ export function ElectionArchive({ eras }: { eras: ElectionEra[] }) {
         <TabsContent ref={resultsPanel} value={selectedKind}>
           {hasResults ? (
             <div className="elections-archive-layout">
-              <ElectionPeriodNavigation
-                eras={visibleEras}
-                timelineRef={timelineRef}
-                typeStripRef={typeStrip}
-              />
-              <div ref={timelineRef} className="elections-timeline">
+              <PageIndex {...index} />
+              <div
+                id={index.contentId}
+                ref={timelineRef}
+                className="elections-timeline"
+              >
                 {visibleEras.map((era) => (
                   <EraSection key={era.id} era={era} />
                 ))}
@@ -360,6 +372,7 @@ function EraSection({ era }: { era: ElectionEraWithYears }) {
           className="elections-year"
           id={`godina-${year}`}
           data-year={year}
+          data-index-entry=""
           tabIndex={-1}
           key={year}
         >
