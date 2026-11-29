@@ -359,6 +359,7 @@ export function HierarchyExplorer<T extends HierarchyEntry>({
           }}
         >
           <DialogContent
+            className="max-h-[calc(100dvh-var(--space-16))] md:w-xl"
             initialFocus="content"
             finalFocus={() => {
               if (openedFromSearch.current) {
