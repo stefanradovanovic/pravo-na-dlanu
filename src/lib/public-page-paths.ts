@@ -1,3 +1,5 @@
+import { timelineMonths, timelinePath } from "./political-timeline";
+
 export const publicPagePaths = [
   "/",
   "/institucije",
@@ -12,6 +14,9 @@ export const publicPagePaths = [
   "/izbori",
   "/izbori/kako-funkcionisu",
   "/izbori/institucije",
+  "/hronologija",
+  ...timelineMonths.slice(1).map(timelinePath),
+  "/hronologija/stampa",
   "/politicke-stranke",
   "/politicke-stranke/istorijske",
   "/o-projektu",

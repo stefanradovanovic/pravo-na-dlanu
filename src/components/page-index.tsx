@@ -9,11 +9,12 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-export type IndexLink = { id: string; label: string };
+export type IndexLink = { id: string; label: string; href?: string };
 export type IndexGroup = IndexLink & {
   detail?: string;
   children?: IndexLink[];
   overviewLabel?: string;
+  initiallyOpen?: boolean;
 };
 
 type IndexProps = {
@@ -23,6 +24,7 @@ type IndexProps = {
   contentId: string;
   barId: string;
   onJump?: (id: string) => void;
+  jumpOnGroupOpen?: boolean;
 };
 
 function readingEdge(barId: string) {
@@ -78,6 +80,7 @@ export function PageIndex({
   contentId,
   barId,
   onJump,
+  jumpOnGroupOpen,
 }: IndexProps) {
   const navigationRef = useRef<HTMLElement>(null);
   const [currentId, setCurrentId] = useState<string>();
@@ -133,7 +136,12 @@ export function PageIndex({
       className="page-index page-index-sidebar"
     >
       <p>{title}</p>
-      <IndexList items={items} currentId={currentId} onJump={onJump} />
+      <IndexList
+        items={items}
+        currentId={currentId}
+        onJump={onJump}
+        jumpOnGroupOpen={jumpOnGroupOpen}
+      />
     </nav>
   );
 }
@@ -224,20 +232,22 @@ function IndexList({
   currentId,
   onJump,
   drawer = false,
+  jumpOnGroupOpen = false,
 }: {
   items: IndexGroup[];
   currentId?: string;
   onJump?: (id: string) => void;
   drawer?: boolean;
+  jumpOnGroupOpen?: boolean;
 }) {
   const groupName = useId();
-  function anchor({ id, label }: IndexLink) {
+  function anchor({ id, label, href }: IndexLink) {
     return (
       <a
-        href={`#${id}`}
+        href={href ?? `#${id}`}
         aria-current={currentId === id ? "location" : undefined}
         onClick={(event) => {
-          if (!(
+          if (!href && !(
             event.metaKey ||
             event.ctrlKey ||
             event.shiftKey ||
@@ -260,10 +270,20 @@ function IndexList({
               open={
                 drawer && currentId
                   ? item.children.some((link) => link.id === currentId)
-                  : index === 0
+                  : (item.initiallyOpen ?? index === 0)
               }
             >
-              <summary>
+              <summary
+                onClick={
+                  jumpOnGroupOpen
+                    ? (event) => {
+                        if (!event.currentTarget.closest("details")?.open) {
+                          window.location.hash = item.id;
+                        }
+                      }
+                    : undefined
+                }
+              >
                 <span>
                   <strong>{item.label}</strong>
                   {item.detail && <small>{item.detail}</small>}

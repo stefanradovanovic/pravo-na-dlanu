@@ -1,5 +1,13 @@
 import { authorityMaps } from "@/lib/authority-maps";
-import { BookOpen, House, Landmark, Map, UsersRound, Vote } from "lucide-react";
+import {
+  BookOpen,
+  CalendarDays,
+  House,
+  Landmark,
+  Map,
+  UsersRound,
+  Vote,
+} from "lucide-react";
 
 export const mapNavigation = [
   { href: "/institucije/tuzilastva", label: "Мапа тужилаштава" },
@@ -44,6 +52,12 @@ export const siteNavigation = [
     label: "Избори",
     icon: Vote,
     desktop: { label: "Избори", accessibleLabel: "Избори" },
+  },
+  {
+    href: "/hronologija",
+    label: "Хронологија",
+    icon: CalendarDays,
+    desktop: { label: "Хронологија", accessibleLabel: "Хронологија" },
   },
   {
     href: "/politicke-stranke",
