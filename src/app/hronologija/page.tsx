@@ -5,8 +5,8 @@ import { siteMetadata } from "@/lib/social-metadata";
 import "./timeline.css";
 
 export const metadata = {
-  ...siteMetadata("/letopis"),
-  title: "Летопис",
+  ...siteMetadata("/hronologija"),
+  title: "Хронологија",
   description:
     "Политички догађаји у Србији по датумима, са извештајима са терена, временом објаве и изворима.",
 };

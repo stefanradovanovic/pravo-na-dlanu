@@ -4,7 +4,7 @@ test("the date index opens the election-night reports and their sources", async 
   page,
   isMobile,
 }) => {
-  await page.goto("/letopis");
+  await page.goto("/hronologija");
   let index = page.locator(".page-index-sidebar");
   if (isMobile) {
     await page.getByRole("button", { name: "Изабери датум" }).click();

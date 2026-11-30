@@ -49,10 +49,10 @@ export const siteNavigation = [
     desktop: { label: "Избори", accessibleLabel: "Избори" },
   },
   {
-    href: "/letopis",
-    label: "Летопис",
+    href: "/hronologija",
+    label: "Хронологија",
     icon: CalendarDays,
-    desktop: { label: "Летопис", accessibleLabel: "Летопис" },
+    desktop: { label: "Хронологија", accessibleLabel: "Хронологија" },
   },
   {
     href: "/politicke-stranke",

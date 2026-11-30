@@ -13,6 +13,20 @@
           "url": "https://n1info.rs/vesti/prikupljanje-potpisa-za-predsednicku-kandidaturu-radomira-saicica-i-u-nisu/"
         }
       ]
+    },
+    {
+      "headline": "Немања Шаровић испред Председништва Србије најавио кандидатуру за председника Републике",
+      "reportedAt": "13:45",
+      "sources": [
+        {
+          "label": "РТС — извештај са конференције за новинаре",
+          "url": "https://www.rts.rs/lat/vesti/predsednicki-izbori-2026/6095090/nemanja-sarovic-najavio-kandidaturu-za-predsednika-srbije.html"
+        },
+        {
+          "label": "ФоНет — Шаровићева изјава",
+          "url": "https://www.fonet.rs/politika/izbori-2026/36917575/predsednik-koji-pita.html"
+        }
+      ]
     }
   ],
   "2026-11-28": [
@@ -23,6 +37,16 @@
         {
           "label": "Данас — Бетин извештај о саопштењу коалиције и студената",
           "url": "https://www.danas.rs/vesti/politika/ujedinjeni-za-bajinu-bastu/"
+        }
+      ]
+    },
+    {
+      "headline": "Богољуб Карић потврдио да ће се кандидовати за председника Србије",
+      "reportedAt": "23:21",
+      "sources": [
+        {
+          "label": "Н1 — Карићева изјава о кандидатури",
+          "url": "https://n1info.rs/vesti/karic-izlazi-na-predsednicke-izbore/"
         }
       ]
     }
@@ -39,6 +63,20 @@
         {
           "label": "Студенти у блокади — објава о избору кандидата",
           "url": "https://x.com/studentblokade/status/2126273020029190556"
+        }
+      ]
+    },
+    {
+      "headline": "Александар Чупић као вршилац дужности председника Србије учествовао на самиту Брдо–Бриони у Охриду",
+      "reportedAt": "16:01",
+      "sources": [
+        {
+          "label": "Н1 — Чупићево обраћање на самиту",
+          "url": "https://n1info.rs/vesti/cupic-na-samitu-brdo-brioni-spoljna-politika-srbije-bice-uravnotezena-predvidljiva-i-dosledna/"
+        },
+        {
+          "label": "Народна скупштина — извештај из Охрида",
+          "url": "https://www.parlament.gov.rs/Aleksandar_%C4%8Cupi%C4%87_na_samitu_procesa_Brdo-Brioni_u_Ohridu.54120.941.html"
         }
       ]
     },
@@ -73,6 +111,34 @@
         {
           "label": "Роковник РИК-а (PDF)",
           "url": "https://www.rik.parlament.gov.rs/extfile/sr/files/additionalDocuments/824/750/ROKOVNIK%20%282%29.pdf"
+        }
+      ]
+    },
+    {
+      "headline": "Тужилаштво потврдило хапшење двоје запослених у Алта банци и директорке Алта групе",
+      "reportedAt": "12:45",
+      "sources": [
+        {
+          "label": "РТС — саопштење Јавног тужилаштва за организовани криминал",
+          "url": "https://www.rts.rs/lat/vesti/hronika/6092893/iznosenje-novca-iz-trezora-i-fiktivne-uplate--za-sta-tok-sumnjici-brata-davora-macure-i-jos-dvoje-uhapsenih.html"
+        },
+        {
+          "label": "КРИК — ранији извештај о хапшењима у истом предмету",
+          "url": "https://www.krik.rs/uhapseni-brat-davora-macure-i-direktorka-firme-alta-pay-group/"
+        }
+      ]
+    },
+    {
+      "headline": "Диригент Бојан Суђић поднео оставку на место вршиоца дужности директора Београдске филхармоније",
+      "reportedAt": "16:19",
+      "sources": [
+        {
+          "label": "РТС — извештај о оставци",
+          "url": "https://www.rts.rs/magazin/kultura/vesti/6093277/bojan-sudjic-beogradska-filharmonija-ostavka-vd-ditektor.html"
+        },
+        {
+          "label": "Н1 — Суђићева порука запосленима",
+          "url": "https://n1info.rs/kultura/bojan-sudjic-ostavka-beogradska-filharmonija/"
         }
       ]
     },
