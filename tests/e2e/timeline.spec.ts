@@ -30,9 +30,17 @@ test("the date index opens the election-night reports and their sources", async 
     "23:02",
   ]);
   const celebration = reports.filter({ hasText: "Грађани изашли на улице" });
-  await expect(
-    celebration.getByRole("list", { name: "Извори" }).getByRole("link"),
-  ).toHaveCount(2);
+  const sources = celebration.getByRole("list", { name: "Извори" }).getByRole("link");
+  await expect(sources).toHaveCount(2);
+  const sourceUrl = await sources.first().evaluate((link: HTMLAnchorElement) => link.href);
+  await page.context().route(sourceUrl, (route) => route.fulfill({ body: "Извор" }));
+  const [sourceTab] = await Promise.all([
+    page.waitForEvent("popup"),
+    sources.first().click(),
+  ]);
+  await expect(sourceTab).toHaveURL(sourceUrl);
+  await expect(page).toHaveURL(/#dan-2026-10-25$/);
+  await sourceTab.close();
   await page.reload();
   await expect(celebration).toBeInViewport();
 });

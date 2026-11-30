@@ -116,7 +116,9 @@ export default function TimelinePage() {
                           <ul aria-label="Извори">
                             {sources.map(({ label, url }) => (
                               <li key={url}>
-                                <a href={url}>{label}</a>
+                                <a href={url} target="_blank" rel="noreferrer">
+                                  {label}
+                                </a>
                               </li>
                             ))}
                           </ul>
