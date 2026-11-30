@@ -182,6 +182,7 @@ test("hover traces an office path and the hand appears only during a drag", asyn
   test.skip(isMobile, "Hover requires a mouse.");
   await page.setViewportSize({ width: 1920, height: 880 });
   await page.goto(hierarchyPath);
+  await page.getByRole("button", { name: "Цела мрежа" }).click();
   const label = page.locator("[data-office=osnovno-cacak]");
   const links = page.locator("use[data-highlighted]");
   await label.hover();
@@ -251,8 +252,17 @@ test("open the prosecution hierarchy from institutions and select an office on t
   const map = page.getByRole("region", {
     name: "Мапа хијерархије јавних тужилаштава",
   });
+  const headerEdges = await page.locator(".site-header").evaluate((header) => {
+    const { left, right } = header.getBoundingClientRect();
+    const { paddingLeft, paddingRight } = getComputedStyle(header);
+    return {
+      left: left + parseFloat(paddingLeft),
+      right: right - parseFloat(paddingRight),
+    };
+  });
   const mapBounds = await map.boundingBox();
-  expect(mapBounds!.width).toBeGreaterThan(1800);
+  expect(mapBounds!.x).toBeCloseTo(headerEdges.left);
+  expect(mapBounds!.x + mapBounds!.width).toBeCloseTo(headerEdges.right);
   const supreme = map.locator('[data-office="vrhovno"]');
   await supreme.click();
   await expect(page).toHaveURL(/#vrhovno$/);
