@@ -3,7 +3,8 @@ import { hydrateRoot } from "react-dom/client";
 import { ReaderControl, type ReaderControlProps } from "./controls";
 import { BackToTop } from "@/components/back-to-top";
 import { HeaderSearch } from "@/components/header-search";
-import { SiteMapsNavigation } from "@/components/site-maps-navigation";
+import { SiteNavigationGroup } from "@/components/site-navigation-group";
+import { siteNavigation } from "@/components/site-navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { redactAnalyticsUrl } from "@/lib/analytics";
 
@@ -24,11 +25,14 @@ if (headerSearch) {
   });
 }
 
-const headerMaps = document.getElementById("site-header-maps");
-if (headerMaps) {
-  hydrateRoot(headerMaps, <SiteMapsNavigation />, {
-    identifierPrefix: headerMaps.id,
-  });
+for (const item of siteNavigation) {
+  if (!("group" in item)) continue;
+  const id = `site-header-${item.group}`;
+  const shell = document.getElementById(id);
+  if (shell)
+    hydrateRoot(shell, <SiteNavigationGroup group={item.group} />, {
+      identifierPrefix: id,
+    });
 }
 
 const themeToggle = document.getElementById("site-theme-toggle");

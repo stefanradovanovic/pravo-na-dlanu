@@ -1,6 +1,6 @@
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentNavigationHref, siteNavigation } from "./site-navigation";
-import { SiteMapsNavigation } from "./site-maps-navigation";
+import { SiteNavigationGroup } from "./site-navigation-group";
 
 /** Also rendered directly into standalone laws, where there is no Next router. */
 export function MobileNavigationLinks({ pathname }: { pathname: string }) {
@@ -14,11 +14,16 @@ export function MobileNavigationLinks({ pathname }: { pathname: string }) {
       aria-label="Главна навигација"
     >
       {siteNavigation.map((item) => {
-        const { href, label, icon: Icon } = item;
-        if ("maps" in item)
+        if ("group" in item)
           return (
-            <SiteMapsNavigation key={href} currentHref={selectedHref} mobile />
+            <SiteNavigationGroup
+              key={item.group}
+              group={item.group}
+              currentHref={selectedHref}
+              mobile
+            />
           );
+        const { href, label, icon: Icon } = item;
         return (
           // Ordinary links keep every destination usable in standalone laws and without JavaScript.
           <a

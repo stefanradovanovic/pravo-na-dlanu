@@ -1,16 +1,6 @@
 import { authorityMaps } from "@/lib/authority-maps";
-import {
-  BookA,
-  BookOpen,
-  House,
-  Landmark,
-  Map,
-  Search,
-  UsersRound,
-  Vote,
-} from "lucide-react";
+import { BookOpen, House, Landmark, Map, UsersRound, Vote } from "lucide-react";
 
-export const searchNavigationHref = "/#pretraga";
 export const mapNavigation = [
   { href: "/institucije/tuzilastva", label: "Мапа тужилаштава" },
   { href: "/institucije/sudovi", label: "Мапа судова Србије" },
@@ -20,6 +10,20 @@ export const mapNavigation = [
     label: authorityMaps.provincial.title,
   },
 ] as const;
+
+export const navigationGroups = {
+  maps: { label: "Мапе", icon: Map, links: mapNavigation },
+  learning: {
+    label: "Учење",
+    icon: BookOpen,
+    links: [
+      { href: "/ucenje", label: "Квиз" },
+      { href: "/ucenje/recnik", label: "Речник" },
+    ],
+  },
+} as const;
+
+export type NavigationGroup = keyof typeof navigationGroups;
 
 export const siteNavigation = [
   {
@@ -34,13 +38,7 @@ export const siteNavigation = [
     icon: Landmark,
     desktop: { label: "Институције", accessibleLabel: "Мапе институција" },
   },
-  {
-    ...mapNavigation[0],
-    icon: Map,
-    maps: true,
-    desktop: { label: "Мапе", accessibleLabel: "Мапе" },
-  },
-  { href: searchNavigationHref, label: "Претрага", icon: Search },
+  { group: "maps" },
   {
     href: "/izbori",
     label: "Избори",
@@ -59,29 +57,19 @@ export const siteNavigation = [
     icon: UsersRound,
     desktop: { label: "Скупштина", accessibleLabel: "Скупштина" },
   },
-  {
-    href: "/ucenje",
-    label: "Учење",
-    icon: BookOpen,
-    desktop: { label: "Учење", accessibleLabel: "Учи кроз примере" },
-  },
-  {
-    href: "/ucenje/recnik",
-    label: "Речник",
-    icon: BookA,
-    desktop: { label: "Речник", accessibleLabel: "Речник" },
-  },
+  { group: "learning" },
 ] as const;
 
 export function getCurrentNavigationHref(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/";
-  if (/^\/(propisi|zakoni)(\/|$)/.test(path)) return searchNavigationHref;
-  const map = mapNavigation.find(({ href }) => href === path);
-  if (map) return map.href;
-
-  const matches = siteNavigation.filter(
-    ({ href }) =>
-      path === href || (href !== "/" && path.startsWith(`${href}/`)),
+  if (/^\/(propisi|zakoni)(\/|$)/.test(path)) return "/";
+  const links = siteNavigation.flatMap<{ href: string }>((item) =>
+    "group" in item ? [...navigationGroups[item.group].links] : [item],
   );
-  return matches.sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  return links
+    .filter(
+      ({ href }) =>
+        path === href || (href !== "/" && path.startsWith(`${href}/`)),
+    )
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }

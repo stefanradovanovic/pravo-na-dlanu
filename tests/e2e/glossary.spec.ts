@@ -9,6 +9,7 @@ test("main navigation links to all 300 dictionary entries and supports Serbian s
   ).toHaveCount(0);
   const menu = page.getByRole("button", { name: "Мени", exact: true });
   if (await menu.isVisible()) await menu.click();
+  await page.getByRole("button", { name: "Учење", exact: true }).click();
   const dictionary = page
     .getByRole("navigation", { name: "Главна навигација" })
     .getByRole("link", { name: "Речник", exact: true });

@@ -35,9 +35,10 @@ test("homepage and mobile navigation expose learning; topic search accepts all S
   await page.goto("/");
   const menu = page.getByRole("button", { name: "Мени", exact: true });
   if (await menu.isVisible()) await menu.click();
+  await page.getByRole("button", { name: "Учење", exact: true }).click();
   const learningLink = page
     .getByRole("navigation", { name: "Главна навигација" })
-    .getByRole("link", { name: /^(Учи кроз примере|Учење)$/ });
+    .getByRole("link", { name: "Квиз", exact: true });
   await learningLink.click();
   await expect(page).toHaveURL(/\/ucenje$/);
   await expect(
