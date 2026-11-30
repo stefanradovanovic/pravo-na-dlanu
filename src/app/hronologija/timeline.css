@@ -97,8 +97,13 @@
   text-decoration: underline;
 }
 @media print {
-  .timeline-archive-links {
+  .timeline-archive-links,
+  .timeline-layout > .page-index-sidebar,
+  .timeline-page > .timeline-date-bar {
     display: none;
+  }
+  .timeline-layout {
+    display: block;
   }
 }
 .timeline-event h4 {

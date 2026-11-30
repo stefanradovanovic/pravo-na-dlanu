@@ -78,3 +78,25 @@ test("the landing page sends a single month and old date links open its archive"
     Object.values(timeline).flat().length,
   );
 });
+
+test("the full archive keeps its date navigation on screen and hides it in print", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/hronologija/stampa");
+  const sidebar = page.getByRole("navigation", { name: "Архива по датумима" });
+  const trigger = page.getByRole("button", { name: "Изабери датум" });
+  if (isMobile) await trigger.click();
+  const index = isMobile ? page.getByRole("dialog") : sidebar;
+  await index.locator("summary").filter({ hasText: "Октобар 2026." }).click();
+  await index.locator('a[href="#dan-2026-10-25"]').click();
+  await expect(page).toHaveURL(/\/hronologija\/stampa#dan-2026-10-25$/);
+  await expect(page.locator("#dan-2026-10-25 h3")).toBeInViewport();
+  if (isMobile) await expect(index).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(sidebar).toBeHidden();
+  await expect(trigger).toBeHidden();
+  await expect(page.locator(".timeline-event")).toHaveCount(
+    Object.values(timeline).flat().length,
+  );
+});

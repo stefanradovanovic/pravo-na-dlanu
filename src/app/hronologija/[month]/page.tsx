@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { timelineMonths, timelinePath } from "@/lib/political-timeline";
 import { siteMetadata } from "@/lib/social-metadata";
-import { MonthlyTimeline } from "../timeline-archive";
+import { TimelineArchive } from "../timeline-archive";
 
 type Props = { params: Promise<{ month: string }> };
 export const dynamicParams = false;
@@ -25,5 +25,5 @@ export async function generateMetadata({ params }: Props) {
 }
 
 export default async function ArchivePage({ params }: Props) {
-  return <MonthlyTimeline month={await selectedMonth(params)} />;
+  return <TimelineArchive month={await selectedMonth(params)} />;
 }

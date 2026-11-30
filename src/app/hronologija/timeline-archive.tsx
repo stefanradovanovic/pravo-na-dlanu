@@ -8,7 +8,7 @@ import {
 } from "@/lib/political-timeline";
 import "./timeline.css";
 
-export function TimelineIntro() {
+function TimelineIntro() {
   return (
     <header className="timeline-intro">
       <h1>Политичка хронологија</h1>
@@ -20,7 +20,7 @@ export function TimelineIntro() {
   );
 }
 
-export function MonthReports({
+function MonthReports({
   month: { id, label, days },
 }: {
   month: TimelineMonth;
@@ -72,17 +72,31 @@ export function MonthReports({
   );
 }
 
-export function MonthlyTimeline({ month }: { month: TimelineMonth }) {
+function MonthLinks({ month }: { month: TimelineMonth }) {
   const position = timelineMonths.indexOf(month);
   const neighbours = timelineMonths
     .slice(Math.max(0, position - 1), position + 2)
     .filter((item) => item !== month);
+  return (
+    <nav className="timeline-archive-links" aria-label="Преглед хронологије">
+      {neighbours.map((item) => (
+        <a key={item.id} href={timelinePath(item)}>
+          {item.label}
+        </a>
+      ))}
+      <a href="/hronologija/stampa">Цела хронологија за штампу</a>
+    </nav>
+  );
+}
+
+export function TimelineArchive({ month }: { month?: TimelineMonth }) {
+  const visibleMonths = month ? [month] : timelineMonths;
   const items = timelineMonths.map((item) =>
-    item === month
+    !month || item === month
       ? {
           id: item.id,
           label: item.label,
-          initiallyOpen: true,
+          initiallyOpen: item === visibleMonths[0],
           children: item.days.map((day) => ({
             id: day.id,
             label: `${day.label} · ${timeline[day.date].length}`,
@@ -106,18 +120,10 @@ export function MonthlyTimeline({ month }: { month: TimelineMonth }) {
       <div className="timeline-layout">
         <PageIndex {...index} jumpOnGroupOpen />
         <div id={index.contentId}>
-          <MonthReports month={month} />
-          <nav
-            className="timeline-archive-links"
-            aria-label="Преглед хронологије"
-          >
-            {neighbours.map((item) => (
-              <a key={item.id} href={timelinePath(item)}>
-                {item.label}
-              </a>
-            ))}
-            <a href="/hronologija/stampa">Цела хронологија за штампу</a>
-          </nav>
+          {visibleMonths.map((item) => (
+            <MonthReports key={item.id} month={item} />
+          ))}
+          {month && <MonthLinks month={month} />}
         </div>
       </div>
     </main>
