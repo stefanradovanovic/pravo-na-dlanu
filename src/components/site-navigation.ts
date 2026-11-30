@@ -2,6 +2,7 @@ import { authorityMaps } from "@/lib/authority-maps";
 import {
   BookA,
   BookOpen,
+  CalendarDays,
   House,
   Landmark,
   Map,
@@ -46,6 +47,12 @@ export const siteNavigation = [
     label: "Избори",
     icon: Vote,
     desktop: { label: "Избори", accessibleLabel: "Избори" },
+  },
+  {
+    href: "/letopis",
+    label: "Летопис",
+    icon: CalendarDays,
+    desktop: { label: "Летопис", accessibleLabel: "Летопис" },
   },
   {
     href: "/politicke-stranke",
