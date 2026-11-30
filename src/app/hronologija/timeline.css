@@ -15,6 +15,7 @@
 }
 .timeline-month {
   padding: var(--space-6);
+  padding-inline-start: calc(var(--space-6) + var(--space-4));
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -26,8 +27,18 @@
   font: 500 var(--text-title)/var(--leading-title) var(--type-editorial);
 }
 .timeline-day {
+  position: relative;
   padding-block: var(--space-4);
-  border-top: 1px solid var(--border);
+}
+/* Each segment runs from this date marker to the next one in the month. */
+.timeline-day:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--space-4));
+  inset-block: calc(var(--space-4) + 0.5lh) calc(-1 * (var(--space-4) + 0.5lh));
+  border-inline-start: 1px solid color-mix(in srgb, var(--ring) 32%, var(--border));
+  font: 600 var(--text-body)/var(--leading-body) var(--type-ui);
+  pointer-events: none;
 }
 .timeline-month h2 + .timeline-day {
   margin-top: var(--space-4);
@@ -43,6 +54,41 @@
 .timeline-time {
   color: var(--ring);
   font: 600 var(--text-body)/var(--leading-body) var(--type-ui);
+}
+.timeline-day h3 {
+  position: relative;
+}
+.timeline-day h3::before,
+.timeline-day h3::after {
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--space-4));
+  inset-block-start: 0.5lh;
+  width: var(--space-2);
+  height: var(--space-2);
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--ring);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.timeline-day h3::before {
+  content: "";
+  background: var(--ring);
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .timeline-day h3::after {
+    content: "";
+    animation: timeline-date-pulse calc(12 * var(--motion-duration-panel)) var(--motion-ease-out) infinite;
+  }
+}
+@keyframes timeline-date-pulse {
+  from {
+    opacity: 0.45;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  65%, to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2);
+  }
 }
 .timeline-day h3 span {
   color: var(--muted-foreground);
@@ -94,6 +140,7 @@
   }
   .timeline-month {
     padding: var(--space-4);
+    padding-inline-start: calc(var(--space-4) + var(--space-2));
   }
   .timeline-day {
     scroll-margin-block-start: var(--space-16);

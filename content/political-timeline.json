@@ -129,6 +129,16 @@
       ]
     },
     {
+      "headline": "Тужилаштво после саслушања Драгана Ј. Вучићевића предложило суду да му одреди притвор",
+      "reportedAt": "15:44",
+      "sources": [
+        {
+          "label": "Блиц — предлог тужилаштва после саслушања",
+          "url": "https://www.blic.rs/vesti/hronika/tuzilastvo-trazi-pritvor-za-dragana-j-vucicevica/ebez6ql"
+        }
+      ]
+    },
+    {
       "headline": "Диригент Бојан Суђић поднео оставку на место вршиоца дужности директора Београдске филхармоније",
       "reportedAt": "16:19",
       "sources": [
@@ -170,6 +180,31 @@
       ]
     }
   ],
+  "2026-11-25": [
+    {
+      "headline": "Ухапшен главни уредник Информера Драган Ј. Вучићевић, одређено му задржавање до 48 сати",
+      "reportedAt": "11:30",
+      "sources": [
+        {
+          "label": "Н1 — саопштење Другог основног јавног тужилаштва",
+          "url": "https://n1info.rs/vesti/draganu-j-vucicevicu-odredjeno-zadrzavanje"
+        },
+        {
+          "label": "Асошијетед прес — извештај о хапшењу",
+          "url": "https://apnews.com/article/7e7a068a84651d6cf8632dc71b207e8b"
+        }
+      ]
+    },
+    {
+      "headline": "Тужилаштво у Нишу покренуло истрагу против Владимира Мандића и предложило расписивање потернице",
+      "sources": [
+        {
+          "label": "Н1 — тужилаштво о наредби од 25. новембра",
+          "url": "https://n1info.rs/vesti/raspisana-poternica-za-vladimirom-mandicem/"
+        }
+      ]
+    }
+  ],
   "2026-11-20": [
     {
       "headline": "Тужилаштво поднело оптужни предлог против градоначелника Београда",
@@ -199,6 +234,16 @@
           "url": "https://www.parlament.gov.rs/Prva_sednica_Narodne_skupstine_Republike_Srbije_u_Petnaestom_sazivu.54099.941.html"
         }
       ]
+    },
+    {
+      "headline": "Николина Синђелић и Стеван Здравковић испитани као оштећени сведоци у предмету „Гаража“",
+      "reportedAt": "16:28",
+      "sources": [
+        {
+          "label": "Н1 — саопштење о испитивању сведока",
+          "url": "https://n1info.rs/vesti/ispitana-dva-svedoka-u-slucaju-protiv-marka-kricka/"
+        }
+      ]
     }
   ],
   "2026-11-17": [
@@ -210,6 +255,65 @@
           "url": "https://www.parlament.gov.rs/Prva_sednica_Narodne_skupstine_Republike_Srbije_u_Petnaestom_sazivu.54099.941.html"
         }
       ]
+    },
+    {
+      "headline": "Марко Кричак саслушан у истрази о злостављању студената и грађана у гаражи Владе Србије",
+      "reportedAt": "16:12",
+      "sources": [
+        {
+          "label": "Прво основно јавно тужилаштво — саопштење о саслушању",
+          "url": "https://prvo.ojt.rs/aktuelnosti/s-a-o-p-s-t-e-nj-e-210/?language=sr_lat"
+        },
+        {
+          "label": "Н1 — извештај о Кричковом саслушању",
+          "url": "https://n1info.rs/vesti/marko-kricak-saslusan-u-vezi-sa-zlostavljanjem-studenata-u-garazi-vlade/"
+        }
+      ]
+    },
+    {
+      "headline": "Први основни суд одредио Марку Кричку притвор до 30 дана у предмету „Гаража“",
+      "reportedAt": "22:00",
+      "sources": [
+        {
+          "label": "Н1 — решење Првог основног суда",
+          "url": "https://n1info.rs/vesti/novi-pritvor-za-marka-kricka-zbog-sumnje-da-je-ucestvovao-u-zlostavljanju-u-garazi-vlade-srbije"
+        }
+      ]
+    }
+  ],
+  "2026-11-06": [
+    {
+      "headline": "Игору Жмирићу и још осморици осумњичених одређен притвор до 30 дана у предмету „Гаража“",
+      "reportedAt": "08:52",
+      "sources": [
+        {
+          "label": "Данас — одлука суда о притвору",
+          "url": "https://www.danas.rs/vesti/drustvo/tuzilastvo-pritvor-zmiric/"
+        },
+        {
+          "label": "Н1 — саопштење Првог основног суда",
+          "url": "https://n1info.rs/vesti/odredjen-pritvor-zmiricu-i-osumnjicenima-u-slucaju-zlostavljanja-studenata-u-garazi-vlade-srbije/"
+        }
+      ]
+    },
+    {
+      "headline": "МУП привремено удаљио команданта САЈ-а Игора Жмирића са рада након одређивања притвора",
+      "reportedAt": "17:55",
+      "sources": [
+        {
+          "label": "РТС — саопштење МУП-а о удаљењу са рада",
+          "url": "https://www.rts.rs/lat/vesti/hronika/6078398/odredjen-pritvor-komandantu-saj-a-igoru-zmiricu-privremeno-udaljen-sa-duznosti.html"
+        }
+      ]
+    },
+    {
+      "headline": "Виши суд уважио жалбу тужилаштва и као додатни разлог за притвор Кричку и Секуловићу навео опасност од понављања дела",
+      "sources": [
+        {
+          "label": "Н1 — решење Вишег суда од 6. новембра",
+          "url": "https://n1info.rs/vesti/visi-sud-u-beogradu-usvojio-zalbu-vjt-a-u-slucaju-marka-kricka-i-sekulovica"
+        }
+      ]
     }
   ],
   "2026-11-05": [
@@ -219,6 +323,30 @@
         {
           "label": "Резултати по изборним листама",
           "url": "https://www.rik.parlament.gov.rs/vest/sr/822434/75-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    },
+    {
+      "headline": "Ухапшени покрајински секретар Предраг Вулетић и председница комисије због сумње на злоупотребу при додели буџетских средстава",
+      "reportedAt": "10:23",
+      "sources": [
+        {
+          "label": "Више јавно тужилаштво у Новом Саду — налог за хапшење",
+          "url": "https://novisad.vjt.rs/aktuelnosti/5-11-2026-saopstenje-za-javnost-2/?language=sr_lat"
+        },
+        {
+          "label": "021 — извештај о хапшењу у Новом Саду",
+          "url": "https://www.021.rs/novi-sad/hronika/460412/uhapsen-pokrajinski-sekretar-predrag-vuletic"
+        }
+      ]
+    },
+    {
+      "headline": "Почела саслушања Игора Жмирића и још осморице осумњичених у предмету „Гаража“",
+      "reportedAt": "14:34",
+      "sources": [
+        {
+          "label": "РТРС — Танјугов извештај о почетку саслушања",
+          "url": "https://www.rtrs.tv/vijesti/vijest.php?id=666590"
         }
       ]
     }
@@ -239,6 +367,64 @@
       ]
     }
   ],
+  "2026-11-03": [
+    {
+      "headline": "Виши суд у Београду одредио Кричку и Секуловићу притвор до 30 дана у предмету „Сењак“",
+      "reportedAt": "05:57",
+      "sources": [
+        {
+          "label": "РТС — одлука Вишег суда у Београду",
+          "url": "https://www.rts.rs/lat/vesti/hronika/6074978/marko-kricak-bosko-sekulovic-pritvor-mesec-dana.html"
+        }
+      ]
+    },
+    {
+      "headline": "Прво основно тужилаштво потврдило да је добило обавезно упутство за поступање у предмету „Гаража“",
+      "reportedAt": "15:13",
+      "sources": [
+        {
+          "label": "Данас — извештај о упутству Врховног јавног тужилаштва",
+          "url": "https://www.danas.rs/vesti/drustvo/tuzilastvo-uputstvo-slucaj-garaza/"
+        }
+      ]
+    },
+    {
+      "headline": "МУП привремено удаљио Марка Кричка и Бошка Секуловића са рада после одлуке о притвору",
+      "reportedAt": "17:28",
+      "sources": [
+        {
+          "label": "Танјуг — саопштење МУП-а о привременом удаљењу",
+          "url": "https://www.tanjug.rs/srbija/drustvo/294898/mup-kricak-i-sekulovic-privremeno-udaljeni-sa-rada-posle-odredivanja-pritvora/vest"
+        }
+      ]
+    },
+    {
+      "headline": "Ухапшени директор РХМЗ-а Југослав Николић и још две особе због сумње на прање новца",
+      "reportedAt": "17:44",
+      "sources": [
+        {
+          "label": "Н1 — саопштење тужилаштва о хапшењу",
+          "url": "https://n1info.rs/vesti/uhapsen-direktor-rhmz-a/"
+        }
+      ]
+    }
+  ],
+  "2026-11-02": [
+    {
+      "headline": "Ухапшени власник Алта банке Давор Мацура и још две особе у истрази о изношењу новца из трезора",
+      "reportedAt": "13:35",
+      "sources": [
+        {
+          "label": "Јавно тужилаштво за организовани криминал — саопштење (PDF)",
+          "url": "https://tok.jt.rs/html_tok/saopstenja/saopstenje_20261102_1_lat.pdf"
+        },
+        {
+          "label": "Нова — извештај о хапшењу Давора Мацуре",
+          "url": "https://nova.rs/vesti/hronika/oglasio-se-jtok-o-hapsenju-davora-macure-i-jos-dve-osobe"
+        }
+      ]
+    }
+  ],
   "2026-11-01": [
     {
       "headline": "Ухапшени начелник УКП-а Марко Кричак и начелник Службе за сузбијање криминала Бошко Секуловић због сумње на злоупотребу положаја у предмету „Сењак“",
@@ -251,6 +437,30 @@
         {
           "label": "Више јавно тужилаштво у Београду — саопштење о предмету „Сењак“",
           "url": "https://beograd.vjt.rs/aktuelnosti/saopstenje-1357/?language=sr_lat&thc-month=202612"
+        }
+      ]
+    }
+  ],
+  "2026-10-30": [
+    {
+      "headline": "Суд одбио предлог за притвор Радивоју П. Стојковићу и забранио му улазак у Јовину гимназију и прилаз појединим професорима",
+      "reportedAt": "20:12",
+      "sources": [
+        {
+          "label": "021 — судска одлука о мерама забране",
+          "url": "https://www.021.rs/novi-sad/vesti/459830/bez-pritvora-za-stojkovica-ne-sme-da-ulazi-u-jovinu-gimnaziju-ni-da-prilazi-profesorima"
+        }
+      ]
+    }
+  ],
+  "2026-10-28": [
+    {
+      "headline": "Ухапшен Радивоје П. Стојковић, директор гимназије „Јован Јовановић Змај“ у Новом Саду",
+      "reportedAt": "19:55",
+      "sources": [
+        {
+          "label": "021 — извештај о хапшењу директора гимназије",
+          "url": "https://www.021.rs/novi-sad/vesti/459589/uhapsen-direktor-jovine-gimnazije-radivoje-p-stojkovic"
         }
       ]
     }
