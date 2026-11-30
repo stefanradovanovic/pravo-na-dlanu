@@ -26,7 +26,7 @@ export function InstitutionHierarchyMap({
   relatedMap,
 }: Props) {
   return (
-    <main id="main" className="institution-page prosecution-page">
+    <main id="main" className="institution-page">
       <header className="institution-intro">
         <a className="text-link" href={header.backHref}>
           ← {header.backLabel}
