@@ -47,7 +47,7 @@
   padding-bottom: 0;
 }
 /* Let even the final date reach the reading position when opened by its link. */
-.timeline-month:last-child .timeline-day:last-child {
+.timeline-month:last-child .timeline-day:last-child:target {
   min-block-size: calc(100svh - var(--header-height) - var(--space-8));
 }
 .timeline-day h3,
@@ -58,37 +58,17 @@
 .timeline-day h3 {
   position: relative;
 }
-.timeline-day h3::before,
-.timeline-day h3::after {
+.timeline-day h3::before {
+  content: "";
   position: absolute;
   inset-inline-start: calc(-1 * var(--space-4));
   inset-block-start: 0.5lh;
   width: var(--space-2);
   height: var(--space-2);
   transform: translate(-50%, -50%);
-  border: 2px solid var(--ring);
+  background: var(--ring);
   border-radius: 50%;
   pointer-events: none;
-}
-.timeline-day h3::before {
-  content: "";
-  background: var(--ring);
-}
-@media screen and (prefers-reduced-motion: no-preference) {
-  .timeline-day h3::after {
-    content: "";
-    animation: timeline-date-pulse calc(12 * var(--motion-duration-panel)) var(--motion-ease-out) infinite;
-  }
-}
-@keyframes timeline-date-pulse {
-  from {
-    opacity: 0.45;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  65%, to {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(2);
-  }
 }
 .timeline-day h3 span {
   color: var(--muted-foreground);
@@ -99,6 +79,16 @@
   align-items: baseline;
   gap: var(--space-3);
   padding-block-start: var(--space-3);
+}
+/* A date jump needs exact heights above its destination, including on reload. */
+@media screen {
+  #hronologija:not(:has(:target)) .timeline-event,
+  .timeline-month:target ~ .timeline-month .timeline-event,
+  .timeline-month:has(.timeline-day:target) ~ .timeline-month .timeline-event,
+  .timeline-day:target ~ .timeline-day .timeline-event {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 5lh;
+  }
 }
 .timeline-event h4 {
   font: 500 var(--text-reading)/var(--leading-title) var(--type-editorial);
