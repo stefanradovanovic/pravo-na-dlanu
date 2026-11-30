@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageIndex, PageIndexDrawer } from "@/components/page-index";
 import {
   timeline,
@@ -84,7 +85,9 @@ function MonthLinks({ month }: { month: TimelineMonth }) {
           {item.label}
         </a>
       ))}
-      <a href="/hronologija/stampa">Цела хронологија за штампу</a>
+      <Link href="/hronologija/stampa" prefetch={false}>
+        Цела хронологија за штампу
+      </Link>
     </nav>
   );
 }
