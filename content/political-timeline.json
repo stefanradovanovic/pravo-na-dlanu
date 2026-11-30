@@ -223,6 +223,38 @@
       ]
     }
   ],
+  "2026-11-04": [
+    {
+      "headline": "Ухапшени командант САЈ-а Игор Жмирић и још осморица због сумње на злостављање у гаражи Владе Србије после протеста у августу 2025.",
+      "reportedAt": "18:54",
+      "sources": [
+        {
+          "label": "Н1 — саопштење МУП-а о задржавању девет особа",
+          "url": "https://n1info.rs/vesti/mup-potvrdio-hapsenje-zmirica-privedeno-ukupno-osmoro-bivsih-i-sadasnjih-policajaca"
+        },
+        {
+          "label": "Данас — извештај о хапшењу Игора Жмирића",
+          "url": "https://www.danas.rs/vesti/drustvo/priveden-igor-zmiric-saj/"
+        }
+      ]
+    }
+  ],
+  "2026-11-01": [
+    {
+      "headline": "Ухапшени начелник УКП-а Марко Кричак и начелник Службе за сузбијање криминала Бошко Секуловић због сумње на злоупотребу положаја у предмету „Сењак“",
+      "reportedAt": "11:53",
+      "sources": [
+        {
+          "label": "Н1 — изјава главног јавног тужиоца о хапшењу и задржавању",
+          "url": "https://n1info.rs/vesti/tuzilac-stefanovic-kricku-i-sekulovicu-odredjeno-zadrzavanje-od-48-sati/"
+        },
+        {
+          "label": "Више јавно тужилаштво у Београду — саопштење о предмету „Сењак“",
+          "url": "https://beograd.vjt.rs/aktuelnosti/saopstenje-1357/?language=sr_lat&thc-month=202612"
+        }
+      ]
+    }
+  ],
   "2026-10-26": [
     {
       "headline": "РИК утврдио прелиминарне резултате избора",
