@@ -47,7 +47,7 @@
   padding-bottom: 0;
 }
 /* Let even the final date reach the reading position when opened by its link. */
-.timeline-month:last-child .timeline-day:last-child:target {
+.timeline-month:last-of-type .timeline-day:last-child:target {
   min-block-size: calc(100svh - var(--header-height) - var(--space-8));
 }
 .timeline-day h3,
@@ -83,11 +83,22 @@
 /* A date jump needs exact heights above its destination, including on reload. */
 @media screen {
   #hronologija:not(:has(:target)) .timeline-event,
-  .timeline-month:target ~ .timeline-month .timeline-event,
-  .timeline-month:has(.timeline-day:target) ~ .timeline-month .timeline-event,
   .timeline-day:target ~ .timeline-day .timeline-event {
     content-visibility: auto;
     contain-intrinsic-block-size: auto 5lh;
+  }
+}
+.timeline-archive-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-block-start: var(--space-6);
+  text-decoration: underline;
+}
+@media print {
+  .timeline-archive-links {
+    display: none;
   }
 }
 .timeline-event h4 {

@@ -9,11 +9,12 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-export type IndexLink = { id: string; label: string };
+export type IndexLink = { id: string; label: string; href?: string };
 export type IndexGroup = IndexLink & {
   detail?: string;
   children?: IndexLink[];
   overviewLabel?: string;
+  initiallyOpen?: boolean;
 };
 
 type IndexProps = {
@@ -240,13 +241,13 @@ function IndexList({
   jumpOnGroupOpen?: boolean;
 }) {
   const groupName = useId();
-  function anchor({ id, label }: IndexLink) {
+  function anchor({ id, label, href }: IndexLink) {
     return (
       <a
-        href={`#${id}`}
+        href={href ?? `#${id}`}
         aria-current={currentId === id ? "location" : undefined}
         onClick={(event) => {
-          if (!(
+          if (!href && !(
             event.metaKey ||
             event.ctrlKey ||
             event.shiftKey ||
@@ -269,7 +270,7 @@ function IndexList({
               open={
                 drawer && currentId
                   ? item.children.some((link) => link.id === currentId)
-                  : index === 0
+                  : (item.initiallyOpen ?? index === 0)
               }
             >
               <summary
