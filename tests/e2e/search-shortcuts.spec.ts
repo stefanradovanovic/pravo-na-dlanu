@@ -96,6 +96,9 @@ test("sticky header suggestions open a law from the standalone reader", async ({
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/propisi/ustav-republike-srbije");
   const search = page.getByRole("combobox", { name: "Претрага из заглавља" });
+  await page
+    .getByRole("button", { name: "Претражи прописе", exact: true })
+    .click();
   await search.fill("zakon o zastiti potros");
   await page
     .getByRole("option", { name: "Закон о заштити потрошача", exact: true })
@@ -113,6 +116,11 @@ test("typing into the sticky header search preserves document scroll", async ({
   const search = page.getByRole("combobox", { name: "Претрага из заглавља" });
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => window.scrollTo({ top: 680, behavior: "instant" }));
+  const icon = (await page
+    .getByRole("button", { name: "Претражи прописе", exact: true })
+    .boundingBox())!;
+  await page.mouse.click(icon.x + icon.width / 2, icon.y + icon.height / 2);
+  await expect(search).toBeFocused();
   const field = (await search.boundingBox())!;
   await page.mouse.click(field.x + field.width / 2, field.y + field.height / 2);
   expect(await page.evaluate(() => window.scrollY)).toBe(680);
@@ -130,6 +138,9 @@ test("the compact header search keeps long titles readable in its suggestions", 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   const input = page.getByRole("combobox", { name: "Претрага из заглавља" });
+  await page
+    .getByRole("button", { name: "Претражи прописе", exact: true })
+    .click();
   for (const query of ["zakon o bezb", "zakon o bezb s", "zak o bezb sao"]) {
     await input.fill(query);
     await expect(

@@ -1,21 +1,19 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Scale, Search } from "lucide-react";
+import { Menu, Scale } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { HeaderSearch } from "./header-search";
-import { SiteMapsNavigation } from "./site-maps-navigation";
+import { SiteNavigationGroup } from "./site-navigation-group";
 import { ThemeToggle } from "./theme-toggle";
 import {
   getCurrentNavigationHref,
-  mapNavigation,
-  searchNavigationHref,
+  navigationGroups,
   siteNavigation,
 } from "./site-navigation";
 
 export function SiteHeader() {
   const currentHref = getCurrentNavigationHref(usePathname());
-  const selectedHref = currentHref === searchNavigationHref ? "/" : currentHref;
 
   return (
     <header className="site-header">
@@ -33,61 +31,56 @@ export function SiteHeader() {
         </span>
       </Link>
       <nav aria-label="Главна навигација">
-        {siteNavigation
-          .filter((link) => "desktop" in link)
-          .map((item) => {
-            const { href, desktop } = item;
-            if ("maps" in item)
-              return (
-                <div key={href}>
-                  <div id="site-header-maps">
-                    <SiteMapsNavigation currentHref={selectedHref} />
-                  </div>
-                  <noscript>
-                    <div className="grid">
-                      {mapNavigation.map((map) => (
+        {siteNavigation.map((item) => {
+          if ("group" in item) {
+            const { group } = item;
+            const { label, links } = navigationGroups[group];
+            return (
+              <div key={group}>
+                <div id={`site-header-${group}`} className="site-header-group">
+                  <SiteNavigationGroup
+                    group={group}
+                    currentHref={currentHref}
+                  />
+                </div>
+                <noscript>
+                  <details className="relative">
+                    <summary>{label}</summary>
+                    <div className="site-group-popover absolute grid w-max">
+                      {links.map((link) => (
                         <a
-                          key={map.href}
-                          href={map.href}
+                          key={link.href}
+                          href={link.href}
                           aria-current={
-                            selectedHref === map.href ? "page" : undefined
+                            currentHref === link.href ? "page" : undefined
                           }
                         >
-                          {map.label}
+                          {link.label}
                         </a>
                       ))}
                     </div>
-                  </noscript>
-                </div>
-              );
-            return (
-              <Link
-                key={href}
-                href={href}
-                prefetch={href === "/ucenje/recnik" ? false : undefined}
-                aria-label={desktop.accessibleLabel}
-                aria-current={selectedHref === href ? "page" : undefined}
-              >
-                {desktop.label}
-              </Link>
+                  </details>
+                </noscript>
+              </div>
             );
-          })}
+          }
+          const { href, desktop } = item;
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-label={desktop.accessibleLabel}
+              aria-current={currentHref === href ? "page" : undefined}
+            >
+              {desktop.label}
+            </Link>
+          );
+        })}
       </nav>
       <div className="site-header-actions">
         <div id="site-header-search" className="contents">
           <HeaderSearch />
         </div>
-        <Link
-          className={buttonVariants({
-            variant: "ghost",
-            size: "icon",
-            className: "header-search-mobile",
-          })}
-          href={searchNavigationHref}
-          aria-label="Претражи прописе"
-        >
-          <Search size={21} aria-hidden="true" />
-        </Link>
         <div id="site-theme-toggle" className="contents">
           <ThemeToggle />
         </div>
