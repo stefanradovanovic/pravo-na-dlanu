@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import timeline from "../../content/political-timeline.json";
+import timeline from "../../content/political-timeline.json" with { type: "json" };
 
 test("the date index opens the election-night reports and their sources", async ({
   page,
