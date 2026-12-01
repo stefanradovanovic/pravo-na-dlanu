@@ -395,9 +395,11 @@
 }
 .member-map-floor {
   position: relative;
+  anchor-name: --member-map-floor;
 }
 .member-map-chamber {
   --map-floor-top-space: var(--space-1);
+  anchor-scope: --member-map-floor;
   position: relative;
   container-type: inline-size;
 }
@@ -573,11 +575,17 @@
     position: absolute;
     z-index: 2;
     /* Leave a little extra space below the presiding row. */
+    --floor-top: var(--map-floor-top-space);
     inset-block-start: calc(
-      var(--space-3) + var(--map-controls-clearance) + 2 *
-        (var(--map-floor-top-space) + var(--dais-center-offset))
+      var(--floor-top) + var(--space-3) + var(--map-controls-clearance) +
+        var(--map-floor-top-space) + 2 * var(--dais-center-offset)
     );
     inset-inline-start: 50%;
+    @supports (position-anchor: --member-map-floor) {
+      position-anchor: --member-map-floor;
+      --floor-top: anchor(top);
+      inset-inline-start: anchor(center);
+    }
     transform: translateX(-50%);
     inline-size: min(24%, 15rem);
     max-block-size: 42%;
