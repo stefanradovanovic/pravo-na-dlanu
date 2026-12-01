@@ -615,6 +615,17 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
     expect(card.y).toBeGreaterThan(floor.y);
     expect(card.y + card.height).toBeLessThan(floor.y + floor.height * 0.55);
     expect(card.height).toBeGreaterThan(card.width);
+
+    const viewport = map.locator(".member-map-viewport");
+    const origin = await viewport.evaluate((el) => [el.scrollLeft, el.scrollTop]);
+    await viewport.evaluate((el) => el.scrollBy(32, 40));
+    const moved = (await map.locator(".member-map-floor").boundingBox())!;
+    expect(moved.x).toBeLessThan(floor.x);
+    expect(moved.y).toBeLessThan(floor.y);
+    const anchored = (await selection.boundingBox())!;
+    expect(anchored.x - moved.x).toBeCloseTo(card.x - floor.x, 0);
+    expect(anchored.y - moved.y).toBeCloseTo(card.y - floor.y, 0);
+    await viewport.evaluate((el, [x, y]) => el.scrollTo(x, y), origin);
   } else {
     expect(card.y).toBeGreaterThanOrEqual(floor.y + floor.height);
     expect(card.width).toBeLessThan(floor.width);
