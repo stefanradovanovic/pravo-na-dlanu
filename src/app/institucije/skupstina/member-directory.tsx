@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { normalizeSearch } from "@/lib/search";
+import { normalizePersonName } from "@/lib/search";
 import {
   Select,
   SelectContent,
@@ -12,8 +12,6 @@ import {
 import { InstitutionSearchInput } from "../institution-search-input";
 
 import { MemberMap, seatingArea, type Member, type Groups } from "./member-map";
-const searchName = (value: string) =>
-  normalizeSearch(value).replaceAll("dj", "d");
 
 function MemberList({
   label,
@@ -58,7 +56,7 @@ export function MemberDirectory({
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("all");
   const [selectedId, setSelectedId] = useState("");
-  const words = searchName(query).split(" ").filter(Boolean);
+  const words = normalizePersonName(query).split(" ").filter(Boolean);
   const options = [
     { value: "all", label: "Све групе" },
     ...Object.entries(groups).map(([value, item]) => ({
@@ -69,7 +67,7 @@ export function MemberDirectory({
   const visible = members.filter(
     (member) =>
       (group === "all" || member.group === group) &&
-      words.every((word) => searchName(member.name).includes(word)),
+      words.every((word) => normalizePersonName(member.name).includes(word)),
   );
   const membersInArea = (area: string) =>
     visible.filter((member) => seatingArea(member) === area);
@@ -111,6 +109,7 @@ export function MemberDirectory({
           : "Нема посланика за изабрану претрагу."}
       </p>
       <MemberMap
+        enableSeatView
         members={members}
         groups={groups}
         term={term}

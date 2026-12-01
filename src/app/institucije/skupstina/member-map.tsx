@@ -1,7 +1,8 @@
 "use client";
 
-import { Maximize, Minimize, Minus, Plus, UserRound } from "lucide-react";
+import { Box, Minus, Plus, RotateCcw, UserRound } from "lucide-react";
 import Link from "next/link";
+import { presidingIds, speakerId } from "@/lib/assembly-presidium";
 import {
   useCallback,
   useEffect,
@@ -12,15 +13,12 @@ import {
   type CSSProperties,
 } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { CardRatings } from "./card-ratings";
 import { MemberRating } from "./member-rating";
+import { DeputyCardArt } from "./deputy-card-art";
+import type { DeputyCard } from "./deputy-card";
+import { SeatView, type SeatViewSelection } from "./seat-view";
+import type { ChamberSeat, ChamberOccupant } from "./chamber-scene";
 import "./member-map.css";
 
 export type Member = {
@@ -30,6 +28,9 @@ export type Member = {
   photoUrl?: string;
   occupation?: string;
   residence?: string;
+  birthYear?: number;
+  nominatingParty?: string;
+  electoralList?: string;
 };
 export type Groups = Record<string, { name: string }>;
 
@@ -48,7 +49,9 @@ const sideBenches = [
 
 // Tighten row spacing around the middle bench without changing its seat count.
 const rowSpacing = 0.8;
-const chamber = { left: -442, top: -149, width: 884, height: 558 };
+const planRowRadii = radii.map((r) => radii[3] + (r - radii[3]) * rowSpacing);
+const daisY = -131;
+const chamber = { left: -457, top: -149, width: 914, height: 606 };
 const minZoom = 1;
 const maxZoom = 3;
 const zoomStep = 0.5;
@@ -58,7 +61,7 @@ type SeatPosition = { x: number; y: number; rotation: number };
 
 function benchRow(block: number, row: number) {
   const planRadius = radii[row];
-  const radius = radii[3] + (planRadius - radii[3]) * rowSpacing;
+  const radius = planRowRadii[row];
   if (block === 1) {
     const [start, end, count] = sideBenches[row];
     return Array.from({ length: count }, (_, index) => ({
@@ -88,24 +91,56 @@ function benchRow(block: number, row: number) {
   });
 }
 
-function SeatRow({ seats }: { seats: SeatPosition[] }) {
+function SeatRow({
+  seats,
+  onOpen,
+}: {
+  seats: SeatPosition[];
+  onOpen?: (
+    position: SeatPosition,
+    trigger: SVGRectElement,
+    animate: boolean,
+  ) => void;
+}) {
   return (
     <g>
-      {seats.map(({ x, y, rotation }, i) => (
-        <rect
-          key={i}
-          x="-7.5"
-          y="-5.4"
-          width="15"
-          height="10.8"
-          rx="2"
-          transform={`translate(${x.toFixed(3)} ${y.toFixed(3)}) rotate(${rotation.toFixed(3)})`}
-          fill="none"
-          stroke="var(--muted-foreground)"
-          strokeOpacity=".3"
-          strokeWidth="1"
-        />
-      ))}
+      {seats.map((position, i) => {
+        const { x, y, rotation } = position;
+        const address = chamberAddress(position);
+        return (
+          <rect
+            key={i}
+            {...(onOpen &&
+              address && {
+                className: "assembly-empty-seat",
+                role: "button",
+                tabIndex: 0,
+                "aria-label":
+                  "bench" in address
+                    ? `Поглед са седишта, председавајући сто, место ${address.bench + 6}`
+                    : `Поглед са седишта, сектор ${address.sector + 1}, ред ${address.row + 1}, место ${address.index + 1}`,
+                onClick: (event: React.MouseEvent<SVGRectElement>) =>
+                  onOpen(position, event.currentTarget, true),
+                onKeyDown: (event: React.KeyboardEvent<SVGRectElement>) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onOpen(position, event.currentTarget, false);
+                  }
+                },
+              })}
+            x="-7.5"
+            y="-5.4"
+            width="15"
+            height="10.8"
+            rx="2"
+            transform={`translate(${x.toFixed(3)} ${y.toFixed(3)}) rotate(${rotation.toFixed(3)})`}
+            fill="none"
+            stroke="var(--muted-foreground)"
+            strokeOpacity=".3"
+            strokeWidth="1"
+          />
+        );
+      })}
     </g>
   );
 }
@@ -125,6 +160,16 @@ const sectors = Array.from({ length: 8 }, (_, index) => {
     ),
   };
 });
+
+const rowCounts = sectors.map(({ rows }) => rows.map((row) => row.length));
+const seatAddresses = new Map<SeatPosition, ChamberSeat>();
+sectors.forEach(({ rows }, sector) =>
+  rows.forEach((positions, row) =>
+    positions.forEach((position, index) =>
+      seatAddresses.set(position, { sector, row, index }),
+    ),
+  ),
+);
 
 const openingSessionPhoto =
   "https://www.parlament.gov.rs/upload/images/archive/photo/ostalo/14_saziv/17.11.2026.sednica2.JPG";
@@ -261,15 +306,20 @@ const seatObservations = new Map(
 );
 
 // Officers elected on 19 November 2026. The display order is schematic.
-const daisY = -131;
 const dais = Array.from({ length: 11 }, (_, i) => ({
   x: (i - 5) * 20,
   y: daisY,
   rotation: 0,
 }));
-const speakerId = "1487";
+function chamberAddress(position: SeatPosition) {
+  const floor = seatAddresses.get(position);
+  if (floor) return floor;
+  const index = dais.indexOf(position);
+  if (index >= 0) return { bench: index - Math.floor(dais.length / 2) };
+}
+
 const officers = new Map(
-  ["1449", "1454", "1450", speakerId, "1508", "1442", "1525"].map(
+  presidingIds.map(
     (id, index) => [id, dais[index + 2]] as const,
   ),
 );
@@ -359,6 +409,29 @@ function MemberPortrait({ member }: { member: Member }) {
   );
 }
 
+function MemberCard({
+  card,
+  onVisit,
+}: {
+  card: DeputyCard;
+  onVisit?: (trigger: HTMLButtonElement, animateEntry: boolean) => void;
+}) {
+  const portrait = <DeputyCardArt card={card} />;
+  const className = "member-map-portrait member-map-trading-card";
+  return onVisit ? (
+    <button
+      type="button"
+      className={className}
+      aria-label={`Поглед са седишта: ${card.name}`}
+      onClick={(event) => onVisit(event.currentTarget, event.detail > 0)}
+    >
+      {portrait}
+    </button>
+  ) : (
+    <div className={className}>{portrait}</div>
+  );
+}
+
 export function MemberMap({
   members,
   groups,
@@ -367,6 +440,7 @@ export function MemberMap({
   selectedId,
   onSelect,
   headingLevel: Heading = "h2",
+  enableSeatView = false,
 }: {
   members: Member[];
   groups: Groups;
@@ -375,12 +449,15 @@ export function MemberMap({
   selectedId: string;
   onSelect: (id: string) => void;
   headingLevel?: "h2" | "h3";
+  enableSeatView?: boolean;
 }) {
+  const [view, setView] = useState<SeatViewSelection | null>(null);
   const [hoveredId, setHoveredId] = useState("");
   const [focusedId, setFocusedId] = useState("");
   const [zoom, setZoom] = useState(minZoom);
-  const [inlineMapHeight, setInlineMapHeight] = useState<number | null>(null);
-  const fullscreen = inlineMapHeight !== null;
+  const mapNote = enableSeatView
+    ? seatingNote + " Изаберите седиште за поглед из првог лица."
+    : seatingNote;
   const matching = new Set(visible.map((member) => member.id));
   const selected = visible.find((member) => member.id === selectedId);
   const selectionRef = useRef<HTMLDivElement>(null);
@@ -388,17 +465,51 @@ export function MemberMap({
   const viewportRef = useRef<HTMLDivElement>(null);
   const zoomCenter = useRef({ x: 0.5, y: 0.5 });
 
-  useLayoutEffect(() => {
+  const drag = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+  } | null>(null);
+  const dragged = useRef(false);
+
+  function positionViewport() {
     const viewport = viewportRef.current;
-    if (viewport) {
-      viewport.dataset.pannable = "";
-      const { x, y } = zoomCenter.current;
-      viewport.scrollTo({
-        left: x * viewport.scrollWidth - viewport.clientWidth / 2,
-        top: y * viewport.scrollHeight - viewport.clientHeight / 2,
-      });
+    if (!viewport) return;
+    viewport.dataset.pannable = "";
+    const { x, y } = zoomCenter.current;
+    viewport.scrollTo({
+      left: x * viewport.scrollWidth - viewport.clientWidth / 2,
+      top: y * viewport.scrollHeight - viewport.clientHeight / 2,
+      behavior: "instant",
+    });
+  }
+
+  useLayoutEffect(positionViewport, [zoom]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    // A native fling can consume the next tap after a pointer-driven pan.
+    function preventNativePan(event: TouchEvent) {
+      if (dragged.current && event.touches.length === 1 && event.cancelable)
+        event.preventDefault();
     }
-  }, [zoom, fullscreen]);
+    viewport.addEventListener("touchmove", preventNativePan, { passive: false });
+    return () => viewport.removeEventListener("touchmove", preventNativePan);
+  }, []);
+
+  function resetView() {
+    zoomCenter.current = { x: 0.5, y: 0.5 };
+    if (zoom === minZoom) positionViewport();
+    else setZoom(minZoom);
+  }
+
+  function finishDrag() {
+    drag.current = null;
+    viewportRef.current?.removeAttribute("data-dragging");
+  }
 
   function rememberZoomCenter() {
     const viewport = viewportRef.current;
@@ -428,11 +539,16 @@ export function MemberMap({
   }, [onSelect]);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selected || view) return;
     function clearOnOutsideClick(event: MouseEvent) {
       if (!(event.target instanceof Element)) return;
       if (selectionRef.current?.contains(event.target)) return;
-      if (event.target.closest(".member-map-controls")) return;
+      if (
+        event.detail &&
+        dragged.current &&
+        viewportRef.current?.contains(event.target)
+      ) return;
+      if (event.target.closest(".member-map-tools :is(button, a)")) return;
       if (event.target.closest(".member-seat")?.querySelector("input:enabled"))
         return;
       clearSelection();
@@ -440,8 +556,43 @@ export function MemberMap({
     document.addEventListener("click", clearOnOutsideClick, true);
     return () =>
       document.removeEventListener("click", clearOnOutsideClick, true);
-  }, [selected, clearSelection]);
+  }, [selected, clearSelection, view]);
   const areas = useMemo(() => placeMembers(members), [members]);
+  const occupants = useMemo(() => {
+    const placed: ChamberOccupant[] = [];
+    for (const { dots } of areas) {
+      for (const { member, position } of dots) {
+        if (!position) continue;
+        const seat = chamberAddress(position);
+        if (seat)
+          placed.push({
+            id: member.id,
+            name: member.name,
+            office: office(member.id),
+            birthYear: member.birthYear,
+            occupation: member.occupation,
+            city: member.residence?.split(",", 1)[0].trim(),
+            seat,
+            affiliation:
+              member.nominatingParty ||
+              member.electoralList ||
+              groups[member.group].name,
+            affiliationType: member.nominatingParty
+              ? "Странка предлагач"
+              : member.electoralList
+                ? "Изборна листа"
+                : "Посланичка група",
+          });
+      }
+    }
+    return placed;
+  }, [areas, groups]);
+  const hovered = !view && visible.find((member) => member.id === hoveredId);
+  const profileMember = hovered || selected;
+  const previewing = Boolean(hovered && hovered.id !== selected?.id);
+  const profileCard =
+    (enableSeatView || previewing) &&
+    occupants.find((card) => card.id === profileMember?.id);
   const assignedSeats = useMemo(
     () =>
       new Set(
@@ -453,12 +604,22 @@ export function MemberMap({
       ),
     [areas],
   );
+  function openEmptySeat(
+    position: SeatPosition,
+    trigger: SVGRectElement,
+    animateEntry: boolean,
+  ) {
+    const seat = chamberAddress(position);
+    if (!seat) return;
+    clearSelection();
+    setView({ ...seat, trigger, animateEntry });
+  }
   function emptySeats(row: SeatPosition[]) {
     return row.filter(({ x, y }) => !assignedSeats.has(x + "," + y));
   }
-  const city = selected?.residence?.split(",", 1)[0].trim();
-  const description = selected
-    ? [selected.occupation, city].filter(Boolean).join(" · ")
+  const city = profileMember?.residence?.split(",", 1)[0].trim();
+  const description = profileMember
+    ? [profileMember.occupation, city].filter(Boolean).join(" · ")
     : "";
   const previewId = [hoveredId, focusedId].find(
     (id) => id && id !== selected?.id && matching.has(id),
@@ -471,6 +632,7 @@ export function MemberMap({
     "173": "Остали посланици без групе — положај непотврђен",
   };
   function memberSeat(member: Member, area: string, position?: SeatPosition) {
+    const address = enableSeatView && position && chamberAddress(position);
     return (
       <label
         key={member.id}
@@ -509,6 +671,30 @@ export function MemberMap({
           disabled={!matching.has(member.id)}
           checked={selected?.id === member.id}
           onChange={() => onSelect(member.id)}
+          aria-describedby={address ? "seat-note" : undefined}
+          onClick={
+            address
+              ? (event) => {
+                  setHoveredId("");
+                  setView({
+                    ...address,
+                    memberId: member.id,
+                    trigger: event.currentTarget,
+                    animateEntry: event.detail > 0,
+                  });
+                }
+              : undefined
+          }
+          onKeyDown={
+            address
+              ? (event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    event.currentTarget.click();
+                  }
+                }
+              : undefined
+          }
         />
         <span aria-hidden="true" />
         {previewId === member.id && (
@@ -537,24 +723,69 @@ export function MemberMap({
           } as CSSProperties
         }
       >
-        <div className="member-map-viewport" ref={viewportRef}>
+        <div
+          className="member-map-viewport"
+          ref={viewportRef}
+          onPointerDownCapture={(event) => {
+            if (!event.isPrimary || event.button !== 0) return;
+            dragged.current = false;
+            const viewport = event.currentTarget;
+            (event.target as Element).setPointerCapture(event.pointerId);
+            drag.current = {
+              pointerId: event.pointerId,
+              x: event.clientX,
+              y: event.clientY,
+              left: viewport.scrollLeft,
+              top: viewport.scrollTop,
+            };
+          }}
+          onPointerMove={(event) => {
+            const start = drag.current;
+            if (!start || start.pointerId !== event.pointerId) return;
+            const dx = event.clientX - start.x;
+            const dy = event.clientY - start.y;
+            if (!dragged.current) {
+              if (Math.hypot(dx, dy) < 4) return;
+              dragged.current = true;
+              event.currentTarget.dataset.dragging = "";
+              setHoveredId("");
+            }
+            event.currentTarget.scrollTo(start.left - dx, start.top - dy);
+          }}
+          onPointerUp={finishDrag}
+          onPointerCancel={finishDrag}
+          onLostPointerCapture={finishDrag}
+          onClickCapture={(event) => {
+            if (event.detail && dragged.current) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}
+        >
           <div className="member-map-stage" style={{ width: `${zoom * 100}%` }}>
             <div className="member-map-floor">
               <svg
                 className="member-hemicycle"
                 viewBox={`${chamber.left} ${chamber.top} ${chamber.width} ${chamber.height}`}
-                role="img"
+                role={enableSeatView ? "group" : "img"}
                 aria-labelledby="chamber-title"
               >
                 <title id="chamber-title">
                   {`Осам сектора Велике сале. Из публике гледано, „${names["174"]}“ је десно, ` +
                     "мањинске листе лево уз средишњи пролаз, а група Александар Вучић даље лево."}
                 </title>
-                <SeatRow seats={emptySeats(dais)} />
+                <SeatRow
+                  seats={emptySeats(dais)}
+                  onOpen={enableSeatView ? openEmptySeat : undefined}
+                />
                 {sectors.map(({ number, rows }) => (
                   <g key={number} data-sector={number}>
                     {rows.map((row, index) => (
-                      <SeatRow key={index} seats={emptySeats(row)} />
+                      <SeatRow
+                        key={index}
+                        seats={emptySeats(row)}
+                        onOpen={enableSeatView ? openEmptySeat : undefined}
+                      />
                     ))}
                   </g>
                 ))}
@@ -574,29 +805,49 @@ export function MemberMap({
           aria-live="polite"
           aria-atomic="true"
         >
-          {selected && (
+          {profileMember && (
             <section
               className="member-map-profile leading-snug"
+              data-hover-preview={previewing || undefined}
               aria-labelledby="member-map-profile-name"
             >
-              <MemberPortrait
-                key={`portrait-${selected.id}`}
-                member={selected}
-              />
+              {profileCard ? (
+                <MemberCard
+                  key={profileMember.id}
+                  card={profileCard}
+                  onVisit={
+                    previewing
+                      ? undefined
+                      : (trigger, animateEntry) =>
+                          setView({
+                            ...profileCard.seat,
+                            memberId: profileCard.id,
+                            trigger,
+                            animateEntry,
+                          })
+                  }
+                />
+              ) : (
+                <MemberPortrait key={profileMember.id} member={profileMember} />
+              )}
               <div className="member-map-profile-copy">
-                <strong id="member-map-profile-name">{selected.name}</strong>
+                <strong id="member-map-profile-name">
+                  {profileMember.name}
+                </strong>
                 {description && <p>{description}</p>}
                 <p>
-                  {[office(selected.id), groups[selected.group].name]
+                  {[office(profileMember.id), groups[profileMember.group].name]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
               </div>
-              <MemberRating
-                key={`${term}:${selected.id}`}
-                member={selected}
-                term={term}
-              />
+              {!previewing && (
+                <MemberRating
+                  key={`${term}:${profileMember.id}`}
+                  member={profileMember}
+                  term={term}
+                />
+              )}
             </section>
           )}
         </div>
@@ -621,84 +872,97 @@ export function MemberMap({
           ))}
         </ul>
       </div>
+      {view && (
+        <SeatView
+          onVisit={(card, animateEntry) => {
+            if (card.id === view.memberId) return;
+            const trigger = mapBodyRef.current?.querySelector<HTMLInputElement>(
+              `.member-seat input[value="${CSS.escape(card.id)}"]`,
+            );
+            if (trigger && !trigger.disabled) onSelect(card.id);
+            setView({
+              ...card.seat,
+              memberId: card.id,
+              trigger: trigger && !trigger.disabled ? trigger : view.trigger,
+              animateEntry,
+            });
+          }}
+          seat={view}
+          rows={rowCounts}
+          term={term}
+          occupants={occupants}
+          members={members}
+          onClose={() => {
+            setView(null);
+            requestAnimationFrame(() =>
+              view.trigger.focus({ preventScroll: true }),
+            );
+          }}
+        />
+      )}
     </div>
   );
 
-  function controls(expanded: boolean) {
-    return (
-      <div
-        className="member-map-controls"
-        role="group"
-        aria-label="Контроле мапе"
+  const controls = (
+    <div
+      className="member-map-controls"
+      role="group"
+      aria-label="Контроле мапе"
+    >
+      <Button
+        variant="outline"
+        size="icon-xs"
+        aria-label="Увећај мапу"
+        disabled={zoom >= maxZoom}
+        focusableWhenDisabled
+        onClick={() => changeZoom(zoomStep)}
       >
-        <Button
-          variant="outline"
-          size="icon-xs"
-          aria-label="Увећај мапу"
-          disabled={zoom >= maxZoom}
-          focusableWhenDisabled
-          onClick={() => changeZoom(zoomStep)}
-        >
-          <Plus aria-hidden="true" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon-xs"
-          aria-label="Умањи мапу"
-          disabled={zoom <= minZoom}
-          focusableWhenDisabled
-          onClick={() => changeZoom(-zoomStep)}
-        >
-          <Minus aria-hidden="true" />
-        </Button>
-        {expanded ? (
-          <DialogClose
-            render={<Button variant="outline" size="icon-xs" />}
-            aria-label="Изађи из целог екрана"
-            title="Изађи из целог екрана"
-          >
-            <Minimize aria-hidden="true" />
-          </DialogClose>
-        ) : (
-          <DialogTrigger
-            render={<Button variant="outline" size="icon-xs" />}
-            aria-label="Цео екран"
-            title="Цео екран"
-          >
-            <Maximize aria-hidden="true" />
-          </DialogTrigger>
-        )}
-      </div>
-    );
-  }
-
-  const rankingLink = (
-    <div className="member-map-ranking">
-      <Link
-        className={buttonVariants({
-          variant: "outline",
-          size: "sm",
-          className: "assembly-rating-action",
-        })}
-        href="/institucije/skupstina/rang-lista"
+        <Plus aria-hidden="true" />
+      </Button>
+      <Button
+        variant="outline"
+        size="icon-xs"
+        aria-label="Умањи мапу"
+        disabled={zoom <= minZoom}
+        focusableWhenDisabled
+        onClick={() => changeZoom(-zoomStep)}
       >
-        Ранг-листа
-      </Link>
+        <Minus aria-hidden="true" />
+      </Button>
+      <Button
+        variant="outline"
+        size="icon-xs"
+        aria-label="Врати почетни приказ"
+        title="Врати почетни приказ"
+        onClick={resetView}
+      >
+        <RotateCcw aria-hidden="true" />
+      </Button>
     </div>
+  );
+
+  const chamberEntry = enableSeatView && (
+    <Button
+      size="sm"
+      aria-haspopup="dialog"
+      onClick={(event) => {
+        const deputy =
+          occupants.find(({ id }) => id === selected?.id) ??
+          occupants.find(({ id }) => id === speakerId);
+        setView({
+          ...(deputy?.seat ?? { bench: 0 }),
+          memberId: deputy?.id,
+          trigger: event.currentTarget,
+          animateEntry: event.detail > 0,
+        });
+      }}
+    >
+      <Box aria-hidden="true" /> Скупштина у 3Д
+    </Button>
   );
 
   return (
-    <Dialog
-      open={fullscreen}
-      onOpenChange={(open) => {
-        rememberZoomCenter();
-        setHoveredId("");
-        setFocusedId("");
-        setInlineMapHeight(
-          open ? (mapBodyRef.current?.offsetHeight ?? 0) : null,
-        );
-      }}
-    >
+    <CardRatings term={term} members={members}>
       <section
         className="member-map"
         aria-labelledby="mapa-sastava"
@@ -707,6 +971,7 @@ export function MemberMap({
         onKeyDown={(event) => {
           if (
             event.key === "Escape" &&
+            !view &&
             selected &&
             !event.defaultPrevented &&
             !(
@@ -719,28 +984,33 @@ export function MemberMap({
           }
         }}
       >
-        <header>
-          <Heading id="mapa-sastava">{mapTitle}</Heading>
-          <p>{seatingNote}</p>
-        </header>
-        {rankingLink}
-        {controls(false)}
-        {fullscreen ? <div style={{ minHeight: inlineMapHeight }} /> : mapBody}
-      </section>
-      <DialogContent
-        className="member-map member-map-fullscreen"
-        showCloseButton={false}
-      >
-        <div>
+        <div
+          className="member-map-intro"
+          data-seat-view={enableSeatView || undefined}
+        >
           <header>
-            <DialogTitle className="sr-only">{mapTitle}</DialogTitle>
-            <DialogDescription>{seatingNote}</DialogDescription>
+            <Heading id="mapa-sastava">{mapTitle}</Heading>
+            <p id="seat-note">{mapNote}</p>
           </header>
-          {rankingLink}
-          {controls(true)}
+          <div className="member-map-tools">
+            <div className="member-map-actions">
+              {chamberEntry}
+              <Link
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                  className: "assembly-rating-action",
+                })}
+                href="/institucije/skupstina/rang-lista"
+              >
+                Ранг-листа
+              </Link>
+            </div>
+            {controls}
+          </div>
         </div>
-        {fullscreen && mapBody}
-      </DialogContent>
-    </Dialog>
+        {mapBody}
+      </section>
+    </CardRatings>
   );
 }

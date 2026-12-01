@@ -1,6 +1,7 @@
 import { MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import { v } from "convex/values";
 import directory from "../content/assembly-directory.json";
+import { isPresidingOfficer } from "../src/lib/assembly-presidium";
 import { components, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
@@ -57,10 +58,27 @@ function findRating(
     .unique();
 }
 
-function nextVoteAt(rating: Doc<"deputyRatings"> | null, now: number) {
-  if (!rating) return null;
-  const endsAt =
-    (rating.lastVotedAt ?? rating._creationTime) + ratingCooldownMs;
+function lastActions(rating: Doc<"deputyRatings"> | null) {
+  if (!rating) return { lastVotedAt: undefined, lastWarningAt: null };
+  if (rating.lastWarningAt !== undefined) {
+    return {
+      lastVotedAt: rating.lastVotedAt,
+      lastWarningAt: rating.lastWarningAt,
+    };
+  }
+  // Older rows kept one timestamp. Preserve it for the kinds of action
+  // recorded on that row. A withdrawn legacy vote also keeps its cooldown.
+  const lastAction = rating.lastVotedAt ?? rating._creationTime;
+  const warned = (rating.warnings ?? 0) > 0;
+  return {
+    lastVotedAt: rating.score !== null || !warned ? lastAction : undefined,
+    lastWarningAt: warned ? lastAction : null,
+  };
+}
+
+function availableAt(lastAction: number | null | undefined, now: number) {
+  if (lastAction == null) return null;
+  const endsAt = lastAction + ratingCooldownMs;
   return endsAt > now ? endsAt : null;
 }
 
@@ -115,7 +133,12 @@ export const result = query({
 export const ranking = query({
   args: { term: v.number() },
   returns: v.array(
-    v.object({ memberId: v.string(), count: v.number(), sum: v.number() }),
+    v.object({
+      memberId: v.string(),
+      count: v.number(),
+      sum: v.number(),
+      warnings: v.number(),
+    }),
   ),
   handler: async (ctx, { term }) => {
     if (term !== directory.term) return [];
@@ -123,8 +146,10 @@ export const ranking = query({
       .query("deputyRatingTotals")
       .withIndex("by_deputy", (q) => q.eq("term", term))
       .collect();
-    return totals.flatMap(({ memberId, count, sum }) =>
-      count > 0 && memberIds.has(memberId) ? [{ memberId, count, sum }] : [],
+    return totals.flatMap(({ memberId, count, sum, warnings = 0 }) =>
+      (count > 0 || warnings > 0) && memberIds.has(memberId)
+        ? [{ memberId, count, sum, warnings }]
+        : [],
     );
   },
 });
@@ -162,12 +187,15 @@ export const privateRating = internalQuery({
     { term, memberId, credentialHash, now },
   ): Promise<PrivateRating> => {
     const guest = await findGuest(ctx, credentialHash);
-    if (!guest) return { registered: false, score: null, nextVoteAt: null };
-    const rating = await findRating(ctx, term, memberId, guest._id);
+    const rating = guest
+      ? await findRating(ctx, term, memberId, guest._id)
+      : null;
+    const { lastVotedAt, lastWarningAt } = lastActions(rating);
     return {
-      registered: true,
+      registered: !!guest,
       score: rating?.score ?? null,
-      nextVoteAt: nextVoteAt(rating, now),
+      nextVoteAt: availableAt(lastVotedAt, now),
+      nextWarningAt: availableAt(lastWarningAt, now),
     };
   },
 });
@@ -181,7 +209,7 @@ export const saveRating = internalMutation({
   args: {
     ...target,
     credentialHash: v.string(),
-    score: v.union(v.number(), v.null()),
+    score: v.union(v.number(), v.literal("warning"), v.null()),
     now: v.number(),
     verifiedChallenge: v.optional(v.object({ hash: v.optional(v.string()) })),
   },
@@ -191,7 +219,8 @@ export const saveRating = internalMutation({
   ): Promise<RatingResponse> => {
     if (
       !isCurrentDeputy(term, memberId) ||
-      (score !== null && !isRatingScore(score))
+      (score === "warning" && isPresidingOfficer(term, memberId)) ||
+      (score !== null && score !== "warning" && !isRatingScore(score))
     ) {
       return { status: "invalid" };
     }
@@ -224,7 +253,11 @@ export const saveRating = internalMutation({
       };
 
     const oldRating = await findRating(ctx, term, memberId, guestId);
-    const cooldown = nextVoteAt(oldRating, now);
+    const previous = lastActions(oldRating);
+    const cooldown = availableAt(
+      score === "warning" ? previous.lastWarningAt : previous.lastVotedAt,
+      now,
+    );
     if (score !== null && cooldown !== null) {
       return { status: "cooldown", nextVoteAt: cooldown };
     }
@@ -233,21 +266,29 @@ export const saveRating = internalMutation({
     const previousCount =
       oldRating?.voteCount ?? Number(oldRating?.score != null);
     const previousSum = oldRating?.voteSum ?? oldRating?.score ?? 0;
+    const previousWarnings = oldRating?.warnings ?? 0;
+    const lastScore = score === "warning" ? (oldRating?.score ?? null) : score;
+    const lastVotedAt = typeof score === "number" ? now : previous.lastVotedAt;
+    const lastWarningAt = score === "warning" ? now : previous.lastWarningAt;
     const rating = {
       registered: true,
-      score,
-      nextVoteAt: score === null ? cooldown : now + ratingCooldownMs,
+      score: lastScore,
+      nextVoteAt: availableAt(lastVotedAt, now),
+      nextWarningAt: availableAt(lastWarningAt, now),
     };
-    if (score === null && previousCount === 0) return { status: "ok", rating };
+    if (score === null && previousCount === 0 && previousWarnings === 0)
+      return { status: "ok", rating };
 
-    const countChange = score === null ? -previousCount : 1;
-    const sumChange = score ?? -previousSum;
+    const points = typeof score === "number" ? score : 0;
+    const countChange = score === null ? -previousCount : Number(points > 0);
+    const sumChange = score === null ? -previousSum : points;
+    const warningsChange =
+      score === null ? -previousWarnings : Number(score === "warning");
     const guestUpdate = {
-      score,
-      lastVotedAt:
-        score === null
-          ? (oldRating?.lastVotedAt ?? oldRating?._creationTime)
-          : now,
+      score: lastScore,
+      warnings: previousWarnings + warningsChange,
+      lastVotedAt,
+      lastWarningAt,
       voteCount: previousCount + countChange,
       voteSum: previousSum + sumChange,
     };
@@ -263,8 +304,10 @@ export const saveRating = internalMutation({
     const totals = await findTotals(ctx, term, memberId);
     const count = (totals?.count ?? 0) + countChange;
     const sum = (totals?.sum ?? 0) + sumChange;
+    const warnings = (totals?.warnings ?? 0) + warningsChange;
     const changedGuests = totals?.changedGuests ?? [];
     if (
+      countChange !== 0 &&
       changedGuests.length < minimumChangedGuests &&
       !changedGuests.includes(guestId)
     ) {
@@ -292,7 +335,13 @@ export const saveRating = internalMutation({
       publicationScheduled = true;
     }
 
-    const update = { count, sum, changedGuests, publicationScheduled };
+    const update = {
+      count,
+      sum,
+      warnings,
+      changedGuests,
+      publicationScheduled,
+    };
     if (totals) await ctx.db.patch(totals._id, update);
     else
       await ctx.db.insert("deputyRatingTotals", { term, memberId, ...update });

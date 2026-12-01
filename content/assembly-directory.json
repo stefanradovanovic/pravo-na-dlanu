@@ -26,7 +26,9 @@
       "source": "https://www.parlament.gov.rs/НЕНАД_АБРАМОВИЋ.1435.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/1-AbramovicNenad_150x209_150x0.jpg",
       "occupation": "машински инжењер",
-      "residence": "Београд, Звездара"
+      "residence": "Београд, Звездара",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1968
     },
     {
       "id": "1572",
@@ -35,7 +37,9 @@
       "source": "https://www.parlament.gov.rs/ЈЕЛКА_АКСЕНТИЈЕВИЋ.1572.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/2-AksentijevicJelka_150x209_150x0.jpg",
       "occupation": "Адвокат",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1502",
@@ -44,7 +48,9 @@
       "source": "https://www.parlament.gov.rs/МИРОСЛАВ_АНДРИЋ.1502.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/3-Andric_Miroslav_150x209_150x0.jpg",
       "occupation": "стоматолог",
-      "residence": "Београд, Палилула"
+      "residence": "Београд, Палилула",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1971
     },
     {
       "id": "1596",
@@ -53,7 +59,9 @@
       "source": "https://www.parlament.gov.rs/ЈЕЛЕНА_АНТИЋ+ПЕРИЗ.1596.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/4-AnticPerizJelena_150x209_150x0.jpg",
       "occupation": "мастер правник",
-      "residence": "Врбас"
+      "residence": "Врбас",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1993
     },
     {
       "id": "1519",
@@ -62,7 +70,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДАР_АРСИЋ.1519.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/5-ArsicAleksandar_150x209_150x0.jpg",
       "occupation": "инжењер за друмски и градски саобраћај",
-      "residence": "Ужице"
+      "residence": "Ужице",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1979
     },
     {
       "id": "1415",
@@ -71,7 +81,9 @@
       "source": "https://www.parlament.gov.rs/БОРИС_БАЈИЋ.1415.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/6-BajicBoris_150x209_150x0.jpg",
       "occupation": "мастер правник",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "nominatingParty": "Савез војвођанских Мађара (СВМ-VMSZ)",
+      "birthYear": 1982
     },
     {
       "id": "1073",
@@ -80,7 +92,9 @@
       "source": "https://www.parlament.gov.rs/НЕБОЈША_БАКАРЕЦ.1073.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/7-BakarecNebojsa_150x209_150x0.jpg",
       "occupation": "грађевински инжењер",
-      "residence": "Београд, Стари град"
+      "residence": "Београд, Стари град",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1963
     },
     {
       "id": "1512",
@@ -89,7 +103,9 @@
       "source": "https://www.parlament.gov.rs/ЈОВО_БАКИЋ.1512.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/8-Bakic_Jovo_150x209_150x0.jpg",
       "occupation": "универзитетски наставник",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1970
     },
     {
       "id": "1618",
@@ -98,7 +114,9 @@
       "source": "https://www.parlament.gov.rs/ВЛАДИМИР_БАЛАЋ.1618.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/9-BalacVladimir_150x209_150x0.jpg",
       "occupation": "студент",
-      "residence": "Нови Сад, Футог"
+      "residence": "Нови Сад, Футог",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 2002
     },
     {
       "id": "1523",
@@ -107,7 +125,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДЕР_БАУЦАЛ.1523.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/10-Baucal_Aleksander_150x209_150x0.jpg",
       "occupation": "универзитетски професор",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1965
     },
     {
       "id": "1510",
@@ -116,7 +136,9 @@
       "source": "https://www.parlament.gov.rs/САЊА_БЕЛИЋ.1510.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/11-Belic_Sanja_150x209_150x0.jpg",
       "occupation": "редовни професор",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1983
     },
     {
       "id": "1485",
@@ -125,7 +147,9 @@
       "source": "https://www.parlament.gov.rs/АНДРЕА_БЕСЕДЕШ+НАЂ.1485.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/12-Besedes_Nadj_Andrea_150x209_150x0.jpg",
       "occupation": "наставник",
-      "residence": "Бачка Топола, Стара Моравица"
+      "residence": "Бачка Топола, Стара Моравица",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1966
     },
     {
       "id": "1449",
@@ -134,7 +158,9 @@
       "source": "https://www.parlament.gov.rs/МАРИЈА_БЈЕЛОБРК.1449.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/13-Bjelobrk_Marija_150x209_150x0.jpg",
       "occupation": "кардиолог",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1976
     },
     {
       "id": "1563",
@@ -143,7 +169,9 @@
       "source": "https://www.parlament.gov.rs/ДРАГАН_БОГОЈЕВИЋ.1563.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/14-Bogojevic_Dragan_150x209_150x0.jpg",
       "occupation": "пољопривредник",
-      "residence": "Панчево, Банатско Ново Село"
+      "residence": "Панчево, Банатско Ново Село",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1985
     },
     {
       "id": "1542",
@@ -152,7 +180,9 @@
       "source": "https://www.parlament.gov.rs/МИЛАН_БОГУНОВИЋ.1542.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/15-Bogunovic_Milan_150x209_150x0.jpg",
       "occupation": "ветеринар",
-      "residence": "Житиште, Банатско Карађорђево"
+      "residence": "Житиште, Банатско Карађорђево",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1982
     },
     {
       "id": "1460",
@@ -161,7 +191,9 @@
       "source": "https://www.parlament.gov.rs/ДЕЈАН_БОДИРОГА.1460.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/16-Bodiroga_Dejan_150x209_150x0.jpg",
       "occupation": "спортиста",
-      "residence": "Београд, Стари град"
+      "residence": "Београд, Стари град",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1973
     },
     {
       "id": "1205",
@@ -170,7 +202,9 @@
       "source": "https://www.parlament.gov.rs/НИКОЛА_БОКАН.1205.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/17-BokanNikola_150x209_150x0.jpg",
       "occupation": "адвокат",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1999
     },
     {
       "id": "1582",
@@ -179,7 +213,9 @@
       "source": "https://www.parlament.gov.rs/САША_БОРОЈЕВИЋ.1582.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/18-BorojevicSasa_150x209_150x0.jpg",
       "occupation": "дипломирани менаџер",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1973
     },
     {
       "id": "1190",
@@ -188,7 +224,9 @@
       "source": "https://www.parlament.gov.rs/АНА_БРНАБИЋ.1190.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/20-BrnabicAna_150x209_150x0.jpg",
       "occupation": "мастер менаџмент/маркетинг",
-      "residence": "Београд, Савски венац"
+      "residence": "Београд, Савски венац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1975
     },
     {
       "id": "1539",
@@ -197,7 +235,9 @@
       "source": "https://www.parlament.gov.rs/СЛОБОДАН_БУБЊЕВИЋ.1539.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/19-Bubnjevic_Slobodan_150x209_150x0.jpg",
       "occupation": "научни новинар",
-      "residence": "Панчево"
+      "residence": "Панчево",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1978
     },
     {
       "id": "1568",
@@ -206,7 +246,9 @@
       "source": "https://www.parlament.gov.rs/АНЂЕЛКА_БУЛАТОВИЋ.1568.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/21-BulatovicAndjelka_150x209_150x0.jpg",
       "occupation": "доцент",
-      "residence": "Нови Сад, Петроварадин"
+      "residence": "Нови Сад, Петроварадин",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1976
     },
     {
       "id": "1222",
@@ -215,7 +257,9 @@
       "source": "https://www.parlament.gov.rs/ДЕЈАН_БУЛАТОВИЋ.1222.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/22-BulatovicDejan_150x209_150x0.jpg",
       "occupation": "пољопривредник",
-      "residence": "Шид, Батровци"
+      "residence": "Шид, Батровци",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1975
     },
     {
       "id": "1454",
@@ -224,7 +268,9 @@
       "source": "https://www.parlament.gov.rs/САРА_ВАЛЕНТИК.1454.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/23-Valentik_Sara_150x209_150x0.jpg",
       "occupation": "теренски радник",
-      "residence": "Бачки Петровац"
+      "residence": "Бачки Петровац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 2000
     },
     {
       "id": "1561",
@@ -233,7 +279,9 @@
       "source": "https://www.parlament.gov.rs/МИЛИЦА_ВАСИЉЕВИЋ+БЛАГОЈЕВИЋ.1561.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/24-Vasiljevic_Blagojevic_Milica_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1979
     },
     {
       "id": "1610",
@@ -242,7 +290,9 @@
       "source": "https://www.parlament.gov.rs/КРИСТИНА+_ВАСИЉКОВИЋ+.1610.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/25-VasiljkovicKristina_150x209_150x0.jpg",
       "occupation": "мастер економиста",
-      "residence": "Лесковац"
+      "residence": "Лесковац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1989
     },
     {
       "id": "1504",
@@ -251,7 +301,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДАР_ВАСОВ.1504.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/26-VasovAleksandar_150x209_150x0.jpg",
       "occupation": "фармер",
-      "residence": "Димитровград"
+      "residence": "Димитровград",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1968
     },
     {
       "id": "1478",
@@ -260,7 +312,9 @@
       "source": "https://www.parlament.gov.rs/ТОМИСЛАВ_ВЕЉКОВИЋ.1478.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/27-VeljkovicTomislav_150x209_150x0.jpg",
       "occupation": "пензионер",
-      "residence": "Рача, Бошњане"
+      "residence": "Рача, Бошњане",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1961
     },
     {
       "id": "1623",
@@ -269,7 +323,9 @@
       "source": "https://www.parlament.gov.rs/МАРИЈА_ВЕСОВИЋ.1623.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/28-VesovicMarija_150x209_150x0.jpg",
       "occupation": "мастер хемичар – професор хемије",
-      "residence": "Сомбор"
+      "residence": "Сомбор",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1989
     },
     {
       "id": "907",
@@ -278,7 +334,9 @@
       "source": "https://www.parlament.gov.rs/МИЛИМИР_ВУЈАДИНОВИЋ.907.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/29-VujadinovicMilimir_150x209_150x0.jpg",
       "occupation": "мастер економиста",
-      "residence": "Суботица"
+      "residence": "Суботица",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1979
     },
     {
       "id": "1499",
@@ -287,7 +345,9 @@
       "source": "https://www.parlament.gov.rs/ЈОВАН_ВУЈИЧИЋ.1499.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/30-VujicicJovan_150x209_150x0.jpg",
       "occupation": "наставник у високом образовању у звању доцент",
-      "residence": "Горњи Милановац"
+      "residence": "Горњи Милановац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1983
     },
     {
       "id": "268",
@@ -296,7 +356,9 @@
       "source": "https://www.parlament.gov.rs/НИКОЛА_ВУКЕЛИЋ.268.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/31_VukelicNikola_150x209_150x0.jpg",
       "occupation": "дипломирани политиколог",
-      "residence": "Инђија"
+      "residence": "Инђија",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1981
     },
     {
       "id": "270",
@@ -305,7 +367,9 @@
       "source": "https://www.parlament.gov.rs/ЛИДИЈА_ВУКИЋЕВИЋ.270.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/32-VukicevicLidija_150x209_150x0.jpg",
       "occupation": "драмски уметник",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1962
     },
     {
       "id": "1451",
@@ -314,7 +378,9 @@
       "source": "https://www.parlament.gov.rs/СЛОБОДАН_ВУКОСАВИЋ.1451.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/33-VukosavicSlobodan_150x209_150x0.jpg",
       "occupation": "електроинжењер",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1962
     },
     {
       "id": "1452",
@@ -323,7 +389,9 @@
       "source": "https://www.parlament.gov.rs/МАРИЈА_ВУЛОВИЋ.1452.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/34-VulovicMarija_150x209_150x0.jpg",
       "occupation": "професор српског језика",
-      "residence": "Чајетина"
+      "residence": "Чајетина",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1978
     },
     {
       "id": "1016",
@@ -332,7 +400,9 @@
       "source": "https://www.parlament.gov.rs/МИЛОШ+_ВУЧЕВИЋ.1016.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/35-VucevicMilos_150x209_150x0.JPG",
       "occupation": "адвокат",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1974
     },
     {
       "id": "1602",
@@ -341,7 +411,9 @@
       "source": "https://www.parlament.gov.rs/ДИНА_ВУЧИНИЋ.1602.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/36-VucinicDina_150x209_150x0.jpg",
       "occupation": "дипломирани правник",
-      "residence": "Нови Сад, Сремска Каменица"
+      "residence": "Нови Сад, Сремска Каменица",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1987
     },
     {
       "id": "30",
@@ -350,7 +422,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДАР_ВУЧИЋ.30.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/37-VucicAleksandar_150x209_150x0.jpg",
       "occupation": "диплoмирани правник",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1970
     },
     {
       "id": "1587",
@@ -359,7 +433,9 @@
       "source": "https://www.parlament.gov.rs/ВУКАШИН_ВУЧИЋЕВИЋ.1587.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/38-VucicevicVukasin_150x209_150x0.jpg",
       "occupation": "студент Правног факултета",
-      "residence": "Београд, Чукарица"
+      "residence": "Београд, Чукарица",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 2002
     },
     {
       "id": "1532",
@@ -368,7 +444,9 @@
       "source": "https://www.parlament.gov.rs/ЈУГОСЛАВ_ГАШИЋ.1532.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/39-GasicJugoslav_150x209_150x0.jpg",
       "occupation": "лекар",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1601",
@@ -377,7 +455,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСА_ГРУБЕШИЋ.1601.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/40-GrubesicAleksa_150x209_150x0.jpg",
       "occupation": "дипломирани правник",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1994
     },
     {
       "id": "1613",
@@ -386,7 +466,9 @@
       "source": "https://www.parlament.gov.rs/ИВАН_ГРУЈИН.1613.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/41-GrujinIvan_150x209_150x0.jpg",
       "occupation": "мастер менаџмента и бизниса",
-      "residence": "Вршац"
+      "residence": "Вршац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1977
     },
     {
       "id": "1566",
@@ -395,7 +477,9 @@
       "source": "https://www.parlament.gov.rs/ТАТЈАНА_ГРУЈИЋ.1566.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/42-GrujicTatjana_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1972
     },
     {
       "id": "1326",
@@ -404,7 +488,9 @@
       "source": "https://www.parlament.gov.rs/АРНО_ГУЈОН.1326.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/43-GujonArno_150x209_150x0.jpg",
       "occupation": "инжењер екологије",
-      "residence": "Београд, Савски венац"
+      "residence": "Београд, Савски венац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1985
     },
     {
       "id": "1506",
@@ -413,7 +499,9 @@
       "source": "https://www.parlament.gov.rs/ЈОВАНА_ДЕВЕТАКОВИЋ.1506.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/44-DevetakovicJovana_150x209_150x0.jpg",
       "occupation": "универзитетски професор",
-      "residence": "Београд, Раковица"
+      "residence": "Београд, Раковица",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1986
     },
     {
       "id": "1604",
@@ -422,7 +510,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДАР_ДИВОВИЋ.1604.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/45-DivovicAleksandar_150x209_150x0.jpg",
       "occupation": "правник",
-      "residence": "Пожега"
+      "residence": "Пожега",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1986
     },
     {
       "id": "1574",
@@ -431,7 +521,9 @@
       "source": "https://www.parlament.gov.rs/БОЈАН_ДИМИТРИЈЕВИЋ.1574.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/46-DimitrijevicBojan_150x209_150x0.jpg",
       "occupation": "глумац",
-      "residence": "Београд, Савски венац"
+      "residence": "Београд, Савски венац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1973
     },
     {
       "id": "1450",
@@ -440,7 +532,9 @@
       "source": "https://www.parlament.gov.rs/ЛИДИЈА_ДИМИТРИЈЕВИЋ.1450.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/47-DimitrijevicLidija_150x209_150x0.jpg",
       "occupation": "редовни професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1966
     },
     {
       "id": "1484",
@@ -449,7 +543,9 @@
       "source": "https://www.parlament.gov.rs/ФЕЂА_ДИМОВИЋ.1484.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/48-DimovicFedja_150x209_150x0.jpg",
       "occupation": "адвокат",
-      "residence": "Београд, Звездара"
+      "residence": "Београд, Звездара",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1517",
@@ -458,7 +554,9 @@
       "source": "https://www.parlament.gov.rs/ДРАЖЕН_ДРАШКОВИЋ.1517.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/49-DraskovicDrazen_150x209_150x0.jpg",
       "occupation": "универзитетски професор",
-      "residence": "Смедерево"
+      "residence": "Смедерево",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1985
     },
     {
       "id": "619",
@@ -467,7 +565,9 @@
       "source": "https://www.parlament.gov.rs/МИЛОВАН_ДРЕЦУН+.619.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/50_DrecunMilovan_150x209_150x0.jpg",
       "occupation": "политиколог",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1957
     },
     {
       "id": "1494",
@@ -476,7 +576,9 @@
       "source": "https://www.parlament.gov.rs/ЗОРАН_ЂАЈИЋ.1494.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/51-DjajicZoran_150x209_150x0.jpg",
       "occupation": "дипл. инжењер геологије",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1955
     },
     {
       "id": "1455",
@@ -485,7 +587,9 @@
       "source": "https://www.parlament.gov.rs/ДРАГАНА_ЂОРЂЕВИЋ.1455.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/52-DjordjevicDragan%D0%B0_150x209_150x0.jpg",
       "occupation": "научник",
-      "residence": "Београд, Стари град"
+      "residence": "Београд, Стари град",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1963
     },
     {
       "id": "1595",
@@ -494,7 +598,9 @@
       "source": "https://www.parlament.gov.rs/ПАВЛЕ_ЂОРЂЕВИЋ.1595.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/53-DjordjevicPavle_150x209_150x0.jpg",
       "occupation": "дипломирани правник",
-      "residence": "Београд, Раковица"
+      "residence": "Београд, Раковица",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1991
     },
     {
       "id": "1511",
@@ -503,7 +609,9 @@
       "source": "https://www.parlament.gov.rs/ТАЊА_ЂОРЂЕВИЋ+ХАМИДОВИЋ.1511.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/54-DjordjevicHamidovicTanja_150x209_150x0.jpg",
       "occupation": "наставник енглеског језика",
-      "residence": "Смедерево"
+      "residence": "Смедерево",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1976
     },
     {
       "id": "1490",
@@ -512,7 +620,9 @@
       "source": "https://www.parlament.gov.rs/МИЛЕНА_ЂОРЂИЈЕВИЋ.1490.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/55-DjordjijevicMilena_150x209_150x0.jpg",
       "occupation": "радница у култури",
-      "residence": "Београд, Звездара"
+      "residence": "Београд, Звездара",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1980
     },
     {
       "id": "1243",
@@ -521,7 +631,9 @@
       "source": "https://www.parlament.gov.rs/ЂОРЂО_ЂОРЂИЋ.1243.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/56-DjordjicDjordjo_150x209_150x0.jpg",
       "occupation": "кошаркашки тренер",
-      "residence": "Сремска Митровица"
+      "residence": "Сремска Митровица",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1978
     },
     {
       "id": "757",
@@ -530,7 +642,9 @@
       "source": "https://www.parlament.gov.rs/ВЛАДИМИР_ЂУКАНОВИЋ.757.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/57-DjukanovicVladimir_150x209_150x0.jpg",
       "occupation": "адвокат",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1979
     },
     {
       "id": "1578",
@@ -539,7 +653,9 @@
       "source": "https://www.parlament.gov.rs/ЈЕЛЕНА_ЂУКИЋ+МИЛИНКОВИЋ.1578.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/58-DjukicMilinkovicJelena_150x209_150x0.jpg",
       "occupation": "глумица",
-      "residence": "Београд, Стари град"
+      "residence": "Београд, Стари град",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1980
     },
     {
       "id": "1528",
@@ -548,7 +664,9 @@
       "source": "https://www.parlament.gov.rs/ДЕЈАН_ЂУРЂЕВ.1528.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/59-DjurdjevDejan_150x209_150x0.jpg",
       "occupation": "професор историје",
-      "residence": "Сремски Карловци"
+      "residence": "Сремски Карловци",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1973
     },
     {
       "id": "1472",
@@ -557,7 +675,9 @@
       "source": "https://www.parlament.gov.rs/ДУШАН_ЂУРЂЕВИЋ.1472.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/60-DjurdjevicDusan_150x209_150x0.jpg",
       "occupation": "универзитетски професор у пензији",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1960
     },
     {
       "id": "1034",
@@ -566,7 +686,9 @@
       "source": "https://www.parlament.gov.rs/НЕВЕНА_ЂУРИЋ+НИКИТОВИЋ.1034.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/61-DjuricNikitovicNevena_150x209_150x0.jpg",
       "occupation": "мастер професор математике",
-      "residence": "Крушевац"
+      "residence": "Крушевац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1993
     },
     {
       "id": "1546",
@@ -575,7 +697,9 @@
       "source": "https://www.parlament.gov.rs/САРАХ_ЕЛ+САРАГ.1546.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/62-ElSaragSarah_150x209_150x0.jpg",
       "occupation": "адвокат",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1978
     },
     {
       "id": "1620",
@@ -584,7 +708,9 @@
       "source": "https://www.parlament.gov.rs/ЈОВАНА_ЕРДЕЉАН.1620.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/63-ErdeljanJovana_150x209_150x0.jpg",
       "occupation": "професор информатике",
-      "residence": "Зрењанин"
+      "residence": "Зрењанин",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1984
     },
     {
       "id": "1597",
@@ -593,7 +719,9 @@
       "source": "https://www.parlament.gov.rs/ЉИЉАНА_ЖИВКОВИЋ.1597.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/64-ZivkovicLjiljana_150x209_150x0.jpg",
       "occupation": "мастер васпитач",
-      "residence": "Краљево"
+      "residence": "Краљево",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1977
     },
     {
       "id": "1606",
@@ -602,7 +730,9 @@
       "source": "https://www.parlament.gov.rs/ДРАГАНА_ЖИВКОВИЋ+-+ОБРАДОВИЋ.1606.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/65-ZivkovicObradovicDragana_150x209_150x0.jpg",
       "occupation": "дипломирани инжењер рударства",
-      "residence": "Бор"
+      "residence": "Бор",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1964
     },
     {
       "id": "1571",
@@ -611,7 +741,9 @@
       "source": "https://www.parlament.gov.rs/ТАТЈАНА_ЖУНИЋ.1571.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/66-ZunicTatjana_150x209_150x0.jpg",
       "occupation": "специјалиста фармације",
-      "residence": "Београд, Раковица"
+      "residence": "Београд, Раковица",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1971
     },
     {
       "id": "1184",
@@ -620,7 +752,9 @@
       "source": "https://www.parlament.gov.rs/МАРИЈА_ЗДРАВКОВИЋ.1184.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/67-ZdravkovicMarija_150x209_150x0.jpg",
       "occupation": "ванредни професор факултета, специјалиста кардиологије",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1973
     },
     {
       "id": "1560",
@@ -629,7 +763,9 @@
       "source": "https://www.parlament.gov.rs/МИЛАН_ЗДРАВКОВИЋ.1560.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/68-ZdravkovicMilan_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1970
     },
     {
       "id": "1295",
@@ -638,7 +774,9 @@
       "source": "https://www.parlament.gov.rs/УСАМЕ_ЗУКОРЛИЋ.1295.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/69-ZukorlicUsame_150x209_150x0.jpg",
       "occupation": "дипломирани правник",
-      "residence": "Нови Пазар"
+      "residence": "Нови Пазар",
+      "nominatingParty": "Странка правде и помирења (СПП)",
+      "birthYear": 1992
     },
     {
       "id": "1468",
@@ -647,7 +785,9 @@
       "source": "https://www.parlament.gov.rs/ДЕЈАН_ИВАНИШЕВИЋ.1468.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/70-IvanisevicDejan_150x209_150x0.jpg",
       "occupation": "наставник",
-      "residence": "Нови Сад, Кисач"
+      "residence": "Нови Сад, Кисач",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1990
     },
     {
       "id": "1187",
@@ -656,7 +796,9 @@
       "source": "https://www.parlament.gov.rs/ЛЕПОМИР_ИВКОВИЋ.1187.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/71-IvkovicLepomir_150x209_150x0.jpg",
       "occupation": "глумац",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1959
     },
     {
       "id": "1480",
@@ -665,7 +807,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДРА_ИЛИЋ.1480.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/72-IlicAleksandra_150x209_150x0.jpg",
       "occupation": "професор на универзитету",
-      "residence": "Београд, Звездара"
+      "residence": "Београд, Звездара",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1981
     },
     {
       "id": "1344",
@@ -674,7 +818,9 @@
       "source": "https://www.parlament.gov.rs/СОЊА_ИЛИЋ.1344.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/73-IlicSonja_150x209_150x0.jpg",
       "occupation": "специјалиста физикалне медицине и рехабилитације",
-      "residence": "Приштина, Грачаница"
+      "residence": "Приштина, Грачаница",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1981
     },
     {
       "id": "1537",
@@ -683,7 +829,9 @@
       "source": "https://www.parlament.gov.rs/ДЕЈАН_ЈАКШИЋ.1537.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/74-JaksicDejan_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1974
     },
     {
       "id": "991",
@@ -692,7 +840,9 @@
       "source": "https://www.parlament.gov.rs/СТАНИСЛАВА_ЈАНОШЕВИЋ.991.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/75-JanosevicStanislava_150x209_150x0.jpg",
       "occupation": "мастер економије",
-      "residence": "Зрењанин"
+      "residence": "Зрењанин",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1986
     },
     {
       "id": "1443",
@@ -700,7 +850,9 @@
       "group": "174",
       "source": "https://www.parlament.gov.rs/МИЛОШ_ЈЕВТИЋ.1443.245.html",
       "occupation": "доктор организационих наука",
-      "residence": "Београд, Чукарица"
+      "residence": "Београд, Чукарица",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1978
     },
     {
       "id": "1515",
@@ -709,7 +861,9 @@
       "source": "https://www.parlament.gov.rs/ЈОВАНА_ЈЕМОВИЋ.1515.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/77-JemovicJovana_150x209_150x0.jpg",
       "occupation": "дипломирани инжењер технологије",
-      "residence": "Рашка, Баљевац"
+      "residence": "Рашка, Баљевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1992
     },
     {
       "id": "1029",
@@ -718,7 +872,9 @@
       "source": "https://www.parlament.gov.rs/МИЛЕНКО_ЈОВАНОВ.1029.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/78_JovanovMilenko_150x209_150x0.jpg",
       "occupation": "дипломиран правник",
-      "residence": "Кикинда"
+      "residence": "Кикинда",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1980
     },
     {
       "id": "1577",
@@ -727,7 +883,9 @@
       "source": "https://www.parlament.gov.rs/ВЕРИЦА+_ЈОВАНОВИЋ.1577.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/79-JovanovicVerica_150x209_150x0.jpg",
       "occupation": "лекар специјалиста, ванредни професор",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1966
     },
     {
       "id": "1477",
@@ -736,7 +894,9 @@
       "source": "https://www.parlament.gov.rs/ВЛАДАН_ЈОВАНОВИЋ.1477.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/80-JovanovicVladan_150x209_150x0.jpg",
       "occupation": "независни консултант",
-      "residence": "Београд, Раковица"
+      "residence": "Београд, Раковица",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1966
     },
     {
       "id": "1558",
@@ -745,7 +905,9 @@
       "source": "https://www.parlament.gov.rs/ДРАГАН_ЈОВАНОВИЋ.1558.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/81-JovanovicDragan_150x209_150x0.jpg",
       "occupation": "драмски уметник",
-      "residence": "Београд, Земун"
+      "residence": "Београд, Земун",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1965
     },
     {
       "id": "1549",
@@ -754,7 +916,9 @@
       "source": "https://www.parlament.gov.rs/МИЛИЦА_ЈОВАНОВИЋ.1549.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/82-JovanovicMilica_150x209_150x0.jpg",
       "occupation": "доктор организационих наука",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1989
     },
     {
       "id": "59",
@@ -763,7 +927,9 @@
       "source": "https://www.parlament.gov.rs/НАТАША_ЈОВАНОВИЋ.59.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/83-JovanovicNatasa_150x209_150x0.jpg",
       "occupation": "туристички водич",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1966
     },
     {
       "id": "1509",
@@ -772,7 +938,9 @@
       "source": "https://www.parlament.gov.rs/РАСТКО_ЈОВИЋ.1509.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/84-JovicRastko_150x209_150x0.jpg",
       "occupation": "професор теологије",
-      "residence": "Београд, Звездара"
+      "residence": "Београд, Звездара",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1978
     },
     {
       "id": "1314",
@@ -781,7 +949,9 @@
       "source": "https://www.parlament.gov.rs/БРАНИСЛАВ_ЈОСИФОВИЋ.1314.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/85-JosifovicBranislav_150x209_150x0.jpg",
       "occupation": "дипломирани инжењер менаџмента",
-      "residence": "Књажевац"
+      "residence": "Књажевац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1991
     },
     {
       "id": "863",
@@ -790,7 +960,9 @@
       "source": "https://www.parlament.gov.rs/ШАИП_КАМБЕРИ.863.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/86-KamberiSaip_150x209_150x0.jpg",
       "occupation": "дипломирани правник",
-      "residence": "Бујановац"
+      "residence": "Бујановац",
+      "electoralList": "„АЛБАНСКА КОАЛИЦИЈА” – “KOALICIONI SHQIPTAR”",
+      "birthYear": 1964
     },
     {
       "id": "1453",
@@ -799,7 +971,9 @@
       "source": "https://www.parlament.gov.rs/ЗЛАТКО_КОКАНОВИЋ.1453.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/87_KokanovicZlatko_150x209_150x0.jpg",
       "occupation": "пољопривредник",
-      "residence": "Лозница, Горње Недељице"
+      "residence": "Лозница, Горње Недељице",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1976
     },
     {
       "id": "1015",
@@ -808,7 +982,9 @@
       "source": "https://www.parlament.gov.rs/ЈОВАН_КОЛУНЏИЈА.1015.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/14_saziv/KolundzijaJovan_150x0.jpg",
       "occupation": "магистар виолине",
-      "residence": "Београд, Савски венац"
+      "residence": "Београд, Савски венац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1948
     },
     {
       "id": "1615",
@@ -817,7 +993,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСА_КОНДИЋ.1615.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/89_KondicAleksa_150x209_150x0.jpg",
       "occupation": "мастер политиколог",
-      "residence": "Рума"
+      "residence": "Рума",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1994
     },
     {
       "id": "1057",
@@ -826,7 +1004,9 @@
       "source": "https://www.parlament.gov.rs/МИРОСЛАВ_КОНДИЋ.1057.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/90_KondicMiroslav_150x209_150x0.jpg",
       "occupation": "дипломирани мастер економије",
-      "residence": "Оџаци"
+      "residence": "Оџаци",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1980
     },
     {
       "id": "1588",
@@ -834,7 +1014,9 @@
       "group": "173",
       "source": "https://www.parlament.gov.rs/МАРКО_КОРАЋ.1588.245.html",
       "occupation": "дипломирани економиста",
-      "residence": "Београд, Палилула"
+      "residence": "Београд, Палилула",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1994
     },
     {
       "id": "1347",
@@ -843,7 +1025,9 @@
       "source": "https://www.parlament.gov.rs/РИСТО_КОСТОВ.1347.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/92-KostovRisto_150x209_150x0.jpg",
       "occupation": "дипломирани политиколог",
-      "residence": "Београд, Чукарица"
+      "residence": "Београд, Чукарица",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1954
     },
     {
       "id": "1497",
@@ -852,7 +1036,9 @@
       "source": "https://www.parlament.gov.rs/ИМРЕ_КРИЗМАНИЋ.1497.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/93-KrizmanicImre_150x209_150x0.jpg",
       "occupation": "дипломирани биолог",
-      "residence": "Београд, Стари град"
+      "residence": "Београд, Стари град",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1962
     },
     {
       "id": "1062",
@@ -861,7 +1047,9 @@
       "source": "https://www.parlament.gov.rs/СТЕФАН_КРКОБАБИЋ.1062.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/14_saziv/KrkobabicStefan_150x0.jpg",
       "occupation": "дипломирани менаџер за односе са јавношћу",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1989
     },
     {
       "id": "1461",
@@ -870,7 +1058,9 @@
       "source": "https://www.parlament.gov.rs/МАЈА_КРСТИЋ.1461.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/95-KrsticMaja_150x209_150x0.jpg",
       "occupation": "лекар",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1970
     },
     {
       "id": "1458",
@@ -879,7 +1069,9 @@
       "source": "https://www.parlament.gov.rs/МИТАР_КРСТИЋ.1458.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/96-KrsticMitar_150x209_150x0.jpg",
       "occupation": "дипломирани правник",
-      "residence": "Прокупље"
+      "residence": "Прокупље",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1979
     },
     {
       "id": "1570",
@@ -888,7 +1080,9 @@
       "source": "https://www.parlament.gov.rs/МЛАДЕН_КРСТИЋ.1570.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/97-KrsticMladen_150x209_150x0.jpg",
       "occupation": "агроном",
-      "residence": "Алексинац"
+      "residence": "Алексинац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1976
     },
     {
       "id": "1498",
@@ -897,7 +1091,9 @@
       "source": "https://www.parlament.gov.rs/НЕМАЊА_КРСТИЋ.1498.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/98-KrsticNemanja_150x209_150x0.jpg",
       "occupation": "доцент",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1984
     },
     {
       "id": "1600",
@@ -906,7 +1102,9 @@
       "source": "https://www.parlament.gov.rs/НИНА_КУБУРОВИЋ.1600.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/KuburovicNina_150x209_150x0.jpg",
       "occupation": "новинар",
-      "residence": "Гроцка, Винча"
+      "residence": "Гроцка, Винча",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1994
     },
     {
       "id": "1508",
@@ -915,7 +1113,9 @@
       "source": "https://www.parlament.gov.rs/ТИБОР_ЛАЗАР.1508.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/100-LazarTibor_150x209_150x0.jpg",
       "occupation": "уметник",
-      "residence": "Сента"
+      "residence": "Сента",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1980
     },
     {
       "id": "780",
@@ -924,7 +1124,9 @@
       "source": "https://www.parlament.gov.rs/ДАРКО_ЛАКЕТИЋ.780.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/101-LaketicDarko_150x209_150x0.jpg",
       "occupation": "доцент доктор",
-      "residence": "Прокупље"
+      "residence": "Прокупље",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1975
     },
     {
       "id": "1594",
@@ -933,7 +1135,9 @@
       "source": "https://www.parlament.gov.rs/ЛУКА_ЛАЛОШЕВИЋ.1594.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/102_LalosevicLuka_150x209_150x0.jpg",
       "occupation": "студент",
-      "residence": "Рума"
+      "residence": "Рума",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 2001
     },
     {
       "id": "1541",
@@ -942,7 +1146,9 @@
       "source": "https://www.parlament.gov.rs/МАРИЈА_ЛЕСЈАК.1541.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/103-LesjakMarija_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Нови Сад, Сремска Каменица"
+      "residence": "Нови Сад, Сремска Каменица",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1984
     },
     {
       "id": "1579",
@@ -951,7 +1157,9 @@
       "source": "https://www.parlament.gov.rs/БРАНИСЛАВ_ЛЕЧИЋ.1579.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/104-LecicBranislav_150x209_150x0.jpg",
       "occupation": "глумац",
-      "residence": "Београд, Савски венац"
+      "residence": "Београд, Савски венац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1955
     },
     {
       "id": "1545",
@@ -960,7 +1168,9 @@
       "source": "https://www.parlament.gov.rs/ИРЕНА_ЉУБОМИРОВИЋ.1545.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/105-LjubomirovicIrena_150x209_150x0.jpg",
       "occupation": "професор универзитета",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1974
     },
     {
       "id": "1442",
@@ -969,7 +1179,9 @@
       "source": "https://www.parlament.gov.rs/AДЕМ_МАВРИЋ.1442.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/106-MavricAdem_150x209_150x0.jpg",
       "occupation": "политиколог",
-      "residence": "Нови Пазар"
+      "residence": "Нови Пазар",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1997
     },
     {
       "id": "1503",
@@ -978,7 +1190,9 @@
       "source": "https://www.parlament.gov.rs/ВЛАДАН_МАНЧИЋ.1503.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/107_MancicVladan_150x209_150x0.jpg",
       "occupation": "адвокат",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1982
     },
     {
       "id": "1624",
@@ -987,7 +1201,9 @@
       "source": "https://www.parlament.gov.rs/ДЕЈАН_МАРИНКОВИЋ.1624.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/108_MarinkovicDejan_150x209_150x0.jpg",
       "occupation": "мастер правник",
-      "residence": "Крушевац, Мачковац"
+      "residence": "Крушевац, Мачковац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1992
     },
     {
       "id": "1591",
@@ -996,7 +1212,9 @@
       "source": "https://www.parlament.gov.rs/МИРКА_МАРИНКОВИЋ.1591.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/109-MarinkovicMirka_150x209_150x0.jpg",
       "occupation": "дипломирани правник",
-      "residence": "Београд, Земун"
+      "residence": "Београд, Земун",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1966
     },
     {
       "id": "450",
@@ -1005,7 +1223,9 @@
       "source": "https://www.parlament.gov.rs/ДУШАН_МАРИЋ.450.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/110-MaricDusan_150x209_150x0.jpg",
       "occupation": "новинар",
-      "residence": "Велика Плана"
+      "residence": "Велика Плана",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1963
     },
     {
       "id": "1608",
@@ -1014,7 +1234,9 @@
       "source": "https://www.parlament.gov.rs/ЛАЗАР_МАРИЋ.1608.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/111-MaricLazar_150x209_150x0.jpg",
       "occupation": "струковни мастер инжењер заштите од пожара",
-      "residence": "Младеновац"
+      "residence": "Младеновац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1995
     },
     {
       "id": "1446",
@@ -1023,7 +1245,9 @@
       "source": "https://www.parlament.gov.rs/МИЛИНА_МАРИЋ.1446.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/112-MaricMilina_150x209_150x0.jpg",
       "occupation": "фармацеут",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1965
     },
     {
       "id": "806",
@@ -1032,7 +1256,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДАР_МАРКОВИЋ.806.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/113-MarkovicAleksandar_150x209_150x0.jpg",
       "occupation": "дипломирани економиста",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1981
     },
     {
       "id": "1055",
@@ -1041,7 +1267,9 @@
       "source": "https://www.parlament.gov.rs/ДРАГАН_МАРКОВИЋ.1055.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/114-MarkovicDragan_150x209_150x0.jpg",
       "occupation": "дипломирани педагог - пензионер",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1965
     },
     {
       "id": "1491",
@@ -1050,7 +1278,9 @@
       "source": "https://www.parlament.gov.rs/МАРИЈА_МАРУНА.1491.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/115-MarunaMarija_150x209_150x0.jpg",
       "occupation": "архитекта",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1968
     },
     {
       "id": "1567",
@@ -1059,7 +1289,9 @@
       "source": "https://www.parlament.gov.rs/МИЛАН_МАТИЋ.1567.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/116-MaticMilan_150x209_150x0.jpg",
       "occupation": "дипломирани економиста",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1106",
@@ -1068,7 +1300,9 @@
       "source": "https://www.parlament.gov.rs/РАЈКА+_МАТОВИЋ.1106.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/117-MatovicRajka_150x209_150x0.jpg",
       "occupation": "дипломирани биохемичар",
-      "residence": "Београд, Сурчин, Јаково"
+      "residence": "Београд, Сурчин, Јаково",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1989
     },
     {
       "id": "1616",
@@ -1077,7 +1311,9 @@
       "source": "https://www.parlament.gov.rs/ИВАНА_МАЦАК.1616.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/118-MacakIvana_150x209_150x0.jpg",
       "occupation": "мастер социјални радник",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 2000
     },
     {
       "id": "1196",
@@ -1086,7 +1322,9 @@
       "source": "https://www.parlament.gov.rs/НАДА_МАЦУРА.1196.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/119-MacuraNada_150x209_150x0.jpg",
       "occupation": "доктор, специјалиста",
-      "residence": "Београд, Савски венац"
+      "residence": "Београд, Савски венац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1948
     },
     {
       "id": "1573",
@@ -1095,7 +1333,9 @@
       "source": "https://www.parlament.gov.rs/ЈАНКО_МЕЂЕДОВИЋ.1573.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/120-MedjedovicJanko_150x209_150x0.jpg",
       "occupation": "психолог",
-      "residence": "Београд, Земун"
+      "residence": "Београд, Земун",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1981
     },
     {
       "id": "1580",
@@ -1104,7 +1344,9 @@
       "source": "https://www.parlament.gov.rs/АДРИЈАНА_МЕСАРОВИЋ.1580.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/121_MesarovicAdrijana_150x209_150x0.jpg",
       "occupation": "мастер економије",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1981
     },
     {
       "id": "1625",
@@ -1113,7 +1355,9 @@
       "source": "https://www.parlament.gov.rs/ВИСАР_МЕХМЕТИ.1625.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/122-MehmetiVisar_150x209_150x0.jpg",
       "occupation": "дипломирани правник",
-      "residence": "Прешево"
+      "residence": "Прешево",
+      "electoralList": "„АЛБАНСКА КОАЛИЦИЈА” – “KOALICIONI SHQIPTAR”",
+      "birthYear": 1983
     },
     {
       "id": "1492",
@@ -1122,7 +1366,9 @@
       "source": "https://www.parlament.gov.rs/ИВАН_МИЈАИЛОВИЋ.1492.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/123-MijailovicIvan_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1969
     },
     {
       "id": "1576",
@@ -1131,7 +1377,9 @@
       "source": "https://www.parlament.gov.rs/ИГОР_МИКИТИШИН.1576.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/124-MikitisinIgor_150x209_150x0.jpg",
       "occupation": "архитекта",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1991
     },
     {
       "id": "1482",
@@ -1140,7 +1388,9 @@
       "source": "https://www.parlament.gov.rs/НИКОЛА_МИКИЋ.1482.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/125-MikicNikola_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Лесковац"
+      "residence": "Лесковац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1990
     },
     {
       "id": "1489",
@@ -1149,7 +1399,9 @@
       "source": "https://www.parlament.gov.rs/УРОШ_МИКИЋ.1489.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/126-MikicUros_150x209_150x0.jpg",
       "occupation": "Професор српског језика и књижевности",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1997
     },
     {
       "id": "789",
@@ -1158,7 +1410,9 @@
       "source": "https://www.parlament.gov.rs/МИЛИЈА_МИЛЕТИЋ.789.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/14_saziv/MileticMilija_150x0.jpg",
       "occupation": "ветеринарски техничар",
-      "residence": "Сврљиг"
+      "residence": "Сврљиг",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1968
     },
     {
       "id": "1581",
@@ -1167,7 +1421,9 @@
       "source": "https://www.parlament.gov.rs/СВЕТЛАНА_МИЛЕТИЋ+-+ДРАКУЛИЋ.1581.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/128-MileticDrakulicSvetalana_150x209_150x0.jpg",
       "occupation": "професор неуролог",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1965
     },
     {
       "id": "1556",
@@ -1176,7 +1432,9 @@
       "source": "https://www.parlament.gov.rs/ДРАГАН_МИЛИЋЕВ.1556.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/129-MilicevDragan_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Београд, Чукарица"
+      "residence": "Београд, Чукарица",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1968
     },
     {
       "id": "1467",
@@ -1185,7 +1443,9 @@
       "source": "https://www.parlament.gov.rs/ЖИВОЈИН_МИЛОВАНОВИЋ.1467.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/130-MilovanovicZivojin_150x209_150x0.jpg",
       "occupation": "радник",
-      "residence": "Београд, Лазаревац"
+      "residence": "Београд, Лазаревац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1990
     },
     {
       "id": "1550",
@@ -1194,7 +1454,9 @@
       "source": "https://www.parlament.gov.rs/МАРИЈА_МИЛОВАНОВИЋ.1550.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/131-MilovanovicMarija_150x209_150x0.jpg",
       "occupation": "професор разредне наставе",
-      "residence": "Ниш, Доња Врежина"
+      "residence": "Ниш, Доња Врежина",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1973
     },
     {
       "id": "1475",
@@ -1203,7 +1465,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДАР_МИЛОЈКОВИЋ.1475.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/132-MilojkovicAleksandar_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1966
     },
     {
       "id": "1562",
@@ -1212,7 +1476,9 @@
       "source": "https://www.parlament.gov.rs/ИВАН_МИЛОСАВЉЕВИЋ.1562.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/133-MilosavljevicIvan_150x209_150x0.jpg",
       "occupation": "архитекта",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1974
     },
     {
       "id": "1483",
@@ -1221,7 +1487,9 @@
       "source": "https://www.parlament.gov.rs/СТАНИСЛАВ_МИЛОШЕВИЋ.1483.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/134-MilosevicStanislav_150x209_150x0.jpg",
       "occupation": "aстрофизичар",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1989
     },
     {
       "id": "1041",
@@ -1230,7 +1498,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДАР_МИРКОВИЋ.1041.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/135-MirkovicAleksandar_150x209_150x0.jpg",
       "occupation": "дипломирани економиста",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1988
     },
     {
       "id": "1569",
@@ -1239,7 +1509,9 @@
       "source": "https://www.parlament.gov.rs/ПЕТАР_МИТОВ.1569.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/136-MitovPetar_150x209_150x0.jpg",
       "occupation": "адвокат",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1997
     },
     {
       "id": "1540",
@@ -1248,7 +1520,9 @@
       "source": "https://www.parlament.gov.rs/МАРИЈА_МИТРОВИЋ.1540.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/137-MitrovicMarija_150x209_150x0.jpg",
       "occupation": "наставник физичког васпитања",
-      "residence": "Краљево"
+      "residence": "Краљево",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1978
     },
     {
       "id": "1427",
@@ -1257,7 +1531,9 @@
       "source": "https://www.parlament.gov.rs/ЗДРАВКО_МЛАДЕНОВИЋ.1427.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/138-MladenovicZdravko_150x209_150x0.jpg",
       "occupation": "професор математике",
-      "residence": "Баточина"
+      "residence": "Баточина",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1977
     },
     {
       "id": "1102",
@@ -1266,7 +1542,9 @@
       "source": "https://www.parlament.gov.rs/МАРКО_МЛАДЕНОВИЋ.1102.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/139-MladenovicMarko_150x209_150x0.jpg",
       "occupation": "мастер инжењер заштите животне средине",
-      "residence": "Панчево, Јабука"
+      "residence": "Панчево, Јабука",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1990
     },
     {
       "id": "1529",
@@ -1275,7 +1553,9 @@
       "source": "https://www.parlament.gov.rs/СТЕФАН_МЛАДЕНОВИЋ.1529.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/140-MladenovicStefan_150x209_150x0.jpg",
       "occupation": "глумац",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1987
     },
     {
       "id": "1621",
@@ -1284,7 +1564,9 @@
       "source": "https://www.parlament.gov.rs/ПРЕДРАГ_МОМЧИЛОВИЋ.1621.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/141-MomcilovicPredrag_150x209_150x0.jpg",
       "occupation": "дипломирани правник",
-      "residence": "Лесковац"
+      "residence": "Лесковац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1977
     },
     {
       "id": "1058",
@@ -1293,7 +1575,9 @@
       "source": "https://www.parlament.gov.rs/УГЉЕША_МРДИЋ.1058.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/142-MrdicUgljesa_150x209_150x0.jpg",
       "occupation": "доктор економских наука",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1978
     },
     {
       "id": "1456",
@@ -1302,7 +1586,9 @@
       "source": "https://www.parlament.gov.rs/ПРЕДРАГ_МРЂА.1456.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/143-MrdjaPredrag_150x209_150x0.jpg",
       "occupation": "ванредни професор",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1986
     },
     {
       "id": "1611",
@@ -1311,7 +1597,9 @@
       "source": "https://www.parlament.gov.rs/МАРИНА_НЕДЕЉКОВИЋ.1611.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/144-NedeljkovicMarina_150x209_150x0.jpg",
       "occupation": "доктор социолошких наука",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1989
     },
     {
       "id": "1448",
@@ -1320,7 +1608,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДАР_НЕШКОВИЋ.1448.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/145-NeskovicAleksandar_150x209_150x0.jpg",
       "occupation": "лекар",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1959
     },
     {
       "id": "1337",
@@ -1329,7 +1619,9 @@
       "source": "https://www.parlament.gov.rs/ГОРАН_НИКОЛИЋ.1337.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/146-NikolicGoran_150x209_150x0.jpg",
       "occupation": "дипломирани економиста",
-      "residence": "Врање"
+      "residence": "Врање",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1976
     },
     {
       "id": "1038",
@@ -1338,7 +1630,9 @@
       "source": "https://www.parlament.gov.rs/ДАНИЈЕЛА_НИКОЛИЋ.1038.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/147-NikolicDanijela_150x209_150x0.jpg",
       "occupation": "магистар комуникологије",
-      "residence": "Косовска Митровица"
+      "residence": "Косовска Митровица",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1978
     },
     {
       "id": "1514",
@@ -1347,7 +1641,9 @@
       "source": "https://www.parlament.gov.rs/МАРКО_НИКОЛИЋ.1514.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/148-NikolicMarko_150x209_150x0.jpg",
       "occupation": "редовни професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1979
     },
     {
       "id": "1526",
@@ -1356,7 +1652,9 @@
       "source": "https://www.parlament.gov.rs/МИРЈАНА_НИКОЛИЋ.1526.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/149-NikolicMirjana_150x209_150x0.jpg",
       "occupation": "универзитетски професор",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1966
     },
     {
       "id": "718",
@@ -1365,7 +1663,9 @@
       "source": "https://www.parlament.gov.rs/ЈАСМИНА_ОБРАДОВИЋ.718.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/150-ObradovicJasmina_150x209_150x0.jpg",
       "occupation": "пензионер",
-      "residence": "Нови Сад, Футог"
+      "residence": "Нови Сад, Футог",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1961
     },
     {
       "id": "1495",
@@ -1374,7 +1674,9 @@
       "source": "https://www.parlament.gov.rs/ЉУБИЦА_ОПАРНИЦА.1495.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/151-OparnicaLjubica_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1972
     },
     {
       "id": "1589",
@@ -1383,7 +1685,9 @@
       "source": "https://www.parlament.gov.rs/ЈЕЛЕНА_ПАВЛОВИЋ.1589.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/152-PavlovicJelena_150x209_150x0.jpg",
       "occupation": "мастер менаџер",
-      "residence": "Шабац, Маови"
+      "residence": "Шабац, Маови",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1985
     },
     {
       "id": "1586",
@@ -1392,7 +1696,9 @@
       "source": "https://www.parlament.gov.rs/МИЛОШ_ПАВЛОВИЋ.1586.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/154-PavlovicMilos_150x209_150x0.jpg",
       "occupation": "студент",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 2003
     },
     {
       "id": "1626",
@@ -1401,7 +1707,9 @@
       "source": "https://www.parlament.gov.rs/ЏЕНАН_ПАЛАМАР.1626.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/155-PalamerDzenan_150x209_150x0.jpg",
       "occupation": "дипломирани менаџер",
-      "residence": "Нови Пазар"
+      "residence": "Нови Пазар",
+      "electoralList": "РАСИМ ЉАЈИЋ – ЉУДСКИ (СДП – ЦДП)",
+      "birthYear": 1980
     },
     {
       "id": "1592",
@@ -1410,7 +1718,9 @@
       "source": "https://www.parlament.gov.rs/ВЛАДИМИР_ПАНТЕЛИЋ.1592.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/156-PantelicVladimir_150x209_150x0.jpg",
       "occupation": "доктор медицине - хирург",
-      "residence": "Ваљево"
+      "residence": "Ваљево",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1980
     },
     {
       "id": "617",
@@ -1419,7 +1729,9 @@
       "source": "https://www.parlament.gov.rs/БИЉАНА_ПАНТИЋ+ПИЉА.617.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/157-PanticPiljaBiljana_150x209_150x0.jpg",
       "occupation": "адвокат",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1983
     },
     {
       "id": "324",
@@ -1428,7 +1740,9 @@
       "source": "https://www.parlament.gov.rs/БАЛИНТ_ПАСТОР.324.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/158-PastorBalint_150x209_150x0.jpg",
       "occupation": "ванредни професор универзитета",
-      "residence": "Суботица"
+      "residence": "Суботица",
+      "nominatingParty": "Савез војвођанских Мађара (СВМ-VMSZ)",
+      "birthYear": 1979
     },
     {
       "id": "1445",
@@ -1437,7 +1751,9 @@
       "source": "https://www.parlament.gov.rs/ТАТЈАНА_ПАУНОВИЋ.1445.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/159-PaunovicTatjana_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1964
     },
     {
       "id": "1565",
@@ -1446,7 +1762,9 @@
       "source": "https://www.parlament.gov.rs/ТАТЈАНА_ПЕЈЧИЋ.1565.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/160-PejcicTatjana_150x209_150x0.jpg",
       "occupation": "редовни професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1961
     },
     {
       "id": "1543",
@@ -1455,7 +1773,9 @@
       "source": "https://www.parlament.gov.rs/ГОРАН_ПЕРИШИЋ.1543.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/161-PerisicGoran_150x209_150x0.jpg",
       "occupation": "руковалац рударских машина",
-      "residence": "Београд, Лазаревац, Жупањац"
+      "residence": "Београд, Лазаревац, Жупањац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1976
     },
     {
       "id": "1466",
@@ -1464,7 +1784,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДРА_ПЕРКОВ.1466.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/162-PerkovAleksandra_150x209_150x0.jpg",
       "occupation": "лекар",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1975
     },
     {
       "id": "1336",
@@ -1473,7 +1795,9 @@
       "source": "https://www.parlament.gov.rs/МИРОСЛАВ+_ПЕТРАШИНОВИЋ.1336.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/163-PetrasinovicMiroslav_150x209_150x0.jpg",
       "occupation": "дипломирани правник",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1985
     },
     {
       "id": "1501",
@@ -1482,7 +1806,9 @@
       "source": "https://www.parlament.gov.rs/ИВАНА_ПЕТРОВИЋ.1501.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/164-PetrovicIvana_150x209_150x0.jpg",
       "occupation": "новинарка",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1969
     },
     {
       "id": "1525",
@@ -1491,7 +1817,9 @@
       "source": "https://www.parlament.gov.rs/ЈЕЛЕНА_ПЕТРОВИЋ.1525.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/165-PetrovicJelena_150x209_150x0.jpg",
       "occupation": "специјалиста интерне медицине - ендокринолог",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1974
     },
     {
       "id": "1465",
@@ -1500,7 +1828,9 @@
       "source": "https://www.parlament.gov.rs/МИЛЕНА_ПЕТРОВИЋ.1465.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/166-PetrovicMilena_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1975
     },
     {
       "id": "1023",
@@ -1509,7 +1839,9 @@
       "source": "https://www.parlament.gov.rs/ОЉА_ПЕТРОВИЋ.1023.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/167-PetrovicOlja_150x209_150x0.jpg",
       "occupation": "мастер правник",
-      "residence": "Пирот, Трњана"
+      "residence": "Пирот, Трњана",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1990
     },
     {
       "id": "1500",
@@ -1518,7 +1850,9 @@
       "source": "https://www.parlament.gov.rs/ТАТЈАНА_ПЕТРОВИЋ+-+РОПРЕТ.1500.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/169-PetrovicRopretTatjana_150x209_150x0.jpg",
       "occupation": "каратисткиња",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1967
     },
     {
       "id": "1481",
@@ -1527,7 +1861,9 @@
       "source": "https://www.parlament.gov.rs/МАРИНА_ПЕТРОВИЋ+ЈУЛИЦХ.1481.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/168-PetrovicJulichMarina_150x209_150x0.jpg",
       "occupation": "професорка",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1968
     },
     {
       "id": "1459",
@@ -1536,7 +1872,9 @@
       "source": "https://www.parlament.gov.rs/МИЛАНА_ПИСАРИЋ.1459.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/170-PisaricMilana_150x209_150x0.jpg",
       "occupation": "правник",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1984
     },
     {
       "id": "1584",
@@ -1545,7 +1883,9 @@
       "source": "https://www.parlament.gov.rs/СВЕТЛАНА_ПОПАДИЋ.1584.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/171-PopadicSvetalana_150x209_150x0.jpg",
       "occupation": "руководилац клинике, лекар специјалиста, ванредни професор",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1974
     },
     {
       "id": "1516",
@@ -1554,7 +1894,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДРА_ПОПИН.1516.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/172-PopinAleksandra_150x209_150x0.jpg",
       "occupation": "виши предавач струковних студија",
-      "residence": "Нови Сад, Петроварадин"
+      "residence": "Нови Сад, Петроварадин",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1972
     },
     {
       "id": "1531",
@@ -1563,7 +1905,9 @@
       "source": "https://www.parlament.gov.rs/ДАЛИБОРКА_ПУРИЋ.1531.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/173-PuricDaliborka_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Ужице"
+      "residence": "Ужице",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1975
     },
     {
       "id": "302",
@@ -1572,7 +1916,9 @@
       "source": "https://www.parlament.gov.rs/МАРИНА_РАГУШ.302.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/174-RagusMarina_150x209_150x0.jpg",
       "occupation": "политиколог",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1969
     },
     {
       "id": "1180",
@@ -1581,7 +1927,9 @@
       "source": "https://www.parlament.gov.rs/СТОЈАН_РАДЕНОВИЋ.1180.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/175-RadenovicStojan_150x209_150x0.jpg",
       "occupation": "пензионисани професор",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1948
     },
     {
       "id": "118",
@@ -1590,7 +1938,9 @@
       "source": "https://www.parlament.gov.rs/ВЈЕРИЦА_РАДЕТА.118.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/176-RadetaVjerica_150x209_150x0.jpg",
       "occupation": "дипломирани правник",
-      "residence": "Београд, Земун"
+      "residence": "Београд, Земун",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1955
     },
     {
       "id": "1050",
@@ -1599,7 +1949,9 @@
       "source": "https://www.parlament.gov.rs/МИЛАН_РАДИН.1050.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/177-RadinMilan_150x209_150x0.jpg",
       "occupation": "политиколог/МБА",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1988
     },
     {
       "id": "1520",
@@ -1608,7 +1960,9 @@
       "source": "https://www.parlament.gov.rs/БИЉАНА+_РАДОВАНОВИЋ+БРКАНОВИЋ.1520.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/178-RadovanovicBrkanovicBiljana_150x209_150x0.jpg",
       "occupation": "универзитетски професор",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1964
     },
     {
       "id": "1533",
@@ -1617,7 +1971,9 @@
       "source": "https://www.parlament.gov.rs/УРОШ_РАДОВАНЧЕВ.1533.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/179-RadovancevUros_150x209_150x0.jpg",
       "occupation": "дипломирани правник",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1983
     },
     {
       "id": "1486",
@@ -1626,7 +1982,9 @@
       "source": "https://www.parlament.gov.rs/ВЕРА_РАДОВИЋ.1486.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/180-RadovicVera_150x209_150x0.jpg",
       "occupation": "универзитетски професор",
-      "residence": "Београд, Палилула"
+      "residence": "Београд, Палилула",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1972
     },
     {
       "id": "1590",
@@ -1635,7 +1993,9 @@
       "source": "https://www.parlament.gov.rs/УРОШ_РАДУЛОВИЋ.1590.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/181-RadulovicUros_150x209_150x0.jpg",
       "occupation": "правник",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1988
     },
     {
       "id": "1332",
@@ -1644,7 +2004,9 @@
       "source": "https://www.parlament.gov.rs/ГОРАН_РАКИЋ.1332.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/182-RakicGoran_150x209_150x0.jpg",
       "occupation": "дипломирани економиста",
-      "residence": "Рашка"
+      "residence": "Рашка",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1971
     },
     {
       "id": "1496",
@@ -1653,7 +2015,9 @@
       "source": "https://www.parlament.gov.rs/САНЕЛА_РАМАДАНОВИЋ.1496.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/183-RamadanovicSanela_150x209_150x0.jpg",
       "occupation": "женски фризер",
-      "residence": "Нови Пазар"
+      "residence": "Нови Пазар",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1474",
@@ -1662,7 +2026,9 @@
       "source": "https://www.parlament.gov.rs/МИРЗА_РАМУСОВИЋ.1474.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/184-RamusovicMirza_150x209_150x0.jpg",
       "occupation": "адвокат",
-      "residence": "Нови Пазар"
+      "residence": "Нови Пазар",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1991
     },
     {
       "id": "1619",
@@ -1671,7 +2037,9 @@
       "source": "https://www.parlament.gov.rs/АЊА_РАНКОВИЋ.1619.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/185-RankovicAnja_150x209_150x0.jpg",
       "occupation": "студент",
-      "residence": "Нови Кнежевац"
+      "residence": "Нови Кнежевац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 2001
     },
     {
       "id": "1330",
@@ -1680,7 +2048,9 @@
       "source": "https://www.parlament.gov.rs/ЖЕЉКО_РЕБРАЧА.1330.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/186-RebracaZeljko_150x209_150x0.jpg",
       "occupation": "спортиста",
-      "residence": "Сомбор"
+      "residence": "Сомбор",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1972
     },
     {
       "id": "1544",
@@ -1689,7 +2059,9 @@
       "source": "https://www.parlament.gov.rs/МАРИО_РЕЉАНОВИЋ.1544.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/187-ReljanovicMario_150x209_150x0.jpg",
       "occupation": "доктор правних наука",
-      "residence": "Београд, Палилула"
+      "residence": "Београд, Палилула",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1507",
@@ -1698,7 +2070,9 @@
       "source": "https://www.parlament.gov.rs/ЈУГОСЛАВ_РИСТИЋ.1507.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/188-RisticJugoslav_150x209_150x0.jpg",
       "occupation": "пензионер",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1957
     },
     {
       "id": "598",
@@ -1707,7 +2081,9 @@
       "source": "https://www.parlament.gov.rs/МАРИЈАН_РИСТИЧЕВИЋ.598.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/189-RisticevicMarijan_150x209_150x0.jpg",
       "occupation": "пољопривредник",
-      "residence": "Инђија, Нови Карловци"
+      "residence": "Инђија, Нови Карловци",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1958
     },
     {
       "id": "1547",
@@ -1716,7 +2092,9 @@
       "source": "https://www.parlament.gov.rs/СУЗАНА_РОГАН.1547.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/190-RoganSuzana_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1971
     },
     {
       "id": "1536",
@@ -1725,7 +2103,9 @@
       "source": "https://www.parlament.gov.rs/АНА_САВИЋ.1536.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/191-SavicAna_150x209_150x0.jpg",
       "occupation": "редовни професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1978
     },
     {
       "id": "1554",
@@ -1734,7 +2114,9 @@
       "source": "https://www.parlament.gov.rs/ВЛАДИМИР_САВИЋ.1554.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/192-SavicVladimir_150x209_150x0.jpg",
       "occupation": "доктор - гинеколог",
-      "residence": "Крушевац"
+      "residence": "Крушевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1970
     },
     {
       "id": "1551",
@@ -1743,7 +2125,9 @@
       "source": "https://www.parlament.gov.rs/СЛОБОДАН_САВИЋ.1551.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/193-SavicSlobodan_150x209_150x0.jpg",
       "occupation": "пензионисани професор",
-      "residence": "Београд, Савски венац"
+      "residence": "Београд, Савски венац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1957
     },
     {
       "id": "1521",
@@ -1752,7 +2136,9 @@
       "source": "https://www.parlament.gov.rs/САЊА_САВЧИЋ.1521.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/194-SavcicSanja_150x209_150x0.jpg",
       "occupation": "правник",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1976
     },
     {
       "id": "1527",
@@ -1761,7 +2147,9 @@
       "source": "https://www.parlament.gov.rs/РАДОМИР_САИЧИЋ.1527.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/195-SaicicRadomir_150x209_150x0.jpg",
       "occupation": "професор универзитета",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1961
     },
     {
       "id": "1598",
@@ -1770,7 +2158,9 @@
       "source": "https://www.parlament.gov.rs/СЛАВИЦА_САНТРАЧ.1598.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/196-SantracSlavica_150x209_150x0.jpg",
       "occupation": "мастер правник",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1959
     },
     {
       "id": "1324",
@@ -1779,7 +2169,9 @@
       "source": "https://www.parlament.gov.rs/НИКОЛА_СЕЛАКОВИЋ.1324.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/197-SelakovicNIkola_150x209_150x0.jpg",
       "occupation": "дипломирани правник - мастер",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1983
     },
     {
       "id": "1530",
@@ -1788,7 +2180,9 @@
       "source": "https://www.parlament.gov.rs/ВЕСНА_СЕНИЧИЋ.1530.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/198-SenicicVesna_150x209_150x0.jpg",
       "occupation": "магистар филолошких наука",
-      "residence": "Краљево"
+      "residence": "Краљево",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1964
     },
     {
       "id": "1513",
@@ -1797,7 +2191,9 @@
       "source": "https://www.parlament.gov.rs/МИКИЦА_СИБИНОВИЋ.1513.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/199-SibinovicMikica_150x209_150x0.jpg",
       "occupation": "редовни професор",
-      "residence": "Стара Пазова"
+      "residence": "Стара Пазова",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1979
     },
     {
       "id": "1559",
@@ -1806,7 +2202,9 @@
       "source": "https://www.parlament.gov.rs/ВЕСНА_СПАСОЈЕВИЋ+БРКИЋ.1559.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/200-SpasojevicBrkicVesna_150x209_150x0.jpg",
       "occupation": "дипломирани машински инжењер",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1971
     },
     {
       "id": "1437",
@@ -1815,7 +2213,9 @@
       "source": "https://www.parlament.gov.rs/ИЛИЈА_СРДАНОВИЋ.1437.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/201-SrdanovicIlija_150x0.jpg",
       "occupation": "лекар",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1970
     },
     {
       "id": "1447",
@@ -1824,7 +2224,9 @@
       "source": "https://www.parlament.gov.rs/ВЕСНА_СРЕЋКОВИЋ.1447.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/202-SreckovicVesna_150x209_150x0.jpg",
       "occupation": "пензионер",
-      "residence": "Чачак"
+      "residence": "Чачак",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1957
     },
     {
       "id": "1614",
@@ -1833,7 +2235,9 @@
       "source": "https://www.parlament.gov.rs/ДЕЈАН_СТАЛОВИЋ.1614.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/203-StalovicDejan_150x209_150x0.jpg",
       "occupation": "дипломирани економиста",
-      "residence": "Лозница, Бања Ковиљача"
+      "residence": "Лозница, Бања Ковиљача",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1973
     },
     {
       "id": "1607",
@@ -1842,7 +2246,9 @@
       "source": "https://www.parlament.gov.rs/ПАВЛЕ_СТАМАТОВИЋ.1607.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/204-StamatovicPavle_150x209_150x0.jpg",
       "occupation": "дипломирани политиколог међународних односа",
-      "residence": "Чајетина"
+      "residence": "Чајетина",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1995
     },
     {
       "id": "1575",
@@ -1851,7 +2257,9 @@
       "source": "https://www.parlament.gov.rs/СВЕТЛАНА_СТАНАРЕВИЋ.1575.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/205-StanarevicSvetlana_150x209_150x0.jpg",
       "occupation": "универзитетски професор",
-      "residence": "Београд, Палилула"
+      "residence": "Београд, Палилула",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1968
     },
     {
       "id": "1444",
@@ -1860,7 +2268,9 @@
       "source": "https://www.parlament.gov.rs/ТИХОМИР_СТАНИЋ.1444.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/206-StanicTihomir_150x209_150x0.jpg",
       "occupation": "глумац",
-      "residence": "Београд, Стари град"
+      "residence": "Београд, Стари град",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1960
     },
     {
       "id": "1438",
@@ -1869,7 +2279,9 @@
       "source": "https://www.parlament.gov.rs/КАТАРИНА_СТАНКОВИЋ.1438.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/207-StankovicKatarina_150x209_150x0.jpg",
       "occupation": "лекар специјалиста",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1974
     },
     {
       "id": "1605",
@@ -1878,7 +2290,9 @@
       "source": "https://www.parlament.gov.rs/МАРИЈА_СТАНКОВИЋ.1605.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/208-StankovicMarija_150x209_150x0.jpg",
       "occupation": "студент",
-      "residence": "Житорађа"
+      "residence": "Житорађа",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 2001
     },
     {
       "id": "1585",
@@ -1887,7 +2301,9 @@
       "source": "https://www.parlament.gov.rs/ГОРАН_СТАНОЈЕВИЋ.1585.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/209_StanojevicGoran_150x209_150x0.jpg",
       "occupation": "професор доктор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1964
     },
     {
       "id": "1603",
@@ -1896,7 +2312,9 @@
       "source": "https://www.parlament.gov.rs/МИЛОШ_СТЕВАНИЋ.1603.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/210-StevanicMilos_150x209_150x0.jpg",
       "occupation": "мастер економиста",
-      "residence": "Чачак, Љубић"
+      "residence": "Чачак, Љубић",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1989
     },
     {
       "id": "1522",
@@ -1905,7 +2323,9 @@
       "source": "https://www.parlament.gov.rs/ЗОРАН_СТЕВАНОВИЋ.1522.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/211-StevanovicZoran_150x209_150x0.jpg",
       "occupation": "редовни професор у пензији",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1956
     },
     {
       "id": "1464",
@@ -1914,7 +2334,9 @@
       "source": "https://www.parlament.gov.rs/ГОРДАНА_СТЕФАНОВИЋ.1464.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/212-StefanovicGordana_150x209_150x0.jpg",
       "occupation": "редовни професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1959
     },
     {
       "id": "1553",
@@ -1923,7 +2345,9 @@
       "source": "https://www.parlament.gov.rs/ЗОРИЦА_СТОЈАНОВИЋ.1553.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/213-StojanovicZorica_150x209_150x0.jpg",
       "occupation": "дипл. инж. технологије",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1982
     },
     {
       "id": "1488",
@@ -1932,7 +2356,9 @@
       "source": "https://www.parlament.gov.rs/СРЕТЕН_СТОЈАНОВИЋ.1488.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/214-StojanovicSreten_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Лесковац"
+      "residence": "Лесковац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1965
     },
     {
       "id": "1557",
@@ -1940,7 +2366,9 @@
       "group": "174",
       "source": "https://www.parlament.gov.rs/ЗОРАН_СТОЈИЉКОВИЋ.1557.245.html",
       "occupation": "политиколог",
-      "residence": "Београд, Вождовац"
+      "residence": "Београд, Вождовац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1953
     },
     {
       "id": "1548",
@@ -1949,7 +2377,9 @@
       "source": "https://www.parlament.gov.rs/ДРАГАН_СТОЈИЋ.1548.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/216-StojicDragan_150x209_150x0.jpg",
       "occupation": "доктор економије",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1583",
@@ -1958,7 +2388,9 @@
       "source": "https://www.parlament.gov.rs/МИЛАН_СТОЈИЧИЋ.1583.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/217-StojicicMilan_150x209_150x0.jpg",
       "occupation": "професор универзитета, лекар специјалиста",
-      "residence": "Београд, Стари град"
+      "residence": "Београд, Стари град",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1965
     },
     {
       "id": "1471",
@@ -1967,7 +2399,9 @@
       "source": "https://www.parlament.gov.rs/ДРАГАН_СТОЈКОВИЋ.1471.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/218-StojkovicDragan_150x209_150x0.jpg",
       "occupation": "професор на Економском факултету",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1983
     },
     {
       "id": "1612",
@@ -1976,7 +2410,9 @@
       "source": "https://www.parlament.gov.rs/МИЛОШ_СТОЈКОВИЋ+.1612.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/219-StojkovicMilos_150x209_150x0.jpg",
       "occupation": "теолог",
-      "residence": "Јагодина"
+      "residence": "Јагодина",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1986
     },
     {
       "id": "1469",
@@ -1985,7 +2421,9 @@
       "source": "https://www.parlament.gov.rs/ДАНИЈЕЛА_СТОШИЋ+ПАНИЋ.1469.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/220-StosicPanicDanijela_150x209_150x0.jpg",
       "occupation": "редовни професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1981
     },
     {
       "id": "1148",
@@ -1994,7 +2432,9 @@
       "source": "https://www.parlament.gov.rs/САМИР_ТАНДИР.1148.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/221-TandirSamir_150x209_150x0.jpg",
       "occupation": "дипломирани економиста",
-      "residence": "Пријепоље"
+      "residence": "Пријепоље",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1984
     },
     {
       "id": "1191",
@@ -2003,7 +2443,9 @@
       "source": "https://www.parlament.gov.rs/НАТАША_ТАСИЋ+КНЕЖЕВИЋ.1191.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/222-TasicKnezevicNatasa_150x209_150x0.jpg",
       "occupation": "оперска уметница",
-      "residence": "Београд, Палилула"
+      "residence": "Београд, Палилула",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1977
     },
     {
       "id": "1518",
@@ -2012,7 +2454,9 @@
       "source": "https://www.parlament.gov.rs/МИЛОШ_ТОДОРОВИЋ.1518.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/223-TodorovicMilos_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1962
     },
     {
       "id": "1462",
@@ -2021,7 +2465,9 @@
       "source": "https://www.parlament.gov.rs/САША_ТОМАС.1462.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/224-TomasSasa_150x209_150x0.jpg",
       "occupation": "пољопривредник",
-      "residence": "Нова Црња, Војвода Степа"
+      "residence": "Нова Црња, Војвода Степа",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1988
     },
     {
       "id": "1622",
@@ -2030,7 +2476,9 @@
       "source": "https://www.parlament.gov.rs/СНЕЖАНА_ТОМИЋ+ГАЈИЋ.1622.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/225-TomicGajisSnezana_150x209_150x0.jpg",
       "occupation": "васпитач",
-      "residence": "Ковин"
+      "residence": "Ковин",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1991
     },
     {
       "id": "1593",
@@ -2039,7 +2487,9 @@
       "source": "https://www.parlament.gov.rs/МИЛИЦА_ТОШИЋ.1593.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/153-TosicMilica_150x209_150x0.jpg",
       "occupation": "васпитач",
-      "residence": "Београд, Гроцка, Калуђерица"
+      "residence": "Београд, Гроцка, Калуђерица",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1983
     },
     {
       "id": "1457",
@@ -2048,7 +2498,9 @@
       "source": "https://www.parlament.gov.rs/ОЛИВЕР_ТОШКОВИЋ.1457.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/226-ToskovicOliver_150x209_150x0.jpg",
       "occupation": "психолог",
-      "residence": "Београд, Стари град"
+      "residence": "Београд, Стари град",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1505",
@@ -2057,7 +2509,9 @@
       "source": "https://www.parlament.gov.rs/АНА_ТРИФУНОВИЋ.1505.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/227-TrifunovicAna_150x209_150x0.jpg",
       "occupation": "доктор медицине",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1534",
@@ -2066,7 +2520,9 @@
       "source": "https://www.parlament.gov.rs/ИВАН_ЋИРИЋ.1534.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/228-CiricIvan_150x209_150x0.jpg",
       "occupation": "редовни професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1980
     },
     {
       "id": "1479",
@@ -2075,7 +2531,9 @@
       "source": "https://www.parlament.gov.rs/ЂОКА_ЋУРЧИЋ.1479.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/229-CurcicDjoka_150x209_150x0.jpg",
       "occupation": "пољопривредник",
-      "residence": "Тител, Вилово"
+      "residence": "Тител, Вилово",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1978
     },
     {
       "id": "1538",
@@ -2084,7 +2542,9 @@
       "source": "https://www.parlament.gov.rs/СЛАВОЉУБ_УЗУНОВИЋ.1538.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/230-UzunovicSlavoljub_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1971
     },
     {
       "id": "1617",
@@ -2093,7 +2553,9 @@
       "source": "https://www.parlament.gov.rs/ИВАНА_ФИЛИПОВИЋ.1617.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/231-FilipovicIvana_150x209_150x0.jpg",
       "occupation": "дипломирани економиста",
-      "residence": "Уб"
+      "residence": "Уб",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1989
     },
     {
       "id": "1473",
@@ -2102,7 +2564,9 @@
       "source": "https://www.parlament.gov.rs/СЛАВИЦА_ФИЛИПОВИЋ.1473.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/232-FilipovicSlavica_150x209_150x0.jpg",
       "occupation": "професорка књижевности",
-      "residence": "Нови Сад"
+      "residence": "Нови Сад",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1974
     },
     {
       "id": "1609",
@@ -2111,7 +2575,9 @@
       "source": "https://www.parlament.gov.rs/ФИЛИП_ФИЛИПОВИЋ.1609.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/233-FilipovicFilip_150x209_150x0.jpg",
       "occupation": "мастер инжењер архитектуре",
-      "residence": "Кладово"
+      "residence": "Кладово",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1998
     },
     {
       "id": "1476",
@@ -2120,7 +2586,9 @@
       "source": "https://www.parlament.gov.rs/САЊА_ФРИЦ.1476.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/234-FricSanja_150x209_150x0.jpg",
       "occupation": "доцент грађевинског факултета",
-      "residence": "Београд, Палилула"
+      "residence": "Београд, Палилула",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1983
     },
     {
       "id": "1493",
@@ -2129,7 +2597,9 @@
       "source": "https://www.parlament.gov.rs/СТАНКО_ФУШТАР.1493.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/235-FustarStanko_150x209_150x0.jpg",
       "occupation": "адвокат",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1985
     },
     {
       "id": "1439",
@@ -2138,7 +2608,9 @@
       "source": "https://www.parlament.gov.rs/ЖЕЉКО_ХУБАЧ.1439.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/236-HubacZeljko_150x209_150x0.jpg",
       "occupation": "драматург",
-      "residence": "Београд, Земун"
+      "residence": "Београд, Земун",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1967
     },
     {
       "id": "1440",
@@ -2147,7 +2619,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДАР_ЦВЕТКОВИЋ.1440.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/237-CvetkovicAleksandar_150x209_150x0.jpg",
       "occupation": "специјалиста опште хирургије",
-      "residence": "Крагујевац"
+      "residence": "Крагујевац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1524",
@@ -2156,7 +2630,9 @@
       "source": "https://www.parlament.gov.rs/ДРАГАН_ЦВЕТКОВИЋ.1524.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/238-CvetkovicDragan_150x209_150x0.jpg",
       "occupation": "професор",
-      "residence": "Лесковац"
+      "residence": "Лесковац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1535",
@@ -2165,7 +2641,9 @@
       "source": "https://www.parlament.gov.rs/МАРИЈАНА_ЦВЕТКОВИЋ+МАРКОВИЋ.1535.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/239-CvetkovicMarkovicMarijana_150x209_150x0.jpg",
       "occupation": "продуценткиња у култури",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1971
     },
     {
       "id": "1564",
@@ -2174,7 +2652,9 @@
       "source": "https://www.parlament.gov.rs/ИГОР_ЦЕГЛЕДИ.1564.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/240-CeglediIgor_150x209_150x0.jpg",
       "occupation": "доктор ветеринарске медицине",
-      "residence": "Нови Сад, Ковиљ"
+      "residence": "Нови Сад, Ковиљ",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1981
     },
     {
       "id": "1552",
@@ -2183,7 +2663,9 @@
       "source": "https://www.parlament.gov.rs/МАЈА_ЦРНОГОРАЦ+ЂУРИЋ.1552.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/241-CrnogoracDjuricMaja_150x209_150x0.jpg",
       "occupation": "дипломирани социјални радник",
-      "residence": "Београд, Нови Београд"
+      "residence": "Београд, Нови Београд",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1982
     },
     {
       "id": "1487",
@@ -2192,7 +2674,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДАР_ЧУПИЋ.1487.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/242-CupicAleksandar_150x209_150x0.jpg",
       "occupation": "доцент",
-      "residence": "Сопот"
+      "residence": "Сопот",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1978
     },
     {
       "id": "1328",
@@ -2201,7 +2685,9 @@
       "source": "https://www.parlament.gov.rs/САЊА_ЏАЈИЋ.1328.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/14_saziv/DzajicSanja_150x0.jpg",
       "occupation": "економиста мастер",
-      "residence": "Београд, Савски венац"
+      "residence": "Београд, Савски венац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1989
     },
     {
       "id": "1555",
@@ -2210,7 +2696,9 @@
       "source": "https://www.parlament.gov.rs/МАРИЈА_ЏУНИЋ.1555.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/244-DzunicMarija_150x209_150x0.jpg",
       "occupation": "редовни професор",
-      "residence": "Ниш"
+      "residence": "Ниш",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1002",
@@ -2219,7 +2707,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДАР_ШЕШЕЉ+.1002.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/2016/275%20A.%20Seselj%20150x209_150x0.jpg",
       "occupation": "студент",
-      "residence": "Земун"
+      "residence": "Земун",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1993
     },
     {
       "id": "1418",
@@ -2228,7 +2718,9 @@
       "source": "https://www.parlament.gov.rs/АХМЕДИН_ШКРИЈЕЉ.1418.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/14_saziv/SkrijeljAhmedin_150x0.jpg",
       "occupation": "мастер политиколог",
-      "residence": "Нови Пазар"
+      "residence": "Нови Пазар",
+      "nominatingParty": "Странка демократске акције Санџака (СДА Санџака )",
+      "birthYear": 1982
     },
     {
       "id": "1463",
@@ -2237,7 +2729,9 @@
       "source": "https://www.parlament.gov.rs/ДЕЈАН_ШОШКИЋ.1463.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/247-SoskicDejan_150x209_150x0.jpg",
       "occupation": "професор универзитета",
-      "residence": "Београд, Савски венац"
+      "residence": "Београд, Савски венац",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1967
     },
     {
       "id": "1470",
@@ -2246,7 +2740,9 @@
       "source": "https://www.parlament.gov.rs/АЛЕКСАНДРА_ШТИМАЦ.1470.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/248-StimacAleksandra_150x209_150x0.jpg",
       "occupation": "магистар фармације",
-      "residence": "Београд, Палилула"
+      "residence": "Београд, Палилула",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1988
     },
     {
       "id": "1441",
@@ -2255,7 +2751,9 @@
       "source": "https://www.parlament.gov.rs/КАТАРИНА_ШЋЕПАНОВИЋ.1441.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/249-ScepanovicKatarina_150x209_150x0.jpg",
       "occupation": "професор енглеског језика",
-      "residence": "Београд, Врачар"
+      "residence": "Београд, Врачар",
+      "electoralList": "Студентска листа – Студенти побеђују",
+      "birthYear": 1977
     },
     {
       "id": "1599",
@@ -2264,7 +2762,9 @@
       "source": "https://www.parlament.gov.rs/БОРКА_ШУТОВИЋ.1599.245.html",
       "photoUrl": "https://www.parlament.gov.rs/upload/thumbs/images/archive/photo/poslanici/15_saziv/250-SutovicBorka_150x209_150x0.jpg",
       "occupation": "специјалиста опште медицине",
-      "residence": "Пожаревац, Костолац"
+      "residence": "Пожаревац, Костолац",
+      "nominatingParty": "Српска напредна странка (СНС)",
+      "birthYear": 1967
     }
   ],
   "committees": [
@@ -3928,5 +4428,6 @@
         }
       ]
     }
-  ]
+  ],
+  "affiliationsAccessedAt": "2026-12-01"
 }

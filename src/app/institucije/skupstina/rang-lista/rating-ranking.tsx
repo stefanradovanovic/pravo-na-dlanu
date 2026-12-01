@@ -1,39 +1,28 @@
 "use client";
 
 import { ConvexProvider, useQuery } from "convex/react";
+import type { ReactNode } from "react";
 import { api } from "../../../../../convex/_generated/api";
 import { ratingClient, ratingNumber } from "../rating-client";
+import { rankDeputies, type RankingMember } from "../deputy-ranking";
 import "./rating-ranking.css";
 
-type RankingProps = { term: number; members: { id: string; name: string }[] };
-const byName = new Intl.Collator("sr-Cyrl-RS");
+type RankingProps = {
+  term: number;
+  members: RankingMember[];
+  renderName?: (memberId: string, name: string) => ReactNode;
+};
 
-function RankingTable({ term, members }: RankingProps) {
+function RankingTable({ term, members, renderName }: RankingProps) {
   const totals = useQuery(api.ratings.ranking, { term });
   if (totals === undefined) return <p role="status">Учитавање…</p>;
-  if (totals.length === 0) {
+  const ranked = rankDeputies(members, totals);
+  if (ranked.length === 0) {
     return (
       <p role="status">
         Ранг-листа ће се приказати чим неко од посланика добије прву оцену.
       </p>
     );
-  }
-
-  const names = new Map(members.map(({ id, name }) => [id, name]));
-  const entries = totals
-    .flatMap((entry) => {
-      const name = names.get(entry.memberId);
-      return name ? [{ ...entry, name }] : [];
-    })
-    .sort(
-      (left, right) =>
-        right.sum - left.sum || byName.compare(left.name, right.name),
-    );
-  const ranked = [];
-  let place = 0;
-  for (const [index, entry] of entries.entries()) {
-    if (entries[index - 1]?.sum !== entry.sum) place = index + 1;
-    ranked.push({ ...entry, place });
   }
 
   return (
@@ -56,12 +45,16 @@ function RankingTable({ term, members }: RankingProps) {
           <tr key={memberId}>
             <td>{ratingNumber.format(place)}</td>
             <th scope="row">
-              <a
-                className="text-link"
-                href={`/institucije/skupstina#poslanik-${memberId}`}
-              >
-                {name}
-              </a>
+              {renderName ? (
+                renderName(memberId, name)
+              ) : (
+                <a
+                  className="text-link"
+                  href={`/institucije/skupstina#poslanik-${memberId}`}
+                >
+                  {name}
+                </a>
+              )}
             </th>
             <td>
               <strong>{ratingNumber.format(sum)}</strong>

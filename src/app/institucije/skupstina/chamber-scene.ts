@@ -1,0 +1,245 @@
+import type { CardStandings } from "./deputy-ranking";
+import type { CardArtwork } from "./deputy-card";
+import * as THREE from "three";
+import {
+  buildInterior,
+  mountSeatCards,
+  presidingSeat,
+  seatPlacement,
+  type ChamberPlace,
+  type ChamberOccupant,
+} from "./chamber-interior";
+export type {
+  ChamberSeat,
+  ChamberPlace,
+  ChamberOccupant,
+} from "./chamber-interior";
+
+const viewerEyeHeight = 1.54;
+const sightlineTargetHeight = 1.3;
+export type CardHint = { name: string; x: number; y: number };
+
+export function mountChamber(
+  canvas: HTMLCanvasElement,
+  rows: number[][],
+  occupants: ChamberOccupant[],
+  artwork: CardArtwork,
+  showHint: (hint: CardHint | null) => void,
+) {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: "low-power",
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xe3d5be);
+  const camera = new THREE.PerspectiveCamera(52, 1, 0.035, 100);
+  scene.add(new THREE.HemisphereLight(0xfffaf4, 0xd5c7bc, 2.05));
+  const sun = new THREE.DirectionalLight(0xffefd8, 1.65);
+  sun.position.set(-10, 9.4, 3);
+  sun.castShadow = true;
+  Object.assign(sun.shadow.camera, {
+    left: -22,
+    right: 22,
+    top: 17,
+    bottom: -17,
+    near: 0.1,
+    far: 46,
+  });
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.normalBias = 0.025;
+  scene.add(sun);
+
+  const interior = buildInterior(scene, rows, requestDraw);
+  let cards: ReturnType<typeof mountSeatCards> | undefined;
+  const eye = new THREE.Vector3();
+  let heading = 0,
+    level = 0,
+    yaw = 0,
+    pitch = 0,
+    frame = 0;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let travel:
+    | {
+        from: THREE.Vector3;
+        headingOffset: number;
+        pitchOffset: number;
+        lift: number;
+        duration: number;
+        elapsed: number;
+      }
+    | undefined;
+  let lastFrame = performance.now();
+  let pendingSeat: ChamberPlace | undefined;
+  let standings: CardStandings;
+  const raycaster = new THREE.Raycaster();
+  const cardTop = new THREE.Vector3();
+
+  function mountDestinationCards() {
+    if (!pendingSeat) return;
+    cards?.dispose();
+    cards = mountSeatCards(
+      scene,
+      rows,
+      occupants,
+      pendingSeat,
+      eye,
+      artwork,
+      requestDraw,
+    );
+    cards.updateStandings(standings);
+    pendingSeat = undefined;
+  }
+
+  function visit(seat: ChamberPlace, animate: boolean) {
+    const position =
+      "bench" in seat
+        ? presidingSeat(seat.bench)
+        : seatPlacement(seat, rows[seat.sector][seat.row]);
+    eye.set(position.x, position.y + viewerEyeHeight, position.z);
+    // From the desk side, neighboring officers remain visible along the straight bench.
+    if ("bench" in seat) eye.z += 0.6;
+    const target = "bench" in seat ? { x: 0, y: 0.55, z: 8 } : presidingSeat(0);
+    heading = Math.atan2(eye.x - target.x, eye.z - target.z);
+    level = Math.atan2(
+      target.y + sightlineTargetHeight - eye.y,
+      Math.hypot(eye.x - target.x, eye.z - target.z),
+    );
+    yaw = pitch = 0;
+    travel = undefined;
+    if (animate && !reducedMotion.matches) {
+      // The map enters from just above and behind the selected desk. In the
+      // chamber, a second selection departs from the pose currently on screen.
+      const from = cards
+        ? camera.position.clone()
+        : new THREE.Vector3(
+            eye.x + 1.4 * Math.sin(heading),
+            eye.y + 1.8,
+            eye.z + 1.4 * Math.cos(heading),
+          );
+      const turn = cards ? camera.rotation.y - heading : 0;
+      const distance = from.distanceTo(eye);
+      travel = {
+        from,
+        headingOffset: Math.atan2(Math.sin(turn), Math.cos(turn)),
+        pitchOffset: cards ? camera.rotation.x - level : -0.24,
+        lift: cards ? Math.min(1.65, distance * 0.12) : 0,
+        duration: 450 + Math.min(450, distance * 20),
+        elapsed: 0,
+      };
+    }
+    cards?.hover(null);
+    canvas.style.cursor = "";
+    pendingSeat = seat;
+    // Keep the clicked deputy in view during the approach. Swap the
+    // viewer-dependent portraits once the camera reaches the new seat.
+    if (!cards || !travel) mountDestinationCards();
+    lastFrame = performance.now();
+    requestDraw();
+  }
+
+  function draw() {
+    frame = 0;
+    if (!cards) return;
+    const now = performance.now();
+    const delta = Math.max(0, now - lastFrame);
+    lastFrame = now;
+    camera.position.copy(eye);
+    let viewHeading = heading + yaw;
+    let viewPitch = level + pitch;
+    if (travel) {
+      // A slow first WebGL frame should not consume the entire journey.
+      travel.elapsed += Math.min(delta, 64);
+      if (reducedMotion.matches || travel.elapsed >= travel.duration) {
+        travel = undefined;
+        mountDestinationCards();
+      } else {
+        const t = THREE.MathUtils.smootherstep(
+          travel.elapsed,
+          0,
+          travel.duration,
+        );
+        camera.position.lerpVectors(travel.from, eye, t);
+        camera.position.y += 4 * t * (1 - t) * travel.lift;
+        viewHeading += (1 - t) * travel.headingOffset;
+        viewPitch += (1 - t) * travel.pitchOffset;
+      }
+    }
+    camera.rotation.set(viewPitch, viewHeading, 0, "YXZ");
+    const moving = cards.updateLift(
+      Math.max(1 / 120, Math.min(delta / 1000, 1 / 30)),
+    );
+    renderer.render(scene, camera);
+    const hovered = !travel && cards.hoveredCardTop(cardTop);
+    if (hovered) {
+      cardTop.project(camera);
+      const bounds = canvas.getBoundingClientRect();
+      showHint({
+        name: hovered.name,
+        x: Math.round(bounds.left + ((cardTop.x + 1) * bounds.width) / 2),
+        y: Math.round(bounds.top + ((1 - cardTop.y) * bounds.height) / 2),
+      });
+    } else {
+      showHint(null);
+    }
+    if (travel || moving) requestDraw();
+  }
+  function requestDraw() {
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  function resize() {
+    const { width, height } = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    requestDraw();
+  }
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  resize();
+  return {
+    visit,
+    updateStandings(next: CardStandings) {
+      standings = next;
+      cards?.updateStandings(next);
+    },
+    hover(x?: number, y?: number) {
+      const rect = canvas.getBoundingClientRect();
+      if (x !== undefined && y !== undefined) {
+        raycaster.setFromCamera(
+          new THREE.Vector2(
+            (2 * (x - rect.left)) / rect.width - 1,
+            1 - (2 * (y - rect.top)) / rect.height,
+          ),
+          camera,
+        );
+      }
+      const card = cards?.hover(x === undefined ? null : raycaster.ray);
+      canvas.style.cursor = card ? "pointer" : "";
+      requestDraw();
+      return card;
+    },
+    turn(horizontal: number, vertical: number) {
+      cards?.hover(null);
+      canvas.style.cursor = "";
+      yaw = (yaw + horizontal) % (2 * Math.PI);
+      pitch = THREE.MathUtils.clamp(pitch + vertical, -0.37, 0.46);
+      requestDraw();
+    },
+    dispose() {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      cards?.dispose();
+      interior.dispose();
+      sun.shadow.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}

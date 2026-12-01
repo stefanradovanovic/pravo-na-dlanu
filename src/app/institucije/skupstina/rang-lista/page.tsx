@@ -14,6 +14,7 @@ export default function AssemblyRankingPage() {
   return (
     <AssemblyShell
       title={metadata.title}
+      backHref="/institucije/skupstina#mapa-poslanika"
       description="Посланици по укупном броју поена"
       accessedAt={directory.accessedAt}
     >

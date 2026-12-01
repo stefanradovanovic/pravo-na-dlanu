@@ -10,8 +10,41 @@
 .member-map header {
   max-width: var(--measure-reading);
   margin-inline: auto;
-  margin-block-end: var(--space-4);
   text-align: center;
+}
+.member-map-intro {
+  display: grid;
+  align-items: start;
+  gap: var(--space-4);
+  padding-block-end: var(--map-controls-clearance);
+}
+.member-map-tools {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+.member-map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.member-map-intro[data-seat-view] .member-map-tools {
+  order: -1;
+  justify-items: start;
+}
+@media (max-width: 20rem) {
+  .member-map {
+    padding-inline: var(--space-2);
+  }
+}
+@media (min-width: 56rem) {
+  .member-map-intro[data-seat-view] {
+    /* Reserve equal side columns so the actions do not shift the title. */
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, min(var(--measure-reading), calc(100% - 36rem)))
+      minmax(0, 1fr);
+  }
 }
 .member-map :is(h2, h3) {
   font: 500 var(--text-reading)/var(--leading-title) var(--type-editorial);
@@ -30,17 +63,11 @@
   gap: var(--space-6);
   align-items: center;
 }
-.member-map-ranking {
-  display: flex;
-  justify-content: center;
-  margin-block-end: var(--space-3);
-}
 .member-map-controls {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-2);
-  padding-block-end: var(--map-controls-clearance);
 }
 .member-map-controls .ui-button {
   min-block-size: calc(var(--space-6) + var(--space-1));
@@ -64,30 +91,307 @@
     inset: calc(-1 * var(--space-2));
   }
 }
-.member-map-fullscreen {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  inline-size: 100%;
-  block-size: 100dvh;
-  max-block-size: none;
-  margin: 0;
-  padding-block: max(var(--space-3), env(safe-area-inset-top))
-    max(var(--space-3), env(safe-area-inset-bottom));
-  padding-inline: max(var(--space-3), env(safe-area-inset-left))
-    max(var(--space-3), env(safe-area-inset-right));
-  border: 0;
-  border-radius: 0;
-  transition: none;
-}
-.member-map-fullscreen .member-map-body {
-  align-content: start;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
 .member-hemicycle {
   display: block;
   width: 100%;
   height: auto;
+}
+.assembly-empty-seat {
+  pointer-events: all;
+  cursor: pointer;
+}
+.assembly-empty-seat:focus-visible {
+  stroke: var(--ring);
+  outline: none;
+}
+.assembly-seat-view {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transition: none;
+}
+.assembly-seat-scene,
+.assembly-seat-status {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.assembly-seat-scene {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.assembly-seat-scene:active {
+  cursor: grabbing;
+}
+.assembly-seat-scene:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.assembly-seat-status {
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--muted);
+  text-align: center;
+}
+.assembly-seat-view-header,
+.assembly-seat-view-footer {
+  --seat-inset-left: max(var(--space-4), env(safe-area-inset-left));
+  --seat-inset-right: max(var(--space-4), env(safe-area-inset-right));
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline: var(--seat-inset-left) var(--seat-inset-right);
+  color: var(--brand-foreground);
+  pointer-events: none;
+}
+.assembly-seat-view-header {
+  inset-block-start: 0;
+  flex-direction: column;
+  text-align: center;
+  z-index: 1;
+  padding-block: max(var(--space-4), env(safe-area-inset-top)) var(--space-8);
+  background: linear-gradient(to bottom, #000c, #0009 65%, transparent);
+}
+.assembly-seat-view-header .ui-dialog-description {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.assembly-seat-view-header[data-occupied] {
+  background: none;
+}
+.assembly-seat-nav {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  max-inline-size: 100%;
+  pointer-events: auto;
+  justify-content: center;
+  gap: var(--space-2) var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + var(--space-2));
+}
+.assembly-seat-nav::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--surface-subtle) 78%, transparent);
+  backdrop-filter: blur(var(--space-2));
+  pointer-events: none;
+}
+.assembly-seat-nav > .ui-button-primary {
+  --seat-hover-background: var(--card);
+  --seat-hover-foreground: var(--brand);
+}
+:is(.assembly-seat-nav, .assembly-card-actions) > .ui-button:focus-visible {
+  background: var(--seat-hover-background, var(--brand));
+  border-color: var(--brand);
+  color: var(--seat-hover-foreground, var(--brand-foreground));
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.assembly-seat-nav, .assembly-card-actions) > .ui-button:hover {
+    background: var(--seat-hover-background, var(--brand));
+    border-color: var(--brand);
+    color: var(--seat-hover-foreground, var(--brand-foreground));
+  }
+}
+.assembly-seat-search {
+  order: 1;
+  grid-column: 1 / -1;
+  text-align: start;
+  color: var(--foreground);
+}
+.assembly-seat-nav:has(.assembly-seat-search) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, auto);
+}
+.assembly-seat-ranking {
+  inline-size: min(28rem, calc(100vw - var(--space-4)));
+  block-size: 100dvh;
+  text-align: start;
+}
+.assembly-seat-view-footer {
+  inset-block-end: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  gap: var(--space-2);
+  padding-block-end: max(var(--space-3), env(safe-area-inset-bottom));
+  background: linear-gradient(to top, #000c, transparent);
+}
+.assembly-seat-deputy {
+  position: relative;
+  justify-self: center;
+  pointer-events: auto;
+  inline-size: min(100%, clamp(14rem, calc(34dvh - 4.5rem), 16rem));
+}
+.member-map-trading-card canvas,
+.assembly-seat-portrait {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.assembly-seat-artwork {
+  position: absolute;
+  transform-origin: top left;
+  inset-inline-start: 50%;
+  inset-block-end: 100%;
+  translate: -50%;
+  display: grid;
+  isolation: isolate;
+  padding-block-end: var(--space-1);
+  /* Match the buttons to the painted shield inside the transparent canvas. */
+  inline-size: calc(100% * 192 / 184);
+}
+.assembly-seat-glow,
+.assembly-seat-portrait {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: auto;
+  pointer-events: none;
+}
+.assembly-seat-glow {
+  z-index: 0;
+  /* Stop the halo above the voting controls. */
+  clip-path: inset(-25% -25% 0);
+  filter: drop-shadow(0 0 var(--space-1) var(--brand-foreground))
+    drop-shadow(
+      0 0 var(--space-3)
+      color-mix(in oklab, var(--brand) 68%, var(--brand-foreground))
+    )
+    drop-shadow(0 0 var(--space-2) var(--brand));
+  opacity: 0.8;
+}
+.assembly-seat-portrait {
+  z-index: 1;
+}
+.assembly-seat-size-toggle {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .assembly-seat-glow {
+    animation: assembly-seat-glow 1.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes assembly-seat-glow {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.assembly-seat-deputy .assembly-card-actions {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--space-1);
+}
+.assembly-seat-deputy .assembly-card-actions > .ui-button {
+  min-inline-size: 0;
+  padding-inline: var(--space-2);
+  white-space: normal;
+}
+.assembly-seat-deputy .assembly-card-actions > .ui-button:only-of-type {
+  grid-column: 1 / -1;
+}
+.assembly-seat-deputy .assembly-card-actions > .ui-button svg {
+  display: none;
+}
+@media (max-width: 35rem), (max-height: 30rem) {
+  .assembly-seat-artwork {
+    max-inline-size: min(42vw, 18dvh, 9rem);
+  }
+  .assembly-seat-artwork:has(> [aria-expanded="true"]) {
+    /* Fit the whole shield between the navigation and the footer actions. */
+    inline-size: min(
+      calc(100vw - var(--seat-inset-left) - var(--seat-inset-right)),
+      calc(
+        (100dvh - 12.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))
+        * 192 / 270
+      )
+    );
+    max-inline-size: none;
+  }
+  .assembly-seat-size-toggle {
+    display: flex;
+    grid-area: 1 / 1;
+    z-index: 2;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
+  }
+  .assembly-seat-size-toggle[aria-expanded="true"] {
+    cursor: zoom-out;
+  }
+}
+@media (max-height: 30rem) {
+  .assembly-seat-deputy {
+    inline-size: clamp(6.25rem, 29dvh, 8rem);
+  }
+  .assembly-seat-deputy .assembly-card-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .assembly-seat-deputy .assembly-card-actions > .ui-button svg {
+    display: block;
+  }
+  .assembly-seat-deputy .assembly-card-actions > .ui-button span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (orientation: landscape) and (min-width: 30rem) and (max-height: 30rem) {
+  .assembly-seat-view:has(.assembly-seat-size-toggle[aria-expanded="true"])
+    .assembly-seat-nav {
+    align-self: flex-end;
+    & > .ui-button > svg {
+      display: none;
+    }
+  }
+  .assembly-seat-artwork:has(> [aria-expanded="true"]) {
+    position: fixed;
+    inset-inline-start: var(--seat-inset-left);
+    inset-block-end: max(var(--space-16), env(safe-area-inset-bottom));
+    translate: none;
+    inline-size: min(
+      calc(50vw - var(--seat-inset-left) - 4.5rem),
+      calc((100dvh - var(--space-16) - max(var(--space-4), env(safe-area-inset-top))) * 192 / 270)
+    );
+  }
+}
+@media (max-width: 35rem) {
+  .assembly-seat-nav > .ui-button {
+    padding-inline: var(--space-2);
+    white-space: normal;
+  }
+  .assembly-seat-nav > .ui-button > svg {
+    display: none;
+  }
+}
+.assembly-seat-caption {
+  font-size: var(--text-caption);
+}
+.assembly-seat-view .ui-button {
+  flex-shrink: 0;
+  pointer-events: auto;
 }
 .member-map-floor {
   position: relative;
@@ -97,22 +401,22 @@
   position: relative;
   container-type: inline-size;
 }
-.member-map-viewport {
+.member-map-viewport[data-pannable] {
+  block-size: calc(100cqw / var(--chamber-aspect-ratio));
+  overflow: auto;
   overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pinch-zoom;
+  cursor: grab;
+  user-select: none;
 }
-[data-zoomed] > .member-map-viewport {
-  overflow: auto hidden;
+.member-map-viewport[data-pannable] > .member-map-stage {
+  box-sizing: content-box;
+  padding: var(--space-16);
 }
-@media (pointer: coarse) {
-  .member-map-viewport[data-pannable] {
-    block-size: calc(100cqw / var(--chamber-aspect-ratio));
-    overflow: auto;
-    overscroll-behavior: contain;
-  }
-  .member-map-viewport[data-pannable] > .member-map-stage {
-    box-sizing: content-box;
-    padding: var(--space-16);
-  }
+.member-map-viewport[data-dragging],
+.member-map-viewport[data-dragging] * {
+  cursor: grabbing;
 }
 .member-seat {
   position: relative;
@@ -210,7 +514,25 @@
   color: var(--muted-foreground);
   border-radius: var(--radius);
 }
-.member-map-portrait img {
+.member-map-trading-card {
+  background: transparent;
+  aspect-ratio: 192 / 270;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  overflow: visible;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  button.member-map-trading-card canvas { transition: transform 160ms ease-out; }
+  button.member-map-trading-card:hover canvas { transform: translateY(-3px); }
+}
+.member-map-selection:has([data-hover-preview]) {
+  pointer-events: none;
+}
+.member-map-profile[data-hover-preview] {
+  translate: 0 var(--space-3);
+}
+.member-map-portrait :is(img, canvas) {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
@@ -250,9 +572,9 @@
   .member-map-chamber:not([data-zoomed]) > .member-map-selection:not(:empty) {
     position: absolute;
     z-index: 2;
-    /* The controls and portrait sit equally far from the presiding row. */
+    /* Leave a little extra space below the presiding row. */
     inset-block-start: calc(
-      var(--map-controls-clearance) + 2 *
+      var(--space-3) + var(--map-controls-clearance) + 2 *
         (var(--map-floor-top-space) + var(--dais-center-offset))
     );
     inset-inline-start: 50%;
@@ -274,6 +596,9 @@
     border-block-start: 0;
     text-align: center;
   }
+  .member-map-chamber:not([data-zoomed]) > .member-map-selection:has([data-hover-preview]) {
+    max-block-size: calc(28cqw - var(--space-12));
+  }
   .member-map-chamber:not([data-zoomed]) .member-map-portrait {
     align-self: center;
     inline-size: clamp(
@@ -285,7 +610,7 @@
     grid-template-rows: minmax(0, 1fr);
     background: transparent;
   }
-  .member-map-chamber:not([data-zoomed]) .member-map-portrait img {
+  .member-map-chamber:not([data-zoomed]) .member-map-portrait :is(img, canvas) {
     inline-size: auto;
     max-inline-size: 100%;
     object-fit: contain;

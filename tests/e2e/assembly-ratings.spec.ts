@@ -1,6 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import directory from "../../content/assembly-directory.json" with { type: "json" };
+import {
+  isPresidingOfficer,
+  presidingIds,
+} from "../../src/lib/assembly-presidium";
 
 const localBackend = process.env.ASSEMBLY_RATINGS_E2E_URL;
 const assemblyPath = "/institucije/skupstina";
@@ -15,6 +19,10 @@ type AgentTestWindow = Window & { ratingTestTools?: Map<string, AgentTool> };
 async function selectDeputy(page: Page, deputy = defaultDeputy) {
   const seat = page.locator(`input[type="radio"][value="${deputy.id}"]`);
   await seat.locator("..").click();
+  const seatView = page.getByRole("dialog", { name: "Поглед са седишта" });
+  if (await seatView.isVisible()) {
+    await seatView.getByRole("button", { name: "Назад на мапу" }).click();
+  }
   await expect(seat).toBeChecked();
   await expect(page.getByRole("region", { name: deputy.name })).toBeVisible();
 }
@@ -27,7 +35,7 @@ async function openRating(page: Page, deputy = defaultDeputy) {
   return dialog;
 }
 
-test("the rating circles are discoverable and arrows move focus without voting", async ({
+test("the outlined rating squares are discoverable and arrows move focus without voting", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -49,6 +57,11 @@ test("the rating circles are discoverable and arrows move focus without voting",
   const scores = dialog.getByRole("toolbar", { name: "Оцена од 1 до 10" });
   await expect(dialog.getByRole("button")).toHaveCount(10);
   await expect(scores.getByRole("button")).toHaveCount(10);
+  const number = scores.getByRole("button", { name: "5", exact: true });
+  const bounds = (await number.boundingBox())!;
+  expect(bounds.width).toBeCloseTo(bounds.height, 0);
+  await expect(number).toHaveCSS("border-radius", "6px");
+  await expect(number).toHaveCSS("border-top-width", "1px");
   const snapshot = await page.evaluate(async () => {
     const tools = (window as AgentTestWindow).ratingTestTools;
     if (!tools) throw new Error("The test UI agent bridge did not register.");
@@ -236,8 +249,10 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     await expect(
       popup.getByRole("heading", { name: "Ваш глас је забележен." }),
     ).toBeVisible();
-    const cooldownNotice = "Поново можете да гласате за 24 сата.";
+    const cooldownNotice =
+      "За 24 сата можете поново да оцените рад овог посланика.";
     await expect(popup.getByText(cooldownNotice)).toBeVisible();
+    await expect(popup.getByText(deputy.name, { exact: true })).toBeVisible();
     await expect(popup.getByRole("button")).toHaveCount(0);
     const closingRating = page.locator(
       '[data-assembly-rating-dialog][data-rating-feedback="saved"][data-ending-style]',
@@ -305,7 +320,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
       popup.getByRole("heading", { name: "Ваш глас је већ забележен." }),
     ).toBeVisible();
     await expect(
-      popup.getByText(/^Поново можете да гласате од /),
+      popup.getByText(/Рад овог посланика можете поново да оцените од /),
     ).toBeVisible();
     await expect(popup.getByRole("button")).toHaveCount(0);
     await expect(popup).not.toBeAttached();
@@ -319,5 +334,220 @@ test("homepage, Assembly and ranking share live vote totals", async ({
         write(credential, null, undefined, otherDeputy.id),
       ),
     ]);
+  }
+});
+
+test("card votes and warnings have independent cooldowns and update the live leaderboard", async ({
+  page,
+  baseURL,
+  request,
+  context,
+  hasTouch,
+}) => {
+  const endpoint = new URL("/assembly-ratings", localBackend);
+  expect(endpoint.hostname).toBe("127.0.0.1");
+  const origin = new URL(baseURL!).origin;
+  const credential = randomUUID();
+  await page.addInitScript(
+    (value) => localStorage.setItem("assembly-rating-guest", value),
+    credential,
+  );
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const ranking = await context.newPage();
+  await ranking.goto(assemblyPath + "/rang-lista");
+  // Start with unrated deputies so this can run against a populated local preview.
+  await expect(
+    ranking.getByRole("table").or(ranking.getByText(/добије прву оцену/)),
+  ).toBeVisible();
+  const alreadyRanked = await ranking
+    .getByRole("table")
+    .getByRole("link")
+    .evaluateAll((links) =>
+      links.map((link) => (link as HTMLAnchorElement).hash),
+    );
+  const [voted, warned] = directory.members.filter(
+    (member) =>
+      member.group !== "173" &&
+      !isPresidingOfficer(directory.term, member.id) &&
+      !alreadyRanked.includes("#poslanik-" + member.id),
+  );
+  const row = ranking.getByRole("row").filter({
+    has: ranking.getByRole("link", { name: voted.name, exact: true }),
+  });
+  const write = (
+    memberId: string,
+    score: number | "warning" | null,
+    guest = credential,
+  ) =>
+    request.post(endpoint.href, {
+      headers: { Origin: origin },
+      data: {
+        operation: "write",
+        term: directory.term,
+        memberId,
+        credential: guest,
+        score,
+        challenge: dummyChallenge,
+      },
+    });
+  const seatView = page.getByRole("dialog", {
+    name: "Поглед са седишта",
+    exact: true,
+  });
+  async function openSeat(member: typeof voted) {
+    await page.goto(assemblyPath);
+    const link = page.locator("#poslanik-" + member.id).getByRole("link");
+    if (hasTouch) await link.tap();
+    else await link.press("Enter");
+    await page
+      .getByRole("button", { name: "Поглед са седишта: " + member.name })
+      .click();
+    const panel = seatView.getByRole("region", {
+      name: member.name,
+      exact: true,
+    });
+    await expect(panel.getByRole("img")).toHaveAccessibleName(/Опомене: [0-9]/);
+    return panel;
+  }
+  async function warningCount(panel: Locator) {
+    const label = await panel.getByRole("img").getAttribute("aria-label");
+    return Number(
+      label!.match(/Опомене: ([0-9.]+)\. /)![1].replaceAll(".", ""),
+    );
+  }
+  try {
+    for (const id of presidingIds) {
+      const response = await request.post(endpoint.href, {
+        headers: { Origin: origin },
+        data: {
+          operation: "write",
+          term: directory.term,
+          memberId: id,
+          credential,
+          score: "warning",
+        },
+      });
+      expect(response.status()).toBe(400);
+    }
+    const first = await openSeat(voted);
+    const warnings = await warningCount(first);
+    const vote = first.getByRole("button", { name: "Оцени рад", exact: true });
+    const warn = first.getByRole("button", {
+      name: "Изреци опомену",
+      exact: true,
+    });
+    const bounds = (await first.boundingBox())!;
+    const mapButton = await seatView
+      .getByRole("button", { name: "Назад на мапу" })
+      .boundingBox();
+    for (const button of [vote, warn]) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const box = (await button.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(bounds.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+      expect(box.height).toBe(mapButton!.height);
+    }
+    await vote.click();
+    await page
+      .getByRole("toolbar")
+      .getByRole("button", { name: "7", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Ваш глас је забележен." }),
+    ).toBeVisible();
+    await expect(row.locator("td:nth-child(n+3)")).toHaveText(["7", "1"]);
+    const rank = await row.getByRole("cell").first().innerText();
+    await expect(first.getByRole("img")).toHaveAccessibleName(
+      new RegExp("Ранг: " + rank + ".*Бодови: 7.*Опомене: " + warnings + "\\."),
+    );
+    await warn.click();
+    await page.getByRole("button", { name: "Потврди опомену" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Ваша опомена је забележена." }),
+    ).toBeVisible();
+    expect((await write(voted.id, "warning")).status()).toBe(429);
+    expect((await write(voted.id, 8)).status()).toBe(429);
+    await warn.click();
+    await expect(
+      page.getByRole("heading", { name: "Ваша опомена је већ забележена." }),
+    ).toBeVisible();
+    await expect(first.getByRole("img")).toHaveAccessibleName(
+      new RegExp(
+        "Ранг: " + rank + ".*Бодови: 7.*Опомене: " + (warnings + 1) + "\\.",
+      ),
+    );
+    const panel = await openSeat(warned);
+    const previousWarnings = await warningCount(panel);
+    await expect(panel.getByRole("img")).toHaveAccessibleName(
+      /Ранг: —.*Бодови: 0/,
+    );
+    const viewport = page.viewportSize()!;
+    async function expectCompactCenteredDialog(dialog: Locator) {
+      await expect(async () => {
+        const box = (await dialog.boundingBox())!;
+        expect(box.width).toBeCloseTo(Math.min(528, viewport.width - 32), 0);
+        expect(box.x + box.width / 2).toBeCloseTo(viewport.width / 2, 0);
+        expect(box.y + box.height / 2).toBeCloseTo(viewport.height / 2, 0);
+      }).toPass();
+    }
+    await panel.getByRole("button", { name: "Оцени рад", exact: true }).click();
+    const voteDialog = page.getByRole("dialog", {
+      name: "Оцена рада",
+      exact: true,
+    });
+    await expect(voteDialog).toHaveAccessibleDescription(warned.name);
+    await expectCompactCenteredDialog(voteDialog);
+    const scores = voteDialog.getByRole("toolbar").getByRole("button");
+    const firstScore = (await scores.first().boundingBox())!;
+    const lastScore = (await scores.last().boundingBox())!;
+    if (viewport.width >= 560) {
+      expect(lastScore.y).toBeCloseTo(firstScore.y, 0);
+    } else {
+      const sixthScore = (await scores.nth(5).boundingBox())!;
+      expect(sixthScore.x).toBeCloseTo(firstScore.x, 0);
+      expect(sixthScore.y).toBeCloseTo(lastScore.y, 0);
+      expect(sixthScore.y).toBeGreaterThan(firstScore.y + firstScore.height);
+    }
+    await voteDialog
+      .getByRole("button", { name: "Затвори", exact: true })
+      .click();
+    await expect(
+      page.locator("[data-assembly-rating-dialog]"),
+    ).not.toBeAttached();
+    await panel
+      .getByRole("button", { name: "Изреци опомену", exact: true })
+      .click();
+    const warningDialog = page.getByRole("dialog", {
+      name: "Опомена за посланика",
+      exact: true,
+    });
+    await expect(warningDialog).toHaveAccessibleDescription(warned.name);
+    await expectCompactCenteredDialog(warningDialog);
+    await page.getByRole("button", { name: "Потврди опомену" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Ваша опомена је забележена." }),
+    ).toBeVisible();
+    await expect(panel.getByRole("img")).toHaveAccessibleName(
+      new RegExp(
+        "Ранг: —.*Бодови: 0.*Опомене: " + (previousWarnings + 1) + "\\.",
+      ),
+    );
+    await seatView.getByRole("button", { name: "Назад на мапу" }).click();
+    const portrait = page
+      .getByRole("region", { name: warned.name, exact: true })
+      .getByRole("img");
+    await expect(portrait).toHaveAccessibleName(
+      new RegExp(
+        "Ранг: —.*Бодови: 0.*Опомене: " + (previousWarnings + 1) + "\\.",
+      ),
+    );
+    await expect(
+      ranking.getByRole("link", { name: warned.name, exact: true }),
+    ).toHaveCount(0);
+    expect((await write(warned.id, 10)).status()).toBe(200);
+    expect((await write(warned.id, 9)).status()).toBe(429);
+  } finally {
+    await Promise.all([write(voted.id, null), write(warned.id, null)]);
   }
 });

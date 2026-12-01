@@ -14,20 +14,19 @@ export function AssemblyShell({
   title,
   description,
   accessedAt,
+  backHref = "/institucije#institucija-narodna-skupstina",
   children,
 }: {
   title: string;
   description: string;
   accessedAt: string;
+  backHref?: string;
   children: ReactNode;
 }) {
   return (
     <main id="main" className="institution-page assembly-page">
       <header className="institution-intro">
-        <a
-          className="text-link"
-          href="/institucije#institucija-narodna-skupstina"
-        >
+        <a className="text-link" href={backHref}>
           ← Народна скупштина
         </a>
         <h1>{title}</h1>

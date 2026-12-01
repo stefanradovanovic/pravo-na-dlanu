@@ -42,6 +42,10 @@ export function normalizeSearch(value: string) {
     .trim();
 }
 
+export function normalizePersonName(value: string) {
+  return normalizeSearch(value).replaceAll("dj", "d");
+}
+
 export const lawSearchExamples = [
   {
     title: "Закон о раду",

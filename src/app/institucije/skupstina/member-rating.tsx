@@ -1,16 +1,16 @@
 "use client";
 
 import { ConvexProvider, useQuery } from "convex/react";
-import { Star } from "lucide-react";
+import { Flag, LoaderCircle, Star, Vote } from "lucide-react";
 import {
   startTransition,
   useEffect,
   useOptimistic,
   useRef,
   useState,
-  type CSSProperties,
 } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { isPresidingOfficer } from "@/lib/assembly-presidium";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +24,7 @@ import {
   ratingCooldownHours,
   ratingScores,
   type PrivateRating,
+  type RatingChoice,
   type RatingRequest,
   type RatingResponse,
 } from "../../../../convex/ratingContract";
@@ -44,6 +45,7 @@ const newGuest: PrivateRating = {
   registered: false,
   score: null,
   nextVoteAt: null,
+  nextWarningAt: null,
 };
 const voteTimeFormat = new Intl.DateTimeFormat("sr-Cyrl-RS", {
   dateStyle: "medium",
@@ -120,6 +122,7 @@ function RatingChoices({
   siteKey,
   term,
   member,
+  warning,
   showChoices,
   onVote,
   onRecorded,
@@ -127,12 +130,14 @@ function RatingChoices({
   endpoint: URL;
   siteKey: string;
   term: number;
-  member: Member;
+  member: Pick<Member, "id" | "name">;
+  warning: boolean;
   showChoices: boolean;
   onVote: (record: () => Promise<void>) => void;
   onRecorded: (feedback: RatingFeedback) => void;
 }) {
   const memberId = member.id;
+  const cooldownKey = warning ? "nextWarningAt" : "nextVoteAt";
   const [initialCredential] = useState(readCredential);
   const [current, setCurrent] = useState<PrivateRating | null>(
     initialCredential ? null : newGuest,
@@ -156,10 +161,10 @@ function RatingChoices({
       .then((response) => {
         if (controller.signal.aborted) return;
         if (response.status !== "ok") setReadFailed(true);
-        else if (response.rating.nextVoteAt != null) {
+        else if (response.rating[cooldownKey] != null) {
           onRecorded({
             status: "already-voted",
-            nextVoteAt: response.rating.nextVoteAt,
+            nextVoteAt: response.rating[cooldownKey],
           });
         } else setCurrent(response.rating);
       })
@@ -167,14 +172,14 @@ function RatingChoices({
         if (!controller.signal.aborted) setReadFailed(true);
       });
     return () => controller.abort();
-  }, [endpoint, initialCredential, memberId, onRecorded, term]);
+  }, [cooldownKey, endpoint, initialCredential, memberId, onRecorded, term]);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
   async function submit(
     request: AbortController,
     credential: string,
-    score: number,
+    score: RatingChoice,
     challenge?: string,
   ) {
     const response = await ratingRequest(
@@ -199,18 +204,22 @@ function RatingChoices({
       return;
     }
     if (!response) {
-      setError("Веза са сервисом за оцене је прекинута. Покушајте поново.");
+      setError("Веза са сервисом за гласање је прекинута. Покушајте поново.");
     } else if (response.status === "challenge") {
       setCurrent(newGuest);
-      setError("Изаберите оцену да поновите проверу посетиоца.");
+      setError("Поновите радњу да бисте потврдили проверу посетиоца.");
     } else if (response.status === "limited") {
       setError("Превише захтева. Сачекајте мало па покушајте поново.");
     } else {
-      setError("Оцену тренутно није могуће сачувати. Покушајте поново.");
+      setError(
+        warning
+          ? "Опомену тренутно није могуће сачувати. Покушајте поново."
+          : "Оцену тренутно није могуће сачувати. Покушајте поново.",
+      );
     }
   }
 
-  function activate(score: number) {
+  function activate(score: RatingChoice) {
     if (activeRequest.current || loading) return;
     const request = new AbortController();
     activeRequest.current = request;
@@ -224,7 +233,7 @@ function RatingChoices({
     });
   }
 
-  async function record(request: AbortController, score: number) {
+  async function record(request: AbortController, score: RatingChoice) {
     const credential = await guestCredential().catch(() => null);
     if (request.signal.aborted) return;
     if (!credential) {
@@ -251,11 +260,17 @@ function RatingChoices({
       } catch {
         if (request.signal.aborted) return;
       }
-      if (!previous) return;
+      if (!previous) {
+        setReadFailed(true);
+        return;
+      }
     }
 
-    if (previous.nextVoteAt != null) {
-      onRecorded({ status: "already-voted", nextVoteAt: previous.nextVoteAt });
+    if (previous[cooldownKey] != null) {
+      onRecorded({
+        status: "already-voted",
+        nextVoteAt: previous[cooldownKey],
+      });
       return;
     }
     if (previous.registered) {
@@ -264,16 +279,16 @@ function RatingChoices({
     }
 
     const token = await new Promise<string | null>((resolve) => {
-      request.signal.addEventListener("abort", () => resolve(null), { once: true });
+      request.signal.addEventListener("abort", () => resolve(null), {
+        once: true,
+      });
       setCompleteVerification(() => resolve);
     });
     if (request.signal.aborted) return;
     setCompleteVerification(null);
     if (token) await submit(request, credential, score, token);
     else {
-      setError(
-        "Провера посетиоца није успела. Изаберите оцену да покушате поново.",
-      );
+      setError("Провера посетиоца није успела. Покушајте поново.");
     }
   }
 
@@ -292,49 +307,230 @@ function RatingChoices({
       <DialogTitle className="assembly-rating-message">Учитавање…</DialogTitle>
     );
   }
+  const feedback = (error || readFailed) && (
+    <p role="alert" className="text-destructive">
+      {error || "Није могуће учитати податке о гласању. Покушајте поново."}
+    </p>
+  );
   return (
     <div className="assembly-rating-layout">
-      <Star
-        aria-hidden="true"
-        className="assembly-rating-icon"
-        fill="currentColor"
-        strokeWidth={1.75}
-        viewBox="1 1 22 22"
-      />
-      <DialogTitle>Оцена рада</DialogTitle>
+      {warning ? (
+        <Flag aria-hidden="true" className="assembly-rating-icon" />
+      ) : (
+        <Star
+          aria-hidden="true"
+          className="assembly-rating-icon"
+          fill="currentColor"
+          strokeWidth={1.75}
+          viewBox="1 1 22 22"
+        />
+      )}
+      <DialogTitle>
+        {warning ? "Опомена за посланика" : "Оцена рада"}
+      </DialogTitle>
       <DialogDescription>{member.name}</DialogDescription>
-      <div className="grid gap-3">
-        <Toolbar
-          aria-label="Оцена од 1 до 10"
-          className="assembly-rating-scores"
-        >
-          {ratingScores.map((score) => (
-            <ToolbarButton
-              key={score}
-              className="assembly-rating-score"
-              onClick={() => activate(score)}
-            >
-              <span
-                className="assembly-rating-score-number"
-                style={
-                  {
-                    "--score-hue": 4 + (score - 1) * 13,
-                    "--score-lightness": `${67 - (score - 1) * 3}%`,
-                  } as CSSProperties
-                }
+      <div className="assembly-rating-choices">
+        {warning ? (
+          <Button onClick={() => activate("warning")}>Потврди опомену</Button>
+        ) : (
+          <Toolbar
+            aria-label="Оцена од 1 до 10"
+            className="assembly-rating-scores"
+          >
+            {ratingScores.map((score) => (
+              <ToolbarButton
+                key={score}
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "icon",
+                  className: "assembly-rating-score",
+                })}
+                onClick={() => activate(score)}
               >
                 {score}
-              </span>
-            </ToolbarButton>
-          ))}
-        </Toolbar>
-        {(error || readFailed) && (
-          <p role="alert" className="text-destructive">
-            {error ||
-              "Није могуће учитати вашу оцену. Изаберите оцену да покушате поново."}
-          </p>
+              </ToolbarButton>
+            ))}
+          </Toolbar>
+        )}
+        {feedback}
+      </div>
+    </div>
+  );
+}
+
+type RatingAction = "profile" | "vote" | "warning";
+type RatingNotice = RatingFeedback | { status: "saving" };
+
+function SavingRating({ name }: { name: string }) {
+  const [delayed, setDelayed] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDelayed(true), 250);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <div className="assembly-rating-feedback" role="status">
+      <DialogTitle className="sr-only">Чување одговора</DialogTitle>
+      <div className="assembly-rating-message">
+        {delayed && (
+          <LoaderCircle
+            aria-hidden="true"
+            className="text-brand motion-safe:animate-spin"
+          />
         )}
       </div>
+      <DialogDescription>{name}</DialogDescription>
+    </div>
+  );
+}
+
+function ratingNotice(notice: RatingFeedback, action: RatingAction) {
+  const warning = action === "warning";
+  if (notice.status === "already-voted")
+    return {
+      title: warning
+        ? "Ваша опомена је већ забележена."
+        : "Ваш глас је већ забележен.",
+      description: warning
+        ? `Следећу опомену овом посланику можете дати од ${voteTimeFormat.format(notice.nextVoteAt)}.`
+        : `Рад овог посланика можете поново да оцените од ${voteTimeFormat.format(notice.nextVoteAt)}.`,
+    };
+  return {
+    title: warning ? "Ваша опомена је забележена." : "Ваш глас је забележен.",
+    description: warning
+      ? `Следећу опомену овом посланику можете дати за ${ratingCooldownHours} сата.`
+      : `За ${ratingCooldownHours} сата можете поново да оцените рад овог посланика.`,
+  };
+}
+
+function RatingDialog({
+  member,
+  term,
+  action = "profile",
+}: {
+  member: Pick<Member, "id" | "name">;
+  term: number;
+  action?: RatingAction;
+}) {
+  const warning = action === "warning";
+  const [open, setOpen] = useState(false);
+  const [feedback, setFeedback] = useState<RatingFeedback | null>(null);
+  const [displayedFeedback, setOptimisticFeedback] =
+    useOptimistic<RatingNotice | null>(feedback);
+  const notice =
+    displayedFeedback &&
+    displayedFeedback.status !== "saving" &&
+    ratingNotice(displayedFeedback, action);
+
+  function showVoteConfirmation(record: () => Promise<void>) {
+    startTransition(async () => {
+      setOptimisticFeedback(
+        action === "profile" ? savedFeedback : { status: "saving" },
+      );
+      await record();
+    });
+  }
+
+  useEffect(() => {
+    if (!open || !feedback) return;
+    const timer = window.setTimeout(() => setOpen(false), confirmationDuration);
+    return () => window.clearTimeout(timer);
+  }, [open, feedback]);
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setFeedback(null);
+        setOpen(next);
+      }}
+    >
+      <DialogTrigger
+        render={
+          action === "profile" ? (
+            <Button size="sm" className="assembly-rating-action" />
+          ) : (
+            <Button
+              data-theme="light"
+              variant="outline"
+              size="sm"
+              title={warning ? "Изреци опомену" : "Оцени рад"}
+            />
+          )
+        }
+      >
+        {action === "profile" ? (
+          "Оцените рад"
+        ) : warning ? (
+          <>
+            <Flag aria-hidden="true" />
+            <span>Изреци опомену</span>
+          </>
+        ) : (
+          <>
+            <Vote aria-hidden="true" />
+            <span>Оцени рад</span>
+          </>
+        )}
+      </DialogTrigger>
+      <DialogContent
+        className="text-start text-base"
+        showCloseButton={action !== "profile" && !displayedFeedback}
+        data-assembly-rating-dialog=""
+        data-rating-feedback={feedback?.status}
+        initialFocus="content"
+      >
+        {displayedFeedback?.status === "saving" && (
+          <SavingRating name={member.name} />
+        )}
+        {notice && (
+          <div className="assembly-rating-feedback" aria-live="polite">
+            <DialogTitle>{notice.title}</DialogTitle>
+            <DialogDescription>
+              <strong className="block">{member.name}</strong>
+              {notice.description}
+            </DialogDescription>
+          </div>
+        )}
+        {!configuration && (
+          <>
+            <DialogTitle>Гласање тренутно није доступно.</DialogTitle>
+            <DialogDescription>Покушајте поново касније.</DialogDescription>
+          </>
+        )}
+        {configuration && open && !feedback && (
+          <RatingChoices
+            term={term}
+            member={member}
+            warning={warning}
+            endpoint={configuration.endpoint}
+            siteKey={configuration.siteKey}
+            showChoices={!displayedFeedback}
+            onVote={showVoteConfirmation}
+            onRecorded={setFeedback}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function CardRatingActions({
+  member,
+  term,
+}: {
+  member: Pick<Member, "id" | "name">;
+  term: number;
+}) {
+  return (
+    <div
+      className="assembly-card-actions"
+      role="group"
+      aria-label="Гласање о раду посланика"
+    >
+      <RatingDialog member={member} term={term} action="vote" />
+      {!isPresidingOfficer(term, member.id) && (
+        <RatingDialog member={member} term={term} action="warning" />
+      )}
     </div>
   );
 }
@@ -346,72 +542,10 @@ export function MemberRating({
   member: Member;
   term: number;
 }) {
-  const [open, setOpen] = useState(false);
-  const [feedback, setFeedback] = useState<RatingFeedback | null>(null);
-  const [displayedFeedback, setOptimisticFeedback] = useOptimistic(feedback);
-
-  function showVoteConfirmation(record: () => Promise<void>) {
-    startTransition(async () => {
-      setOptimisticFeedback(savedFeedback);
-      await record();
-    });
-  }
-
-  useEffect(() => {
-    if (!open || !feedback) return;
-    const timer = window.setTimeout(() => setOpen(false), confirmationDuration);
-    return () => window.clearTimeout(timer);
-  }, [open, feedback]);
-
   if (!configuration) return null;
   return (
     <div className="assembly-rating-control">
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          if (next) setFeedback(null);
-          setOpen(next);
-        }}
-      >
-        <DialogTrigger
-          render={<Button size="sm" className="assembly-rating-action" />}
-        >
-          Оцените рад
-        </DialogTrigger>
-        <DialogContent
-          className="text-start text-base"
-          showCloseButton={false}
-          data-assembly-rating-dialog=""
-          data-rating-feedback={feedback?.status}
-          initialFocus="content"
-        >
-          {displayedFeedback && (
-            <div className="assembly-rating-feedback" aria-live="polite">
-              <DialogTitle>
-                {displayedFeedback.status === "saved"
-                  ? "Ваш глас је забележен."
-                  : "Ваш глас је већ забележен."}
-              </DialogTitle>
-              <DialogDescription>
-                {displayedFeedback.status === "saved"
-                  ? `Поново можете да гласате за ${ratingCooldownHours} сата.`
-                  : `Поново можете да гласате од ${voteTimeFormat.format(displayedFeedback.nextVoteAt)}.`}
-              </DialogDescription>
-            </div>
-          )}
-          {open && !feedback && (
-            <RatingChoices
-              term={term}
-              member={member}
-              endpoint={configuration.endpoint}
-              siteKey={configuration.siteKey}
-              showChoices={!displayedFeedback}
-              onVote={showVoteConfirmation}
-              onRecorded={setFeedback}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <RatingDialog member={member} term={term} />
       <ConvexProvider client={configuration.client}>
         <PublishedRating term={term} memberId={member.id} />
       </ConvexProvider>
