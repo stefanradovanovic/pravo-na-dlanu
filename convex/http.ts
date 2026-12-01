@@ -67,7 +67,10 @@ function parseRequest(value: unknown): RatingRequest | null {
   )
     return null;
   if (operation === "read") return { term, memberId, credential, operation };
-  if (operation !== "write" || (score !== null && !isRatingScore(score)))
+  if (
+    operation !== "write" ||
+    (score !== null && score !== "warning" && !isRatingScore(score))
+  )
     return null;
   if (
     challenge !== undefined &&

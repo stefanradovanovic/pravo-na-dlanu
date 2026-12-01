@@ -2,6 +2,456 @@ import { expect, test } from "@playwright/test";
 
 const assembly = "#institucija-narodna-skupstina";
 
+test("enter the 3D chamber from the upper-left map button", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  const map = page.getByRole("region", { name: "Распоред у Великој сали" });
+  const enter = map.getByRole("button", { name: "Скупштина у 3Д" });
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  const back = view.getByRole("button", { name: "Назад на мапу" });
+  const entryBounds = (await enter.boundingBox())!;
+  const title = (await map.getByRole("heading").boundingBox())!;
+  const ranking = (await map
+    .getByRole("link", { name: "Ранг-листа" })
+    .boundingBox())!;
+  const zoom = (await map
+    .getByRole("button", { name: "Увећај мапу" })
+    .boundingBox())!;
+  const bounds = (await map.boundingBox())!;
+  expect(title.x + title.width / 2).toBeCloseTo(bounds.x + bounds.width / 2, 0);
+  expect(ranking.y).toBeCloseTo(entryBounds.y, 0);
+  expect(ranking.x).toBeGreaterThan(entryBounds.x + entryBounds.width);
+  expect(zoom.x).toBeCloseTo(entryBounds.x, 0);
+  expect(zoom.y).toBeGreaterThan(entryBounds.y + entryBounds.height);
+  expect(entryBounds.x).toBeLessThan(title.x + title.width / 2);
+  expect(entryBounds.y).toBeLessThanOrEqual(title.y);
+  expect(
+    entryBounds.x + entryBounds.width <= title.x ||
+      entryBounds.y + entryBounds.height <= title.y,
+  ).toBe(true);
+  if (hasTouch) await enter.tap();
+  else await enter.press("Enter");
+  await expect(view).toHaveAccessibleDescription(
+    /Чупић Александар · Председавајући сто/,
+  );
+  await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
+  await back.click();
+  await expect(enter).toBeFocused();
+
+  await page.getByRole("link", { name: "Бакић Јово", exact: true }).click();
+  await enter.click();
+  await expect(view).toHaveAccessibleDescription(/Бакић Јово · Сектор/);
+  await back.click();
+  await expect(enter).toBeFocused();
+  await expect(map.getByRole("radio", { name: "Бакић Јово" })).toBeChecked();
+});
+
+test("look around from a floor seat and return to the seating map", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  const map = page.getByRole("region", { name: "Распоред у Великој сали" });
+  const seat = map.getByRole("radio", { name: "Бакић Јово" });
+  await seat.press("Enter");
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(view).toHaveAccessibleDescription(
+    /Бакић Јово · Сектор 3 · ред 1 · место 1/,
+  );
+  const scene = view.locator(".assembly-seat-scene");
+  const search = view.getByRole("button", { name: "Претрага" });
+  await expect(search).toBeVisible();
+  await expect(
+    view.getByRole("button", { name: "Ка председавајућем" }),
+  ).toHaveCount(0);
+  const viewport = page.viewportSize()!;
+  const bounds = { x: 0, y: 0, ...viewport };
+  await expect.poll(() => scene.boundingBox()).toEqual(bounds);
+  await expect.poll(() => view.boundingBox()).toEqual(bounds);
+  for (const button of [
+    search,
+    view.getByRole("button", { name: "Ранг-листа" }),
+    view.getByRole("button", { name: "Назад на мапу" }),
+  ]) {
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+  // Compare the chamber itself, clear of overlaid controls and focus indicators.
+  const chamberImage = () =>
+    page.screenshot({
+      clip: {
+        x: Math.floor(viewport.width / 2) - 80,
+        y: Math.floor(viewport.height / 2) - 80,
+        width: 160,
+        height: 160,
+      },
+    });
+  const initial = await chamberImage();
+  await scene.focus();
+  for (let step = 0; step < 36; step++) await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(async () => (await chamberImage()).equals(initial))
+    .toBe(false);
+  for (let step = 0; step < 36; step++) await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(async () => (await chamberImage()).equals(initial))
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(view).toBeHidden();
+  await expect(seat).toBeFocused();
+  await expect(seat).toBeChecked();
+  const empty = map
+    .getByRole("button", { name: /^Поглед са седишта, сектор/ })
+    .last();
+  await empty.press("Enter");
+  await expect(view).toHaveAccessibleDescription(/Сектор 8 · ред/);
+  await expect(view.getByRole("button", { name: "Оцени рад" })).toHaveCount(0);
+  await expect(view.getByRole("img")).toHaveCount(0);
+  await expect(search).toBeVisible();
+  expect((await chamberImage()).equals(initial)).toBe(false);
+  await view.getByRole("button", { name: "Назад на мапу" }).click();
+  await expect(empty).toBeFocused();
+  const emptyOfficerSeat = map
+    .getByRole("button", { name: /^Поглед са седишта, председавајући сто/ })
+    .first();
+  await emptyOfficerSeat.press("Enter");
+  await expect(view).toHaveAccessibleDescription(
+    /Председавајући сто · место 1/,
+  );
+  await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
+  await expect(
+    view.getByRole("button", { name: "Ка посланичким клупама" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(emptyOfficerSeat).toBeFocused();
+});
+
+test("the rear-row sightline clears the cards in front of the speaker", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
+  const scene = view.locator(".assembly-seat-scene");
+  await scene.press("Enter");
+  await expect(
+    view.getByRole("region", { name: "Чупић Александар" }),
+  ).toBeVisible();
+});
+
+test("search beneath the chamber navigation and visit the suggested seat", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  const nav = view.getByRole("navigation", { name: "Навигација у сали" });
+  const toggle = nav.getByRole("button", { name: "Претрага" });
+  const ranking = nav.getByRole("button", { name: "Ранг-листа" });
+  const input = nav.getByRole("combobox");
+  const viewport = page.viewportSize()!;
+  const sightline = () =>
+    page.screenshot({
+      clip: {
+        x: Math.floor(viewport.width / 2) - 50,
+        y: Math.floor(viewport.height / 3),
+        width: 100,
+        height: 60,
+      },
+    });
+  await expect(toggle).toBeVisible();
+  const initial = await sightline();
+  await toggle.click();
+  await expect(input).toBeFocused();
+  await expect(view.getByRole("dialog")).toHaveCount(0);
+  const buttons = await nav.getByRole("button").all();
+  const first = (await buttons[0].boundingBox())!;
+  const last = (await ranking.boundingBox())!;
+  const field = (await input.boundingBox())!;
+  const focusRing = await input.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+  });
+  expect(focusRing).toBeGreaterThan(0);
+  expect(field.y - focusRing).toBeGreaterThan(last.y + last.height);
+  expect(field.x).toBeCloseTo(first.x, 0);
+  expect(field.x + field.width).toBeCloseTo(last.x + last.width, 0);
+  await input.fill("cupic");
+  const speaker = page.getByRole("option", { name: "Чупић Александар" });
+  await expect(speaker).toBeVisible();
+  if (hasTouch) await speaker.tap();
+  else await speaker.click();
+  await expect(input).toHaveCount(0);
+  await expect(view).toHaveAccessibleDescription(
+    /Чупић Александар · Председавајући сто/,
+  );
+  await expect
+    .poll(async () => (await sightline()).equals(initial))
+    .toBe(false);
+  await toggle.click();
+  await input.fill("дејан бодирога");
+  await expect(
+    page.getByRole("option", { name: "Бодирога Дејан" }),
+  ).toBeVisible();
+  await input.press("Enter");
+  await expect(view).toHaveAccessibleDescription(/Бодирога Дејан · Сектор/);
+  await expect.poll(async () => (await sightline()).equals(initial)).toBe(true);
+  await toggle.click();
+  await input.fill("непостојећеиме");
+  await expect(page.getByText("Нема посланика са тим именом.")).toBeVisible();
+  await input.press("Escape");
+  await expect(input).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  if (hasTouch) await ranking.tap();
+  else await ranking.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Ранг-листа", exact: true });
+  await expect(sheet).toBeVisible();
+  const bounds = (await sheet.boundingBox())!;
+  expect(bounds.x).toBeCloseTo(0, 0);
+  expect(bounds.height).toBeCloseTo(viewport.height, 0);
+  expect(bounds.width).toBeLessThan(viewport.width);
+  await expect(page).toHaveURL(/\/institucije\/skupstina#mapa-poslanika$/);
+  if (hasTouch) await sheet.getByRole("button", { name: "Затвори" }).tap();
+  else await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(ranking).toBeFocused();
+  await expect(view).toHaveAccessibleDescription(/Бодирога Дејан · Сектор/);
+  expect((await sightline()).equals(initial)).toBe(true);
+});
+
+test("the selected deputy shields the portrait and the gaps around its buttons", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
+  const selected = view.getByRole("region", { name: "Бодирога Дејан" });
+  const image = (await selected.getByRole("img").boundingBox())!;
+  const rate = selected.getByRole("button", { name: "Оцени рад" });
+  const button = (await rate.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  if (viewport.width <= 560) {
+    expect(image.height).toBeLessThan(viewport.height * 0.27);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+  }
+  const enlarge = selected.getByRole("button", { name: /Увећај картицу/ });
+  if (hasTouch) {
+    await enlarge.tap();
+    const shrink = selected.getByRole("button", { name: /Смањи картицу/ });
+    await expect(shrink).toHaveAttribute("aria-expanded", "true");
+    const large = (await selected.getByRole("img").boundingBox())!;
+    expect(large.width).toBeGreaterThan(image.width * 1.5);
+    await expect(selected.getByRole("img")).toBeInViewport({ ratio: 1 });
+    expect(await rate.boundingBox()).toEqual(button);
+    await shrink.tap();
+    await expect(enlarge).toHaveAttribute("aria-expanded", "false");
+    expect(await selected.getByRole("img").boundingBox()).toEqual(image);
+    await enlarge.tap();
+    await expect(shrink.locator("svg")).toHaveCount(0);
+    await page.touchscreen.tap(4, viewport.height / 2);
+    await expect(enlarge).toHaveAttribute("aria-expanded", "false");
+    await expect(selected).toBeVisible();
+  } else {
+    await expect(enlarge).toHaveCount(0);
+  }
+  const gapY = (image.y + image.height + button.y) / 2;
+  const points = [
+    [image.x + image.width / 2, image.y + image.height / 2],
+    [image.x + image.width / 2, gapY],
+    [button.x + button.width + 2, button.y + button.height / 2],
+  ];
+  for (const [x, y] of points) {
+    await page.mouse.move(x, y);
+    expect(
+      await selected.evaluate(
+        (panel, [x, y]) => panel.contains(document.elementFromPoint(x, y)),
+        [x, y],
+      ),
+    ).toBe(true);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+  }
+  await page.mouse.click(image.x + image.width / 2, gapY);
+  await expect(selected).toBeVisible();
+  await rate.click();
+  await expect(page.locator("[data-assembly-rating-dialog]")).toBeVisible();
+});
+
+test("an outside tap reverses the moving mobile card from its visible position", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(!hasTouch, "The compact card is a mobile control.");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("radio", { name: "Бакић Јово" }).press("Enter");
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  const card = view.locator(".assembly-seat-artwork");
+  const compact = (await card.boundingBox())!;
+
+  // Freeze each transition at its start so the assertions are independent of frame rate.
+  await card.evaluate((element) => {
+    new MutationObserver(() => {
+      for (const animation of element.getAnimations()) {
+        animation.pause();
+        animation.currentTime = 0;
+      }
+    }).observe(element, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["aria-expanded"],
+    });
+  });
+  await view.getByRole("button", { name: /Увећај картицу/ }).tap();
+  await card.evaluate((element) => {
+    const animation = element.getAnimations()[0];
+    animation.currentTime = Number(animation.effect!.getTiming().duration) / 2;
+  });
+  const halfway = (await card.boundingBox())!;
+  expect(halfway.width).toBeGreaterThan(compact.width);
+  expect(halfway.x).toBeLessThan(compact.x);
+  await page.touchscreen.tap(830, 200);
+  const reversed = (await card.boundingBox())!;
+  expect(reversed.x).toBeCloseTo(halfway.x, 0);
+  expect(reversed.y).toBeCloseTo(halfway.y, 0);
+  expect(reversed.width).toBeCloseTo(halfway.width, 0);
+  await card.evaluate((element) => element.getAnimations()[0].finish());
+  expect(await card.boundingBox()).toEqual(compact);
+});
+
+test("travel across the chamber lands at the selected deputy's seat", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-01T12:00:00Z") });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  const { width, height } = page.viewportSize()!;
+  // This crop covers the chamber architecture, clear of portraits and controls.
+  const image = () =>
+    page.screenshot({
+      clip: {
+        x: Math.floor(width * 0.31),
+        y: Math.floor(height * 0.24),
+        width: 100,
+        height: 80,
+      },
+    });
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
+  // Put the speaker above the foreground portrait, where the card can be picked.
+  const scene = view.locator(".assembly-seat-scene");
+  for (let step = 0; step < 3; step++) await scene.press("ArrowDown");
+  const origin = await image();
+  await page.clock.pauseAt(new Date("2026-12-01T12:01:00Z"));
+  if (hasTouch) await page.touchscreen.tap(width / 2, height * 0.285);
+  else await page.mouse.click(width / 2, height * 0.285);
+  await expect(
+    view.getByRole("region", { name: "Чупић Александар" }),
+  ).toBeVisible();
+  await page.clock.runFor(240);
+  const departure = await image();
+  await page.clock.runFor(240);
+  const crossing = await image();
+  expect(departure.equals(origin)).toBe(false);
+  expect(crossing.equals(departure)).toBe(false);
+  await page.clock.runFor(650);
+  const landed = await image();
+  expect(landed.equals(crossing)).toBe(false);
+  // Compare the landing with an instant visit in the same rendered chamber.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const search = view.getByRole("button", { name: "Претрага" });
+  for (const name of ["Бодирога Дејан", "Чупић Александар"]) {
+    await search.press("Enter");
+    const input = view.getByRole("combobox");
+    await input.fill(name);
+    await expect(view.getByRole("option", { name })).toBeVisible();
+    await input.press("Enter");
+    await expect(view.getByRole("region", { name, exact: true })).toBeVisible();
+    await page.clock.runFor(32);
+  }
+  expect((await image()).equals(landed)).toBe(true);
+});
+
+test("visit neighboring officers directly from the chamber", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  const speaker = page.getByRole("radio", { name: /Чупић Александар/ });
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  const scene = view.locator(".assembly-seat-scene");
+  const { width, height } = page.viewportSize()!;
+  for (const [direction, name] of [
+    ["ArrowLeft", "Лазар Тибор"],
+    ["ArrowRight", "Димитријевић Лидија"],
+  ]) {
+    await speaker.press("Enter");
+    await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
+    const original = await scene.elementHandle();
+    const pointer = hasTouch || direction === "ArrowLeft";
+    for (let step = 0; step < (pointer ? 22 : 24); step++)
+      await scene.press(direction);
+    for (let step = 0; step < 4; step++) await scene.press("ArrowDown");
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    // The neighboring officer is visible beside the selected deputy's portrait.
+    const x = width / 2 + (direction === "ArrowLeft" ? -1 : 1) * height * 0.18;
+    if (hasTouch) await page.touchscreen.tap(x, height / 2);
+    else if (pointer) await page.mouse.click(x, height / 2);
+    else await scene.press("Enter");
+    const deputy = view.getByRole("region", { name, exact: true });
+    await expect(deputy).toBeVisible();
+    await expect(view.getByRole("img")).toHaveCount(1);
+    const portrait = deputy.getByRole("img", {
+      name: new RegExp("Картица: " + name),
+    });
+    await expect(portrait).toBeInViewport({ ratio: 1 });
+    await expect(portrait).toHaveAccessibleName(
+      /Потпредседник Народне скупштине/,
+    );
+    const panelBox = (await deputy.boundingBox())!;
+    const artBox = (await portrait.boundingBox())!;
+    expect(artBox.x + artBox.width / 2).toBeCloseTo(width / 2, 0);
+    expect(panelBox.x + panelBox.width / 2).toBeCloseTo(width / 2, 0);
+    expect(artBox.y + artBox.height).toBeLessThan(panelBox.y);
+    await expect(deputy.getByRole("heading")).toHaveCount(0);
+    expect(
+      await scene.evaluate((canvas, previous) => canvas === previous, original),
+    ).toBe(true);
+    await expect(view).toHaveAccessibleDescription(
+      new RegExp(name + " · Председавајући сто"),
+    );
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await expect(
+      view.getByRole("button", { name: "Поглед са овог седишта" }),
+    ).toHaveCount(0);
+    await expect(
+      deputy.getByRole("button", { name: "Оцени рад" }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(
+      deputy.getByRole("button", { name: "Изреци опомену" }),
+    ).toHaveCount(0);
+    await view.getByRole("button", { name: "Назад на мапу" }).click();
+    await expect(
+      page.getByRole("radio", { name: new RegExp(name) }),
+    ).toBeChecked();
+  }
+});
+
 test("explore Assembly seats from the homepage and open the full roster", async ({
   page,
 }) => {
@@ -102,19 +552,42 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
     "Председник Народне скупштине",
   );
   await chair.click();
+  await page.getByRole("button", { name: "Назад на мапу" }).click();
   await expect(seat).toBeChecked();
   await expect(profile).toContainText("Председник Народне скупштине");
   await expect(profile).toContainText("доцент · Сопот");
-  const portrait = profile.locator("img");
-  await expect(portrait).toHaveAttribute("src", "/assembly/portraits/1487.jpg");
-  await expect(portrait).toBeVisible();
-  expect(
-    await portrait.evaluate((img) =>
-      img instanceof HTMLImageElement ? img.naturalWidth : 0,
-    ),
-  ).toBeGreaterThan(0);
+  const portrait = profile.getByRole("img");
+  await expect(portrait).toHaveAccessibleName(
+    /Картица: Чупић Александар.*Председник Народне скупштине.*Ранг: .*Бодови: .*Опомене: /,
+  );
+  await expect
+    .poll(() =>
+      portrait.evaluate((element) => {
+        const canvas = element as HTMLCanvasElement;
+        return canvas
+          .getContext("2d")!
+          .getImageData(canvas.width / 2, canvas.height / 3, 1, 1).data[3];
+      }),
+    )
+    .toBe(255);
+  const openSeat = profile.getByRole("button", {
+    name: "Поглед са седишта: Чупић Александар",
+  });
+  await openSeat.click();
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(
+    view.getByRole("region", { name: "Чупић Александар" }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await view.getByRole("button", { name: "Назад на мапу" }).click();
+  await expect(openSeat).toBeFocused();
   await expect(profile.getByRole("link")).toHaveCount(0);
-  await expect(profile.getByRole("button").filter({ hasNotText: "Оцените рад" })).toHaveCount(0);
+  await expect(
+    profile
+      .getByRole("button")
+      .filter({ hasNotText: "Оцените рад" })
+      .filter({ visible: true }),
+  ).toHaveCount(1);
   const floor = (await map.locator(".member-map-floor").boundingBox())!;
   const selection = map.locator(".member-map-selection");
   expect(await selection.evaluate((panel) => panel.scrollHeight)).toBe(
@@ -135,7 +608,7 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
       .boundingBox())!;
     expect(card.x + card.width / 2).toBeCloseTo(floor.x + floor.width / 2, 0);
     expect(photo.y - (daisSeat.y + daisSeat.height)).toBeCloseTo(
-      daisSeat.y - (zoomOut.y + zoomOut.height),
+      daisSeat.y - (zoomOut.y + zoomOut.height) + 12,
       0,
     );
     expect(name.y - (photo.y + photo.height)).toBeCloseTo(8, 0);
@@ -163,11 +636,18 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
   await expect(profile).toHaveCount(0);
   await expect(seat).toBeFocused();
   await seat.press("Space");
+  await expect(
+    page
+      .getByRole("dialog", { name: "Поглед са седишта" })
+      .getByRole("button", { name: "Претрага" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(profile).toBeVisible();
   await map.getByRole("heading").click();
   await expect(seat).not.toBeChecked();
   await expect(profile).toHaveCount(0);
   await chair.click();
+  await page.getByRole("button", { name: "Назад на мапу" }).click();
   await page.getByPlaceholder("Претражите посланике").click();
   await expect(seat).not.toBeChecked();
 
@@ -177,6 +657,7 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
     .locator("..")
     .click();
   const observedProfile = map.getByRole("region", { name: "Бодирога Дејан" });
+  await page.getByRole("button", { name: "Назад на мапу" }).click();
   await expect(observedProfile).toContainText("спортиста · Београд");
   await expect(observedProfile).not.toContainText("Стари град");
   await expect(observedProfile.getByRole("link")).toHaveCount(0);
@@ -184,6 +665,7 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
   if (floor.width >= 768) {
     await page.getByPlaceholder("Претражите посланике").clear();
     await map.getByRole("radio", { name: "Бакић Јово" }).locator("..").click();
+    await page.getByRole("button", { name: "Назад на мапу" }).click();
     const nearbySeat = map
       .getByRole("radio", { name: "Гашић Југослав" })
       .locator("..");
@@ -247,14 +729,14 @@ test("group the Assembly roster and open portraits from its links", async ({
     map.getByRole("radio", { name: "Зукорлић Усаме" }),
   ).toBeChecked();
   await expect(
-    map.getByRole("region", { name: "Зукорлић Усаме" }).locator("img"),
+    map.getByRole("region", { name: "Зукорлић Усаме" }).getByRole("img"),
   ).toBeInViewport();
 
   await page.getByPlaceholder("Претражите посланике").fill("jovo bakic");
   await students.getByRole("link", { name: "Бакић Јово" }).press("Enter");
   await expect(map.getByRole("radio", { name: "Бакић Јово" })).toBeChecked();
   await expect(
-    map.getByRole("region", { name: "Бакић Јово" }).locator("img"),
+    map.getByRole("region", { name: "Бакић Јово" }).getByRole("img"),
   ).toBeInViewport();
 });
 
@@ -284,6 +766,20 @@ test("highlight seats without moving them on hover or selection", async ({
   );
   if (supportsHover) {
     await chair.hover();
+    const hoverCard = page.locator(
+      ".member-map-selection [data-hover-preview] canvas",
+    );
+    await expect(hoverCard).toBeVisible();
+    await expect(hoverCard).toHaveAttribute("aria-label", /Бакић Јово/);
+    await expect(hoverCard).toHaveCSS("pointer-events", "none");
+    await page
+      .getByRole("radio", { name: "Гашић Југослав" })
+      .locator("..")
+      .hover();
+    await expect(hoverCard).toHaveAttribute("aria-label", /Гашић Југослав/);
+    await page.mouse.move(0, 0);
+    await expect(hoverCard).toHaveCount(0);
+    await chair.hover();
     await expect.poll(fill).not.toBe(initialColor);
     await expect(dot).toHaveCSS("translate", "none");
     expect(await markerOffset()).toBeCloseTo(initialOffset, 1);
@@ -291,6 +787,7 @@ test("highlight seats without moving them on hover or selection", async ({
   }
   if (hasTouch) await chair.tap();
   else await chair.click();
+  await page.getByRole("button", { name: "Назад на мапу" }).click();
   await expect(seat).toBeChecked();
   await expect.poll(fill).not.toBe(initialColor);
   await expect(dot).toHaveCSS("translate", "none");
@@ -317,12 +814,14 @@ test("highlight seats without moving them on hover or selection", async ({
 
   await seat.press("Escape");
   await seat.press("Space");
+  await page.keyboard.press("Escape");
   await expect(seat).toBeChecked();
   await expect(dot).toHaveCSS("translate", "none");
   await expect(dot).toHaveCSS("outline-style", "solid");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await chair.click();
+  await page.getByRole("button", { name: "Назад на мапу" }).click();
   await expect(dot).toHaveCSS("translate", "none");
   await expect(dot).toHaveCSS("background-color", selectedStyle.fill);
 
@@ -330,12 +829,13 @@ test("highlight seats without moving them on hover or selection", async ({
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await chair.click();
+    await page.getByRole("button", { name: "Назад на мапу" }).click();
     await expect(seat).toBeChecked();
     await expect(dot).toHaveCSS("translate", "none");
   }
 });
 
-test("zoom the Assembly map and use it in full screen", async ({
+test("reset the zoomed Assembly map in place and keep the selected deputy", async ({
   page,
   hasTouch,
 }) => {
@@ -345,6 +845,7 @@ test("zoom the Assembly map and use it in full screen", async ({
   const chair = seat.locator("..");
   if (hasTouch) await chair.tap();
   else await chair.click();
+  await page.getByRole("button", { name: "Назад на мапу" }).click();
   const floor = map.locator(".member-map-floor");
   const initialWidth = (await floor.boundingBox())!.width;
   const zoomIn = map.getByRole("button", { name: "Увећај мапу" });
@@ -360,35 +861,13 @@ test("zoom the Assembly map and use it in full screen", async ({
   expect((await floor.boundingBox())!.width).toBeCloseTo(initialWidth * 1.5, 0);
   await expect(seat).toBeChecked();
 
-  const trigger = map.getByRole("button", { name: "Цео екран" });
-  await expect(trigger).toHaveText("");
-  await expect(trigger).toHaveCSS("width", "28px");
-  if (hasTouch) await trigger.tap();
-  else await trigger.click();
-  const dialog = page.getByRole("dialog", { name: "Распоред у Великој сали" });
-  await expect(dialog).toBeVisible();
-  const bounds = (await dialog.boundingBox())!;
-  expect(bounds.x).toBe(0);
-  expect(bounds.y).toBe(0);
-  expect(bounds.width).toBe(page.viewportSize()?.width);
-  expect(bounds.height).toBe(page.viewportSize()?.height);
-  await expect(dialog.getByRole("radio", { name: "Бакић Јово" })).toBeChecked();
-
-  const zoomOut = dialog.getByRole("button", { name: "Умањи мапу" });
-  if (hasTouch) await zoomOut.tap();
-  else await zoomOut.click();
-  await expect(zoomOut).toBeDisabled();
-  await expect(
-    dialog.getByRole("region", { name: "Бакић Јово" }),
-  ).toBeVisible();
-
-  if (hasTouch) {
-    await dialog.getByRole("button", { name: "Изађи из целог екрана" }).tap();
-  } else {
-    await page.keyboard.press("Escape");
-    await expect(trigger).toBeFocused();
-  }
-  await expect(dialog).toBeHidden();
+  await zoomIn.click();
+  await zoomIn.click();
+  const reset = map.getByRole("button", { name: "Врати почетни приказ" });
+  if (hasTouch) await reset.tap();
+  else await reset.press("Enter");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(map.getByRole("button", { name: "Умањи мапу" })).toBeDisabled();
   expect((await floor.boundingBox())!.width).toBeCloseTo(initialWidth, 0);
   await expect(seat).toBeChecked();
 });
@@ -414,55 +893,68 @@ test("align round Assembly legend markers and counts with the first label line",
   }
 });
 
-test("drag the Assembly map before and after zooming on a touchscreen", async ({
+test("pan from a seat and reset the map before and after zooming", async ({
   page,
   hasTouch,
 }) => {
-  test.skip(!hasTouch, "Requires a touch viewport.");
   await page.goto("/institucije/skupstina#mapa-poslanika");
   const map = page.locator("#mapa-poslanika");
-  const cdp = await page.context().newCDPSession(page);
-  const viewport = page.locator(".member-map-viewport");
+  const viewport = map.locator(".member-map-viewport");
+  const reset = map.getByRole("button", { name: "Врати почетни приказ" });
+  const seat = map.getByRole("radio", { name: "Бакић Јово" }).locator("..");
+  await expect(viewport).toHaveAttribute("data-pannable", "");
+  const pan = () => viewport.evaluate((el) => [el.scrollLeft, el.scrollTop]);
+  const initial = await pan();
+  const cdp = hasTouch ? await page.context().newCDPSession(page) : null;
 
-  async function drag(axis: "x" | "y") {
-    await expect(viewport).toHaveAttribute("data-pannable", "");
-    await viewport.scrollIntoViewIfNeeded();
-    const box = (await viewport.boundingBox())!;
-    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    const offset = () =>
-      viewport.evaluate(
-        (element, direction) =>
-          direction === "x" ? element.scrollLeft : element.scrollTop,
-        axis,
-      );
-    const before = await offset();
-    await cdp.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: [point],
-    });
-    for (let step = 12; step <= 72; step += 12) {
-      await cdp.send("Input.dispatchTouchEvent", {
-        type: "touchMove",
-        touchPoints: [{ ...point, [axis]: point[axis] - step }],
-      });
+  for (const zoomed of [false, true]) {
+    if (zoomed) {
+      const zoomIn = map.getByRole("button", { name: "Увећај мапу" });
+      if (hasTouch) await zoomIn.tap();
+      else await zoomIn.click();
     }
-    await cdp.send("Input.dispatchTouchEvent", {
-      type: "touchEnd",
-      touchPoints: [],
-    });
-    await expect.poll(offset).toBeGreaterThan(before);
-    await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+    await seat.scrollIntoViewIfNeeded();
+    const box = (await seat.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const [left, top] = await pan();
+    if (cdp) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y }],
+      });
+      for (let step = 8; step <= 48; step += 8) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: x - step, y: y - step }],
+        });
+      }
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+    } else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 48, y - 48, { steps: 6 });
+      await page.mouse.up();
+    }
+    await expect.poll(async () => (await pan())[0]).toBeGreaterThan(left);
+    await expect.poll(async () => (await pan())[1]).toBeGreaterThan(top);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(map.getByRole("radio", { checked: true })).toHaveCount(0);
+    if (hasTouch) await reset.tap();
+    else await reset.click();
+    await expect.poll(pan).toEqual(initial);
+    await expect(
+      map.getByRole("button", { name: "Умањи мапу" }),
+    ).toBeDisabled();
   }
-
-  await drag("x");
-
-  await page.reload();
-  await map.getByRole("button", { name: "Цео екран" }).tap();
-  const dialog = page.getByRole("dialog");
-  const fullscreenZoomIn = dialog.getByRole("button", { name: "Увећај мапу" });
-  await fullscreenZoomIn.tap();
-  await fullscreenZoomIn.tap();
-  await drag("y");
+  if (hasTouch) await seat.tap();
+  else await seat.click();
+  await expect(
+    page.getByRole("dialog", { name: "Поглед са седишта" }),
+  ).toHaveAccessibleDescription(/Бакић Јово/);
 });
 
 test("the Assembly seats and legend use the palette for the active theme", async ({

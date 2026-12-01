@@ -1,0 +1,338 @@
+{
+  "description": "Грбови градова и општина приказани на картицама. Слике су умањене за приказ.",
+  "cities": {
+    "Алексинац": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb_Aleksinca.png",
+      "author": "Republika Srbija",
+      "license": "Public domain"
+    },
+    "Баточина": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Batocina.png",
+      "author": "Opstina Batočina",
+      "license": "Public domain"
+    },
+    "Бачка Топола": {
+      "source": "https://commons.wikimedia.org/wiki/File:Medium_Coat_of_Arms_of_Bačka_Topola.png",
+      "author": "WikiNameBaks",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "Бачки Петровац": {
+      "source": "https://commons.wikimedia.org/wiki/File:Backi-petrovac-grb.png",
+      "author": "Opština Bački Petrovac",
+      "license": "Public domain"
+    },
+    "Београд": {
+      "source": "https://commons.wikimedia.org/wiki/File:Small_Coat_of_Arms_Belgrade.svg",
+      "author": "Matija",
+      "license": "Public domain"
+    },
+    "Бор": {
+      "source": "https://commons.wikimedia.org/wiki/File:Велики_грб_града_Бора.png",
+      "author": "Dragan Ilic",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "Бујановац": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Bujanovac.svg",
+      "author": "Vectorized by Kj1595",
+      "license": "Public domain"
+    },
+    "Ваљево": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Valjevo.gif",
+      "author": "Republic Serbia (Republika Srbija)",
+      "license": "Public domain"
+    },
+    "Велика Плана": {
+      "source": "https://sr.wikipedia.org/wiki/Датотека:Велики_грб_општине_Велика_Плана.png",
+      "author": "Општина Велика Плана",
+      "license": "Јавно власништво"
+    },
+    "Врање": {
+      "source": "https://commons.wikimedia.org/wiki/File:Veliki_grb_Vranja.png",
+      "author": "Grad Vranje",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "Врбас": {
+      "source": "https://commons.wikimedia.org/wiki/File:Vrbas-grb-veliki.png",
+      "author": "OPŠTINA Vrbas",
+      "license": "Public domain"
+    },
+    "Вршац": {
+      "source": "https://commons.wikimedia.org/wiki/File:Vrsac-grb-srednji.png",
+      "author": "City of Vršac",
+      "license": "Public domain"
+    },
+    "Горњи Милановац": {
+      "source": "https://commons.wikimedia.org/wiki/File:Gornji-milanovac-grb-veliki.png",
+      "author": "OPŠTINA Gornji Milanovac",
+      "license": "Public domain"
+    },
+    "Гроцка": {
+      "source": "https://sr.wikipedia.org/wiki/Датотека:Grocka_Coat_of_Arms.svg",
+      "license": "Јавно власништво"
+    },
+    "Димитровград": {
+      "source": "https://commons.wikimedia.org/wiki/File:Emblem_of_Dimitrovgrad_(Serbia).svg",
+      "author": "Пакко",
+      "license": "Public domain"
+    },
+    "Житиште": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Zitiste.png",
+      "author": "Opstina Žitište",
+      "license": "Public domain"
+    },
+    "Житорађа": {
+      "source": "https://commons.wikimedia.org/wiki/File:Zitoradja-veliki-grb.png",
+      "author": "Љубиша стевановић",
+      "license": "Public domain"
+    },
+    "Земун": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb_Zemuna.svg",
+      "author": "Zemun",
+      "license": "Public domain"
+    },
+    "Зрењанин": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb_Grada_Zrenjanina.svg",
+      "author": "Grad Zrenjanin",
+      "license": "Public domain"
+    },
+    "Инђија": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb_Opštine_Inđija.svg",
+      "author": "Општина Инђија",
+      "license": "Public domain"
+    },
+    "Јагодина": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Jagodina.png",
+      "author": "Serbian Heraldry Society \"Beli orao\".",
+      "license": "Public domain"
+    },
+    "Кикинда": {
+      "source": "https://commons.wikimedia.org/wiki/File:Велики_грб_Града_Кикинде.svg",
+      "author": "Град Кикинда",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "Кладово": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Kladovo.png",
+      "author": "Republik Serbien (Republika Srbija)",
+      "license": "Public domain"
+    },
+    "Књажевац": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb-Knjazevac.jpg",
+      "author": "original uploaded by/importé par sr:Корисник:Обрадовић Горан",
+      "license": "Public domain"
+    },
+    "Ковин": {
+      "source": "https://commons.wikimedia.org/wiki/File:Kovin-grb.png",
+      "author": "OPŠTINA Kovin",
+      "license": "Public domain"
+    },
+    "Косовска Митровица": {
+      "source": "https://commons.wikimedia.org/wiki/File:Stema_e_Komunës_Mitrovicë_e_Veriut.svg",
+      "author": "Vectorized by Kj1595",
+      "license": "Public domain"
+    },
+    "Крагујевац": {
+      "source": "https://commons.wikimedia.org/wiki/File:Greater_COA_of_Kragujevac.svg",
+      "author": "Grad Kragujevac",
+      "license": "Public domain"
+    },
+    "Краљево": {
+      "source": "https://commons.wikimedia.org/wiki/File:Kraljevo_COA.svg",
+      "author": "Anuchikibrikiivdamke",
+      "license": "Public domain"
+    },
+    "Крушевац": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb_Grada_Kruševca.svg",
+      "author": "Grad Kruševac",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "Лесковац": {
+      "source": "https://sr.wikipedia.org/wiki/Датотека:Нови_велики_грб_Лесковца.png",
+      "license": "Јавно власништво"
+    },
+    "Лозница": {
+      "source": "https://sr.wikipedia.org/wiki/Датотека:Велики_грб_Лознице.png",
+      "author": "Град Лозница",
+      "license": "Јавно власништво"
+    },
+    "Младеновац": {
+      "source": "https://sr.wikipedia.org/wiki/Датотека:Mladenovac_Coat_Of_Arms_(great).svg",
+      "license": "Јавно власништво"
+    },
+    "Ниш": {
+      "source": "https://commons.wikimedia.org/wiki/File:Greater_Coat_of_arms_of_Niš.svg",
+      "author": "Srpsko heraldičko društvo",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "Нова Црња": {
+      "source": "https://commons.wikimedia.org/wiki/File:Opstina_Nova_Crnja_srednji.png",
+      "author": "Ljubodrag Grujic",
+      "license": "Public domain"
+    },
+    "Нови Кнежевац": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Novi_Knezevac.png",
+      "author": "Opstina Novi Kneževac",
+      "license": "Public domain"
+    },
+    "Нови Пазар": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb_Grada_Novog_Pazara.svg",
+      "author": "Grad Novi Pazar",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "Нови Сад": {
+      "source": "https://commons.wikimedia.org/wiki/File:Coa_of_Novi_Sad.svg",
+      "author": "Novi Sad",
+      "license": "Public domain"
+    },
+    "Оџаци": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Odzaci.png",
+      "author": "Opstina Odžaci",
+      "license": "Public domain"
+    },
+    "Панчево": {
+      "source": "https://commons.wikimedia.org/wiki/File:Coat_of_Arms_of_Pančevo.svg",
+      "author": "Grad Pančevo",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "Пирот": {
+      "source": "https://commons.wikimedia.org/wiki/File:Emblem_of_Pirot.png",
+      "author": "Пакко",
+      "license": "CC BY-SA 3.0 / GFDL",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    "Пожаревац": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb_pozarevca.svg",
+      "author": "2e1a0 at Serbian Wikipedia",
+      "license": "Public domain"
+    },
+    "Пожега": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb-Pozega.jpg",
+      "author": "original uploaded by/importé par sr:Корисник:Обрадовић Горан at sr.wikipedia",
+      "license": "Public domain"
+    },
+    "Прешево": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Presevo.svg",
+      "author": "Vectorized by Kj1595",
+      "license": "Public domain"
+    },
+    "Пријепоље": {
+      "source": "https://commons.wikimedia.org/wiki/File:Veliki_grb.jpg",
+      "author": "Dumic.m",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "Приштина": {
+      "source": "https://commons.wikimedia.org/wiki/File:Greater_Coat_of_Arms_of_the_City_of_Priština.png",
+      "author": "WikiNameBaks",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "Прокупље": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb_Prokuplja.png",
+      "author": "Republika Srbija",
+      "license": "Public domain"
+    },
+    "Рача": {
+      "source": "https://sr.wikipedia.org/wiki/Датотека:Raca.jpg",
+      "license": "Јавно власништво"
+    },
+    "Рашка": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Raska.png",
+      "author": "Opstina Raška",
+      "license": "Public domain"
+    },
+    "Рума": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Ruma.png",
+      "author": "Republik Serbien (Republika Srbija)",
+      "license": "Public domain"
+    },
+    "Сврљиг": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Svrljig.png",
+      "author": "Opstina Svrljig",
+      "license": "Public domain"
+    },
+    "Сента": {
+      "source": "https://commons.wikimedia.org/wiki/File:Coa_Serbia_Town_Zenta.svg",
+      "author": "Madboy74",
+      "license": "Public domain"
+    },
+    "Смедерево": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb_Smedereva.svg",
+      "author": "Grad Smederevo",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "Сомбор": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb_Grada_Sombora.png",
+      "author": "Grad Sombor",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "Сопот": {
+      "source": "https://commons.wikimedia.org/wiki/File:Sopot_Coat_Of_Arms.svg",
+      "license": "Public domain"
+    },
+    "Сремска Митровица": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb_sremska_mitrovica.svg",
+      "license": "Public domain"
+    },
+    "Сремски Карловци": {
+      "source": "https://sr.wikipedia.org/wiki/Датотека:Грб_општине_Сремски_Карловци.png",
+      "author": "Општина Сремски Карловци",
+      "license": "Јавно власништво"
+    },
+    "Стара Пазова": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb-StaraPazova.JPG",
+      "author": "Republic of Serbia",
+      "license": "Public domain"
+    },
+    "Суботица": {
+      "source": "https://commons.wikimedia.org/wiki/File:CoA_of_Subotica.svg",
+      "author": "Grad Subotica",
+      "license": "Public domain"
+    },
+    "Тител": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Titel.png",
+      "author": "Opstina Titel",
+      "license": "Public domain"
+    },
+    "Уб": {
+      "source": "https://commons.wikimedia.org/wiki/File:Grb_Uba.png",
+      "author": "Republika Srbija",
+      "license": "Public domain"
+    },
+    "Ужице": {
+      "source": "https://commons.wikimedia.org/wiki/File:Uzice_veliki_grb.png",
+      "author": "prof. Dragomir Acović",
+      "license": "Public domain"
+    },
+    "Чајетина": {
+      "source": "https://commons.wikimedia.org/wiki/File:Blason_de_Čajetina.jpg",
+      "author": "importé par sr:Корисник:Ђорђе Д. Божовић",
+      "license": "Public domain"
+    },
+    "Чачак": {
+      "source": "https://commons.wikimedia.org/wiki/File:Coat_of_arms_of_Čačak.svg",
+      "author": "Grad Čačak",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "Шабац": {
+      "source": "https://commons.wikimedia.org/wiki/File:COA_Šabac_(big).png",
+      "author": "Republic Serbia (Republika Srbija)",
+      "license": "Public domain"
+    },
+    "Шид": {
+      "source": "https://commons.wikimedia.org/wiki/File:Šid-veliki_grb.png",
+      "author": "Unknown authorUnknown author",
+      "license": "Public domain"
+    }
+  }
+}

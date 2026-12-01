@@ -3,6 +3,8 @@
 }
 
 [data-assembly-rating-dialog] {
+  inline-size: min(33rem, calc(100dvw - 2 * var(--space-4)));
+  padding-inline: var(--space-6);
   border-color: var(--brand);
 }
 
@@ -24,64 +26,42 @@
   }
 }
 
+.assembly-rating-choices {
+  display: grid;
+  justify-self: center;
+  inline-size: min(100%, calc(5 * var(--control-height) + 4 * var(--space-2)));
+  margin-block-start: var(--space-2);
+  gap: var(--space-2);
+}
 .assembly-rating-scores {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin-block-start: var(--space-2);
+  gap: var(--space-2);
 }
-
+@media (min-width: 35rem) {
+  .assembly-rating-choices {
+    inline-size: 100%;
+  }
+  .assembly-rating-scores {
+    grid-template-columns: repeat(10, minmax(0, var(--control-height)));
+    gap: var(--space-1);
+    justify-content: center;
+  }
+}
 .assembly-rating-score {
-  display: grid;
-  place-items: start center;
-  min-block-size: var(--control-height);
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.assembly-rating-score-number {
-  --score-fill: hsl(var(--score-hue) 100% var(--score-lightness));
-
-  display: grid;
-  place-items: center;
-  inline-size: calc(var(--space-8) + var(--space-1));
+  inline-size: 100%;
+  min-block-size: 0;
   aspect-ratio: 1;
-  border-radius: 50%;
-  background-color: var(--score-fill);
-  color: light-dark(var(--foreground), var(--background));
-  font-size: var(--text-body);
-  font-weight: 600;
+  padding: 0;
+  border-color: var(--border);
   font-variant-numeric: tabular-nums;
 }
-
-.assembly-rating-score:focus-visible {
-  outline: none;
-}
-
-.assembly-rating-score:focus-visible .assembly-rating-score-number {
-  background-color: var(--foreground);
-  color: var(--background);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.assembly-rating-score[data-disabled] {
-  cursor: default;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .assembly-rating-score:not([data-disabled]):hover
-    .assembly-rating-score-number {
-    outline: 2px solid var(--score-fill);
-    outline-offset: 2px;
+@media (max-width: 24rem) {
+  [data-assembly-rating-dialog] {
+    padding-inline: var(--space-4);
   }
 }
 
-@media (min-width: 34rem) and (pointer: fine) {
-  .assembly-rating-scores {
-    grid-template-columns: repeat(10, minmax(0, 1fr));
-    column-gap: var(--space-1);
-  }
-}
 .assembly-rating-layout {
   display: grid;
   gap: var(--space-2);

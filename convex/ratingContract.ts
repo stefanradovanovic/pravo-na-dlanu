@@ -13,10 +13,13 @@ export function isRatingScore(value: unknown): value is number {
   );
 }
 
+export type RatingChoice = number | "warning";
+
 export type PrivateRating = {
   registered: boolean;
   score: number | null;
   nextVoteAt: number | null;
+  nextWarningAt: number | null;
 };
 
 type RatingTarget = { term: number; memberId: string; credential: string };
@@ -24,7 +27,7 @@ type RatingTarget = { term: number; memberId: string; credential: string };
 export type RatingRequest = RatingTarget &
   (
     | { operation: "read" }
-    | { operation: "write"; score: number | null; challenge?: string }
+    | { operation: "write"; score: RatingChoice | null; challenge?: string }
   );
 
 export type RatingResponse =
