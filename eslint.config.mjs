@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "public/pagefind/**",
     "public/pdfjs/**",
+    "convex/_generated/**",
     "work/**",
     ".cache/**",
     "next-env.d.ts",
