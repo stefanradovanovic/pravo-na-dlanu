@@ -226,6 +226,11 @@
   block-size: 100dvh;
   text-align: start;
 }
+@media (any-pointer: fine) {
+  .assembly-seat-ranking {
+    max-inline-size: 50%;
+  }
+}
 .assembly-seat-view-footer {
   inset-block-end: 0;
   display: grid;
