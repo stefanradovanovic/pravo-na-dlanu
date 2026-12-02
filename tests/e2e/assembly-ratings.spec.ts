@@ -1,6 +1,13 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import directory from "../../content/assembly-directory.json" with { type: "json" };
+import type { RatingRequest } from "../../convex/ratingContract";
 import {
   isPresidingOfficer,
   presidingIds,
@@ -10,8 +17,41 @@ const localBackend = process.env.ASSEMBLY_RATINGS_E2E_URL;
 const assemblyPath = "/institucije/skupstina";
 const defaultDeputy = directory.members.find(({ id }) => id === "1572")!;
 const dummyChallenge = "XXXX.DUMMY.TOKEN.XXXX";
+const fixtureNetworkHeader = "x-assembly-rating-fixture-network";
 
 test.skip(!localBackend, "Requires the local Convex and Turnstile test setup.");
+
+function sendRating(
+  request: APIRequestContext,
+  endpoint: URL,
+  origin: string,
+  data: RatingRequest,
+  network = data.credential,
+) {
+  return request.post(endpoint.href, {
+    headers: { Origin: origin, [fixtureNetworkHeader]: network },
+    data,
+  });
+}
+
+async function routeGuestWrites(page: Page, endpoint: URL, network?: string) {
+  await page.route(endpoint.href, async (route) => {
+    const request = route.request();
+    if (
+      request.method() !== "POST" ||
+      request.postDataJSON()?.operation !== "write"
+    ) {
+      return route.fallback();
+    }
+    const response = await route.fetch({
+      headers: {
+        ...request.headers(),
+        [fixtureNetworkHeader]: network ?? request.postDataJSON().credential,
+      },
+    });
+    await route.fulfill({ response });
+  });
+}
 
 async function deputiesWithActivity(table: Locator) {
   const ids = await table.locator("tbody tr").evaluateAll((rows) =>
@@ -50,6 +90,194 @@ async function openRating(page: Page, deputy = defaultDeputy) {
   await expect(dialog).toHaveAccessibleDescription(deputy.name);
   return dialog;
 }
+
+test("ratings and warnings start separate 24-hour cooldowns for the same deputy and IP", async ({
+  baseURL,
+  page,
+  request,
+}) => {
+  const endpoint = new URL("/assembly-ratings", localBackend);
+  expect(endpoint.hostname).toBe("127.0.0.1");
+  const origin = new URL(baseURL!).origin;
+  const [firstDeputy, secondDeputy] = directory.members.filter(
+    ({ id }) => !isPresidingOfficer(directory.term, id),
+  );
+  const firstGuest = randomUUID();
+  const secondGuest = randomUUID();
+  const thirdGuest = randomUUID();
+  const write = (
+    credential: string,
+    memberId: string,
+    score: number | "warning" | null,
+    challenge?: string,
+    network?: string,
+  ) =>
+    sendRating(
+      request,
+      endpoint,
+      origin,
+      {
+        operation: "write",
+        term: directory.term,
+        credential,
+        memberId,
+        score,
+        challenge,
+      },
+      network,
+    );
+
+  try {
+    const startedAt = Date.now();
+    const first = await write(firstGuest, firstDeputy.id, 7, dummyChallenge);
+    expect(first.status()).toBe(200);
+    const { rating } = await first.json();
+    const dayMs = 24 * 60 * 60 * 1_000;
+    expect(rating.nextVoteAt).toBeGreaterThanOrEqual(startedAt + dayMs);
+    expect(rating.nextVoteAt).toBeLessThanOrEqual(Date.now() + dayMs);
+
+    const sameBrowser = await write(
+      firstGuest,
+      firstDeputy.id,
+      8,
+      undefined,
+      thirdGuest,
+    );
+    expect(await sameBrowser.json()).toEqual({
+      status: "cooldown",
+      nextVoteAt: rating.nextVoteAt,
+    });
+
+    const warningStartedAt = Date.now();
+    const warning = await write(firstGuest, firstDeputy.id, "warning");
+    expect(warning.status()).toBe(200);
+    const { rating: warned } = await warning.json();
+    expect(warned.score).toBe(7);
+    expect(warned.nextVoteAt).toBe(rating.nextVoteAt);
+    expect(warned.nextWarningAt).toBeGreaterThanOrEqual(
+      warningStartedAt + dayMs,
+    );
+    expect(warned.nextWarningAt).toBeLessThanOrEqual(Date.now() + dayMs);
+
+    const repeatWarning = await write(
+      firstGuest,
+      firstDeputy.id,
+      "warning",
+      undefined,
+      thirdGuest,
+    );
+    expect(await repeatWarning.json()).toEqual({
+      status: "cooldown",
+      nextVoteAt: warned.nextWarningAt,
+    });
+
+    const second = await write(
+      secondGuest,
+      secondDeputy.id,
+      8,
+      dummyChallenge,
+      firstGuest,
+    );
+    expect(second.status()).toBe(200);
+    expect(
+      (
+        await write(
+          secondGuest,
+          secondDeputy.id,
+          "warning",
+          undefined,
+          firstGuest,
+        )
+      ).status(),
+    ).toBe(200);
+    expect((await write(firstGuest, firstDeputy.id, null)).status()).toBe(200);
+
+    const sameNetwork = await write(
+      secondGuest,
+      firstDeputy.id,
+      8,
+      undefined,
+      firstGuest,
+    );
+    expect(sameNetwork.status()).toBe(429);
+    expect(Number(sameNetwork.headers()["retry-after"])).toBeGreaterThan(
+      86_370,
+    );
+    expect(await sameNetwork.json()).toEqual({
+      status: "network-cooldown",
+      nextVoteAt: rating.nextVoteAt,
+    });
+    const sameWarningNetwork = await write(
+      secondGuest,
+      firstDeputy.id,
+      "warning",
+      undefined,
+      firstGuest,
+    );
+    expect(sameWarningNetwork.status()).toBe(429);
+    expect(Number(sameWarningNetwork.headers()["retry-after"])).toBeGreaterThan(
+      86_370,
+    );
+    expect(await sameWarningNetwork.json()).toEqual({
+      status: "network-cooldown",
+      nextVoteAt: warned.nextWarningAt,
+    });
+
+    await page.addInitScript((credential) => {
+      localStorage.setItem("assembly-rating-guest", credential);
+    }, secondGuest);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await routeGuestWrites(page, endpoint, firstGuest);
+    await page.goto(assemblyPath);
+    const dialog = await openRating(page, firstDeputy);
+    await dialog.getByRole("button", { name: "8", exact: true }).click();
+    await expect(dialog.getByRole("alert")).toContainText(
+      "Са ове мреже можете поново да оцените рад овог посланика од",
+    );
+    await page.goto(assemblyPath);
+    await page
+      .locator(`#poslanik-${firstDeputy.id}`)
+      .getByRole("link")
+      .press("Enter");
+    await page
+      .getByRole("button", { name: "Поглед са седишта: " + firstDeputy.name })
+      .click();
+    const seatView = page.getByRole("dialog", {
+      name: "Поглед са седишта",
+      exact: true,
+    });
+    await seatView
+      .getByRole("button", { name: "Изреци опомену", exact: true })
+      .click({ timeout: 10_000 });
+    const warningDialog = page.getByRole("dialog", {
+      name: "Опомена за посланика",
+      exact: true,
+    });
+    await warningDialog
+      .getByRole("button", { name: "Потврди опомену" })
+      .click();
+    await expect(warningDialog.getByRole("alert")).toContainText(
+      "Са ове мреже можете поново да изрекнете опомену овом посланику од",
+    );
+
+    const otherNetwork = await write(
+      thirdGuest,
+      firstDeputy.id,
+      9,
+      dummyChallenge,
+    );
+    expect(otherNetwork.status()).toBe(200);
+    expect((await write(thirdGuest, firstDeputy.id, "warning")).status()).toBe(
+      200,
+    );
+  } finally {
+    await Promise.all([
+      write(firstGuest, firstDeputy.id, null),
+      write(secondGuest, secondDeputy.id, null, undefined, firstGuest),
+      write(thirdGuest, firstDeputy.id, null),
+    ]);
+  }
+});
 
 test("the outlined rating squares are discoverable and arrows move focus without voting", async ({
   page,
@@ -167,6 +395,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
   const origin = new URL(baseURL!).origin;
   expect(endpoint.hostname).toBe("127.0.0.1");
   expect(new URL(origin).hostname).toBe("127.0.0.1");
+  await routeGuestWrites(page, endpoint);
 
   const observer = await browser.newContext({ baseURL });
   const rankingPage = await observer.newPage();
@@ -213,16 +442,13 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     challenge?: string,
     memberId = deputy.id,
   ) {
-    return request.post(endpoint.href, {
-      headers: { Origin: origin },
-      data: {
-        operation: "write",
-        credential,
-        memberId,
-        term: directory.term,
-        score,
-        challenge,
-      },
+    return sendRating(request, endpoint, origin, {
+      operation: "write",
+      credential,
+      memberId,
+      term: directory.term,
+      score,
+      challenge,
     });
   }
 
@@ -380,6 +606,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
   const endpoint = new URL("/assembly-ratings", localBackend);
   expect(endpoint.hostname).toBe("127.0.0.1");
   const origin = new URL(baseURL!).origin;
+  await routeGuestWrites(page, endpoint);
   const credential = randomUUID();
   await page.addInitScript(
     (value) => localStorage.setItem("assembly-rating-guest", value),
@@ -407,16 +634,13 @@ test("card votes and warnings have independent cooldowns and update the live lea
     score: number | "warning" | null,
     guest = credential,
   ) =>
-    request.post(endpoint.href, {
-      headers: { Origin: origin },
-      data: {
-        operation: "write",
-        term: directory.term,
-        memberId,
-        credential: guest,
-        score,
-        challenge: dummyChallenge,
-      },
+    sendRating(request, endpoint, origin, {
+      operation: "write",
+      term: directory.term,
+      memberId,
+      credential: guest,
+      score,
+      challenge: dummyChallenge,
     });
   const seatView = page.getByRole("dialog", {
     name: "Поглед са седишта",

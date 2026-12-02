@@ -208,6 +208,13 @@ function RatingChoices({
     } else if (response.status === "challenge") {
       setCurrent(newGuest);
       setError("Поновите радњу да бисте потврдили проверу посетиоца.");
+    } else if (response.status === "network-cooldown") {
+      const nextActionAt = voteTimeFormat.format(response.nextVoteAt);
+      setError(
+        warning
+          ? `Са ове мреже можете поново да изрекнете опомену овом посланику од ${nextActionAt}.`
+          : `Са ове мреже можете поново да оцените рад овог посланика од ${nextActionAt}.`,
+      );
     } else if (response.status === "limited") {
       setError("Превише захтева. Сачекајте мало па покушајте поново.");
     } else {
