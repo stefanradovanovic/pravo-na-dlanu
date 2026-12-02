@@ -7,7 +7,7 @@ export const metadata = {
   ...siteMetadata("/institucije/skupstina/rang-lista"),
   title: "Ранг-листа",
   description:
-    "Ранг-листа народних посланика по укупном броју поена, са бројем оцена и опомена посетилаца.",
+    "Ранг-листа народних посланика по укупном броју поена, са просечном оценом и бројем оцена и опомена посетилаца.",
 };
 
 export default function AssemblyRankingPage() {

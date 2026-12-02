@@ -1,6 +1,10 @@
+.assembly-ranking-scroll {
+  max-inline-size: 60rem;
+  overflow-x: auto;
+}
+
 .assembly-ranking {
   inline-size: 100%;
-  max-inline-size: 60rem;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
