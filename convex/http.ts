@@ -5,6 +5,7 @@ import {
   assemblyRatingAction,
   assemblyRatingPath,
   isRatingScore,
+  type RatingChoice,
   type RatingRequest,
   type RatingResponse,
 } from "./ratingContract";
@@ -37,6 +38,7 @@ function respond(origin: string, response: RatingResponse) {
   const statuses = {
     ok: 200,
     cooldown: 429,
+    "network-cooldown": 429,
     limited: 429,
     challenge: 403,
     invalid: 400,
@@ -49,6 +51,11 @@ function respond(origin: string, response: RatingResponse) {
       "Content-Type": "application/json",
       ...(response.status === "limited" && {
         "Retry-After": String(response.retryAfter),
+      }),
+      ...(response.status === "network-cooldown" && {
+        "Retry-After": String(
+          Math.max(1, Math.ceil((response.nextVoteAt - Date.now()) / 1_000)),
+        ),
       }),
     },
   });
@@ -80,27 +87,61 @@ function parseRequest(value: unknown): RatingRequest | null {
   return { term, memberId, credential, operation, score, challenge };
 }
 
-async function hash(value: string) {
-  const bytes = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value),
-  );
+function hex(bytes: ArrayBuffer) {
   return Array.from(new Uint8Array(bytes), (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
+}
+
+async function hash(value: string) {
+  return hex(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
+  );
+}
+
+async function ratingNetworkKey(
+  ip: string,
+  secret: string,
+  { term, memberId }: Pick<RatingRequest, "term" | "memberId">,
+  score: RatingChoice,
+) {
+  // Keep existing vote cooldown keys valid when adding warnings.
+  const namespace =
+    score === "warning" ? "assembly-warning-network" : "assembly-vote-network";
+  const encoder = new TextEncoder();
+  const signingKey = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    signingKey,
+    encoder.encode(JSON.stringify([namespace, term, memberId, ip])),
+  );
+  return hex(signature);
 }
 
 function loopback(url: string) {
   return ["127.0.0.1", "localhost", "[::1]"].includes(new URL(url).hostname);
 }
 
-async function verifyChallenge(challenge: string, origin: string) {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
-  if (!secret) throw new Error("Turnstile is not configured.");
-  const localTest =
+function isLocalTurnstileTest(secret: string, origin: string) {
+  return (
     secret === localTestSecret &&
     loopback(origin) &&
-    loopback(process.env.CONVEX_SITE_URL ?? "https://convex.site");
+    loopback(process.env.CONVEX_SITE_URL ?? "https://convex.site")
+  );
+}
+
+async function verifyChallenge(
+  challenge: string,
+  origin: string,
+  secret: string,
+) {
+  const localTest = isLocalTurnstileTest(secret, origin);
   if (
     secret === localTestSecret &&
     (!localTest || challenge !== localTestToken)
@@ -183,6 +224,7 @@ http.route({
         return respond(origin, { status: "ok", rating });
       }
 
+      const secret = process.env.TURNSTILE_SECRET_KEY;
       let verifiedChallenge;
       if (input.challenge && input.score !== null) {
         const limit = await ctx.runMutation(
@@ -194,14 +236,40 @@ http.route({
             status: "limited",
             retryAfter: Math.ceil(limit.retryAfter / 1000),
           });
-        verifiedChallenge = await verifyChallenge(input.challenge, origin);
+        if (!secret) throw new Error("Turnstile is not configured.");
+        verifiedChallenge = await verifyChallenge(
+          input.challenge,
+          origin,
+          secret,
+        );
         if (!verifiedChallenge) return respond(origin, { status: "challenge" });
+      }
+
+      let networkKey;
+      if (input.score !== null && secret) {
+        const { ip } = await ctx.meta.getRequestMetadata();
+        const fixtureNetwork = isLocalTurnstileTest(secret, origin)
+          ? request.headers.get("x-assembly-rating-fixture-network")
+          : null;
+        const network =
+          fixtureNetwork && credentialPattern.test(fixtureNetwork)
+            ? `fixture:${fixtureNetwork}`
+            : ip;
+        if (network) {
+          networkKey = await ratingNetworkKey(
+            network,
+            secret,
+            target,
+            input.score,
+          );
+        }
       }
       const result = await ctx.runMutation(internal.ratings.saveRating, {
         ...target,
         score: input.score,
         now: Date.now(),
         verifiedChallenge,
+        networkKey,
       });
       return respond(origin, result);
     } catch (error) {

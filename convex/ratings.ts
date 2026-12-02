@@ -205,6 +205,18 @@ export const allowGuestCheck = internalMutation({
   handler: (ctx) => limiter.limit(ctx, "guestChecks"),
 });
 
+export const expireNetworkCooldown = internalMutation({
+  args: { cooldownId: v.id("ratingNetworkCooldowns") },
+  returns: v.null(),
+  handler: async (ctx, { cooldownId }) => {
+    const cooldown = await ctx.db.get("ratingNetworkCooldowns", cooldownId);
+    if (cooldown && cooldown.expiresAt <= Date.now()) {
+      await ctx.db.delete("ratingNetworkCooldowns", cooldownId);
+    }
+    return null;
+  },
+});
+
 export const saveRating = internalMutation({
   args: {
     ...target,
@@ -212,6 +224,7 @@ export const saveRating = internalMutation({
     score: v.union(v.number(), v.literal("warning"), v.null()),
     now: v.number(),
     verifiedChallenge: v.optional(v.object({ hash: v.optional(v.string()) })),
+    networkKey: v.optional(v.string()),
   },
   returns: v.union(
     v.object({
@@ -224,6 +237,7 @@ export const saveRating = internalMutation({
       }),
     }),
     v.object({ status: v.literal("cooldown"), nextVoteAt: v.number() }),
+    v.object({ status: v.literal("network-cooldown"), nextVoteAt: v.number() }),
     v.object({ status: v.literal("limited"), retryAfter: v.number() }),
     v.object({
       status: v.union(
@@ -235,7 +249,15 @@ export const saveRating = internalMutation({
   ),
   handler: async (
     ctx,
-    { term, memberId, credentialHash, score, now, verifiedChallenge },
+    {
+      term,
+      memberId,
+      credentialHash,
+      score,
+      now,
+      verifiedChallenge,
+      networkKey,
+    },
   ): Promise<RatingResponse> => {
     if (
       !isCurrentDeputy(term, memberId) ||
@@ -246,8 +268,7 @@ export const saveRating = internalMutation({
     }
 
     const guest = await findGuest(ctx, credentialHash);
-    let guestId = guest?._id;
-    if (!guestId) {
+    if (!guest) {
       if (!verifiedChallenge || score === null) return { status: "challenge" };
       const challengeHash = verifiedChallenge.hash;
       if (challengeHash) {
@@ -259,20 +280,18 @@ export const saveRating = internalMutation({
           .first();
         if (used) return { status: "challenge" };
       }
-      guestId = await ctx.db.insert("ratingGuests", {
-        credentialHash,
-        challengeHash,
-      });
+    } else {
+      const limit = await limiter.limit(ctx, "guestWrites", { key: guest._id });
+      if (!limit.ok)
+        return {
+          status: "limited",
+          retryAfter: Math.ceil(limit.retryAfter / 1000),
+        };
     }
 
-    const limit = await limiter.limit(ctx, "guestWrites", { key: guestId });
-    if (!limit.ok)
-      return {
-        status: "limited",
-        retryAfter: Math.ceil(limit.retryAfter / 1000),
-      };
-
-    const oldRating = await findRating(ctx, term, memberId, guestId);
+    const oldRating = guest
+      ? await findRating(ctx, term, memberId, guest._id)
+      : null;
     const previous = lastActions(oldRating);
     const cooldown = availableAt(
       score === "warning" ? previous.lastWarningAt : previous.lastVotedAt,
@@ -280,6 +299,44 @@ export const saveRating = internalMutation({
     );
     if (score !== null && cooldown !== null) {
       return { status: "cooldown", nextVoteAt: cooldown };
+    }
+
+    if (score !== null) {
+      if (!networkKey) return { status: "unavailable" };
+      const network = await ctx.db
+        .query("ratingNetworkCooldowns")
+        .withIndex("by_key", (q) => q.eq("key", networkKey))
+        .unique();
+      if (network && network.expiresAt > now) {
+        return { status: "network-cooldown", nextVoteAt: network.expiresAt };
+      }
+
+      const expiresAt = now + ratingCooldownMs;
+      let cooldownId;
+      if (network) {
+        cooldownId = network._id;
+        await ctx.db.patch(cooldownId, { expiresAt });
+      } else {
+        cooldownId = await ctx.db.insert("ratingNetworkCooldowns", {
+          key: networkKey,
+          expiresAt,
+        });
+      }
+      await ctx.scheduler.runAt(
+        expiresAt,
+        internal.ratings.expireNetworkCooldown,
+        { cooldownId },
+      );
+    }
+
+    const guestId =
+      guest?._id ??
+      (await ctx.db.insert("ratingGuests", {
+        credentialHash,
+        challengeHash: verifiedChallenge?.hash,
+      }));
+    if (!guest) {
+      await limiter.limit(ctx, "guestWrites", { key: guestId });
     }
     // Existing rows each represent one vote. Preserve the original 24-hour
     // window on withdrawal by keeping its timestamp.

@@ -33,5 +33,6 @@ export type RatingRequest = RatingTarget &
 export type RatingResponse =
   | { status: "ok"; rating: PrivateRating }
   | { status: "cooldown"; nextVoteAt: number }
+  | { status: "network-cooldown"; nextVoteAt: number }
   | { status: "limited"; retryAfter: number }
   | { status: "challenge" | "invalid" | "unavailable" };

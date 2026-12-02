@@ -10,6 +10,10 @@ export default defineSchema({
   })
     .index("by_credential", ["credentialHash"])
     .index("by_challenge", ["challengeHash"]),
+  ratingNetworkCooldowns: defineTable({
+    key: v.string(),
+    expiresAt: v.number(),
+  }).index("by_key", ["key"]),
   deputyRatings: defineTable({
     ...deputy,
     guestId: v.id("ratingGuests"),
