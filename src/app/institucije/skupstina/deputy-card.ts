@@ -207,6 +207,19 @@ export function paintDeputyCard(
   ctx.fillStyle = cardBase;
   ctx.fillRect(4, 218, 184, 52);
 
+  function setLabelFont(
+    value: string,
+    size: number,
+    maxWidth: number,
+    weight: number,
+  ) {
+    ctx.font = weight + " " + size + "px Arial, sans-serif";
+    const width = ctx.measureText(value).width;
+    if (width > maxWidth)
+      ctx.font =
+        weight + " " + (size * maxWidth) / width + "px Arial, sans-serif";
+  }
+
   function label(
     value: string,
     x: number,
@@ -216,11 +229,7 @@ export function paintDeputyCard(
     color = cardLettering,
     weight = 700,
   ) {
-    ctx.font = weight + " " + size + "px Arial, sans-serif";
-    const width = ctx.measureText(value).width;
-    if (width > maxWidth)
-      ctx.font =
-        weight + " " + (size * maxWidth) / width + "px Arial, sans-serif";
+    setLabelFont(value, size, maxWidth, weight);
     ctx.fillStyle = color;
     ctx.fillText(value, x, y);
   }
@@ -266,18 +275,36 @@ export function paintDeputyCard(
   ctx.font = "700 7px Arial, sans-serif";
   const titleLines =
     ctx.measureText(title).width > 156 ? splitInTwo(title) : [title];
-  const twoLineTitle = titleLines.length === 2;
-  label(
-    given.toLocaleUpperCase("sr"),
-    96,
-    twoLineTitle ? 155 : 158,
-    12,
-    155,
-    "#fff4e7",
-  );
-  label(family.toLocaleUpperCase("sr"), 96, twoLineTitle ? 178 : 181, 23, 162);
+  const nameOffset = titleLines.length === 2 ? 5 : 0;
+  const titleLineHeight = 7;
+  const firstTitleBaseline = 193 - (titleLines.length - 1) * titleLineHeight;
+  const givenName = given.toLocaleUpperCase("sr");
+  const surname = family.toLocaleUpperCase("sr");
+  const surnameBaseline = 181 - nameOffset;
+  label(surname, 96, surnameBaseline, 23, 162);
+  const surnameAscent = ctx.measureText(surname).actualBoundingBoxAscent;
+  setLabelFont(givenName, 12, 155, 700);
+  const givenNameDescent = ctx.measureText(givenName).actualBoundingBoxDescent;
+  // Bring names closer when fitting the surname leaves too much visible space.
+  const nameGap = 5;
+  const defaultGivenNameBaseline = 158 - nameOffset;
+  const givenNameBaseline = surname
+    ? Math.max(
+        defaultGivenNameBaseline,
+        surnameBaseline - surnameAscent - nameGap - givenNameDescent,
+      )
+    : defaultGivenNameBaseline;
+  ctx.fillStyle = "#fff4e7";
+  ctx.fillText(givenName, 96, givenNameBaseline);
   titleLines.forEach((line, i) =>
-    label(line, 96, twoLineTitle ? 188 + i * 7 : 193, 7, 156, "#efd4c9"),
+    label(
+      line,
+      96,
+      firstTitleBaseline + i * titleLineHeight,
+      7,
+      156,
+      "#efd4c9",
+    ),
   );
   const affiliation = member.affiliation;
   if (affiliation.length > 24) {

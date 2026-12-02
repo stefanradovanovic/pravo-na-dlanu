@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 const assembly = "#institucija-narodna-skupstina";
+const cupicCard = /Картица: Чупић Александар/;
+const cupicOccupation = /доцент на Саобраћајном факултету/;
 
 test("enter the 3D chamber from the upper-left map button", async ({
   page,
@@ -36,6 +38,9 @@ test("enter the 3D chamber from the upper-left map button", async ({
   else await enter.press("Enter");
   await expect(view).toHaveAccessibleDescription(
     /Чупић Александар · Председавајући сто/,
+  );
+  await expect(view.getByRole("img", { name: cupicCard })).toHaveAccessibleName(
+    cupicOccupation,
   );
   await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
   await back.click();
@@ -456,6 +461,20 @@ test("open the 3D chamber from the homepage law library", async ({
   page,
   hasTouch,
 }) => {
+  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
+  await page.addInitScript(() => {
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    const previousText = new WeakMap<HTMLCanvasElement, string>();
+    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+      fillText.apply(this, args);
+      const [text] = args;
+      if (!this.canvas.classList.contains("assembly-seat-portrait")) return;
+      if (text === "година") {
+        this.canvas.dataset.drawnAge = previousText.get(this.canvas) ?? "";
+      }
+      previousText.set(this.canvas, text);
+    };
+  });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const library = page.getByRole("region", { name: "Истраживач закона" });
@@ -474,11 +493,17 @@ test("open the 3D chamber from the homepage law library", async ({
   await expect(view).toHaveAccessibleDescription(
     /Чупић Александар · Председавајући сто/,
   );
+  await expect(view.getByRole("img", { name: cupicCard })).toHaveAccessibleName(
+    cupicOccupation,
+  );
   await view.getByRole("button", { name: "Претрага" }).click();
   const search = view.getByRole("combobox");
-  await search.fill("Бакић Јово");
+  await search.fill("Валентик Сара");
   await search.press("Enter");
-  await expect(view).toHaveAccessibleDescription(/Бакић Јово · Сектор/);
+  await expect(view).toHaveAccessibleDescription(/Валентик Сара/);
+  const saraCard = view.getByRole("img", { name: /^Картица: Валентик Сара/ });
+  await expect(saraCard).toHaveAccessibleName(/мастеркиња политичких наука/);
+  await expect(saraCard).toHaveAttribute("data-drawn-age", "26");
   await view.getByRole("button", { name: "Назад на мапу" }).click();
   await expect(view).toBeHidden();
   await expect(enter).toBeFocused();
