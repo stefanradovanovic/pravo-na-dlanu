@@ -7,6 +7,10 @@ import { ratingClient, ratingNumber } from "../rating-client";
 import { rankDeputies, type RankingMember } from "../deputy-ranking";
 import "./rating-ranking.css";
 
+const averageRatingFormat = new Intl.NumberFormat("sr-Cyrl-RS", {
+  maximumFractionDigits: 1,
+});
+
 type RankingProps = {
   term: number;
   members: RankingMember[];
@@ -27,46 +31,61 @@ function RankingTable({ term, members, renderName }: RankingProps) {
   }
 
   return (
-    <table
-      aria-label="Ранг-листа по укупном броју поена"
-      className="assembly-ranking"
+    <div
+      aria-label="Табела ранг-листе"
+      className="assembly-ranking-scroll"
+      role="region"
+      tabIndex={0}
     >
-      <thead>
-        <tr>
-          <th scope="col">Место</th>
-          <th scope="col">Посланик</th>
-          <th scope="col" aria-sort="descending">
-            Поени
-          </th>
-          <th scope="col">Број оцена</th>
-          <th scope="col">Опомене</th>
-        </tr>
-      </thead>
-      <tbody>
-        {ranked.map(({ memberId, name, count, sum, place, warnings }) => (
-          <tr key={memberId}>
-            <td>{place === null ? "—" : ratingNumber.format(place)}</td>
-            <th scope="row">
-              {renderName ? (
-                renderName(memberId, name)
-              ) : (
-                <a
-                  className="text-link"
-                  href={`/institucije/skupstina#poslanik-${memberId}`}
-                >
-                  {name}
-                </a>
-              )}
+      <table
+        aria-label="Ранг-листа по укупном броју поена"
+        className="assembly-ranking"
+      >
+        <thead>
+          <tr>
+            <th scope="col">Место</th>
+            <th scope="col">Посланик</th>
+            <th scope="col" aria-sort="descending">
+              Поени
             </th>
-            <td>
-              <strong>{ratingNumber.format(sum)}</strong>
-            </td>
-            <td>{ratingNumber.format(count)}</td>
-            <td>{ratingNumber.format(warnings)}</td>
+            <th scope="col" className="whitespace-nowrap">
+              Бр. оцена
+            </th>
+            <th scope="col">Просечна оцена</th>
+            <th scope="col" className="whitespace-nowrap">
+              Бр. опомена
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {ranked.map(({ memberId, name, count, sum, place, warnings }) => (
+            <tr key={memberId}>
+              <td>{place === null ? "—" : ratingNumber.format(place)}</td>
+              <th scope="row">
+                {renderName ? (
+                  renderName(memberId, name)
+                ) : (
+                  <a
+                    className="text-link"
+                    href={`/institucije/skupstina#poslanik-${memberId}`}
+                  >
+                    {name}
+                  </a>
+                )}
+              </th>
+              <td>
+                <strong>{ratingNumber.format(sum)}</strong>
+              </td>
+              <td>{ratingNumber.format(count)}</td>
+              <td>
+                {count > 0 ? averageRatingFormat.format(sum / count) : "—"}
+              </td>
+              <td>{ratingNumber.format(warnings)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

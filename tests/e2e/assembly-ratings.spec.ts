@@ -276,13 +276,13 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     await expect(popup).not.toBeAttached();
     const trigger = page.getByRole("button", { name: "Оцените рад" });
     await expect(trigger).toBeFocused();
-    await expect(deputyTotals).toHaveText(["6", "1", "0"]);
+    await expect(deputyTotals).toHaveText(["6", "1", "6", "0"]);
     const duplicate = await write(visitorCredential!, 10);
     expect(duplicate.status()).toBe(429);
     const cooldown = await duplicate.json();
     expect(cooldown.status).toBe("cooldown");
     expect(cooldown.nextVoteAt).toBeGreaterThan(Date.now());
-    await expect(deputyTotals).toHaveText(["6", "1", "0"]);
+    await expect(deputyTotals).toHaveText(["6", "1", "6", "0"]);
 
     for (const credential of fixtureCredentials) {
       expect((await write(credential, 8, dummyChallenge)).status()).toBe(200);
@@ -290,7 +290,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     await Promise.all([
       expect(assemblyResults).toHaveText("Укупно поена: 78 (10)"),
       expect(homepageResults).toHaveText("Укупно поена: 78 (10)"),
-      expect(deputyTotals).toHaveText(["78", "10", "0"]),
+      expect(deputyTotals).toHaveText(["78", "10", "7,8", "0"]),
     ]);
 
     for (const credential of [...fixtureCredentials, visitorCredential!]) {
@@ -298,15 +298,15 @@ test("homepage, Assembly and ranking share live vote totals", async ({
         (await write(credential, 7, undefined, otherDeputy.id)).status(),
       ).toBe(200);
     }
-    await expect(otherTotals).toHaveText(["70", "10", "0"]);
+    await expect(otherTotals).toHaveText(["70", "10", "7", "0"]);
     expect(await rankOf(deputyRow)).toBeLessThan(await rankOf(otherRow));
     for (const credential of extraRankingCredentials) {
       expect(
         (await write(credential, 7, dummyChallenge, otherDeputy.id)).status(),
       ).toBe(200);
     }
-    await expect(otherTotals).toHaveText(["84", "12", "0"]);
-    await expect(deputyTotals).toHaveText(["78", "10", "0"]);
+    await expect(otherTotals).toHaveText(["84", "12", "7", "0"]);
+    await expect(deputyTotals).toHaveText(["78", "10", "7,8", "0"]);
     expect(await rankOf(otherRow)).toBeLessThan(await rankOf(deputyRow));
 
     await page
@@ -457,9 +457,22 @@ test("card votes and warnings have independent cooldowns and update the live lea
     await expect(
       page.getByRole("heading", { name: "Ваш глас је забележен." }),
     ).toBeVisible();
+    const warningHeader = ranking.getByRole("columnheader", {
+      name: "Бр. опомена",
+      exact: true,
+    });
+    await expect(warningHeader).toHaveCSS("white-space", "nowrap");
     await expect(
-      ranking.getByRole("columnheader", { name: "Опомене", exact: true }),
-    ).toBeInViewport({ ratio: 1 });
+      ranking.getByRole("columnheader", { name: "Бр. оцена", exact: true }),
+    ).toHaveCSS("white-space", "nowrap");
+    await expect(
+      ranking.getByRole("columnheader", {
+        name: "Просечна оцена",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await warningHeader.scrollIntoViewIfNeeded();
+    await expect(warningHeader).toBeInViewport({ ratio: 1 });
     if (hasTouch) {
       expect(
         await ranking.evaluate(() => document.documentElement.scrollWidth),
@@ -468,6 +481,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
     await expect(row.locator("td:nth-child(n+3)")).toHaveText([
       "7",
       "1",
+      "7",
       String(warnings),
     ]);
     const rank = await row.getByRole("cell").first().innerText();
@@ -494,6 +508,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
       rank,
       "7",
       "1",
+      "7",
       String(warnings + 1),
     ]);
     const panel = await openSeat(warned);
@@ -568,6 +583,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
       "—",
       "0",
       "0",
+      "—",
       String(previousWarnings + 1),
     ]);
     expect((await write(warned.id, 10)).status()).toBe(200);
@@ -575,6 +591,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
       /^\d+$/,
       "10",
       "1",
+      "10",
       String(previousWarnings + 1),
     ]);
     expect((await write(warned.id, 9)).status()).toBe(429);
