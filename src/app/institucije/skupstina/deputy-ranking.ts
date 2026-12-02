@@ -15,19 +15,33 @@ export function cardStats(standings: CardStandings, id: string) {
 }
 
 export function rankDeputies(members: RankingMember[], totals: RatingTotal[]) {
-  const names = new Map(members.map(({ id, name }) => [id, name]));
-  const entries = totals
-    .flatMap((entry) => {
-      const name = names.get(entry.memberId);
-      const warnings = entry.warnings ?? 0;
-      return name && (entry.count > 0 || warnings > 0)
-        ? [{ ...entry, name, warnings }]
-        : [];
-    })
-    .sort(
-      (left, right) =>
-        right.sum - left.sum || byName.compare(left.name, right.name),
+  const totalsByMember = new Map(
+    totals.map((total) => [total.memberId, total]),
+  );
+  const entries = members.map(({ id, name }) => {
+    const total = totalsByMember.get(id);
+    return {
+      memberId: id,
+      name,
+      count: total?.count ?? 0,
+      sum: total?.sum ?? 0,
+      warnings: total?.warnings ?? 0,
+    };
+  });
+  entries.sort((left, right) => {
+    const ratedFirst = Number(right.count > 0) - Number(left.count > 0);
+    const points = right.sum - left.sum;
+    const warnedFirst =
+      left.count === 0 && right.count === 0
+        ? Number(right.warnings > 0) - Number(left.warnings > 0)
+        : 0;
+    return (
+      ratedFirst ||
+      points ||
+      warnedFirst ||
+      byName.compare(left.name, right.name)
     );
+  });
   let place = 0;
   return entries.map((entry, index) => {
     if (entry.count === 0) return { ...entry, place: null };

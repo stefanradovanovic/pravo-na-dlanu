@@ -13,11 +13,27 @@ const dummyChallenge = "XXXX.DUMMY.TOKEN.XXXX";
 
 test.skip(!localBackend, "Requires the local Convex and Turnstile test setup.");
 
+async function deputiesWithActivity(table: Locator) {
+  const ids = await table.locator("tbody tr").evaluateAll((rows) =>
+    rows.flatMap((row) => {
+      const [, , ratings, , warnings] = row.querySelectorAll("td");
+      const link = row.querySelector("a");
+      return link &&
+        (ratings.textContent !== "0" || warnings.textContent !== "0")
+        ? [link.hash.replace("#poslanik-", "")]
+        : [];
+    }),
+  );
+  return new Set(ids);
+}
+
 type AgentTool = { name: string; execute(input: object): Promise<unknown> };
 type AgentTestWindow = Window & { ratingTestTools?: Map<string, AgentTool> };
 
 async function selectDeputy(page: Page, deputy = defaultDeputy) {
-  const seat = page.locator(`input[type="radio"][value="${deputy.id}"]`);
+  const map = page.getByRole("region", { name: "Распоред у Великој сали" });
+  await expect(map.locator("[data-pannable]")).toBeAttached();
+  const seat = map.locator(`input[type="radio"][value="${deputy.id}"]`);
   await seat.locator("..").click();
   const seatView = page.getByRole("dialog", { name: "Поглед са седишта" });
   if (await seatView.isVisible()) {
@@ -160,20 +176,12 @@ test("homepage, Assembly and ranking share live vote totals", async ({
   const ranking = rankingPage.getByRole("table", {
     name: "Ранг-листа по укупном броју поена",
   });
-  await expect(
-    ranking.or(rankingPage.getByText(/добије прву оцену/)),
-  ).toBeVisible();
-  const rankedIds = new Set(
-    await ranking
-      .getByRole("link")
-      .evaluateAll((links) =>
-        links.map((link) =>
-          (link as HTMLAnchorElement).hash.replace("#poslanik-", ""),
-        ),
-      ),
+  await expect(ranking.locator("tbody tr")).toHaveCount(
+    directory.members.length,
   );
+  const activeDeputyIds = await deputiesWithActivity(ranking);
   const [deputy, otherDeputy] = directory.members.filter(
-    ({ id }) => !rankedIds.has(id),
+    ({ id }) => !activeDeputyIds.has(id),
   );
   expect(
     deputy && otherDeputy,
@@ -229,7 +237,13 @@ test("homepage, Assembly and ranking share live vote totals", async ({
   try {
     await expect(assemblyResults).toHaveCount(0);
     await expect(homepageResults).toHaveCount(0);
-    await expect(deputyRow).toHaveCount(0);
+    await expect(deputyRow.getByRole("cell")).toHaveText([
+      "—",
+      "0",
+      "0",
+      "—",
+      "0",
+    ]);
     expect((await write(fixtureCredentials[0], 8)).status()).toBe(403);
     expect(
       (await write(fixtureCredentials[0], 11, dummyChallenge)).status(),
@@ -357,21 +371,14 @@ test("card votes and warnings have independent cooldowns and update the live lea
   const ranking = await context.newPage();
   if (hasTouch) await ranking.setViewportSize({ width: 320, height: 844 });
   await ranking.goto(assemblyPath + "/rang-lista");
-  // Start with unrated deputies so this can run against a populated local preview.
-  await expect(
-    ranking.getByRole("table").or(ranking.getByText(/добије прву оцену/)),
-  ).toBeVisible();
-  const alreadyRanked = await ranking
-    .getByRole("table")
-    .getByRole("link")
-    .evaluateAll((links) =>
-      links.map((link) => (link as HTMLAnchorElement).hash),
-    );
+  const rankingTable = ranking.getByRole("table");
+  await expect(rankingTable).toBeVisible();
+  const activeDeputyIds = await deputiesWithActivity(rankingTable);
   const [voted, warned] = directory.members.filter(
     (member) =>
       member.group !== "173" &&
       !isPresidingOfficer(directory.term, member.id) &&
-      !alreadyRanked.includes("#poslanik-" + member.id),
+      !activeDeputyIds.has(member.id),
   );
   const row = ranking.getByRole("row").filter({
     has: ranking.getByRole("link", { name: voted.name, exact: true }),
