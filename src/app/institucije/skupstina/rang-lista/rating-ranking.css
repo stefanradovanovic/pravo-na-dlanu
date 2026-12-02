@@ -1,6 +1,18 @@
-.assembly-ranking-scroll {
+.assembly-ranking-wrap {
   max-inline-size: 60rem;
+}
+
+.assembly-ranking-scroll {
   overflow-x: auto;
+}
+
+.assembly-ranking-scroll-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
 }
 
 .assembly-ranking {

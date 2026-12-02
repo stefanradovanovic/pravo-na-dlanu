@@ -222,7 +222,7 @@
   grid-template-columns: repeat(3, auto);
 }
 .assembly-seat-ranking {
-  inline-size: min(28rem, calc(100vw - var(--space-4)));
+  inline-size: min(max(28rem, 60%), calc(100% - var(--space-4)));
   block-size: 100dvh;
   text-align: start;
 }
