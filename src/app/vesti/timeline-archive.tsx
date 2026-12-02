@@ -12,7 +12,7 @@ import "./timeline.css";
 function TimelineIntro() {
   return (
     <header className="timeline-intro">
-      <h1>Политичка хронологија</h1>
+      <h1>Вести</h1>
       <p className="heading-description">
         Изабрани догађаји у Србији. Време објаве је приказано по београдском
         времену.
@@ -79,14 +79,14 @@ function MonthLinks({ month }: { month: TimelineMonth }) {
     .slice(Math.max(0, position - 1), position + 2)
     .filter((item) => item !== month);
   return (
-    <nav className="timeline-archive-links" aria-label="Преглед хронологије">
+    <nav className="timeline-archive-links" aria-label="Архива вести">
       {neighbours.map((item) => (
         <a key={item.id} href={timelinePath(item)}>
           {item.label}
         </a>
       ))}
-      <Link href="/hronologija/stampa" prefetch={false}>
-        Цела хронологија за штампу
+      <Link href="/vesti/stampa" prefetch={false}>
+        Све вести за штампу
       </Link>
     </nav>
   );

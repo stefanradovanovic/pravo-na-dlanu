@@ -11,9 +11,9 @@ export function LegacyDateLink() {
         hash,
       );
       if (!month || document.getElementById(hash.slice(1))) return;
-      const path = `/hronologija/${month[1] ?? month[2]}`;
+      const path = `/vesti/${month[1] ?? month[2]}`;
       if (document.querySelector(`.page-index a[href="${path}"]`)) {
-        window.location.replace(path + hash);
+        window.location.replace(path + window.location.search + hash);
       }
     }
     openArchivedMonth();

@@ -4,8 +4,8 @@ import { LegacyDateLink } from "./legacy-date-link";
 import { TimelineArchive } from "./timeline-archive";
 
 export const metadata = {
-  ...siteMetadata("/hronologija"),
-  title: "Хронологија",
+  ...siteMetadata("/vesti"),
+  title: "Вести",
   description:
     "Политички догађаји у Србији по датумима, са извештајима са терена, временом објаве и изворима.",
 };

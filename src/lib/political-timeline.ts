@@ -8,8 +8,16 @@ const event = z.object({
     .array(z.object({ label: z.string().trim().min(1), url: z.httpUrl() }))
     .min(1),
 });
+const dayReports = z
+  .array(event)
+  .min(1)
+  .transform((entries) =>
+    entries.toSorted((first, second) =>
+      (second.reportedAt ?? "").localeCompare(first.reportedAt ?? ""),
+    ),
+  );
 export const timeline = z
-  .record(z.iso.date(), z.array(event).min(1))
+  .record(z.iso.date(), dayReports)
   .parse(publishedTimeline);
 
 function formatter(options: Intl.DateTimeFormatOptions) {
@@ -46,7 +54,5 @@ export const timelineMonths = archiveMonths();
 export type TimelineMonth = (typeof timelineMonths)[number];
 
 export function timelinePath(month: TimelineMonth) {
-  return month === timelineMonths[0]
-    ? "/hronologija"
-    : `/hronologija/${month.month}`;
+  return month === timelineMonths[0] ? "/vesti" : `/vesti/${month.month}`;
 }

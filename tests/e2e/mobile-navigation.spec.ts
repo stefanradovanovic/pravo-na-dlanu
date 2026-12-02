@@ -14,7 +14,7 @@ const destinations = [
     href: "/institucije/pokrajinska-vlast",
   },
   { name: "Избори", href: "/izbori" },
-  { name: "Хронологија", href: "/hronologija" },
+  { name: "Вести", href: "/vesti" },
   { name: "Политичке странке", href: "/politicke-stranke" },
   { name: "Скупштина", href: "/institucije/skupstina" },
   { name: "Квиз", href: "/ucenje" },
@@ -233,7 +233,7 @@ test("desktop keeps header navigation while the hamburger is hidden for desktop 
       "Прописи",
       "Институције",
       "Избори",
-      "Хронологија",
+      "Вести",
       "Странке",
       "Скупштина",
     ]);
