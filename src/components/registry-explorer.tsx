@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import {
   Search,
@@ -60,7 +60,13 @@ const RegistryMap = dynamic(
     loading: () => <div className="map-loading">Учитавање мапе закона…</div>,
   },
 );
-export function RegistryExplorer({ registry }: { registry: Registry }) {
+export function RegistryExplorer({
+  registry,
+  headerAction,
+}: {
+  registry: Registry;
+  headerAction?: ReactNode;
+}) {
   const searchInput = useRef<HTMLInputElement>(null);
   const location = useExplorerLocation();
   const { query, view, page, mode, update } = location;
@@ -409,6 +415,7 @@ export function RegistryExplorer({ registry }: { registry: Registry }) {
                 </TabsTrigger>
               </TabsList>
             </div>
+            {headerAction && <div>{headerAction}</div>}
             <TabsContent value={showingMap ? "map" : "list"}>
               <div className="collection-bar">
                 <div className="collection-summary">

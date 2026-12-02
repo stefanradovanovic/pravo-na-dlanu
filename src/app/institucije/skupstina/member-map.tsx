@@ -6,11 +6,13 @@ import { presidingIds, speakerId } from "@/lib/assembly-presidium";
 import {
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
+  type Ref,
 } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CardRatings } from "./card-ratings";
@@ -432,6 +434,24 @@ function MemberCard({
   );
 }
 
+export type OpenChamber = (
+  trigger: HTMLElement,
+  animateEntry: boolean,
+) => void;
+
+export function AssemblyChamberButton({ onOpen }: { onOpen: OpenChamber }) {
+  return (
+    <Button
+      size="sm"
+      aria-haspopup="dialog"
+      data-assembly-chamber-entry=""
+      onClick={(event) => onOpen(event.currentTarget, event.detail > 0)}
+    >
+      <Box aria-hidden="true" /> Скупштина у 3Д
+    </Button>
+  );
+}
+
 export function MemberMap({
   members,
   groups,
@@ -441,6 +461,7 @@ export function MemberMap({
   onSelect,
   headingLevel: Heading = "h2",
   enableSeatView = false,
+  openChamberRef,
 }: {
   members: Member[];
   groups: Groups;
@@ -450,6 +471,7 @@ export function MemberMap({
   onSelect: (id: string) => void;
   headingLevel?: "h2" | "h3";
   enableSeatView?: boolean;
+  openChamberRef?: Ref<OpenChamber>;
 }) {
   const [view, setView] = useState<SeatViewSelection | null>(null);
   const [hoveredId, setHoveredId] = useState("");
@@ -548,7 +570,11 @@ export function MemberMap({
         dragged.current &&
         viewportRef.current?.contains(event.target)
       ) return;
-      if (event.target.closest(".member-map-tools :is(button, a)")) return;
+      if (
+        event.target.closest(
+          ".member-map-tools :is(button, a), [data-assembly-chamber-entry]",
+        )
+      ) return;
       if (event.target.closest(".member-seat")?.querySelector("input:enabled"))
         return;
       clearSelection();
@@ -587,6 +613,21 @@ export function MemberMap({
     }
     return placed;
   }, [areas, groups]);
+  const openChamber = useCallback<OpenChamber>(
+    (trigger, animateEntry) => {
+      const deputy =
+        occupants.find(({ id }) => id === selected?.id) ??
+        occupants.find(({ id }) => id === speakerId);
+      setView({
+        ...(deputy?.seat ?? { bench: 0 }),
+        memberId: deputy?.id,
+        trigger,
+        animateEntry,
+      });
+    },
+    [occupants, selected?.id],
+  );
+  useImperativeHandle(openChamberRef, () => openChamber, [openChamber]);
   const hovered = !view && visible.find((member) => member.id === hoveredId);
   const profileMember = hovered || selected;
   const previewing = Boolean(hovered && hovered.id !== selected?.id);
@@ -883,7 +924,10 @@ export function MemberMap({
             setView({
               ...card.seat,
               memberId: card.id,
-              trigger: trigger && !trigger.disabled ? trigger : view.trigger,
+              trigger:
+                enableSeatView && trigger && !trigger.disabled
+                  ? trigger
+                  : view.trigger,
               animateEntry,
             });
           }}
@@ -941,26 +985,6 @@ export function MemberMap({
     </div>
   );
 
-  const chamberEntry = enableSeatView && (
-    <Button
-      size="sm"
-      aria-haspopup="dialog"
-      onClick={(event) => {
-        const deputy =
-          occupants.find(({ id }) => id === selected?.id) ??
-          occupants.find(({ id }) => id === speakerId);
-        setView({
-          ...(deputy?.seat ?? { bench: 0 }),
-          memberId: deputy?.id,
-          trigger: event.currentTarget,
-          animateEntry: event.detail > 0,
-        });
-      }}
-    >
-      <Box aria-hidden="true" /> Скупштина у 3Д
-    </Button>
-  );
-
   return (
     <CardRatings term={term} members={members}>
       <section
@@ -994,7 +1018,7 @@ export function MemberMap({
           </header>
           <div className="member-map-tools">
             <div className="member-map-actions">
-              {chamberEntry}
+              {enableSeatView && <AssemblyChamberButton onOpen={openChamber} />}
               <Link
                 className={buttonVariants({
                   variant: "outline",

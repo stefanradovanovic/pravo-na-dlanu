@@ -452,6 +452,39 @@ test("visit neighboring officers directly from the chamber", async ({
   }
 });
 
+test("open the 3D chamber from the homepage law library", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const library = page.getByRole("region", { name: "Истраживач закона" });
+  const enter = library.getByRole("button", { name: "Скупштина у 3Д" });
+  const heading = (await library.locator(".explorer-header").boundingBox())!;
+  const collection = (await library.locator(".collection-bar").boundingBox())!;
+  const button = (await enter.boundingBox())!;
+  const topGap = button.y - (heading.y + heading.height);
+  expect(button.x).toBeCloseTo(heading.x, 0);
+  expect(topGap).toBeGreaterThan(0);
+  expect(collection.y - (button.y + button.height)).toBeCloseTo(topGap, 0);
+
+  if (hasTouch) await enter.tap();
+  else await enter.press("Enter");
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(view).toHaveAccessibleDescription(
+    /Чупић Александар · Председавајући сто/,
+  );
+  await view.getByRole("button", { name: "Претрага" }).click();
+  const search = view.getByRole("combobox");
+  await search.fill("Бакић Јово");
+  await search.press("Enter");
+  await expect(view).toHaveAccessibleDescription(/Бакић Јово · Сектор/);
+  await view.getByRole("button", { name: "Назад на мапу" }).click();
+  await expect(view).toBeHidden();
+  await expect(enter).toBeFocused();
+  await expect(page).toHaveURL("/");
+});
+
 test("explore Assembly seats from the homepage and open the full roster", async ({
   page,
 }) => {
