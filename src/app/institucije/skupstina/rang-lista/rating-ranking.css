@@ -20,7 +20,7 @@
 }
 
 .assembly-ranking th[scope="row"] {
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 @media (max-width: 480px) {
