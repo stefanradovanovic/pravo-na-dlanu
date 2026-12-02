@@ -79,8 +79,11 @@
     "serve": {
       "compression": "1.8.2"
     },
+    "convex": {
+      "ws@8.21.0": "8.23.0"
+    },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.4"
+      "minimatch": "11.0.8"
     }
   },
   "type": "module"
