@@ -20,7 +20,8 @@ function RankingTable({ term, members, renderName }: RankingProps) {
   if (ranked.length === 0) {
     return (
       <p role="status">
-        Ранг-листа ће се приказати чим неко од посланика добије прву оцену.
+        Ранг-листа ће се приказати чим неко од посланика добије прву оцену или
+        опомену.
       </p>
     );
   }
@@ -38,12 +39,13 @@ function RankingTable({ term, members, renderName }: RankingProps) {
             Поени
           </th>
           <th scope="col">Број оцена</th>
+          <th scope="col">Опомене</th>
         </tr>
       </thead>
       <tbody>
-        {ranked.map(({ memberId, name, count, sum, place }) => (
+        {ranked.map(({ memberId, name, count, sum, place, warnings }) => (
           <tr key={memberId}>
-            <td>{ratingNumber.format(place)}</td>
+            <td>{place === null ? "—" : ratingNumber.format(place)}</td>
             <th scope="row">
               {renderName ? (
                 renderName(memberId, name)
@@ -60,6 +62,7 @@ function RankingTable({ term, members, renderName }: RankingProps) {
               <strong>{ratingNumber.format(sum)}</strong>
             </td>
             <td>{ratingNumber.format(count)}</td>
+            <td>{ratingNumber.format(warnings)}</td>
           </tr>
         ))}
       </tbody>

@@ -18,3 +18,13 @@
 .assembly-ranking th[scope="row"] {
   overflow-wrap: anywhere;
 }
+
+@media (max-width: 480px) {
+  .assembly-ranking :is(th, td) {
+    padding-inline: var(--space-1);
+  }
+
+  .assembly-ranking thead {
+    font-size: var(--text-caption);
+  }
+}

@@ -14,11 +14,16 @@ test("equal points share a place and warning-only deputies do not occupy one", (
     { memberId: "Бојан", sum: 6, count: 1 },
   ];
   assert.deepEqual(
-    rankDeputies(members, totals).map(({ name, place }) => [name, place]),
+    rankDeputies(members, totals).map(({ name, place, warnings }) => [
+      name,
+      place,
+      warnings,
+    ]),
     [
-      ["Ана", 1],
-      ["Вера", 1],
-      ["Бојан", 3],
+      ["Ана", 1, 3],
+      ["Вера", 1, 1],
+      ["Бојан", 3, 0],
+      ["Душан", null, 4],
     ],
   );
 });
