@@ -1,4 +1,331 @@
 {
+  "2026-12-02": [
+    {
+      "headline": "Немања Шаровић одустао од председничке кандидатуре",
+      "reportedAt": "13:33",
+      "sources": [
+        {
+          "label": "РТС — Шаровићева изјава о повлачењу",
+          "url": "https://www.rts.rs/lat/vesti/predsednicki-izbori-2026/6097621/nemanja-sarovic-kandidatura-odustajanje.html"
+        }
+      ]
+    },
+    {
+      "headline": "РТС сменио Боривоја Ускоковића са чела Информативног програма",
+      "reportedAt": "15:16",
+      "sources": [
+        {
+          "label": "РТС — смена и именовање вршитељке дужности",
+          "url": "https://rts.rs/vesti/drustvo/6097691/rts-borivoje-uskokovic-smenjen-glavni-urednik-informativnog-programa.html"
+        },
+        {
+          "label": "Колегијум Информативног програма — захтев за образложење",
+          "url": "https://rts.rs/vesti/drustvo/6097627/saopstenje-kolegijuma-informativnog-programa-rts-a.html"
+        }
+      ]
+    },
+    {
+      "headline": "РИК прогласио Радомира Саичића за кандидата за председника Србије",
+      "reportedAt": "15:50",
+      "sources": [
+        {
+          "label": "РИК — решење о проглашењу кандидатуре",
+          "url": "https://www.rik.parlament.gov.rs/extfile/sr/files/additionalDocuments/825/302/RESENJE%20-%20PROGLASENJE%20%282%29.pdf"
+        },
+        {
+          "label": "Политика — извештај са седнице РИК-а",
+          "url": "https://www.politika.rs/scc/clanak/808216/rik-potvrdio-radomir-saicic-zvanicno-kandidat-za-predsednika-srbije"
+        }
+      ]
+    },
+    {
+      "headline": "Седамнаест скупштинских одбора одржало прве седнице и попунило руководећа места",
+      "reportedAt": "16:17",
+      "sources": [
+        {
+          "label": "Народна скупштина — извештаји са седница одбора",
+          "url": "https://www.parlament.gov.rs/народна-скупштина.573.1.html"
+        },
+        {
+          "label": "РТС — преглед избора, ажуриран у 16:17",
+          "url": "https://www.rts.rs/lat/vesti/politika/6097524/formirano-jos-17-skupstinskih-odbora.html"
+        }
+      ]
+    }
+  ],
+  "2026-12-01": [
+    {
+      "headline": "Зелено-леви фронт подржао кандидатуру Радомира Саичића",
+      "reportedAt": "09:25",
+      "sources": [
+        {
+          "label": "Еуроњуз — саопштење о подршци кандидатури и кампањи",
+          "url": "https://www.euronews.rs/srbija/politika/254449/zeleno-levi-front-podrzao-kandidaturu-radomira-saicica-za-predsednika-srbije/vest"
+        }
+      ]
+    },
+    {
+      "headline": "Зорана Михајловић потврдила да ће се кандидовати као независна кандидаткиња",
+      "reportedAt": "10:55",
+      "sources": [
+        {
+          "label": "Бета — изјава Зоране Михајловић",
+          "url": "https://beta.rs/content/256893-zorana-mihajlovic-potvrdila-kandidaturu-za-predsednicke-izbore"
+        }
+      ]
+    },
+    {
+      "headline": "Одбрана Драгана Ј. Вучићевића саопштила да је уложила жалбе на притвор",
+      "reportedAt": "13:15",
+      "sources": [
+        {
+          "label": "Политика — изјава браниоца о поднетим жалбама",
+          "url": "https://www.politika.rs/sr/clanak/807850/advokat-dragana-j-vucicevica-ulozili-smo-nekoliko-zalbi-ocekujemo-njegovo-pustanje"
+        }
+      ]
+    },
+    {
+      "headline": "ВЈТ у Београду саопштило да је Ненад Стефановић поднео кривичну пријаву против Загорке Доловац",
+      "reportedAt": "16:20",
+      "sources": [
+        {
+          "label": "ВЈТ у Београду — саопштење о кривичној пријави",
+          "url": "https://beograd.vjt.rs/aktuelnosti/saopstenje-1519/"
+        },
+        {
+          "label": "Ал Џазира — извештај о кривичној пријави",
+          "url": "https://balkans.aljazeera.net/amp/news/balkan/2026/12/1/beograd-krivicna-prijava-protiv-vrhovne-tuziteljice-zagorke-dolovac"
+        }
+      ]
+    },
+    {
+      "headline": "Виши суд потврдио продужење притвора Давору Мацури и двојици запослених Алта банке",
+      "reportedAt": "16:44",
+      "sources": [
+        {
+          "label": "РТС — потврда портпаролке Вишег суда",
+          "url": "https://www.rts.rs/vesti/hronika/6097075/produzen-pritvor-davoru-macuri-i-dvojici-zaposlenih-u-alta-banci.html"
+        },
+        {
+          "label": "Н1 — извештај о продужењу притвора",
+          "url": "https://n1info.rs/vesti/produzen-pritvor-davoru-macuri-i-dvojici-uhapsenih/"
+        }
+      ]
+    },
+    {
+      "headline": "Грађани испратили предају потписа за Саичића шетњом од Пионирског парка до РИК-а",
+      "reportedAt": "17:31",
+      "sources": [
+        {
+          "label": "Н1 — извештај са окупљања",
+          "url": "https://n1info.rs/vesti/dirnut-sam-saicic-za-n1-pred-predaju-potpisa-za-predsednicku-kandidaturu/"
+        },
+        {
+          "label": "Блиц — фотографије и снимци шетње и окупљања испред РИК-а",
+          "url": "https://www.blic.rs/vesti/politika/predati-potpisi-za-kandidaturu-radomira-saicica-za-predsednika-foto-video/jqddpb5"
+        }
+      ]
+    },
+    {
+      "headline": "„Студенти поново побеђују!“ предали РИК-у Саичићеву кандидатуру са 62.186 потписа подршке",
+      "reportedAt": "18:32",
+      "sources": [
+        {
+          "label": "РТС — извештај о предаји кандидатуре",
+          "url": "https://rts.rs/lat/vesti/predsednicki-izbori-2026/6097175/grupa-gradjana-studenti-ponovo-pobedjuju-predala-rik-u-kandidaturu-saicica-za-predsednika-.html"
+        },
+        {
+          "label": "РИК — потврда датума подношења у решењу",
+          "url": "https://www.rik.parlament.gov.rs/extfile/sr/files/additionalDocuments/825/302/RESENJE%20-%20PROGLASENJE%20%282%29.pdf"
+        }
+      ]
+    },
+    {
+      "headline": "Главни одбор СПС-а изабрао Ивицу Дачића за председничког кандидата странке",
+      "reportedAt": "20:39",
+      "sources": [
+        {
+          "label": "РТС — одлука Главног одбора СПС-а",
+          "url": "https://www.rts.rs/lat/vesti/politika/6097216/ivica-dacic-sps-kandidat-predsednicki-izbori-2026.html"
+        },
+        {
+          "label": "Танјуг — потврда из СПС-а",
+          "url": "https://www.tanjug.rs/srbija/politika/302741/dacic-ce-biti-kandidat-sps-a-na-predsednickim-izborima/vest"
+        }
+      ]
+    },
+    {
+      "headline": "Новосађани обележили 25 месеци од пада надстрешнице шетњом и са 16 минута тишине код Железничке станице",
+      "reportedAt": "22:08",
+      "sources": [
+        {
+          "label": "РТВ — извештај по завршетку шетње",
+          "url": "https://www.rtv.rs/sr_lat/vojvodina/novi-sad/odrzana-komemorativna-setnja-povodom-25-meseci-od-pada-nadstresnice-nula-odgovornih_1762911.html"
+        },
+        {
+          "label": "Н1 — извештај са комеморативне шетње",
+          "url": "https://n1info.rs/vesti/0-odgovornih-komemorativna-setnja-u-novom-sadu-povodom-25-meseci-od-pada-nadstresnice/"
+        }
+      ]
+    },
+    {
+      "headline": "Чупић руском амбасадору пренео да Србија задржава став о санкцијама Русији",
+      "sources": [
+        {
+          "label": "Народна скупштина — извештај са састанка",
+          "url": "https://www.parlament.gov.rs/Sastanak_predsednika_Narodne_skup%C5%A1tine_Aleksandra_%C4%8Cupi%C4%87a_i_ambasadora_Ruske_Federacije_Aleksandra_Bocan-Har%C4%8Denka.54138.941.html"
+        },
+        {
+          "label": "Н1 — извештај о ставу Србије",
+          "url": "https://n1info.rs/vesti/cupic-i-bocan-harcenko-srbija-ne-menja-politiku-prema-rusiji-ni-rusija-prema-srbiji/"
+        }
+      ]
+    }
+  ],
+  "2026-11-30": [
+    {
+      "headline": "Милица Попадић јавно изнела намеру да се кандидује за председницу Србије",
+      "reportedAt": "09:25",
+      "sources": [
+        {
+          "label": "Блиц — снимак објаве",
+          "url": "https://www.blic.rs/zabava/influenserka-milica-popadic-najavila-kandidaturu-na-izborima-za-predsednika-srbije/6lyswp9"
+        },
+        {
+          "label": "Мондо — интервју са Милицом Попадић",
+          "url": "https://mondo.rs/Zabava/Zvezde-i-tracevi/a2319139/militsa-for-you-o-kandidaturi-za-predsednicu-srbije.html"
+        }
+      ]
+    },
+    {
+      "headline": "Покрет „Ми — снага народа“ почео да прикупља потписе за Бранимира Несторовића",
+      "reportedAt": "12:15",
+      "sources": [
+        {
+          "label": "РТВ — саопштење о прикупљању потписа",
+          "url": "https://rtv.rs/sr_ci/izbori-2026/predsednicki-izbori/pokret-mi-snaga-naroda-poceo-prikupljanje-potpisa-za-kandidaturu-nestorovica_1762425.html"
+        },
+        {
+          "label": "Н1 — изјава Бранимира Несторовића",
+          "url": "https://n1info.rs/vesti/nestorovic-pocelo-prikupljanje-potpisa-za-predsednicku-trku-pokusacu-da-udjem-u-drugi-krug/"
+        }
+      ]
+    },
+    {
+      "headline": "Суд потврдио продужење притвора Марку Кричку и Бошку Секуловићу у предмету „Сењак“",
+      "reportedAt": "12:40",
+      "sources": [
+        {
+          "label": "Танјуг — потврда портпаролке Вишег суда",
+          "url": "https://www.tanjug.rs/srbija/hronika/302205/produzen-pritvor-za-jos-30-dana-kricku-i-sekulovicu/vest"
+        }
+      ]
+    },
+    {
+      "headline": "Студентски покрет затражио да Влада у техничком мандату не оптерећује буџет за 2027. годину",
+      "reportedAt": "13:59",
+      "sources": [
+        {
+          "label": "РТС — саопштење студентског покрета о буџетским обавезама",
+          "url": "https://www.rts.rs/vesti/politika/6095917/studenti-blokada-pokret-vlada-srije-saopstenje.html"
+        }
+      ]
+    },
+    {
+      "headline": "„Крени–промени“ затражио од РЕМ-а да одузме дозволу Пинку",
+      "reportedAt": "14:20",
+      "sources": [
+        {
+          "label": "Отворено24 — извештај о захтеву поднетом РЕМ-у",
+          "url": "https://otvoreno24.rs/vest/kreni-promeni-rem-dozvola-tv-pink/"
+        }
+      ]
+    },
+    {
+      "headline": "Филмска удружења затражила смену руководства Југословенске кинотеке због радова у биоскопској сали",
+      "reportedAt": "14:33",
+      "sources": [
+        {
+          "label": "Политика — захтев филмских удружења",
+          "url": "https://www.politika.rs/scc/clanak/807570/filmska-udruzenja-traze-smene-zbog-rusenja-bioskopa-jugoslovenske-kinoteke"
+        },
+        {
+          "label": "Инсајдер — снимак сале и увид у документацију",
+          "url": "https://insajder.net/teme/unutrasnjost-muzeja-jugoslovenske-kinoteke-u-rusevinama"
+        }
+      ]
+    },
+    {
+      "headline": "Ненад Стефановић поднео дисциплинску пријаву против Загорке Доловац",
+      "reportedAt": "15:20",
+      "sources": [
+        {
+          "label": "Дисциплинска пријава Високом савету тужилаштва",
+          "url": "https://mss.jt.rs/wp-content/uploads/2026/11/Дисциплинска-пријава.pdf"
+        },
+        {
+          "label": "Мондо — саопштење ВЈТ у Београду о пријави",
+          "url": "https://mondo.rs/Info/Crna-hronika/a2319010/nenad-stefanovic-podneo-disciplinsku-prijavu-protiv-zagorke-dolovac.html"
+        }
+      ]
+    },
+    {
+      "headline": "ОДИХР отворио посматрачку мисију за председничке изборе у Србији",
+      "reportedAt": "16:09",
+      "sources": [
+        {
+          "label": "ОДИХР — саопштење о почетку рада мисије",
+          "url": "https://odihr.osce.org/odihr/670335"
+        }
+      ]
+    },
+    {
+      "headline": "Драган Ђилас јавно преиспитао изборну стратегију Странке слободе и правде",
+      "reportedAt": "18:42",
+      "sources": [
+        {
+          "label": "Н1 — Ђиласова изјава о одлукама уочи избора",
+          "url": "https://n1info.rs/vesti/djilas-nisam-bio-u-pravu-u-vezi-s-izborima/"
+        }
+      ]
+    },
+    {
+      "headline": "Скупштински одбор размотрио оставке четворице посланика, међу њима и Дејана Бодироге",
+      "sources": [
+        {
+          "label": "Народна скупштина — извештај са седнице одбора",
+          "url": "https://www.parlament.gov.rs/Druga_sednica_Odbora_za_administrativno-bud%C5%BEetska_i_mandatno-imunitetska_pitanja.54129.941.html"
+        }
+      ]
+    },
+    {
+      "headline": "Сања Савчић изабрана за председницу Одбора за уставна питања и законодавство",
+      "sources": [
+        {
+          "label": "Народна скупштина — извештај о избору председнице и заменика",
+          "url": "https://www.parlament.gov.rs/Прва_седница_Одбора_за_уставна.54125.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Александра Илић изабрана за председницу Одбора за правосуђе, државну управу и локалну самоуправу",
+      "sources": [
+        {
+          "label": "Народна скупштина — извештај о избору председнице и заменика",
+          "url": "https://www.parlament.gov.rs/Прва_седница_Одбора_за_правосуђе,.54131.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Сто два посланика поднела предлог закључка о слободи медија",
+      "sources": [
+        {
+          "label": "Народна скупштина — текст поднетог предлога закључка",
+          "url": "https://www.parlament.gov.rs/upload/archive/files/cir/pdf/akta_procedura/15_saziv/02-4222_26_Predlog_zakljucka.pdf"
+        }
+      ]
+    }
+  ],
   "2026-11-29": [
     {
       "headline": "Грађани у више градова потписивали подршку кандидатури Радомира Саичића, у Новом Саду редови у Дунавској улици",
@@ -15,6 +342,20 @@
       ]
     },
     {
+      "headline": "Александар Вучић најавио распуштање градских одбора СНС-а у Београду, Новом Саду, Нишу и Крагујевцу",
+      "reportedAt": "11:01",
+      "sources": [
+        {
+          "label": "Глас Шумадије — најава распуштања градских одбора",
+          "url": "https://www.glassumadije.rs/vucic-najavio-raspustanje-kragujevackog-odbora-sns/"
+        },
+        {
+          "label": "Независно — извештај о четири одбора",
+          "url": "https://nezavisno.com/sns-raspusta-gradske-odbore/"
+        }
+      ]
+    },
+    {
       "headline": "Немања Шаровић испред Председништва Србије најавио кандидатуру за председника Републике",
       "reportedAt": "13:45",
       "sources": [
@@ -25,6 +366,15 @@
         {
           "label": "ФоНет — Шаровићева изјава",
           "url": "https://www.fonet.rs/politika/izbori-2026/36917575/predsednik-koji-pita.html"
+        }
+      ]
+    },
+    {
+      "headline": "РИК утврдио финансијски план за председничке изборе",
+      "sources": [
+        {
+          "label": "РИК — извештај са 87. седнице",
+          "url": "https://www.rik.parlament.gov.rs/vest/sr/824996/87-sednica-republicke-izborne-komisije.php"
         }
       ]
     }

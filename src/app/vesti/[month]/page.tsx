@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props) {
   const month = await selectedMonth(params);
   return {
     ...siteMetadata(timelinePath(month)),
-    title: `Хронологија — ${month.label}`,
+    title: `Вести — ${month.label}`,
     description: `Политички догађаји у Србији по данима за ${month.label.toLowerCase()} Са временом објаве и изворима.`,
   };
 }

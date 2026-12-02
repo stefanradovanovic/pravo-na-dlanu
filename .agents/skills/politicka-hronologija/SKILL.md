@@ -7,7 +7,7 @@ description: Research Serbian political events since the latest entry in the Pra
 
 ## Find the interval
 
-Read the accepted entries in `content/political-timeline.json`, the source of the public `/hronologija` page. Its ISO date keys are event dates. Use the latest **event date**, including any accepted local additions. A conversation mockup, election archive, article publication date, Git timestamp or previous research run does not establish the cutoff. If the file cannot be read, recover the interval from the public page or report the gap.
+Read the accepted entries in `content/political-timeline.json`, the source of the public `/vesti` page. Its ISO date keys are event dates. Use the latest **event date**, including any accepted local additions. A conversation mockup, election archive, article publication date, Git timestamp or previous research run does not establish the cutoff. If the file cannot be read, recover the interval from the public page or report the gap.
 
 Scan from the beginning of that date through today in Europe/Belgrade, both days inclusive. Multiple events can share the last recorded day. Compare each finding with the actual entries for that date. An explicit date range takes precedence. For an empty or as-yet unbuilt chronology, use the first day of the current Belgrade calendar month unless the editor specified a starting date. State the interval and how its start was chosen. A research run by itself never advances the timeline.
 

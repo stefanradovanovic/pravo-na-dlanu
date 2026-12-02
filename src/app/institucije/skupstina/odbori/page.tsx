@@ -13,18 +13,46 @@ export const metadata = {
 };
 const members = new Map(data.members.map((member) => [member.id, member.name]));
 
+function CommitteeMember({ member, role }: { member: string; role: string }) {
+  return (
+    <li>
+      <a
+        className="text-link"
+        href={`/institucije/skupstina#poslanik-${member}`}
+      >
+        {members.get(member)}
+      </a>
+      <span>{role}</span>
+    </li>
+  );
+}
+
 export default function CommitteesPage() {
   return (
     <AssemblyShell
       title={metadata.title}
       description={`Број одбора: ${data.committees.length}`}
-      accessedAt={data.accessedAt}
+      accessedAt={data.committeesAccessedAt}
     >
       <div className="assembly-committees">
         {data.committees.map((committee) => (
           <article key={committee.article}>
             <h2>{committee.name}</h2>
             <p>{committee.summary}</p>
+            <ul className="assembly-list" aria-label="Руководство одбора">
+              <CommitteeMember
+                member={committee.leadership.chair}
+                role={
+                  committee.article === 67
+                    ? "председник по функцији"
+                    : "председник"
+                }
+              />
+              <CommitteeMember
+                member={committee.leadership.deputy}
+                role="заменик председника"
+              />
+            </ul>
             <details>
               <summary
                 className={buttonVariants({ variant: "outline", size: "sm" })}
@@ -33,32 +61,22 @@ export default function CommitteesPage() {
               </summary>
               <ul className="assembly-list">
                 {committee.seats.map((seat) => (
-                  <li key={seat.member}>
-                    <a
-                      className="text-link"
-                      href={`/institucije/skupstina#poslanik-${seat.member}`}
-                    >
-                      {members.get(seat.member)}
-                    </a>
-                    <span>{seat.role}</span>
-                  </li>
+                  <CommitteeMember key={seat.member} {...seat} />
                 ))}
               </ul>
-              {committee.article !== 67 && (
-                <p className="assembly-status">
-                  У објављеном саставу председник одбора није означен.
-                </p>
-              )}
-              {committee.article === 67 && (
-                <a className="text-link" href={assemblyRulesSource(47).href}>
-                  Председник по функцији · члан 47. Пословника
-                </a>
-              )}
             </details>
             <p className="assembly-links">
               <a className="text-link" href={committee.source}>
                 Састав на сајту Скупштине
               </a>
+              <a className="text-link" href={committee.leadership.source}>
+                Извештај са прве седнице
+              </a>
+              {committee.article === 67 && (
+                <a className="text-link" href={assemblyRulesSource(47).href}>
+                  Председник по функцији · члан 47. Пословника
+                </a>
+              )}
               <a
                 className="text-link"
                 href={assemblyRulesSource(committee.article).href}
