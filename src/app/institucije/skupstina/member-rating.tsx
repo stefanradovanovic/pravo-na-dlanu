@@ -25,6 +25,8 @@ import {
   ratingScores,
   type PrivateRating,
   type RatingChoice,
+  type RatingCooldown,
+  type RatingKind,
   type RatingRequest,
   type RatingResponse,
 } from "../../../../convex/ratingContract";
@@ -38,20 +40,90 @@ import "./member-rating.css";
 
 const storageKey = "assembly-rating-guest";
 const confirmationDuration = 3_000;
-type RatingFeedback =
-  { status: "saved" } | { status: "already-voted"; nextVoteAt: number };
-const savedFeedback = { status: "saved" } satisfies RatingFeedback;
+const minuteMs = 60_000;
+const savedFeedback = { status: "saved" } as const;
 const newGuest: PrivateRating = {
   registered: false,
   score: null,
   nextVoteAt: null,
   nextWarningAt: null,
 };
-const voteTimeFormat = new Intl.DateTimeFormat("sr-Cyrl-RS", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Europe/Belgrade",
-});
+const durationPlural = new Intl.PluralRules("sr-Cyrl-RS");
+
+type Countdown = {
+  source: RatingCooldown["source"];
+  endsAt: number;
+  minutesLeft: number;
+};
+
+function startCountdown(cooldown: RatingCooldown | null): Countdown | null {
+  if (!cooldown || cooldown.remainingMs <= 0) return null;
+  return {
+    source: cooldown.source,
+    endsAt: performance.now() + cooldown.remainingMs,
+    minutesLeft: Math.ceil(cooldown.remainingMs / minuteMs),
+  };
+}
+
+function cooldownFromRead(
+  response: Extract<RatingResponse, { status: "ok" }>,
+  kind: RatingKind,
+) {
+  if (response.cooldown !== undefined) return response.cooldown;
+  const next =
+    kind === "warning"
+      ? response.rating.nextWarningAt
+      : response.rating.nextVoteAt;
+  return next == null
+    ? null
+    : { source: "browser" as const, remainingMs: next - Date.now() };
+}
+
+function remainingTime(minutesLeft: number) {
+  const hours = Math.floor(minutesLeft / 60);
+  const minutes = minutesLeft % 60;
+  const hoursForm = durationPlural.select(hours);
+  const hourUnit =
+    hoursForm === "one" ? "сат" : hoursForm === "few" ? "сата" : "сати";
+  const minuteUnit =
+    durationPlural.select(minutes) === "one" ? "минут" : "минута";
+  return [
+    hours ? `${hours} ${hourUnit}` : "",
+    minutes ? `${minutes} ${minuteUnit}` : "",
+  ]
+    .filter(Boolean)
+    .join(" и ");
+}
+
+function CooldownMessage({
+  countdown,
+  warning,
+}: {
+  countdown: Countdown;
+  warning: boolean;
+}) {
+  const browserTitle = warning
+    ? "Ваша опомена је већ забележена."
+    : "Ваш глас је већ забележен.";
+  const networkTitle = warning
+    ? "Са ове мреже је већ забележена опомена."
+    : "Са ове мреже је већ забележен глас.";
+  const title = countdown.source === "network" ? networkTitle : browserTitle;
+  return (
+    <div
+      role="alert"
+      className="rounded-md bg-destructive/10 px-3 py-2 text-destructive"
+    >
+      <p className="font-semibold">{title}</p>
+      <p>
+        {warning
+          ? "Овом посланику можете поново изрећи опомену за "
+          : "За овог посланика можете поново гласати за "}
+        <strong>{remainingTime(countdown.minutesLeft)}</strong>.
+      </p>
+    </div>
+  );
+}
 
 function readCredential() {
   try {
@@ -134,14 +206,13 @@ function RatingChoices({
   warning: boolean;
   showChoices: boolean;
   onVote: (record: () => Promise<void>) => void;
-  onRecorded: (feedback: RatingFeedback) => void;
+  onRecorded: () => void;
 }) {
   const memberId = member.id;
-  const cooldownKey = warning ? "nextWarningAt" : "nextVoteAt";
+  const cooldownFor = warning ? "warning" : "vote";
   const [initialCredential] = useState(readCredential);
-  const [current, setCurrent] = useState<PrivateRating | null>(
-    initialCredential ? null : newGuest,
-  );
+  const [current, setCurrent] = useState<PrivateRating | null>(null);
+  const [cooldown, setCooldown] = useState<Countdown | null>(null);
   const [readFailed, setReadFailed] = useState(false);
   const [completeVerification, setCompleteVerification] = useState<
     ((token: string | null) => void) | null
@@ -151,28 +222,55 @@ function RatingChoices({
   const loading = !current && !readFailed;
 
   useEffect(() => {
-    if (!initialCredential) return;
     const controller = new AbortController();
     void ratingRequest(
       endpoint,
-      { operation: "read", term, memberId, credential: initialCredential },
+      {
+        operation: "read",
+        term,
+        memberId,
+        credential: initialCredential ?? crypto.randomUUID(),
+        cooldownFor,
+      },
       controller.signal,
     )
       .then((response) => {
         if (controller.signal.aborted) return;
         if (response.status !== "ok") setReadFailed(true);
-        else if (response.rating[cooldownKey] != null) {
-          onRecorded({
-            status: "already-voted",
-            nextVoteAt: response.rating[cooldownKey],
-          });
-        } else setCurrent(response.rating);
+        else {
+          setCurrent(response.rating);
+          setCooldown(startCountdown(cooldownFromRead(response, cooldownFor)));
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) setReadFailed(true);
       });
     return () => controller.abort();
-  }, [cooldownKey, endpoint, initialCredential, memberId, onRecorded, term]);
+  }, [cooldownFor, endpoint, initialCredential, memberId, term]);
+
+  useEffect(() => {
+    if (!cooldown) return;
+    const delay =
+      cooldown.endsAt -
+      performance.now() -
+      (cooldown.minutesLeft - 1) * minuteMs;
+    const timer = window.setTimeout(
+      () => {
+        const minutesLeft = Math.ceil(
+          (cooldown.endsAt - performance.now()) / minuteMs,
+        );
+        setCooldown((current) =>
+          current !== cooldown
+            ? current
+            : minutesLeft > 0
+              ? { ...cooldown, minutesLeft }
+              : null,
+        );
+      },
+      Math.max(1, Math.ceil(delay)),
+    );
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
@@ -196,11 +294,20 @@ function RatingChoices({
     ).catch(() => null);
     if (request.signal.aborted) return;
     if (response?.status === "ok") {
-      startTransition(() => onRecorded(savedFeedback));
+      startTransition(onRecorded);
       return;
     }
-    if (response?.status === "cooldown") {
-      onRecorded({ status: "already-voted", nextVoteAt: response.nextVoteAt });
+    if (
+      response?.status === "cooldown" ||
+      response?.status === "network-cooldown"
+    ) {
+      setCooldown(
+        startCountdown({
+          source:
+            response.status === "network-cooldown" ? "network" : "browser",
+          remainingMs: response.remainingMs ?? response.nextVoteAt - Date.now(),
+        }),
+      );
       return;
     }
     if (!response) {
@@ -208,13 +315,6 @@ function RatingChoices({
     } else if (response.status === "challenge") {
       setCurrent(newGuest);
       setError("Поновите радњу да бисте потврдили проверу посетиоца.");
-    } else if (response.status === "network-cooldown") {
-      const nextActionAt = voteTimeFormat.format(response.nextVoteAt);
-      setError(
-        warning
-          ? `Са ове мреже можете поново да изрекнете опомену овом посланику од ${nextActionAt}.`
-          : `Са ове мреже можете поново да оцените рад овог посланика од ${nextActionAt}.`,
-      );
     } else if (response.status === "limited") {
       setError("Превише захтева. Сачекајте мало па покушајте поново.");
     } else {
@@ -227,7 +327,7 @@ function RatingChoices({
   }
 
   function activate(score: RatingChoice) {
-    if (activeRequest.current || loading) return;
+    if (activeRequest.current || loading || cooldown) return;
     const request = new AbortController();
     activeRequest.current = request;
     setError("");
@@ -255,7 +355,7 @@ function RatingChoices({
       try {
         const response = await ratingRequest(
           endpoint,
-          { operation: "read", term, memberId, credential },
+          { operation: "read", term, memberId, credential, cooldownFor },
           request.signal,
         );
         if (request.signal.aborted) return;
@@ -263,6 +363,13 @@ function RatingChoices({
           previous = response.rating;
           setCurrent(previous);
           setReadFailed(false);
+          const countdown = startCountdown(
+            cooldownFromRead(response, cooldownFor),
+          );
+          if (countdown) {
+            setCooldown(countdown);
+            return;
+          }
         }
       } catch {
         if (request.signal.aborted) return;
@@ -273,13 +380,6 @@ function RatingChoices({
       }
     }
 
-    if (previous[cooldownKey] != null) {
-      onRecorded({
-        status: "already-voted",
-        nextVoteAt: previous[cooldownKey],
-      });
-      return;
-    }
     if (previous.registered) {
       await submit(request, credential, score);
       return;
@@ -309,11 +409,6 @@ function RatingChoices({
     ) : null;
   }
 
-  if (loading) {
-    return (
-      <DialogTitle className="assembly-rating-message">Учитавање…</DialogTitle>
-    );
-  }
   const feedback = (error || readFailed) && (
     <p role="alert" className="text-destructive">
       {error || "Није могуће учитати податке о гласању. Покушајте поново."}
@@ -336,37 +431,45 @@ function RatingChoices({
         {warning ? "Опомена за посланика" : "Оцена рада"}
       </DialogTitle>
       <DialogDescription>{member.name}</DialogDescription>
-      <div className="assembly-rating-choices">
-        {warning ? (
-          <Button onClick={() => activate("warning")}>Потврди опомену</Button>
-        ) : (
-          <Toolbar
-            aria-label="Оцена од 0 до 10"
-            className="assembly-rating-scores"
-          >
-            {ratingScores.map((score) => (
-              <ToolbarButton
-                key={score}
-                className={buttonVariants({
-                  variant: "outline",
-                  size: "icon",
-                  className: "assembly-rating-score",
-                })}
-                onClick={() => activate(score)}
-              >
-                {score}
-              </ToolbarButton>
-            ))}
-          </Toolbar>
-        )}
-        {feedback}
-      </div>
+      {cooldown ? (
+        <CooldownMessage countdown={cooldown} warning={warning} />
+      ) : loading ? (
+        <p role="status" className="text-muted-foreground">
+          Учитавање…
+        </p>
+      ) : (
+        <div className="assembly-rating-choices">
+          {warning ? (
+            <Button onClick={() => activate("warning")}>Потврди опомену</Button>
+          ) : (
+            <Toolbar
+              aria-label="Оцена од 0 до 10"
+              className="assembly-rating-scores"
+            >
+              {ratingScores.map((score) => (
+                <ToolbarButton
+                  key={score}
+                  className={buttonVariants({
+                    variant: "outline",
+                    size: "icon",
+                    className: "assembly-rating-score",
+                  })}
+                  onClick={() => activate(score)}
+                >
+                  {score}
+                </ToolbarButton>
+              ))}
+            </Toolbar>
+          )}
+          {feedback}
+        </div>
+      )}
     </div>
   );
 }
 
 type RatingAction = "profile" | "vote" | "warning";
-type RatingNotice = RatingFeedback | { status: "saving" };
+type RatingNotice = typeof savedFeedback | { status: "saving" };
 
 function SavingRating({ name }: { name: string }) {
   const [delayed, setDelayed] = useState(false);
@@ -390,17 +493,8 @@ function SavingRating({ name }: { name: string }) {
   );
 }
 
-function ratingNotice(notice: RatingFeedback, action: RatingAction) {
+function ratingNotice(action: RatingAction) {
   const warning = action === "warning";
-  if (notice.status === "already-voted")
-    return {
-      title: warning
-        ? "Ваша опомена је већ забележена."
-        : "Ваш глас је већ забележен.",
-      description: warning
-        ? `Следећу опомену овом посланику можете дати од ${voteTimeFormat.format(notice.nextVoteAt)}.`
-        : `Рад овог посланика можете поново да оцените од ${voteTimeFormat.format(notice.nextVoteAt)}.`,
-    };
   return {
     title: warning ? "Ваша опомена је забележена." : "Ваш глас је забележен.",
     description: warning
@@ -420,13 +514,13 @@ function RatingDialog({
 }) {
   const warning = action === "warning";
   const [open, setOpen] = useState(false);
-  const [feedback, setFeedback] = useState<RatingFeedback | null>(null);
+  const [feedback, setFeedback] = useState<typeof savedFeedback | null>(null);
   const [displayedFeedback, setOptimisticFeedback] =
     useOptimistic<RatingNotice | null>(feedback);
   const notice =
     displayedFeedback &&
-    displayedFeedback.status !== "saving" &&
-    ratingNotice(displayedFeedback, action);
+    displayedFeedback.status === "saved" &&
+    ratingNotice(action);
 
   function showVoteConfirmation(record: () => Promise<void>) {
     startTransition(async () => {
@@ -481,7 +575,7 @@ function RatingDialog({
       </DialogTrigger>
       <DialogContent
         className="text-start text-base"
-        showCloseButton={action !== "profile" && !displayedFeedback}
+        showCloseButton={!displayedFeedback}
         data-assembly-rating-dialog=""
         data-rating-feedback={feedback?.status}
         initialFocus="content"
@@ -513,7 +607,7 @@ function RatingDialog({
             siteKey={configuration.siteKey}
             showChoices={!displayedFeedback}
             onVote={showVoteConfirmation}
-            onRecorded={setFeedback}
+            onRecorded={() => setFeedback(savedFeedback)}
           />
         )}
       </DialogContent>

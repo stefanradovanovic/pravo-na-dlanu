@@ -15,6 +15,7 @@ import {
   minimumPublishedRatings,
   ratingCooldownHours,
   type PrivateRating,
+  type RatingCooldown,
   type RatingResponse,
 } from "./ratingContract";
 
@@ -55,6 +56,13 @@ function findRating(
     .withIndex("by_deputy_guest", (q) =>
       q.eq("term", term).eq("memberId", memberId).eq("guestId", guestId),
     )
+    .unique();
+}
+
+function findNetworkCooldown(ctx: QueryCtx, key: string) {
+  return ctx.db
+    .query("ratingNetworkCooldowns")
+    .withIndex("by_key", (q) => q.eq("key", key))
     .unique();
 }
 
@@ -180,22 +188,65 @@ export const backfillPublishedSums = internalMutation({
   },
 });
 
+const privateRatingValidator = v.object({
+  registered: v.boolean(),
+  score: v.union(v.number(), v.null()),
+  nextVoteAt: v.union(v.number(), v.null()),
+  nextWarningAt: v.union(v.number(), v.null()),
+});
+
 export const privateRating = internalQuery({
-  args: { ...target, credentialHash: v.string(), now: v.number() },
+  args: {
+    ...target,
+    credentialHash: v.string(),
+    now: v.number(),
+    cooldownFor: v.optional(v.union(v.literal("vote"), v.literal("warning"))),
+    networkKey: v.optional(v.string()),
+  },
+  returns: v.object({
+    rating: privateRatingValidator,
+    cooldown: v.union(
+      v.null(),
+      v.object({
+        source: v.union(v.literal("browser"), v.literal("network")),
+        remainingMs: v.number(),
+      }),
+    ),
+  }),
   handler: async (
     ctx,
-    { term, memberId, credentialHash, now },
-  ): Promise<PrivateRating> => {
+    { term, memberId, credentialHash, now, cooldownFor, networkKey },
+  ): Promise<{ rating: PrivateRating; cooldown: RatingCooldown | null }> => {
     const guest = await findGuest(ctx, credentialHash);
     const rating = guest
       ? await findRating(ctx, term, memberId, guest._id)
       : null;
     const { lastVotedAt, lastWarningAt } = lastActions(rating);
-    return {
+    const state = {
       registered: !!guest,
       score: rating?.score ?? null,
       nextVoteAt: availableAt(lastVotedAt, now),
       nextWarningAt: availableAt(lastWarningAt, now),
+    };
+    if (!cooldownFor) return { rating: state, cooldown: null };
+
+    const browser =
+      (cooldownFor === "warning" ? state.nextWarningAt : state.nextVoteAt) ??
+      now;
+    const network = networkKey
+      ? await findNetworkCooldown(ctx, networkKey)
+      : null;
+    const networkExpiresAt = network?.expiresAt ?? now;
+    const later = Math.max(browser, networkExpiresAt);
+    return {
+      rating: state,
+      cooldown:
+        later > now
+          ? {
+              source: networkExpiresAt > browser ? "network" : "browser",
+              remainingMs: later - now,
+            }
+          : null,
     };
   },
 });
@@ -229,12 +280,7 @@ export const saveRating = internalMutation({
   returns: v.union(
     v.object({
       status: v.literal("ok"),
-      rating: v.object({
-        registered: v.boolean(),
-        score: v.union(v.number(), v.null()),
-        nextVoteAt: v.union(v.number(), v.null()),
-        nextWarningAt: v.union(v.number(), v.null()),
-      }),
+      rating: privateRatingValidator,
     }),
     v.object({ status: v.literal("cooldown"), nextVoteAt: v.number() }),
     v.object({ status: v.literal("network-cooldown"), nextVoteAt: v.number() }),
@@ -303,10 +349,7 @@ export const saveRating = internalMutation({
 
     if (score !== null) {
       if (!networkKey) return { status: "unavailable" };
-      const network = await ctx.db
-        .query("ratingNetworkCooldowns")
-        .withIndex("by_key", (q) => q.eq("key", networkKey))
-        .unique();
+      const network = await findNetworkCooldown(ctx, networkKey);
       if (network && network.expiresAt > now) {
         return { status: "network-cooldown", nextVoteAt: network.expiresAt };
       }
