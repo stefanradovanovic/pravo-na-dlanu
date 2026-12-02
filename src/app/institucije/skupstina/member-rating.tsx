@@ -334,7 +334,7 @@ function RatingChoices({
           <Button onClick={() => activate("warning")}>Потврди опомену</Button>
         ) : (
           <Toolbar
-            aria-label="Оцена од 1 до 10"
+            aria-label="Оцена од 0 до 10"
             className="assembly-rating-scores"
           >
             {ratingScores.map((score) => (

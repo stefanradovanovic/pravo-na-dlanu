@@ -103,8 +103,8 @@ function roundedAverage(sum: number, count: number) {
 function publishedSum({ count, average, sum }: Doc<"deputyRatingResults">) {
   if (sum !== undefined) return sum;
 
-  // An older snapshot only has a rounded average. Use it if exactly one
-  // integer total could have produced that published value.
+  // Legacy snapshots predate zero scores. Use their rounded average only
+  // when exactly one total on the original 1–10 scale fits.
   const candidate = Math.round(count * average);
   const fits = (points: number) =>
     points >= count &&
@@ -213,6 +213,26 @@ export const saveRating = internalMutation({
     now: v.number(),
     verifiedChallenge: v.optional(v.object({ hash: v.optional(v.string()) })),
   },
+  returns: v.union(
+    v.object({
+      status: v.literal("ok"),
+      rating: v.object({
+        registered: v.boolean(),
+        score: v.union(v.number(), v.null()),
+        nextVoteAt: v.union(v.number(), v.null()),
+        nextWarningAt: v.union(v.number(), v.null()),
+      }),
+    }),
+    v.object({ status: v.literal("cooldown"), nextVoteAt: v.number() }),
+    v.object({ status: v.literal("limited"), retryAfter: v.number() }),
+    v.object({
+      status: v.union(
+        v.literal("challenge"),
+        v.literal("invalid"),
+        v.literal("unavailable"),
+      ),
+    }),
+  ),
   handler: async (
     ctx,
     { term, memberId, credentialHash, score, now, verifiedChallenge },
@@ -267,8 +287,9 @@ export const saveRating = internalMutation({
       oldRating?.voteCount ?? Number(oldRating?.score != null);
     const previousSum = oldRating?.voteSum ?? oldRating?.score ?? 0;
     const previousWarnings = oldRating?.warnings ?? 0;
+    const isVote = typeof score === "number";
     const lastScore = score === "warning" ? (oldRating?.score ?? null) : score;
-    const lastVotedAt = typeof score === "number" ? now : previous.lastVotedAt;
+    const lastVotedAt = isVote ? now : previous.lastVotedAt;
     const lastWarningAt = score === "warning" ? now : previous.lastWarningAt;
     const rating = {
       registered: true,
@@ -279,8 +300,8 @@ export const saveRating = internalMutation({
     if (score === null && previousCount === 0 && previousWarnings === 0)
       return { status: "ok", rating };
 
-    const points = typeof score === "number" ? score : 0;
-    const countChange = score === null ? -previousCount : Number(points > 0);
+    const points = isVote ? score : 0;
+    const countChange = score === null ? -previousCount : Number(isVote);
     const sumChange = score === null ? -previousSum : points;
     const warningsChange =
       score === null ? -previousWarnings : Number(score === "warning");

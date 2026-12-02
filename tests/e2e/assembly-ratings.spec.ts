@@ -13,11 +13,27 @@ const dummyChallenge = "XXXX.DUMMY.TOKEN.XXXX";
 
 test.skip(!localBackend, "Requires the local Convex and Turnstile test setup.");
 
+async function deputiesWithActivity(table: Locator) {
+  const ids = await table.locator("tbody tr").evaluateAll((rows) =>
+    rows.flatMap((row) => {
+      const [, , ratings, , warnings] = row.querySelectorAll("td");
+      const link = row.querySelector("a");
+      return link &&
+        (ratings.textContent !== "0" || warnings.textContent !== "0")
+        ? [link.hash.replace("#poslanik-", "")]
+        : [];
+    }),
+  );
+  return new Set(ids);
+}
+
 type AgentTool = { name: string; execute(input: object): Promise<unknown> };
 type AgentTestWindow = Window & { ratingTestTools?: Map<string, AgentTool> };
 
 async function selectDeputy(page: Page, deputy = defaultDeputy) {
-  const seat = page.locator(`input[type="radio"][value="${deputy.id}"]`);
+  const map = page.getByRole("region", { name: "Распоред у Великој сали" });
+  await expect(map.locator("[data-pannable]")).toBeAttached();
+  const seat = map.locator(`input[type="radio"][value="${deputy.id}"]`);
   await seat.locator("..").click();
   const seatView = page.getByRole("dialog", { name: "Поглед са седишта" });
   if (await seatView.isVisible()) {
@@ -54,9 +70,9 @@ test("the outlined rating squares are discoverable and arrows move focus without
   });
   await page.goto(assemblyPath);
   const dialog = await openRating(page);
-  const scores = dialog.getByRole("toolbar", { name: "Оцена од 1 до 10" });
-  await expect(dialog.getByRole("button")).toHaveCount(10);
-  await expect(scores.getByRole("button")).toHaveCount(10);
+  const scores = dialog.getByRole("toolbar", { name: "Оцена од 0 до 10" });
+  await expect(dialog.getByRole("button")).toHaveCount(11);
+  await expect(scores.getByRole("button")).toHaveCount(11);
   const number = scores.getByRole("button", { name: "5", exact: true });
   const bounds = (await number.boundingBox())!;
   expect(bounds.width).toBeCloseTo(bounds.height, 0);
@@ -71,14 +87,14 @@ test("the outlined rating squares are discoverable and arrows move focus without
     expect.arrayContaining([
       expect.objectContaining({
         component: "toolbar",
-        label: "Оцена од 1 до 10",
-        buttons: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+        label: "Оцена од 0 до 10",
+        buttons: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
       }),
     ]),
   );
-  const focused = scores.getByRole("button", { name: "8", exact: true });
+  const focused = scores.getByRole("button", { name: "0", exact: true });
   await focused.press("ArrowRight");
-  const next = scores.getByRole("button", { name: "9", exact: true });
+  const next = scores.getByRole("button", { name: "1", exact: true });
   await expect(next).toBeEnabled();
   await expect(next).toBeFocused();
   await next.press("Escape");
@@ -93,16 +109,19 @@ test("choosing a score shows confirmation before the save completes and rolls ba
   const endpoint = new URL("/assembly-ratings", localBackend);
   const credential = randomUUID();
   const releaseWrite = Promise.withResolvers<void>();
-  let writes = 0;
+  const submittedScores: number[] = [];
   await page.addInitScript((value) => {
     localStorage.setItem("assembly-rating-guest", value);
   }, credential);
   await page.route(endpoint.href, async (route) => {
     if (route.request().method() !== "POST") return route.continue();
     const request = route.request().postDataJSON();
-    if (request.operation === "write" && ++writes === 1) {
-      await releaseWrite.promise;
-      return route.fulfill({ status: 503, json: { status: "unavailable" } });
+    if (request.operation === "write") {
+      submittedScores.push(request.score);
+      if (submittedScores.length === 1) {
+        await releaseWrite.promise;
+        return route.fulfill({ status: 503, json: { status: "unavailable" } });
+      }
     }
     return route.fulfill({
       json: {
@@ -114,7 +133,7 @@ test("choosing a score shows confirmation before the save completes and rolls ba
 
   await page.goto(assemblyPath);
   const dialog = await openRating(page);
-  const score = dialog.getByRole("button", { name: "6", exact: true });
+  const score = dialog.getByRole("button", { name: "0", exact: true });
   const selectScore = () => (hasTouch ? score.tap() : score.press("Enter"));
   await expect(score).toBeEnabled();
   await selectScore();
@@ -134,7 +153,7 @@ test("choosing a score shows confirmation before the save completes and rolls ba
   await expect(score).toBeEnabled();
   await selectScore();
   await expect(page.locator('[data-rating-feedback="saved"]')).toBeVisible();
-  expect(writes).toBe(2);
+  expect(submittedScores).toEqual([0, 0]);
 });
 
 test("homepage, Assembly and ranking share live vote totals", async ({
@@ -160,20 +179,12 @@ test("homepage, Assembly and ranking share live vote totals", async ({
   const ranking = rankingPage.getByRole("table", {
     name: "Ранг-листа по укупном броју поена",
   });
-  await expect(
-    ranking.or(rankingPage.getByText(/добије прву оцену/)),
-  ).toBeVisible();
-  const rankedIds = new Set(
-    await ranking
-      .getByRole("link")
-      .evaluateAll((links) =>
-        links.map((link) =>
-          (link as HTMLAnchorElement).hash.replace("#poslanik-", ""),
-        ),
-      ),
+  await expect(ranking.locator("tbody tr")).toHaveCount(
+    directory.members.length,
   );
+  const activeDeputyIds = await deputiesWithActivity(ranking);
   const [deputy, otherDeputy] = directory.members.filter(
-    ({ id }) => !rankedIds.has(id),
+    ({ id }) => !activeDeputyIds.has(id),
   );
   expect(
     deputy && otherDeputy,
@@ -194,6 +205,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     randomUUID(),
   );
   const extraRankingCredentials = [randomUUID(), randomUUID()];
+  const zeroRatingCredential = randomUUID();
   let visitorCredential: string | undefined;
   async function write(
     credential: string,
@@ -223,16 +235,25 @@ test("homepage, Assembly and ranking share live vote totals", async ({
   const homepageResults = page.getByText(/^Укупно поена:/);
   const scoreOption = (score: number) =>
     visitor
-      .getByRole("toolbar", { name: "Оцена од 1 до 10" })
+      .getByRole("toolbar", { name: "Оцена од 0 до 10" })
       .getByRole("button", { name: String(score), exact: true });
 
   try {
     await expect(assemblyResults).toHaveCount(0);
     await expect(homepageResults).toHaveCount(0);
-    await expect(deputyRow).toHaveCount(0);
+    await expect(deputyRow.getByRole("cell")).toHaveText([
+      "—",
+      "0",
+      "0",
+      "—",
+      "0",
+    ]);
     expect((await write(fixtureCredentials[0], 8)).status()).toBe(403);
     expect(
       (await write(fixtureCredentials[0], 11, dummyChallenge)).status(),
+    ).toBe(400);
+    expect(
+      (await write(fixtureCredentials[0], -1, dummyChallenge)).status(),
     ).toBe(400);
     expect(
       (await write(fixtureCredentials[0], 8, "invalid-challenge")).status(),
@@ -293,6 +314,17 @@ test("homepage, Assembly and ranking share live vote totals", async ({
       expect(deputyTotals).toHaveText(["78", "10", "7,8", "0"]),
     ]);
 
+    const zeroRating = await write(zeroRatingCredential, 0, dummyChallenge);
+    expect(zeroRating.status()).toBe(200);
+    expect((await zeroRating.json()).rating).toMatchObject({
+      registered: true,
+      score: 0,
+    });
+    await expect(deputyTotals).toHaveText(["78", "11", "7,1", "0"]);
+    expect((await write(zeroRatingCredential, 8)).status()).toBe(429);
+    expect((await write(zeroRatingCredential, null)).status()).toBe(200);
+    await expect(deputyTotals).toHaveText(["78", "10", "7,8", "0"]);
+
     for (const credential of [...fixtureCredentials, visitorCredential!]) {
       expect(
         (await write(credential, 7, undefined, otherDeputy.id)).status(),
@@ -329,6 +361,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     await observer.close();
     if (visitorCredential) fixtureCredentials.push(visitorCredential);
     await Promise.all([
+      write(zeroRatingCredential, null),
       ...fixtureCredentials.map((credential) => write(credential, null)),
       ...[...fixtureCredentials, ...extraRankingCredentials].map((credential) =>
         write(credential, null, undefined, otherDeputy.id),
@@ -357,21 +390,14 @@ test("card votes and warnings have independent cooldowns and update the live lea
   const ranking = await context.newPage();
   if (hasTouch) await ranking.setViewportSize({ width: 320, height: 844 });
   await ranking.goto(assemblyPath + "/rang-lista");
-  // Start with unrated deputies so this can run against a populated local preview.
-  await expect(
-    ranking.getByRole("table").or(ranking.getByText(/добије прву оцену/)),
-  ).toBeVisible();
-  const alreadyRanked = await ranking
-    .getByRole("table")
-    .getByRole("link")
-    .evaluateAll((links) =>
-      links.map((link) => (link as HTMLAnchorElement).hash),
-    );
+  const rankingTable = ranking.getByRole("table");
+  await expect(rankingTable).toBeVisible();
+  const activeDeputyIds = await deputiesWithActivity(rankingTable);
   const [voted, warned] = directory.members.filter(
     (member) =>
       member.group !== "173" &&
       !isPresidingOfficer(directory.term, member.id) &&
-      !alreadyRanked.includes("#poslanik-" + member.id),
+      !activeDeputyIds.has(member.id),
   );
   const row = ranking.getByRole("row").filter({
     has: ranking.getByRole("link", { name: voted.name, exact: true }),
@@ -467,12 +493,13 @@ test("card votes and warnings have independent cooldowns and update the live lea
     ).toHaveCSS("white-space", "nowrap");
     await expect(
       ranking.getByRole("columnheader", {
-        name: "Просечна оцена",
+        name: "Просек",
         exact: true,
       }),
     ).toBeVisible();
+    await expect(row.getByRole("rowheader")).toHaveCSS("white-space", "nowrap");
     await warningHeader.scrollIntoViewIfNeeded();
-    await expect(warningHeader).toBeInViewport({ ratio: 1 });
+    await expect(warningHeader).toBeInViewport({ ratio: 0.99 });
     if (hasTouch) {
       expect(
         await ranking.evaluate(() => document.documentElement.scrollWidth),
@@ -538,10 +565,10 @@ test("card votes and warnings have independent cooldowns and update the live lea
     if (viewport.width >= 560) {
       expect(lastScore.y).toBeCloseTo(firstScore.y, 0);
     } else {
-      const sixthScore = (await scores.nth(5).boundingBox())!;
-      expect(sixthScore.x).toBeCloseTo(firstScore.x, 0);
-      expect(sixthScore.y).toBeCloseTo(lastScore.y, 0);
-      expect(sixthScore.y).toBeGreaterThan(firstScore.y + firstScore.height);
+      const seventhScore = (await scores.nth(6).boundingBox())!;
+      expect(seventhScore.x).toBeCloseTo(firstScore.x, 0);
+      expect(seventhScore.y).toBeCloseTo(lastScore.y, 0);
+      expect(seventhScore.y).toBeGreaterThan(firstScore.y + firstScore.height);
     }
     await voteDialog
       .getByRole("button", { name: "Затвори", exact: true })

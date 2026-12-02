@@ -33,19 +33,29 @@
   margin-block-start: var(--space-2);
   gap: var(--space-2);
 }
+.assembly-rating-choices:has(.assembly-rating-scores) {
+  inline-size: 100%;
+}
 .assembly-rating-scores {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, var(--control-height)));
+  justify-content: center;
   gap: var(--space-2);
+}
+@media (min-width: 24.25rem) {
+  .assembly-rating-scores {
+    grid-template-columns: repeat(6, minmax(0, var(--control-height)));
+  }
 }
 @media (min-width: 35rem) {
   .assembly-rating-choices {
     inline-size: 100%;
   }
+}
+@media (min-width: 35rem) and (pointer: fine) {
   .assembly-rating-scores {
-    grid-template-columns: repeat(10, minmax(0, var(--control-height)));
+    grid-template-columns: repeat(11, minmax(0, var(--control-height)));
     gap: var(--space-1);
-    justify-content: center;
   }
 }
 .assembly-rating-score {

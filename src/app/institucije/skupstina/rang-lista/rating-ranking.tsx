@@ -22,12 +22,7 @@ function RankingTable({ term, members, renderName }: RankingProps) {
   if (totals === undefined) return <p role="status">Учитавање…</p>;
   const ranked = rankDeputies(members, totals);
   if (ranked.length === 0) {
-    return (
-      <p role="status">
-        Ранг-листа ће се приказати чим неко од посланика добије прву оцену или
-        опомену.
-      </p>
-    );
+    return <p role="status">Нема посланика за приказ.</p>;
   }
 
   return (
@@ -51,7 +46,7 @@ function RankingTable({ term, members, renderName }: RankingProps) {
             <th scope="col" className="whitespace-nowrap">
               Бр. оцена
             </th>
-            <th scope="col">Просечна оцена</th>
+            <th scope="col">Просек</th>
             <th scope="col" className="whitespace-nowrap">
               Бр. опомена
             </th>
