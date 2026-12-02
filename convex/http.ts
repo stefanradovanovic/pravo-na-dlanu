@@ -1,11 +1,11 @@
 import { httpRouter } from "convex/server";
 import { internal } from "./_generated/api";
-import { httpAction } from "./_generated/server";
+import { httpAction, type ActionCtx } from "./_generated/server";
 import {
   assemblyRatingAction,
   assemblyRatingPath,
   isRatingScore,
-  type RatingChoice,
+  type RatingKind,
   type RatingRequest,
   type RatingResponse,
 } from "./ratingContract";
@@ -44,6 +44,15 @@ function respond(origin: string, response: RatingResponse) {
     invalid: 400,
     unavailable: 503,
   };
+  if (
+    response.status === "cooldown" ||
+    response.status === "network-cooldown"
+  ) {
+    response = {
+      ...response,
+      remainingMs: Math.max(0, response.nextVoteAt - Date.now()),
+    };
+  }
   return new Response(JSON.stringify(response), {
     status: statuses[response.status],
     headers: {
@@ -54,7 +63,7 @@ function respond(origin: string, response: RatingResponse) {
       }),
       ...(response.status === "network-cooldown" && {
         "Retry-After": String(
-          Math.max(1, Math.ceil((response.nextVoteAt - Date.now()) / 1_000)),
+          Math.max(1, Math.ceil((response.remainingMs ?? 0) / 1_000)),
         ),
       }),
     },
@@ -63,8 +72,15 @@ function respond(origin: string, response: RatingResponse) {
 
 function parseRequest(value: unknown): RatingRequest | null {
   if (!value || typeof value !== "object") return null;
-  const { term, memberId, credential, operation, score, challenge } =
-    value as Record<string, unknown>;
+  const {
+    term,
+    memberId,
+    credential,
+    operation,
+    score,
+    challenge,
+    cooldownFor,
+  } = value as Record<string, unknown>;
   if (
     typeof term !== "number" ||
     typeof memberId !== "string" ||
@@ -73,7 +89,16 @@ function parseRequest(value: unknown): RatingRequest | null {
     !credentialPattern.test(credential)
   )
     return null;
-  if (operation === "read") return { term, memberId, credential, operation };
+  if (operation === "read") {
+    if (
+      cooldownFor !== undefined &&
+      cooldownFor !== "vote" &&
+      cooldownFor !== "warning"
+    ) {
+      return null;
+    }
+    return { term, memberId, credential, operation, cooldownFor };
+  }
   if (
     operation !== "write" ||
     (score !== null && score !== "warning" && !isRatingScore(score))
@@ -100,14 +125,26 @@ async function hash(value: string) {
 }
 
 async function ratingNetworkKey(
-  ip: string,
-  secret: string,
+  ctx: ActionCtx,
+  request: Request,
+  origin: string,
   { term, memberId }: Pick<RatingRequest, "term" | "memberId">,
-  score: RatingChoice,
+  kind: RatingKind,
+  secret: string | undefined,
 ) {
-  // Keep existing vote cooldown keys valid when adding warnings.
+  if (!secret) return undefined;
+  const { ip } = await ctx.meta.getRequestMetadata();
+  const fixtureNetwork = isLocalTurnstileTest(secret, origin)
+    ? request.headers.get("x-assembly-rating-fixture-network")
+    : null;
+  const network =
+    fixtureNetwork && credentialPattern.test(fixtureNetwork)
+      ? `fixture:${fixtureNetwork}`
+      : ip;
+  if (!network) return undefined;
+
   const namespace =
-    score === "warning" ? "assembly-warning-network" : "assembly-vote-network";
+    kind === "warning" ? "assembly-warning-network" : "assembly-vote-network";
   const encoder = new TextEncoder();
   const signingKey = await crypto.subtle.importKey(
     "raw",
@@ -119,7 +156,7 @@ async function ratingNetworkKey(
   const signature = await crypto.subtle.sign(
     "HMAC",
     signingKey,
-    encoder.encode(JSON.stringify([namespace, term, memberId, ip])),
+    encoder.encode(JSON.stringify([namespace, term, memberId, network])),
   );
   return hex(signature);
 }
@@ -211,20 +248,39 @@ http.route({
     if (!input) return respond(origin, { status: "invalid" });
 
     try {
+      const secret = process.env.TURNSTILE_SECRET_KEY;
       const target = {
         term: input.term,
         memberId: input.memberId,
         credentialHash: await hash(input.credential),
       };
       if (input.operation === "read") {
-        const rating = await ctx.runQuery(internal.ratings.privateRating, {
-          ...target,
-          now: Date.now(),
+        const networkKey =
+          input.cooldownFor &&
+          (await ratingNetworkKey(
+            ctx,
+            request,
+            origin,
+            target,
+            input.cooldownFor,
+            secret,
+          ));
+        const { rating, cooldown } = await ctx.runQuery(
+          internal.ratings.privateRating,
+          {
+            ...target,
+            now: Date.now(),
+            cooldownFor: input.cooldownFor,
+            networkKey,
+          },
+        );
+        return respond(origin, {
+          status: "ok",
+          rating,
+          ...(input.cooldownFor && { cooldown }),
         });
-        return respond(origin, { status: "ok", rating });
       }
 
-      const secret = process.env.TURNSTILE_SECRET_KEY;
       let verifiedChallenge;
       if (input.challenge && input.score !== null) {
         const limit = await ctx.runMutation(
@@ -245,25 +301,17 @@ http.route({
         if (!verifiedChallenge) return respond(origin, { status: "challenge" });
       }
 
-      let networkKey;
-      if (input.score !== null && secret) {
-        const { ip } = await ctx.meta.getRequestMetadata();
-        const fixtureNetwork = isLocalTurnstileTest(secret, origin)
-          ? request.headers.get("x-assembly-rating-fixture-network")
-          : null;
-        const network =
-          fixtureNetwork && credentialPattern.test(fixtureNetwork)
-            ? `fixture:${fixtureNetwork}`
-            : ip;
-        if (network) {
-          networkKey = await ratingNetworkKey(
-            network,
-            secret,
-            target,
-            input.score,
-          );
-        }
-      }
+      const networkKey =
+        input.score === null
+          ? undefined
+          : await ratingNetworkKey(
+              ctx,
+              request,
+              origin,
+              target,
+              input.score === "warning" ? "warning" : "vote",
+              secret,
+            );
       const result = await ctx.runMutation(internal.ratings.saveRating, {
         ...target,
         score: input.score,

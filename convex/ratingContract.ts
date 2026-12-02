@@ -14,6 +14,12 @@ export function isRatingScore(value: unknown): value is number {
 }
 
 export type RatingChoice = number | "warning";
+export type RatingKind = "vote" | "warning";
+
+export type RatingCooldown = {
+  source: "browser" | "network";
+  remainingMs: number;
+};
 
 export type PrivateRating = {
   registered: boolean;
@@ -26,13 +32,16 @@ type RatingTarget = { term: number; memberId: string; credential: string };
 
 export type RatingRequest = RatingTarget &
   (
-    | { operation: "read" }
+    | { operation: "read"; cooldownFor?: RatingKind }
     | { operation: "write"; score: RatingChoice | null; challenge?: string }
   );
 
 export type RatingResponse =
-  | { status: "ok"; rating: PrivateRating }
-  | { status: "cooldown"; nextVoteAt: number }
-  | { status: "network-cooldown"; nextVoteAt: number }
+  | { status: "ok"; rating: PrivateRating; cooldown?: RatingCooldown | null }
+  | {
+      status: "cooldown" | "network-cooldown";
+      nextVoteAt: number;
+      remainingMs?: number;
+    }
   | { status: "limited"; retryAfter: number }
   | { status: "challenge" | "invalid" | "unavailable" };

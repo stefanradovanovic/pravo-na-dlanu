@@ -34,13 +34,10 @@ function sendRating(
   });
 }
 
-async function routeGuestWrites(page: Page, endpoint: URL, network?: string) {
+async function routeGuestRequests(page: Page, endpoint: URL, network?: string) {
   await page.route(endpoint.href, async (route) => {
     const request = route.request();
-    if (
-      request.method() !== "POST" ||
-      request.postDataJSON()?.operation !== "write"
-    ) {
+    if (request.method() !== "POST") {
       return route.fallback();
     }
     const response = await route.fetch({
@@ -143,7 +140,7 @@ test("ratings and warnings start separate 24-hour cooldowns for the same deputy 
       undefined,
       thirdGuest,
     );
-    expect(await sameBrowser.json()).toEqual({
+    expect(await sameBrowser.json()).toMatchObject({
       status: "cooldown",
       nextVoteAt: rating.nextVoteAt,
     });
@@ -166,7 +163,7 @@ test("ratings and warnings start separate 24-hour cooldowns for the same deputy 
       undefined,
       thirdGuest,
     );
-    expect(await repeatWarning.json()).toEqual({
+    expect(await repeatWarning.json()).toMatchObject({
       status: "cooldown",
       nextVoteAt: warned.nextWarningAt,
     });
@@ -203,7 +200,7 @@ test("ratings and warnings start separate 24-hour cooldowns for the same deputy 
     expect(Number(sameNetwork.headers()["retry-after"])).toBeGreaterThan(
       86_370,
     );
-    expect(await sameNetwork.json()).toEqual({
+    expect(await sameNetwork.json()).toMatchObject({
       status: "network-cooldown",
       nextVoteAt: rating.nextVoteAt,
     });
@@ -218,22 +215,27 @@ test("ratings and warnings start separate 24-hour cooldowns for the same deputy 
     expect(Number(sameWarningNetwork.headers()["retry-after"])).toBeGreaterThan(
       86_370,
     );
-    expect(await sameWarningNetwork.json()).toEqual({
+    expect(await sameWarningNetwork.json()).toMatchObject({
       status: "network-cooldown",
       nextVoteAt: warned.nextWarningAt,
     });
 
-    await page.addInitScript((credential) => {
-      localStorage.setItem("assembly-rating-guest", credential);
-    }, secondGuest);
+    const submitted: RatingRequest[] = [];
+    page.on("request", (request) => {
+      if (request.url() !== endpoint.href || request.method() !== "POST")
+        return;
+      const data = request.postDataJSON() as RatingRequest;
+      if (data.operation === "write") submitted.push(data);
+    });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await routeGuestWrites(page, endpoint, firstGuest);
+    await routeGuestRequests(page, endpoint, firstGuest);
     await page.goto(assemblyPath);
     const dialog = await openRating(page, firstDeputy);
-    await dialog.getByRole("button", { name: "8", exact: true }).click();
     await expect(dialog.getByRole("alert")).toContainText(
-      "Са ове мреже можете поново да оцените рад овог посланика од",
+      "Са ове мреже је већ забележен глас.",
     );
+    await expect(dialog.getByRole("alert")).toContainText("за 24 сата");
+    await expect(dialog.getByRole("toolbar")).toHaveCount(0);
     await page.goto(assemblyPath);
     await page
       .locator(`#poslanik-${firstDeputy.id}`)
@@ -253,12 +255,17 @@ test("ratings and warnings start separate 24-hour cooldowns for the same deputy 
       name: "Опомена за посланика",
       exact: true,
     });
-    await warningDialog
-      .getByRole("button", { name: "Потврди опомену" })
-      .click();
     await expect(warningDialog.getByRole("alert")).toContainText(
-      "Са ове мреже можете поново да изрекнете опомену овом посланику од",
+      "Са ове мреже је већ забележена опомена.",
     );
+    await expect(warningDialog.getByRole("alert")).toContainText("за 24 сата");
+    await expect(
+      warningDialog.getByRole("button", { name: "Потврди опомену" }),
+    ).toHaveCount(0);
+    expect(submitted).toHaveLength(0);
+    expect(
+      await page.evaluate(() => localStorage.getItem("assembly-rating-guest")),
+    ).toBeNull();
 
     const otherNetwork = await write(
       thirdGuest,
@@ -279,9 +286,47 @@ test("ratings and warnings start separate 24-hour cooldowns for the same deputy 
   }
 });
 
+test("the cooldown counts down while the rating dialog stays open", async ({
+  page,
+}) => {
+  const endpoint = new URL("/assembly-ratings", localBackend);
+  await page.clock.install();
+  await page.route(endpoint.href, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    expect(route.request().postDataJSON()).toMatchObject({
+      operation: "read",
+      cooldownFor: "vote",
+    });
+    await route.fulfill({
+      json: {
+        status: "ok",
+        rating: {
+          registered: false,
+          score: null,
+          nextVoteAt: null,
+          nextWarningAt: null,
+        },
+        cooldown: { source: "network", remainingMs: 61 * 60_000 },
+      },
+    });
+  });
+
+  await page.goto(assemblyPath);
+  const dialog = await openRating(page);
+  await expect(dialog.getByRole("alert")).toContainText("за 1 сат и 1 минут");
+  await expect(dialog.getByRole("toolbar")).toHaveCount(0);
+
+  await page.clock.fastForward(60_100);
+  await expect(dialog.getByRole("alert")).toContainText(/за 1 сат\.$/);
+  await page.clock.fastForward(60 * 60_000);
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await expect(dialog.getByRole("toolbar").getByRole("button")).toHaveCount(11);
+});
+
 test("the outlined rating squares are discoverable and arrows move focus without voting", async ({
   page,
 }) => {
+  await routeGuestRequests(page, new URL("/assembly-ratings", localBackend));
   await page.addInitScript(() => {
     const tools = new Map<string, AgentTool>();
     (window as AgentTestWindow).ratingTestTools = tools;
@@ -299,7 +344,6 @@ test("the outlined rating squares are discoverable and arrows move focus without
   await page.goto(assemblyPath);
   const dialog = await openRating(page);
   const scores = dialog.getByRole("toolbar", { name: "Оцена од 0 до 10" });
-  await expect(dialog.getByRole("button")).toHaveCount(11);
   await expect(scores.getByRole("button")).toHaveCount(11);
   const number = scores.getByRole("button", { name: "5", exact: true });
   const bounds = (await number.boundingBox())!;
@@ -395,7 +439,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
   const origin = new URL(baseURL!).origin;
   expect(endpoint.hostname).toBe("127.0.0.1");
   expect(new URL(origin).hostname).toBe("127.0.0.1");
-  await routeGuestWrites(page, endpoint);
+  await routeGuestRequests(page, endpoint);
 
   const observer = await browser.newContext({ baseURL });
   const rankingPage = await observer.newPage();
@@ -574,13 +618,11 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     await expect(page).toHaveURL(assemblyPath);
     await selectDeputy(page, deputy);
     await trigger.click();
-    await expect(
-      popup.getByRole("heading", { name: "Ваш глас је већ забележен." }),
-    ).toBeVisible();
-    await expect(
-      popup.getByText(/Рад овог посланика можете поново да оцените од /),
-    ).toBeVisible();
-    await expect(popup.getByRole("button")).toHaveCount(0);
+    await expect(popup.getByRole("alert")).toContainText(
+      "Ваш глас је већ забележен.",
+    );
+    await expect(popup.getByRole("toolbar")).toHaveCount(0);
+    await popup.getByRole("button", { name: "Затвори" }).press("Enter");
     await expect(popup).not.toBeAttached();
     await expect(trigger).toBeFocused();
   } finally {
@@ -606,7 +648,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
   const endpoint = new URL("/assembly-ratings", localBackend);
   expect(endpoint.hostname).toBe("127.0.0.1");
   const origin = new URL(baseURL!).origin;
-  await routeGuestWrites(page, endpoint);
+  await routeGuestRequests(page, endpoint);
   const credential = randomUUID();
   await page.addInitScript(
     (value) => localStorage.setItem("assembly-rating-guest", value),
@@ -753,9 +795,16 @@ test("card votes and warnings have independent cooldowns and update the live lea
     expect((await write(voted.id, "warning")).status()).toBe(429);
     expect((await write(voted.id, 8)).status()).toBe(429);
     await warn.click();
+    const repeatWarningDialog = page.getByRole("dialog", {
+      name: "Опомена за посланика",
+    });
+    await expect(repeatWarningDialog.getByRole("alert")).toContainText(
+      "Ваша опомена је већ забележена.",
+    );
     await expect(
-      page.getByRole("heading", { name: "Ваша опомена је већ забележена." }),
-    ).toBeVisible();
+      repeatWarningDialog.getByRole("button", { name: "Потврди опомену" }),
+    ).toHaveCount(0);
+    await repeatWarningDialog.getByRole("button", { name: "Затвори" }).click();
     await expect(first.getByRole("img")).toHaveAccessibleName(
       new RegExp(
         "Ранг: " + rank + ".*Бодови: 7.*Опомене: " + (warnings + 1) + "\\.",
