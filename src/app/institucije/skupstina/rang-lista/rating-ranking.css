@@ -35,6 +35,16 @@
   white-space: nowrap;
 }
 
+@media (any-pointer: fine) {
+  .assembly-seat-ranking .assembly-ranking-wrap {
+    max-inline-size: none;
+  }
+
+  .assembly-seat-ranking .assembly-ranking {
+    inline-size: max-content;
+  }
+}
+
 @media (max-width: 480px) {
   .assembly-ranking :is(th, td) {
     padding-inline: var(--space-1);
