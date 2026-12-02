@@ -17,16 +17,15 @@ export default function Home() {
             facsimile: undefined,
           })),
         }}
-        members={assembly.members.map(
-          ({ id, name, group, photoUrl, occupation, residence }) => ({
-            id,
-            name,
-            group,
-            photoUrl,
-            occupation,
-            residence,
-          }),
-        )}
+        members={assembly.members.map((member) => ({
+          id: member.id,
+          name: member.name,
+          group: member.group,
+          photoUrl: member.photoUrl,
+          occupation: member.academicTitle?.title ?? member.occupation,
+          residence: member.residence,
+          birthYear: member.birthYear,
+        }))}
         groups={assembly.groups}
         term={assembly.term}
       />

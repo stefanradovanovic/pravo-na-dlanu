@@ -19,7 +19,10 @@ export default function MembersPage() {
       accessedAt={data.accessedAt}
     >
       <MemberDirectory
-        members={data.members}
+        members={data.members.map(({ academicTitle, ...member }) => ({
+          ...member,
+          occupation: academicTitle?.title ?? member.occupation,
+        }))}
         groups={data.groups}
         term={data.term}
       />
