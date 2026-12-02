@@ -237,6 +237,24 @@ test("desktop keeps header navigation while the hamburger is hidden for desktop 
       "Странке",
       "Скупштина",
     ]);
+    await page.evaluate(() => document.fonts.ready);
+    const labelBounds = await navigation.evaluate((nav) => {
+      const labels = nav.querySelectorAll(
+        ":scope > a, .site-group-trigger",
+      );
+      return Array.from(labels, (label) => {
+        const range = document.createRange();
+        range.selectNodeContents(label.firstChild!);
+        const { top, left, right } = range.getBoundingClientRect();
+        return { top, left, right };
+      });
+    });
+    expect(labelBounds).toHaveLength(8);
+    const labelGap = labelBounds[1].left - labelBounds[0].right;
+    for (const [index, label] of labelBounds.slice(1).entries()) {
+      expect(label.left - labelBounds[index].right).toBeCloseTo(labelGap, 1);
+      expect(label.top).toBeCloseTo(labelBounds[0].top, 1);
+    }
     await expect(
       page.getByRole("navigation", { name: "Главна навигација", exact: true }),
     ).toHaveCount(1);

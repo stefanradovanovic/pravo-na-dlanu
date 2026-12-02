@@ -58,6 +58,7 @@ html:has(.header-search .ui-input:focus) {
   font-weight: 400;
 }
 .site-header nav {
+  --site-nav-item-padding: var(--space-3);
   width: auto;
   order: initial;
   flex-wrap: nowrap;
@@ -65,11 +66,11 @@ html:has(.header-search .ui-input:focus) {
   margin-right: auto;
   font-size: 0.9375rem;
 }
-.site-header nav a {
+.site-header nav :is(a, .site-group-trigger) {
   display: inline-flex;
   align-items: center;
   min-height: 2.25rem;
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--site-nav-item-padding);
   color: var(--chrome-muted);
   border-radius: var(--radius);
   position: relative;
@@ -80,9 +81,8 @@ html:has(.header-search .ui-input:focus) {
 }
 
 .site-header .site-group-trigger {
-  color: var(--chrome-muted);
-  font-size: inherit;
-  font-weight: inherit;
+  border-width: 0;
+  font: inherit;
 }
 .site-header .site-group-trigger[data-current] {
   color: var(--brand-foreground);
@@ -614,14 +614,11 @@ html:has(.header-search .ui-input:focus) {
 }
 @media (min-width: 801px) and (max-width: 85rem) {
   .site-header nav {
+    --site-nav-item-padding: var(--space-2);
     gap: var(--space-1);
   }
-  .site-header nav a,
   .site-header .brand {
     padding-inline-end: var(--space-2);
-  }
-  .site-header nav a {
-    padding-inline-start: var(--space-2);
   }
   .site-header {
     gap: var(--space-2);
@@ -639,9 +636,6 @@ html:has(.header-search .ui-input:focus) {
   .site-header nav {
     gap: 0;
     font-size: var(--text-caption);
-  }
-  .site-header nav a {
-    padding-inline: var(--space-1);
   }
 }
 @media (max-width: 1023px) {
@@ -853,7 +847,7 @@ html:has(.header-search .ui-input:focus) {
 }
 @media (pointer: coarse) {
   .site-header .brand,
-  .site-header nav a {
+  .site-header nav :is(a, .site-group-trigger) {
     min-height: 44px;
   }
   .reading-controls .ui-button {
