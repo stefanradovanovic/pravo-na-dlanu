@@ -36,7 +36,6 @@ export function SiteNavigationGroup({
               })}
             >
               {label}
-              <ChevronDown className="size-4" aria-hidden="true" />
             </NavigationMenuTrigger>
             <NavigationMenuContent
               align="start"
