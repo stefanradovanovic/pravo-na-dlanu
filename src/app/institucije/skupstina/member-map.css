@@ -228,6 +228,7 @@
 }
 @media (any-pointer: fine) {
   .assembly-seat-ranking {
+    inline-size: fit-content;
     max-inline-size: 50%;
   }
 }
