@@ -40,7 +40,7 @@ test("public rankings use the shared snapshot and display the local schedule", a
   await page.goto("/institucije/skupstina/rang-lista");
   await expect(page.getByText(/Последње ажурирање/)).toBeVisible();
   await expect(page.getByText(/Гласање је отворено/)).toContainText(
-    "Гласање је отворено од 18:00 до 21:00.",
+    "Гласање је отворено од 18:00 до 20:00.",
   );
   await expect(
     page.getByRole("row").filter({ hasText: deputy.name }),
@@ -137,7 +137,7 @@ test("voting notice links to Instagram and stays dismissed in the chamber", asyn
   await page.goto("/institucije/skupstina#mapa-poslanika");
   const notice = page.getByRole("dialog", { name: "Време гласања" });
   await expect(notice).toContainText(
-    "Због велике посећености, гласање је лимитирано. Од сада можете гласати од 18:00 до 21:00.",
+    "Због велике посећености, гласање је лимитирано. Од сада можете гласати од 18:00 до 20:00.",
   );
   await expect(
     notice.getByRole("link", { name: "https://www.instagram.com/iamklara_/" }),
@@ -148,4 +148,13 @@ test("voting notice links to Instagram and stays dismissed in the chamber", asyn
     page.getByRole("button", { name: "Ранг-листа", exact: true }),
   ).toBeVisible();
   await expect(notice).toBeHidden();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Поглед са седишта" })
+      .getByText(
+        "Због неочекивано велике посећености, принуђени смо да гласање лимитирамо од 18:00 до 20:00. Хвала на разумевању.",
+      ),
+  ).toBeAttached();
 });

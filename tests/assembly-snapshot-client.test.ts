@@ -19,7 +19,7 @@ test("cards and profiles share one request, retain good data on failure and clea
     await act(async () => root.unmount());
     dom.window.close();
   });
-  const closing = Date.parse("2026-12-10T20:00:00Z");
+  const closing = Date.parse("2026-12-10T19:00:00Z");
   t.mock.method(Date, "now", () => closing);
   const { startsAt, endsAt } = assemblyVotingWeek(Date.now());
   const calls: string[] = [];

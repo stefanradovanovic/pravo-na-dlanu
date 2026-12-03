@@ -7,7 +7,11 @@ import {
 } from "../src/lib/assembly-snapshot";
 import { v } from "convex/values";
 import directory from "../content/assembly-directory.json";
-import { assemblyVotingWeek, votingDay } from "../src/lib/assembly-voting-week";
+import {
+  assemblyVotingWeek,
+  belgradeTimeAsUtc,
+  votingDay,
+} from "../src/lib/assembly-voting-week";
 import { components, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
@@ -388,7 +392,16 @@ async function dailyUsage(
     read("network:" + networkKey),
     read("all"),
   ]);
-  const limit = Number(process.env.ASSEMBLY_DAILY_LIMIT ?? 3000);
+  const defaultLimit = Number(process.env.ASSEMBLY_DAILY_LIMIT ?? 3000);
+  const override = process.env.ASSEMBLY_DAILY_LIMIT_OVERRIDE?.match(
+    /^(\d{4}-\d{2}-\d{2}):(\d+)$/,
+  );
+  const limit =
+    override &&
+    defaultLimit > 0 &&
+    override[1] === new Date(belgradeTimeAsUtc(now)).toISOString().slice(0, 10)
+      ? Number(override[2])
+      : defaultLimit;
   if (!Number.isSafeInteger(limit) || limit < 0)
     throw Error("Invalid daily voting limit");
   const used = (global.row?.vote ?? 0) + (global.row?.warning ?? 0);

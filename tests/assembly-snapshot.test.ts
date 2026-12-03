@@ -14,7 +14,7 @@ import directory from "../content/assembly-directory.json" with { type: "json" }
 import { assemblyVotingWeek } from "../src/lib/assembly-voting-week";
 import { snapshotUrl } from "../src/lib/assembly-snapshot";
 
-const now = Date.parse("2026-12-10T18:00:00Z");
+const now = Date.parse("2026-12-10T17:00:00Z");
 const week = assemblyVotingWeek(now).startsAt;
 const previous = assemblyVotingWeek(week - 1).startsAt;
 const term = directory.term;
@@ -160,12 +160,12 @@ test("snapshot reads published profile scores separately and excludes guest reco
   assert.equal(JSON.stringify(result).includes("private"), false);
 });
 
-test("Belgrade voting accepts 18:00–21:00 and publishes at the end of each interval in winter and summer", () => {
+test("Belgrade voting accepts 18:00–20:00 and publishes at the end of each interval in winter and summer", () => {
   for (const start of [
     Date.parse("2026-12-10T17:00Z"),
     Date.parse("2026-07-10T16:00Z"),
   ]) {
-    const end = start + 3 * 3600000;
+    const end = start + 2 * 3600000;
     assert.equal(votingOpen(start - 1), false);
     assert.equal(votingOpen(start), true);
     assert.equal(votingOpen(end - 1), true);
@@ -175,7 +175,7 @@ test("Belgrade voting accepts 18:00–21:00 and publishes at the end of each int
         { length: 144 },
         (_, i) => start + i * 600000,
       ).filter((time) => publicationDue(time, interval));
-      assert.equal(slots.length, 180 / interval);
+      assert.equal(slots.length, 120 / interval);
       assert.equal(slots[0], start + interval * 60000);
       assert.equal(slots.at(-1), end);
       assert.equal(
@@ -200,7 +200,7 @@ test("Belgrade voting accepts 18:00–21:00 and publishes at the end of each int
   );
 });
 
-test("a full Sunday needs 18 current reads, with no extra scan for the archive or Monday reset", async (t) => {
+test("a full Sunday needs 12 current reads, with no extra scan for the archive or Monday reset", async (t) => {
   const { serve } = fixture();
   const saved = process.env;
   t.after(() => {
@@ -227,14 +227,14 @@ test("a full Sunday needs 18 current reads, with no extra scan for the archive o
   };
   for (; time < sunday + 86400000; time += 600000)
     await Reflect.get(publishSnapshot, "_handler")(ctx, {});
-  assert.equal(reads, 18);
+  assert.equal(reads, 12);
   const get = async (start: number, archived: boolean) =>
     (
       await serve(new Request(origin + snapshotUrl(term, start, archived)))
     ).json();
   const archive = await get(week, true);
   assert.deepEqual(archive.totals, rows.totals);
-  assert.equal(archive.updatedAt, Date.parse("2026-12-13T20:00Z"));
+  assert.equal(archive.updatedAt, Date.parse("2026-12-13T19:00Z"));
   const monday = await get(assemblyVotingWeek(week).endsAt, false);
   assert.deepEqual(monday.totals, []);
   assert.equal(monday.firstWeek, week);
