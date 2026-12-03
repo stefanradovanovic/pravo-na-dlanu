@@ -14,13 +14,12 @@ import {
 } from "@/lib/assembly-voting-week";
 import {
   buildInterior,
-  placeChamberCards,
+  mountSeatCards,
   presidingSeat,
   seatPlacement,
   type ChamberPlace,
   type ChamberOccupant,
 } from "./chamber-interior";
-import { addChamberCards, chamberCardSheets, planCardView, type CardPlacement } from "./chamber-cards";
 import { mountVotingTicker } from "./chamber-ticker";
 import {
   mountChamberRatingActivity,
@@ -77,9 +76,7 @@ export function mountChamber(
   const interior = buildInterior(scene, rows, requestDraw);
   const ticker = mountVotingTicker(scene);
   const activity = mountChamberRatingActivity(activityLayer, requestDraw);
-  const placements = placeChamberCards(rows, occupants);
-  const atlas = chamberCardSheets(artwork, requestDraw);
-  let cards: ReturnType<typeof addChamberCards> | undefined;
+  let cards: ReturnType<typeof mountSeatCards> | undefined;
   const eye = new THREE.Vector3();
   let heading = 0,
     level = 0,
@@ -98,8 +95,7 @@ export function mountChamber(
       }
     | undefined;
   let lastFrame = performance.now();
-  let pendingView: ReturnType<typeof planCardView> | undefined;
-  let preparation: [CardPlacement, number][] = [];
+  let pendingSeat: ChamberPlace | undefined;
   let ratings: CardRatingSnapshot | undefined;
   let deferredRating:
     | { increase: RatingIncrease; layer: HTMLDivElement }
@@ -108,19 +104,19 @@ export function mountChamber(
   const cardTop = new THREE.Vector3();
 
   function mountDestinationCards() {
-    if (!pendingView) return;
+    if (!pendingSeat) return;
     cards?.dispose();
-    cards = addChamberCards(
+    cards = mountSeatCards(
       scene,
-      pendingView,
-      atlas,
+      rows,
+      occupants,
+      pendingSeat,
       eye,
       artwork,
       requestDraw,
     );
     cards.updateStandings(ratings?.cards);
-    pendingView = undefined;
-    preparation = [];
+    pendingSeat = undefined;
   }
 
   function visit(seat: ChamberPlace, animate: boolean) {
@@ -163,8 +159,7 @@ export function mountChamber(
     }
     cards?.hover(null);
     canvas.style.cursor = "";
-    pendingView = planCardView(placements, seat, eye);
-    preparation = atlas.plan(pendingView);
+    pendingSeat = seat;
     // Keep the clicked deputy in view during the approach. Swap the
     // viewer-dependent portraits once the camera reaches the new seat.
     if (!cards || !travel) mountDestinationCards();
@@ -188,8 +183,6 @@ export function mountChamber(
         travel = undefined;
         mountDestinationCards();
       } else {
-        const next = preparation.shift();
-        if (next) atlas.ensure(...next);
         const t = THREE.MathUtils.smootherstep(
           travel.elapsed,
           0,
@@ -338,7 +331,6 @@ export function mountChamber(
       cancelAnimationFrame(frame);
       activity.clear();
       cards?.dispose();
-      atlas.dispose();
       interior.dispose();
       ticker.dispose();
       sun.shadow.dispose();
