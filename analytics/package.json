@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --local --config local.json --ip 127.0.0.1",
-    "test": "node --test test.mjs",
+    "test": "node --test test.mjs guard.test.mjs",
     "deploy": "wrangler deploy",
     "build": "node build.mjs",
     "predev": "node build.mjs",

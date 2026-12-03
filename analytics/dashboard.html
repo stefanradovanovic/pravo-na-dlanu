@@ -149,6 +149,7 @@
         Веза је прекинута. Последњи подаци могу бити застарели. Покушавамо
         поново.
       </p>
+      <p id="budget" role="status"></p>
       <section class="metrics">
         <div>Тренутно<strong id="active">—</strong></div>
         <div>За 5 мин.<strong id="five">—</strong></div>
@@ -216,6 +217,27 @@
         selected,
         previousPages;
       function render(d) {
+        const g = d.guard,
+          fmt = (n) => n.toLocaleString("sr-RS");
+        const budget = el("budget");
+        if (!g || g.error || !g.verified || d.now - g.verified > 180000) {
+          budget.textContent =
+            "Аутоматска заштита квоте није потврђена. Проверите Cloudflare подешавања.";
+          budget.style.color = "var(--destructive)";
+        } else {
+          budget.style.color = "";
+          budget.textContent =
+            "Захтеви данас · " +
+            fmt(g.requests) +
+            " / 100.000 · Проверено у " +
+            time(g.verified, true) +
+            ". " +
+            (g.paused
+              ? "Нове везе су паузиране до поноћи по UTC. Број посетилаца је непотпун."
+              : "Нове везе се паузирају на " +
+                fmt(d.cutoff) +
+                " забележених захтева.");
+        }
         window.dashboardSettings = d.settings;
         window.dispatchEvent(new Event("dashboard-settings"));
         last = d.now;
