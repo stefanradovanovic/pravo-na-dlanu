@@ -164,12 +164,13 @@ test("manual publication refreshes an open ranking with no automatic slot", asyn
   published = true;
   await page.evaluate(
     ({ closed, instant }) => {
-      document.documentElement.dataset.assemblyState = JSON.stringify({
+      const channel = new BroadcastChannel("assembly-schedule");
+      channel.postMessage({
         now: instant + 2000,
         received: Date.now(),
         schedule: { ...closed, publishedAt: instant + 1000 },
       });
-      window.dispatchEvent(new Event("assembly-notice"));
+      channel.close();
     },
     { closed, instant },
   );
@@ -360,15 +361,33 @@ test("saved standings survive an unavailable public endpoint only in their own w
   await expect(page.getByRole("row")).toHaveCount(0);
 });
 
-test("voting notice links to Instagram and stays dismissed in the chamber", async ({
+test("voting notice opens only in the 3D chamber and stays dismissed", async ({
   page,
 }) => {
   await page.clock.setFixedTime(outside);
   await page.goto("/institucije/skupstina#mapa-poslanika");
   const notice = page.getByRole("dialog", { name: "Време гласања" });
+  const enter = page.getByRole("button", { name: "Скупштина у 3Д" });
+  const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(notice).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Време гласања" })).toHaveCount(
+    0,
+  );
+  await enter.click();
   await expect(notice).toContainText(
     `Гласање је заказано за данас од ${votingHours.open}:00 до ${votingHours.close}:00 по српском времену.`,
   );
+  await expect(notice.getByRole("heading")).toHaveCSS("text-align", "center");
+  await expect(notice.locator(".ui-dialog-description")).toHaveCSS(
+    "text-align",
+    "center",
+  );
+  expect(
+    await notice.locator(".ui-dialog-header").evaluate((header) => {
+      const { paddingLeft, paddingRight } = getComputedStyle(header);
+      return paddingLeft === paddingRight;
+    }),
+  ).toBe(true);
   await expect(notice).toContainText(
     "За термине будућих гласања пратите профил:",
   );
@@ -377,19 +396,19 @@ test("voting notice links to Instagram and stays dismissed in the chamber", asyn
     notice.getByRole("link", { name: "https://www.instagram.com/iamklara_/" }),
   ).toHaveAttribute("href", "https://www.instagram.com/iamklara_/");
   await notice.getByRole("button", { name: "Затвори" }).click();
-  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   await expect(
     page.getByRole("button", { name: "Ранг-листа", exact: true }),
   ).toBeVisible();
   await expect(notice).toBeHidden();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
+  await expect(chamber).toBeHidden();
+  await expect(notice).toHaveCount(0);
+  await enter.click();
+  await expect(notice).toHaveCount(0);
   await expect(
-    page
-      .getByRole("dialog", { name: "Поглед са седишта" })
-      .getByText(
-        `Гласање је заказано за данас од ${votingHours.open}:00 до ${votingHours.close}:00 по српском времену.`,
-      ),
+    chamber.getByText(
+      `Гласање је заказано за данас од ${votingHours.open}:00 до ${votingHours.close}:00 по српском времену.`,
+    ),
   ).toBeAttached();
 });
 
@@ -400,27 +419,28 @@ test("a newly scheduled window reaches the balcony LCD and dialog without reload
   await page.addInitScript(() => {
     const draw = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
-      if (value.startsWith("Гласање је заказано"))
+      if (value.startsWith("ГЛАСАЊЕ ЈЕ ЗАКАЗАНО"))
         document.documentElement.dataset.lastCaption = value;
       return draw.call(this, value, ...args);
     };
   });
   await page.goto("/institucije/skupstina#mapa-poslanika");
   const modal = page.getByRole("dialog", { name: "Време гласања" });
-  await modal.getByRole("button", { name: "Затвори" }).click();
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  await modal.getByRole("button", { name: "Затвори" }).click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-last-caption",
-    /заказано/,
+    /ЗАКАЗАНО/,
   );
   await page.evaluate((schedule) => {
-    document.documentElement.dataset.assemblyState = JSON.stringify({
+    const channel = new BroadcastChannel("assembly-schedule");
+    channel.postMessage({
       now: Date.now() + 1,
       received: Date.now(),
       schedule: { ...schedule, start: 1200, end: 1275, revision: 2 },
       notice: "Нова рунда",
     });
-    window.dispatchEvent(new Event("assembly-notice"));
+    channel.close();
   }, schedule);
   const message =
     "Гласање је заказано за данас од 20:00 до 21:15 по српском времену. · Нова рунда";
@@ -430,7 +450,7 @@ test("a newly scheduled window reaches the balcony LCD and dialog without reload
   );
   await expect(page.locator("html")).toHaveAttribute(
     "data-last-caption",
-    message,
+    message.toLocaleUpperCase("sr-Cyrl"),
   );
 });
 
@@ -510,12 +530,13 @@ test("a shared limit broadcast closes both controls and explains why on the balc
   await expect(warning).toBeVisible();
   await page.evaluate(
     ({ schedule, instant }) => {
-      document.documentElement.dataset.assemblyState = JSON.stringify({
+      const channel = new BroadcastChannel("assembly-schedule");
+      channel.postMessage({
         now: instant + 1,
         received: Date.now(),
         schedule: { ...schedule, fullUntil: schedule.on + 86400000 },
       });
-      window.dispatchEvent(new Event("assembly-notice"));
+      channel.close();
     },
     { schedule, instant },
   );
@@ -531,7 +552,7 @@ test("a shared limit broadcast closes both controls and explains why on the balc
   ).toBeAttached();
 });
 
-test("a dashboard save opens voting without a socket, reload or hours dialog", async ({
+test("a dashboard save opens voting and dismisses the chamber notice without a socket or reload", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date(instant));
@@ -541,6 +562,7 @@ test("a dashboard save opens voting without a socket, reload or hours dialog", a
     }),
   );
   await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const modal = page.getByRole("dialog", { name: "Време гласања" });
   await expect(modal).toContainText("паузирано");
   const other = await page.context().newPage();
@@ -558,7 +580,6 @@ test("a dashboard save opens voting without a socket, reload or hours dialog", a
   await expect(page.getByRole("button", { name: "Време гласања" })).toHaveCount(
     0,
   );
-  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   await expect(
     page.getByRole("button", { name: "Оцени рад", exact: true }),
   ).toBeVisible();
@@ -584,16 +605,16 @@ test("Cloudflare time switches the notice and MP controls together without reloa
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const notice = page.getByRole("dialog", { name: "Време гласања" });
   await expect(notice).toBeVisible();
   await page.clock.fastForward(121000);
   await expect(notice).toBeHidden();
-  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
   const warning = page.getByRole("button", { name: "Изреци опомену" });
   const ticker = page
     .locator(".assembly-seat-view .sr-only")
-    .filter({ hasText: /Дана|Гласање је отворено/ });
+    .filter({ hasText: /Данашње|Тренутно|Гласање је отворено/ });
   await expect(vote).toBeInViewport();
   await expect(warning).toBeInViewport();
   await vote.click({ trial: true });
@@ -618,5 +639,5 @@ test("Cloudflare time switches the notice and MP controls together without reloa
   );
   await expect(vote).toHaveCount(0);
   await expect(warning).toHaveCount(0);
-  await expect(notice).toContainText("Данас нема заказаног гласања.");
+  await expect(notice).toContainText("Тренутно нема заказаног гласања.");
 });

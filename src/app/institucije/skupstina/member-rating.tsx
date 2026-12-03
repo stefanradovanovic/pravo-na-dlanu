@@ -9,7 +9,7 @@ import {
 } from "./use-voting-hours";
 import { savedRanking, useAssemblySnapshot } from "./use-assembly-snapshot";
 import { previewRating } from "./local-standings";
-import { Check, Clock, Flag, LoaderCircle, Vote } from "lucide-react";
+import { Check, Flag, LoaderCircle, Vote } from "lucide-react";
 import {
   startTransition,
   useEffect,
@@ -782,29 +782,14 @@ const pauseTitle = "Гласање је привремено обуставље�
 
 let dismissedUntil: string | undefined;
 
-export function VotingNotice({ trigger = false }: { trigger?: boolean }) {
+export function VotingNotice() {
   const voting = useVotingWindow();
   if (!voting || voting.open || voting.checking) return null;
   const key = voting.until + voting.message;
-  return (
-    <VotingDialog
-      key={key}
-      until={key}
-      message={voting.message}
-      trigger={trigger}
-    />
-  );
+  return <VotingDialog key={key} until={key} message={voting.message} />;
 }
 
-function VotingDialog({
-  until,
-  message,
-  trigger,
-}: {
-  until: string;
-  message: string;
-  trigger: boolean;
-}) {
+function VotingDialog({ until, message }: { until: string; message: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (dismissedUntil === until) return;
@@ -813,52 +798,37 @@ function VotingDialog({
     return () => cancelAnimationFrame(frame);
   }, [until]);
   return (
-    <>
-      {trigger && (
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="outline"
-          aria-label="Време гласања"
-          title="Време гласања"
-          aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
-        >
-          <Clock aria-hidden="true" />
-        </Button>
-      )}
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          if (!next) dismissedUntil = until;
-          setOpen(next);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {assemblyVotingPaused ? pauseTitle : "Време гласања"}
-            </DialogTitle>
-            <DialogDescription>
-              <span>{message}</span> За термине будућих гласања пратите профил:{" "}
-              <a
-                className="text-link"
-                style={{
-                  display: "inline",
-                  font: "inherit",
-                  overflowWrap: "anywhere",
-                }}
-                href="https://www.instagram.com/iamklara_/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                https://www.instagram.com/iamklara_/
-              </a>
-            </DialogDescription>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
-    </>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) dismissedUntil = until;
+        setOpen(next);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader className="assembly-voting-notice-header">
+          <DialogTitle>
+            {assemblyVotingPaused ? pauseTitle : "Време гласања"}
+          </DialogTitle>
+          <DialogDescription>
+            <span>{message}</span> За термине будућих гласања пратите профил:{" "}
+            <a
+              className="text-link"
+              style={{
+                display: "inline",
+                font: "inherit",
+                overflowWrap: "anywhere",
+              }}
+              href="https://www.instagram.com/iamklara_/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              https://www.instagram.com/iamklara_/
+            </a>
+          </DialogDescription>
+        </DialogHeader>
+      </DialogContent>
+    </Dialog>
   );
 }
 

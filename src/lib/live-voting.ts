@@ -86,7 +86,7 @@ export function statusAt(s: Schedule, now: number) {
       message:
         s.on === day.startsAt
           ? "Данашње гласање је завршено."
-          : "Данас нема заказаног гласања.",
+          : "Тренутно нема заказаног гласања.",
     };
   const open = !s.paused && !!next && next.start <= now;
   if (open && s.fullUntil && now < s.fullUntil)

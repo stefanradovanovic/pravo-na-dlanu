@@ -9,7 +9,7 @@ const page = await context.newPage();
 await page.addInitScript(() => {
   const draw = CanvasRenderingContext2D.prototype.fillText;
   CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
-    if (value.startsWith("Гласање је ")) window.lastVotingCaption = value;
+    if (value.startsWith("ГЛАСАЊЕ ЈЕ ")) window.lastVotingCaption = value;
     return draw.call(this, value, ...args);
   };
 });
@@ -55,7 +55,9 @@ try {
   await expect(warning).toBeVisible();
   const balcony = page.locator(".assembly-seat-view p.sr-only");
   await expect(balcony).toHaveText(message);
-  await expect.poll(caption, { timeout: 30000 }).toBe(message);
+  await expect
+    .poll(caption, { timeout: 30000 })
+    .toBe(message.toLocaleUpperCase("sr-Cyrl"));
   await save({ ...allDay, paused: true }, "Пробно обавештење");
   await expect(modal).toBeVisible();
   await expect(vote).toHaveCount(0);
@@ -63,7 +65,7 @@ try {
   const paused = "Гласање је привремено паузирано. · Пробно обавештење";
   await expect(modal.getByText(paused, { exact: true })).toBeVisible();
   await expect(balcony).toHaveText(paused);
-  await expect.poll(caption).toBe(paused);
+  await expect.poll(caption).toBe(paused.toLocaleUpperCase("sr-Cyrl"));
   await save(allDay, "");
   await expect(modal).toBeHidden();
   await expect(vote).toBeVisible();

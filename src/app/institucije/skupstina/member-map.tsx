@@ -16,7 +16,7 @@ import {
 } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CardRatings } from "./card-ratings";
-import { MemberRating, VotingNotice } from "./member-rating";
+import { MemberRating } from "./member-rating";
 import { DeputyCardArt } from "./deputy-card-art";
 import type { DeputyCard } from "./deputy-card";
 import { SeatView, type SeatViewSelection } from "./seat-view";
@@ -1039,7 +1039,6 @@ export function MemberMap({
               >
                 Ранг-листа
               </Link>
-              {enableSeatView && !view && <VotingNotice trigger />}
             </div>
             {controls}
           </div>
