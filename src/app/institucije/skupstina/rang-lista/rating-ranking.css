@@ -44,6 +44,10 @@
   text-align: start;
 }
 
+.assembly-ranking :is(th, td):nth-child(n + 3) {
+  text-align: center;
+}
+
 .assembly-ranking thead {
   color: var(--muted-foreground);
 }
