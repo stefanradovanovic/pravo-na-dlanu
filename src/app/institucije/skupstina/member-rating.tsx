@@ -1,7 +1,8 @@
 "use client";
 
-import { useVotingOpen, useVotingWindow } from "./use-voting-hours";
+import { useVotingOpen, useVotingWindow, votingNow } from "./use-voting-hours";
 import { savedRanking, useAssemblySnapshot } from "./use-assembly-snapshot";
+import { previewRating } from "./local-standings";
 import { Check, Clock, Flag, LoaderCircle, Vote } from "lucide-react";
 import {
   startTransition,
@@ -78,13 +79,13 @@ function Remaining({
       <span>
         Оцене {allowance.vote}
         {fractionSeparator}
-        {dailyLimits.vote}
+        {(allowance.limits ?? dailyLimits).vote}
       </span>
       {itemSeparator}
       <span>
         Опомене {allowance.warning}
         {fractionSeparator}
-        {dailyLimits.warning}
+        {(allowance.limits ?? dailyLimits).warning}
       </span>
     </p>
   );
@@ -159,6 +160,7 @@ function dialogRead(
   memberId: string,
   credential: string | null,
   cooldownFor: RatingKind,
+  limitsKey: string,
 ) {
   const key = JSON.stringify([
     endpoint.href,
@@ -166,6 +168,7 @@ function dialogRead(
     memberId,
     credential,
     cooldownFor,
+    limitsKey,
   ]);
   if (lastRead?.key === key && lastRead.until > Date.now())
     return lastRead.response;
@@ -287,6 +290,9 @@ function RatingChoices({
 }) {
   const memberId = member.id;
   const cooldownFor = warning ? "warning" : "vote";
+  const limitsKey = JSON.stringify(
+    useVotingWindow()?.schedule.limits ?? dailyLimits,
+  );
   const [initialCredential] = useState(readCredential);
   const [current, setCurrent] = useState<PrivateRating | null>(null);
   const [cooldown, setCooldown] = useState<RatingCooldown | null>(null);
@@ -301,7 +307,14 @@ function RatingChoices({
 
   useEffect(() => {
     const controller = new AbortController();
-    void dialogRead(endpoint, term, memberId, initialCredential, cooldownFor)
+    void dialogRead(
+      endpoint,
+      term,
+      memberId,
+      initialCredential,
+      cooldownFor,
+      limitsKey,
+    )
       .then((response) => {
         if (controller.signal.aborted) return;
         if (response.status !== "ok") setReadFailed(true);
@@ -315,7 +328,7 @@ function RatingChoices({
         if (!controller.signal.aborted) setReadFailed(true);
       });
     return () => controller.abort();
-  }, [cooldownFor, endpoint, initialCredential, memberId, term]);
+  }, [cooldownFor, endpoint, initialCredential, memberId, term, limitsKey]);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
@@ -325,6 +338,10 @@ function RatingChoices({
     score: RatingChoice,
     challenge?: string,
   ) {
+    if (request.signal.aborted) return;
+    const settle = previewRating(term, memberId, score);
+    const cancel = () => settle();
+    request.signal.addEventListener("abort", cancel, { once: true });
     const response = await ratingRequest(
       endpoint,
       {
@@ -337,6 +354,12 @@ function RatingChoices({
       },
       request.signal,
     ).catch(() => null);
+    request.signal.removeEventListener("abort", cancel);
+    settle(
+      response?.status === "ok"
+        ? (response.recordedAt ?? votingNow())
+        : undefined,
+    );
     if (request.signal.aborted) return;
     lastRead = undefined;
     if (response?.status === "ok") return response.allowance;
@@ -471,9 +494,7 @@ function RatingChoices({
       <DialogDescription>{member.name}</DialogDescription>
       {allowance && <Remaining allowance={allowance} />}
       {allowance?.full ? (
-        <p role="alert">
-          Достигнут је укупан дневни лимит гласања. Гласање се наставља сутра.
-        </p>
+        <p role="alert">Достигнут је укупан дневни лимит гласања.</p>
       ) : allowance?.[cooldownFor] === 0 ? (
         <p role="alert">Ваш дневни лимит је достигнут.</p>
       ) : cooldown ? (

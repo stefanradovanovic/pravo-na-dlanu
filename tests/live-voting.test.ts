@@ -62,6 +62,17 @@ test("two, three, four and six hours distribute twelve slots through closing", (
   assert.equal(nextSlot({ ...three, paused: true }, midnight, 0), null);
 });
 
+test("short sessions publish at closing, even when scheduled in the final minute", () => {
+  for (const length of [1, 2, 5, 9, 10]) {
+    const session = { ...three, start: 600, end: 600 + length };
+    const close = at(session.end);
+    assert.equal(nextSlot(session, at(550), 0), close);
+    assert.equal(nextSlot(session, close - 500, 11), close);
+    assert.equal(nextSlot(session, close, 1), null);
+    assert.equal(nextSlot(session, close - 500, 12), null);
+  }
+});
+
 test("transactional schedule edits retain counters, reject paused votes and never replenish today's slots", async (t) => {
   let now = at(800);
   t.mock.method(Date, "now", () => now);

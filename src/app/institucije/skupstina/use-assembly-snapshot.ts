@@ -66,6 +66,7 @@ function createFeed(
   let attempted = false;
   let unsubscribe: (() => void) | undefined;
   let revision: number | undefined;
+  let publishedAt = 0;
   function publication(data: AssemblySnapshot | undefined) {
     const schedule = currentVoting()?.schedule;
     if (
@@ -76,19 +77,37 @@ function createFeed(
       return schedule.next;
     return data?.nextAt;
   }
+  function refreshDelay(slot: number, now: number) {
+    const schedule = currentVoting()?.schedule;
+    if (schedule && schedule.end - schedule.start <= 10) {
+      // Read just after closing. If the previous snapshot is still cached,
+      // give Cloudflare a cache lifetime before trying again.
+      const first = slot + 2000 - now;
+      return first > 0 ? first : Math.max(65000, Math.min(120000, now - slot));
+    }
+    return Math.max(120000, slot + 90000 - now);
+  }
   function changed() {
-    const nextRevision = currentVoting()?.schedule.revision;
-    if (nextRevision === revision) return;
+    const schedule = currentVoting()?.schedule;
+    const nextRevision = schedule?.revision;
+    const manual = (schedule?.publishedAt ?? 0) > publishedAt;
+    publishedAt = schedule?.publishedAt ?? 0;
+    if (nextRevision === revision && !manual) return;
     const edited = revision !== undefined;
     revision = nextRevision;
     if (revision === undefined || !attempted) return;
+    if (manual && publishedAt > (state.data?.updatedAt ?? 0)) {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refresh, 1500);
+      return;
+    }
     const next = publication(state.data);
     window.clearTimeout(timer);
     timer = window.setTimeout(
       refresh,
-      edited || next == null
+      next == null
         ? 90000
-        : Math.max(1000, next + 90000 - votingNow()),
+        : Math.min(edited ? 90000 : Infinity, refreshDelay(next, votingNow())),
     );
   }
   async function refresh() {
@@ -109,13 +128,24 @@ function createFeed(
       // Wait for the next voting slot, including overnight, plus KV propagation.
       const now = votingNow();
       const planned = publication(data);
+      if (
+        !archived &&
+        publishedAt > data.updatedAt &&
+        now - publishedAt < 300000 &&
+        !controller.signal.aborted
+      ) {
+        for (const notify of listeners) notify();
+        window.clearTimeout(timer);
+        timer = window.setTimeout(refresh, 65000);
+        return;
+      }
       if (!archived && planned !== undefined) {
         for (const notify of listeners) notify();
         if (planned !== null && !controller.signal.aborted) {
           window.clearTimeout(timer);
           timer = window.setTimeout(
             refresh,
-            Math.min(2147483647, Math.max(120000, planned + 90000 - now)),
+            Math.min(2147483647, refreshDelay(planned, now)),
           );
         }
         return;
@@ -144,7 +174,10 @@ function createFeed(
     window.clearTimeout(timer);
     if (!archived || !state.data) timer = window.setTimeout(refresh, delay);
   }
-  if (!archived) unsubscribe = subscribeVoting(changed);
+  if (!archived) {
+    unsubscribe = subscribeVoting(changed);
+    changed();
+  }
   void refresh();
   return {
     read: () => state,

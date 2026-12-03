@@ -223,7 +223,23 @@ http.route({
       return new Response(null, { status: 403 });
     if (assemblyVotingPaused || process.env.ASSEMBLY_WRITES_ENABLED !== "true")
       return new Response(null, { status: 503 });
-    const { on, start, end, paused, revision } = await request.json();
+    const { operation, on, start, end, paused, revision, vote, warning } =
+      await request.json();
+    if (operation === "publish") {
+      const publishedAt = await ctx.runAction(
+        internal.ratings.publishSnapshot,
+        { manual: true },
+      );
+      return Response.json({ publishedAt });
+    }
+    if (operation === "limits") {
+      await ctx.runMutation(internal.ratings.changeLimits, {
+        vote,
+        warning,
+        revision,
+      });
+      return Response.json({ revision });
+    }
     return Response.json(
       await ctx.runMutation(internal.ratings.changeSchedule, {
         start,

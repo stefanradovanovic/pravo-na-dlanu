@@ -15,6 +15,7 @@ export type CardStandings = ReadonlyMap<string, CardStats> | undefined;
 export type CardRatingSnapshot = {
   weekStart: number;
   cards: NonNullable<CardStandings>;
+  activityCards?: NonNullable<CardStandings>;
 };
 export type RatingIncrease = {
   memberId: string;
@@ -58,8 +59,8 @@ export function ratingIncreases(
   const increases: RatingIncrease[] = [];
   if (!previous || !next || previous.weekStart !== next.weekStart)
     return increases;
-  for (const [memberId, current] of next.cards) {
-    const before = previous.cards.get(memberId) ?? unrated;
+  for (const [memberId, current] of next.activityCards ?? next.cards) {
+    const before = (previous.activityCards ?? previous.cards).get(memberId) ?? unrated;
     const points = current.sum - before.sum;
     const voted = points > 0 || (points === 0 && current.count > before.count);
     const warnings = Math.max(0, current.warnings - before.warnings);

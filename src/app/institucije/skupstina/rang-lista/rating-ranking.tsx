@@ -2,6 +2,7 @@
 
 import { useVotingWindow } from "../use-voting-hours";
 import { useAssemblySnapshot } from "../use-assembly-snapshot";
+import { useLocalStandings } from "../local-standings";
 import { MoveHorizontal } from "lucide-react";
 import {
   useEffect,
@@ -178,7 +179,7 @@ function RankingContent({ term, members, renderName }: RankingProps) {
   );
   const selected = historical ? archive : current;
   const archivedTotals = archive.data?.totals;
-  const totals = selected.data?.totals;
+  const { totals } = useLocalStandings(selected.data);
   const ranked =
     totals &&
     rankDeputies(
@@ -224,9 +225,12 @@ function RankingContent({ term, members, renderName }: RankingProps) {
       )}
       {!historical && current.data && (
         <div className="assembly-ranking-details text-sm text-muted-foreground">
-          <p>
-            {voting?.message} Резултати се објављују највише 12 пута дневно.
-          </p>
+          {voting && <p>{voting.message}</p>}
+          {totals !== current.data.totals && (
+            <p>
+              Приказ укључује и ваше гласове и опомене од последњег ажурирања.
+            </p>
+          )}
           <p>
             Последње ажурирање:{" "}
             {new Intl.DateTimeFormat("sr-Cyrl-RS", {

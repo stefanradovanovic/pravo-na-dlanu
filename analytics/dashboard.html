@@ -60,7 +60,8 @@
         grid-template-columns: repeat(3, 1fr);
         gap: var(--space-2);
       }
-      strong {
+      .metrics strong,
+      #hours strong {
         display: block;
         font-size: clamp(var(--text-title), 6vw, var(--text-display));
       }
@@ -137,6 +138,8 @@
         <nav class="line" aria-label="Приватни преглед">
           <a href="#message">Обавештење</a
           ><a href="#hours">Време гласања</a>
+          <a href="#publish">Резултати</a>
+          <a href="#limits">Лимити</a>
         </nav>
       </div>
     </header>

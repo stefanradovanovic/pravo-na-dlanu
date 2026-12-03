@@ -3,7 +3,18 @@ export const assemblyVotingPaused = false;
 export const assemblyRatingAction = "assembly_rating";
 export const minimumPublishedRatings = 10;
 export const dailyLimits = { vote: 10, warning: 5 } as const;
+export type DailyLimits = { vote: number; warning: number };
+export function validLimits(value: unknown): value is DailyLimits {
+  const limits = value as DailyLimits;
+  return (
+    !!limits &&
+    [limits.vote, limits.warning].every(
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    )
+  );
+}
 export type Allowance = {
+  limits?: DailyLimits;
   vote: number;
   warning: number;
   resetsAt: number;
@@ -46,6 +57,7 @@ export type RatingRequest = RatingTarget &
 export type RatingResponse =
   | {
       status: "ok";
+      recordedAt?: number;
       rating: PrivateRating;
       allowance: Allowance;
       cooldown?: RatingCooldown | null;

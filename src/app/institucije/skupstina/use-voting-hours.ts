@@ -6,9 +6,17 @@ import {
   validSchedule,
   type Schedule,
 } from "@/lib/live-voting";
-import { assemblyVotingPaused } from "../../../../convex/ratingContract";
+import {
+  assemblyVotingPaused,
+  type DailyLimits,
+} from "../../../../convex/ratingContract";
 
-type LiveSchedule = Schedule & { revision?: number; next?: number | null };
+type LiveSchedule = Schedule & {
+  revision?: number;
+  next?: number | null;
+  publishedAt?: number | null;
+  limits?: DailyLimits;
+};
 type State = ReturnType<typeof statusAt> & {
   schedule: LiveSchedule;
   notice: string;

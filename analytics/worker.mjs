@@ -1,4 +1,5 @@
 import { votingDay } from "../src/lib/assembly-voting-week.ts";
+import { dailyLimits, validLimits } from "../convex/ratingContract.ts";
 import { DurableObject } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import html from "./dashboard.html";
@@ -138,6 +139,8 @@ export class Presence extends DurableObject {
     const saved = this.ctx.storage.kv.get("settings");
     return {
       notice: saved?.notice ?? "",
+      limits: saved?.limits ?? dailyLimits,
+      publishedAt: this.ctx.storage.kv.get("publishedAt") ?? null,
       revision: saved?.revision ?? 0,
       schedule: validSchedule(saved?.schedule)
         ? saved.schedule
@@ -145,10 +148,10 @@ export class Presence extends DurableObject {
     };
   }
   publicState() {
-    const { notice, schedule } = this.settings();
+    const { notice, schedule, limits, publishedAt } = this.settings();
     return {
       notice,
-      schedule,
+      schedule: { ...schedule, limits, publishedAt },
       now: Date.now(),
       pending: !!this.ctx.storage.kv.get("pending"),
     };
@@ -163,27 +166,40 @@ export class Presence extends DurableObject {
       }
     }
   }
+  async control(body, timeout = 8000) {
+    if (!this.env.ASSEMBLY_CONTROL_KEY)
+      throw Error("Voting control unavailable");
+    const r = await fetch(this.env.VOTING_ORIGIN + "/assembly-control", {
+      method: "POST",
+      redirect: "manual",
+      signal: AbortSignal.timeout(timeout),
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + this.env.ASSEMBLY_CONTROL_KEY,
+      },
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) throw Error("Voting control unavailable");
+    return r.json();
+  }
   async syncSchedule() {
     const pending = this.ctx.storage.kv.get("pending");
     if (!pending) return;
     let schedule = pending.schedule;
     if (this.env.LOCAL_PREVIEW !== "1") {
-      if (!this.env.ASSEMBLY_CONTROL_KEY)
-        throw Error("Voting control unavailable");
-      const r = await fetch(this.env.VOTING_ORIGIN + "/assembly-control", {
-        method: "POST",
-        redirect: "manual",
-        signal: AbortSignal.timeout(8000),
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + this.env.ASSEMBLY_CONTROL_KEY,
-        },
-        body: JSON.stringify(schedule),
-      });
-      if (!r.ok) throw Error("Voting control unavailable");
-      schedule = await r.json();
-      if (!validSchedule(schedule) || schedule.revision !== pending.revision)
-        throw Error("Invalid acknowledgement");
+      if (pending.operation === "limits") {
+        const ack = await this.control({
+          operation: "limits",
+          ...pending.limits,
+          revision: pending.revision,
+        });
+        if (ack.revision !== pending.revision)
+          throw Error("Invalid acknowledgement");
+      } else {
+        schedule = await this.control(schedule);
+        if (!validSchedule(schedule) || schedule.revision !== pending.revision)
+          throw Error("Invalid acknowledgement");
+      }
     }
     if (this.ctx.storage.kv.get("pending")?.revision !== pending.revision)
       return;
@@ -203,6 +219,32 @@ export class Presence extends DurableObject {
     }
     if (request.method === "POST") {
       const data = await request.json().catch(() => null);
+      if (data?.operation === "publish") {
+        if (
+          this.publishing ||
+          data.revision !== settings.revision ||
+          this.ctx.storage.kv.get("pending")
+        )
+          return new Response(null, { status: 409 });
+        this.publishing = true;
+        try {
+          const { publishedAt } =
+            this.env.LOCAL_PREVIEW === "1"
+              ? { publishedAt: Date.now() }
+              : await this.control({ operation: "publish" }, 30000);
+          if (!Number.isSafeInteger(publishedAt))
+            throw Error("Missing publication time");
+          this.ctx.storage.kv.put("publishedAt", publishedAt);
+          this.broadcast();
+          return Response.json(this.settings(), {
+            headers: { "Cache-Control": "no-store" },
+          });
+        } catch {
+          return new Response(null, { status: 502 });
+        } finally {
+          this.publishing = false;
+        }
+      }
       if (
         typeof data?.notice !== "string" ||
         data.notice.length > 120 ||
@@ -230,9 +272,25 @@ export class Presence extends DurableObject {
       const saved = {
         notice: data.notice.trim(),
         revision,
+        limits: current.limits,
         schedule: current.schedule,
       };
-      if (
+      if (data.operation === "limits") {
+        if (!validLimits(data.limits))
+          return new Response(null, { status: 400 });
+        const { vote, warning } = data.limits;
+        this.ctx.storage.kv.put("pending", {
+          ...saved,
+          notice: current.notice,
+          operation: "limits",
+          limits: { vote, warning },
+        });
+        try {
+          await this.syncSchedule();
+        } catch {
+          return new Response(null, { status: 503 });
+        }
+      } else if (
         on !== current.schedule.on ||
         start !== current.schedule.start ||
         end !== current.schedule.end ||
