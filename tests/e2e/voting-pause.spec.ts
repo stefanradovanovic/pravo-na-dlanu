@@ -14,13 +14,20 @@ test("paused voting keeps the archived ranking without a reset or live connectio
   const notice = page.getByRole("dialog", {
     name: "Гласање је привремено обустављено",
   });
-  await expect(notice).toContainText("Пратите обавештења на профилу");
+  await expect(notice).toContainText(
+    "За термине будућих гласања пратите профил:",
+  );
   const profile = "https://www.instagram.com/iamklara_/";
   const link = notice.getByRole("link", { name: profile });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", profile);
   const description = notice.locator(".ui-dialog-description");
-  for (const property of ["font-size", "font-family", "font-weight", "line-height"]) {
+  for (const property of [
+    "font-size",
+    "font-family",
+    "font-weight",
+    "line-height",
+  ]) {
     const expected = await description.evaluate(
       (element, name) => getComputedStyle(element).getPropertyValue(name),
       property,

@@ -369,6 +369,10 @@ test("voting notice links to Instagram and stays dismissed in the chamber", asyn
   await expect(notice).toContainText(
     `Данас можете гласати од ${votingHours.open}:00 до ${votingHours.close}:00.`,
   );
+  await expect(notice).toContainText(
+    "За термине будућих гласања пратите профил:",
+  );
+  await expect(notice).not.toContainText("Време је приказано");
   await expect(
     notice.getByRole("link", { name: "https://www.instagram.com/iamklara_/" }),
   ).toHaveAttribute("href", "https://www.instagram.com/iamklara_/");

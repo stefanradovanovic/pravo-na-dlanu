@@ -807,8 +807,7 @@ function VotingDialog({
               {assemblyVotingPaused ? pauseTitle : "Време гласања"}
             </DialogTitle>
             <DialogDescription>
-              <span>{message}</span> Време је приказано по београдском времену.{" "}
-              Пратите обавештења на профилу{" "}
+              <span>{message}</span> За термине будућих гласања пратите профил:{" "}
               <a
                 className="text-link"
                 style={{
@@ -822,7 +821,6 @@ function VotingDialog({
               >
                 https://www.instagram.com/iamklara_/
               </a>
-              .
             </DialogDescription>
           </DialogHeader>
         </DialogContent>
