@@ -14,13 +14,14 @@ import {
 } from "@/lib/assembly-voting-week";
 import {
   buildInterior,
-  mountSeatCards,
+  placeChamberCards,
   presidingSeat,
   seatPlacement,
   type ChamberPlace,
   type ChamberOccupant,
 } from "./chamber-interior";
-import { mountVotingTicker, tickerStepMs } from "./chamber-ticker";
+import { addChamberCards, chamberCardSheets, planCardView, type CardPlacement } from "./chamber-cards";
+import { mountVotingTicker } from "./chamber-ticker";
 import {
   mountChamberRatingActivity,
   type SelectedRatingCard,
@@ -76,9 +77,9 @@ export function mountChamber(
   const interior = buildInterior(scene, rows, requestDraw);
   const ticker = mountVotingTicker(scene);
   const activity = mountChamberRatingActivity(activityLayer, requestDraw);
-  const tickerStart = performance.now();
-  let tickerTimer: number | undefined;
-  let cards: ReturnType<typeof mountSeatCards> | undefined;
+  const placements = placeChamberCards(rows, occupants);
+  const atlas = chamberCardSheets(artwork, requestDraw);
+  let cards: ReturnType<typeof addChamberCards> | undefined;
   const eye = new THREE.Vector3();
   let heading = 0,
     level = 0,
@@ -97,7 +98,8 @@ export function mountChamber(
       }
     | undefined;
   let lastFrame = performance.now();
-  let pendingSeat: ChamberPlace | undefined;
+  let pendingView: ReturnType<typeof planCardView> | undefined;
+  let preparation: [CardPlacement, number][] = [];
   let ratings: CardRatingSnapshot | undefined;
   let deferredRating:
     | { increase: RatingIncrease; layer: HTMLDivElement }
@@ -106,19 +108,19 @@ export function mountChamber(
   const cardTop = new THREE.Vector3();
 
   function mountDestinationCards() {
-    if (!pendingSeat) return;
+    if (!pendingView) return;
     cards?.dispose();
-    cards = mountSeatCards(
+    cards = addChamberCards(
       scene,
-      rows,
-      occupants,
-      pendingSeat,
+      pendingView,
+      atlas,
       eye,
       artwork,
       requestDraw,
     );
     cards.updateStandings(ratings?.cards);
-    pendingSeat = undefined;
+    pendingView = undefined;
+    preparation = [];
   }
 
   function visit(seat: ChamberPlace, animate: boolean) {
@@ -161,7 +163,8 @@ export function mountChamber(
     }
     cards?.hover(null);
     canvas.style.cursor = "";
-    pendingSeat = seat;
+    pendingView = planCardView(placements, seat, eye);
+    preparation = atlas.plan(pendingView);
     // Keep the clicked deputy in view during the approach. Swap the
     // viewer-dependent portraits once the camera reaches the new seat.
     if (!cards || !travel) mountDestinationCards();
@@ -185,6 +188,8 @@ export function mountChamber(
         travel = undefined;
         mountDestinationCards();
       } else {
+        const next = preparation.shift();
+        if (next) atlas.ensure(...next);
         const t = THREE.MathUtils.smootherstep(
           travel.elapsed,
           0,
@@ -201,8 +206,6 @@ export function mountChamber(
       Math.max(1 / 120, Math.min(delta / 1000, 1 / 30)),
       activity.worldGlows,
     );
-    const animateTicker = !reducedMotion.matches && !document.hidden;
-    ticker.setElapsed(animateTicker ? now - tickerStart : null);
     cards.updateRatingGlows(activity.worldGlows);
     renderer.render(scene, camera);
     activity.position((memberId) => {
@@ -228,12 +231,8 @@ export function mountChamber(
       showHint(null);
     }
     if (travel || moving) requestDraw();
-    else if (animateTicker && ticker.isVisible(camera)) {
-      tickerTimer = window.setTimeout(requestDraw, tickerStepMs);
-    }
   }
   function requestDraw() {
-    window.clearTimeout(tickerTimer);
     if (!frame) frame = requestAnimationFrame(draw);
   }
   let viewportWidth = 0;
@@ -256,10 +255,7 @@ export function mountChamber(
   let week = assemblyVotingWeek(Date.now());
   function updateClock() {
     window.clearTimeout(clockTimer);
-    if (document.hidden) {
-      window.clearTimeout(tickerTimer);
-      return;
-    }
+    if (document.hidden) return;
     const now = Date.now();
     if (now < week.startsAt || now >= week.endsAt) week = assemblyVotingWeek(now);
     const countdown = formatVotingCountdown(week.endsAt, now);
@@ -339,10 +335,10 @@ export function mountChamber(
       document.removeEventListener("visibilitychange", updateClock);
       reducedMotion.removeEventListener("change", requestDraw);
       window.clearTimeout(clockTimer);
-      window.clearTimeout(tickerTimer);
       cancelAnimationFrame(frame);
       activity.clear();
       cards?.dispose();
+      atlas.dispose();
       interior.dispose();
       ticker.dispose();
       sun.shadow.dispose();

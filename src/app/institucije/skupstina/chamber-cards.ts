@@ -112,14 +112,165 @@ function createRatingGlow(width: number, height: number, capacity: number) {
   return { mesh, texture };
 }
 
+type CardTile = {
+  card: CardPlacement;
+  index: number;
+  stats?: CardStats;
+};
+
+function createSheet(scale: number) {
+  const columns = Math.floor(2048 / (cardWidth * scale));
+  const rows = Math.floor(2048 / (cardHeight * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = columns * cardWidth * scale;
+  canvas.height = rows * cardHeight * scale;
+  const ctx = canvas.getContext("2d")!;
+  ctx.scale(scale, scale);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    alphaTest: 0.4,
+    alphaToCoverage: true,
+    toneMapped: false,
+  });
+  return {
+    scale,
+    columns,
+    rows,
+    ctx,
+    texture,
+    material,
+    tiles: new Map<string, CardTile>(),
+  };
+}
+type Sheet = ReturnType<typeof createSheet>;
+
+export function planCardView(
+  cards: CardPlacement[],
+  seat: DeputyCard["seat"],
+  eye: THREE.Vector3,
+) {
+  const plan = new Map<CardPlacement, number>();
+  for (const card of cards) {
+    const place = card.seat;
+    if (
+      "bench" in seat
+        ? "bench" in place && seat.bench === place.bench
+        : !("bench" in place) &&
+          seat.sector === place.sector &&
+          seat.row === place.row &&
+          seat.index === place.index
+    )
+      continue;
+    const distance = Math.hypot(card.x - eye.x, card.z - eye.z);
+    plan.set(
+      card,
+      distance < 1.5 ? 6 : distance < 2.8 ? 4 : distance < 4 ? 2 : 1,
+    );
+  }
+  return plan;
+}
+
+export function chamberCardSheets(artwork: CardArtwork, redraw: () => void) {
+  const pages: Sheet[] = [];
+  let current = new Map<CardPlacement, number>();
+  let destination = current;
+  function ensure(card: CardPlacement, scale: number) {
+    for (const sheet of pages) {
+      const tile = sheet.scale === scale && sheet.tiles.get(card.id);
+      if (tile) return { sheet, tile };
+    }
+    let sheet = pages.find(
+      (p) => p.scale === scale && p.tiles.size < p.rows * p.columns,
+    );
+    let index = sheet?.tiles.size ?? 0;
+    // Keep both visible and incoming faces intact until the camera lands.
+    if (!sheet && scale > 1) {
+      for (const page of pages) {
+        if (page.scale !== scale) continue;
+        const spare = Array.from(page.tiles.values()).find(
+          ({ card }) =>
+            current.get(card) !== scale && destination.get(card) !== scale,
+        );
+        if (!spare) continue;
+        page.tiles.delete(spare.card.id);
+        sheet = page;
+        index = spare.index;
+        break;
+      }
+    }
+    if (!sheet) {
+      sheet = createSheet(scale);
+      pages.push(sheet);
+    }
+    const page = sheet;
+    const tile: CardTile = { card, index };
+    page.tiles.set(card.id, tile);
+    const left = (index % page.columns) * cardWidth;
+    const top = Math.floor(index / page.columns) * cardHeight;
+    function paint(portrait?: HTMLImageElement) {
+      const { ctx } = page;
+      ctx.save();
+      ctx.translate(left, top);
+      ctx.clearRect(0, 0, cardWidth, cardHeight);
+      paintDeputyCard(ctx, card, artwork, tile.stats, portrait);
+      ctx.restore();
+      page.texture.needsUpdate = true;
+    }
+    paint();
+    if (scale >= 4)
+      void loadDetailPortrait(card.id).then((portrait) => {
+        if (!portrait || page.tiles.get(card.id) !== tile) return;
+        paint(portrait);
+        if (current.get(card) === scale) redraw();
+      });
+    return { sheet, tile };
+  }
+  return {
+    plan(view: typeof current) {
+      destination = view;
+      // Prepare the largest faces first so portrait decoding overlaps travel.
+      return [...view]
+        .sort((a, b) => b[1] - a[1])
+        .filter(
+          ([card, scale]) =>
+            !pages.some(
+              (page) => page.scale === scale && page.tiles.has(card.id),
+            ),
+        );
+    },
+    ensure,
+    commit() {
+      current = destination;
+    },
+    dispose() {
+      for (const page of pages) {
+        page.tiles.clear();
+        page.material.dispose();
+        page.texture.dispose();
+      }
+      pages.length = 0;
+    },
+  };
+}
+
 export function addChamberCards(
   scene: THREE.Scene,
-  cards: CardPlacement[],
+  view: Map<CardPlacement, number>,
+  atlas: ReturnType<typeof chamberCardSheets>,
   viewer: THREE.Vector3,
   artwork: CardArtwork,
   redraw: () => void,
 ) {
-  let active = true;
+  const groups = new Map<Sheet, CardTile[]>();
+  for (const [card, scale] of view) {
+    const { sheet, tile } = atlas.ensure(card, scale);
+    const group = groups.get(sheet);
+    if (group) group.push(tile);
+    else groups.set(sheet, [tile]);
+  }
+  atlas.commit();
   const sheets: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] =
     [];
   const backArt = document.createElement("canvas");
@@ -146,21 +297,10 @@ export function addChamberCards(
   const bodies = new THREE.InstancedMesh(
     createCardBody(width, height, halfDepth),
     [backMaterial, rimMaterial],
-    cards.length,
+    view.size,
   );
   bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(bodies);
-  const ordered = [...cards].sort(
-    (a, b) =>
-      Math.hypot(a.x - viewer.x, a.z - viewer.z) -
-      Math.hypot(b.x - viewer.x, b.z - viewer.z),
-  );
-  function density(card: CardPlacement) {
-    const distance = Math.hypot(card.x - viewer.x, card.z - viewer.z);
-    if (distance < 1.5) return 6;
-    if (distance < 2.8) return 4;
-    return distance < 4 ? 2 : 1;
-  }
   const up = new THREE.Vector3(0, 1, 0);
   const corners = [
     [-1, -1],
@@ -182,53 +322,18 @@ export function addChamberCards(
     inverse: THREE.Matrix4;
     progress: number;
   }[] = [];
-  for (let start = 0; start < ordered.length;) {
-    const scale = density(ordered[start]);
-    // Keep each sheet within a 2048-pixel texture on mobile GPUs.
-    const columns = Math.floor(2048 / (cardWidth * scale));
-    const perSheet = columns * Math.floor(2048 / (cardHeight * scale));
-    let end = start + 1;
-    while (
-      end < ordered.length &&
-      end - start < perSheet &&
-      density(ordered[end]) === scale
-    )
-      end++;
-    const batch = ordered.slice(start, end);
-    start = end;
-    const canvas = document.createElement("canvas");
-    const sheetWidth = cardWidth * Math.min(columns, batch.length);
-    const sheetHeight = cardHeight * Math.ceil(batch.length / columns);
-    canvas.width = sheetWidth * scale;
-    canvas.height = sheetHeight * scale;
-    const ctx = canvas.getContext("2d")!;
-    ctx.scale(scale, scale);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
+  for (const [sheet, batch] of groups) {
+    const { ctx, columns, rows, texture } = sheet;
+    const sheetWidth = cardWidth * columns;
+    const sheetHeight = cardHeight * rows;
     const geometry = new THREE.BufferGeometry();
     const positions: number[] = [],
       uvs: number[] = [],
       indices: number[] = [];
-    batch.forEach((card, i) => {
-      const left = (i % columns) * cardWidth,
-        top = Math.floor(i / columns) * cardHeight;
-      let stats: CardStats | undefined;
-      function paint(portrait?: HTMLImageElement) {
-        ctx.save();
-        ctx.translate(left, top);
-        ctx.clearRect(0, 0, cardWidth, cardHeight);
-        paintDeputyCard(ctx, card, artwork, stats, portrait);
-        ctx.restore();
-      }
-      paint();
-      if (scale >= 4) {
-        void loadDetailPortrait(card.id).then((portrait) => {
-          if (!active || !portrait) return;
-          paint(portrait);
-          texture.needsUpdate = true;
-          redraw();
-        });
-      }
+    batch.forEach((tile, i) => {
+      const { card, index } = tile;
+      const left = (index % columns) * cardWidth;
+      const top = Math.floor(index / columns) * cardHeight;
       const resting = new THREE.Quaternion().setFromAxisAngle(up, card.yaw);
       // Inside 1.5 scene units, cap the apparent size of the neighboring card.
       const cardScale = new THREE.Vector3().setScalar(
@@ -252,16 +357,17 @@ export function addChamberCards(
       targets.push({
         card,
         updateStats(next) {
+          const { stats } = tile;
           if (
             stats?.place === next?.place &&
             stats?.sum === next?.sum &&
             stats?.warnings === next?.warnings
           )
             return;
-          stats = next;
+          tile.stats = next;
           ctx.save();
           ctx.translate(left, top);
-          paintCardStats(ctx, stats);
+          paintCardStats(ctx, next);
           ctx.restore();
           texture.needsUpdate = true;
         },
@@ -294,13 +400,7 @@ export function addChamberCards(
     );
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     geometry.setIndex(indices);
-    const material = new THREE.MeshBasicMaterial({
-      map: texture,
-      alphaTest: 0.4,
-      alphaToCoverage: true,
-      toneMapped: false,
-    });
-    const mesh = new THREE.Mesh(geometry, material);
+    const mesh = new THREE.Mesh(geometry, sheet.material);
     scene.add(mesh);
     sheets.push(mesh);
   }
@@ -317,7 +417,10 @@ export function addChamberCards(
   const byId = new Map(targets.map((item) => [item.card.id, item]));
   let ratingGlow: ReturnType<typeof createRatingGlow> | undefined;
   const glowColor = new THREE.Color();
-  function positionCardTop(item: (typeof targets)[number], position: THREE.Vector3) {
+  function positionCardTop(
+    item: (typeof targets)[number],
+    position: THREE.Vector3,
+  ) {
     bodies.getMatrixAt(item.instance, matrix);
     position.set(0, height / 2, halfDepth).applyMatrix4(matrix);
   }
@@ -335,13 +438,15 @@ export function addChamberCards(
         item.updateStats(cardStats(standings, item.card.id));
       redraw();
     },
-    updateRatingGlows(glows: Iterable<readonly [memberId: string, color: string]>) {
+    updateRatingGlows(
+      glows: Iterable<readonly [memberId: string, color: string]>,
+    ) {
       let count = 0;
       for (const [memberId, color] of glows) {
         const item = byId.get(memberId);
         if (!item) continue;
         if (!ratingGlow) {
-          ratingGlow = createRatingGlow(width, height, cards.length);
+          ratingGlow = createRatingGlow(width, height, view.size);
           scene.add(ratingGlow.mesh);
         }
         bodies.getMatrixAt(item.instance, matrix);
@@ -402,8 +507,7 @@ export function addChamberCards(
           .scale(item.scale)
           .setPosition(
             item.center.x,
-            item.center.y +
-              (reduce ? 0 : 0.24 * next * item.scale.y),
+            item.center.y + (reduce ? 0 : 0.24 * next * item.scale.y),
             item.center.z,
           );
         item.inverse.copy(matrix).invert();
@@ -424,7 +528,6 @@ export function addChamberCards(
       return moving;
     },
     dispose() {
-      active = false;
       if (ratingGlow) {
         const { mesh, texture } = ratingGlow;
         scene.remove(mesh);
@@ -442,8 +545,6 @@ export function addChamberCards(
       for (const mesh of sheets) {
         scene.remove(mesh);
         mesh.geometry.dispose();
-        mesh.material.map?.dispose();
-        mesh.material.dispose();
       }
     },
   };
