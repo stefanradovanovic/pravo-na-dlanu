@@ -7,7 +7,10 @@ import {
 } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import directory from "../../content/assembly-directory.json" with { type: "json" };
-import { assemblyVotingPaused, type RatingRequest } from "../../convex/ratingContract";
+import {
+  assemblyVotingPaused,
+  type RatingRequest,
+} from "../../convex/ratingContract";
 import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week";
 import {
   isPresidingOfficer,
@@ -243,7 +246,9 @@ test("ratings and warnings have separate 24-hour cooldowns capped at the weekly 
     const { rating: warned } = await warning.json();
     expect(warned.score).toBe(7);
     expect(warned.nextVoteAt).toBe(rating.nextVoteAt);
-    expect(warned.nextWarningAt).toBeGreaterThanOrEqual(expiry(warningStartedAt));
+    expect(warned.nextWarningAt).toBeGreaterThanOrEqual(
+      expiry(warningStartedAt),
+    );
     expect(warned.nextWarningAt).toBeLessThanOrEqual(expiry(Date.now()));
 
     const repeatWarning = await write(
@@ -499,7 +504,7 @@ test("choosing a score shows confirmation before the save completes and rolls ba
   await selectScore();
 
   const confirmation = page.getByRole("heading", {
-    name: "Ваш глас је забележен.",
+    name: "Глас је забележен",
   });
   try {
     await expect(confirmation).toBeVisible({ timeout: 2_000 });
@@ -627,13 +632,10 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     visitorCredential = (await writeRequest).postDataJSON().credential;
     const popup = page.locator("[data-assembly-rating-dialog]");
     await expect(
-      popup.getByRole("heading", { name: "Ваш глас је забележен." }),
+      popup.getByRole("heading", { name: "Глас је забележен" }),
     ).toBeVisible();
-    const cooldownNotice =
-      "Можете поново да оцените рад овог посланика за 24 сата, а најкасније у понедељак у 00.00.";
-    await expect(popup.getByText(cooldownNotice)).toBeVisible();
     await expect(popup.getByText(deputy.name, { exact: true })).toBeVisible();
-    await expect(popup.getByRole("button")).toHaveCount(0);
+    await expect(popup.getByRole("button", { name: "У реду" })).toBeVisible();
     const closingRating = page.locator(
       '[data-assembly-rating-dialog][data-rating-feedback="saved"][data-ending-style]',
     );
@@ -651,7 +653,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
       transitionProperty: "opacity",
       transitionDuration: "0.5s",
       scale: "1",
-      content: expect.stringContaining(cooldownNotice),
+      content: expect.stringContaining("Глас је забележен"),
     });
     await expect(popup).not.toBeAttached();
     const trigger = page.getByRole("button", { name: "Оцените рад" });
@@ -837,7 +839,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
       .getByRole("button", { name: "7", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Ваш глас је забележен." }),
+      page.getByRole("heading", { name: "Глас је забележен" }),
     ).toBeVisible();
     await expect(rankingTable.getByRole("columnheader")).toHaveText([
       "Место",
@@ -890,7 +892,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
     await warn.click();
     await page.getByRole("button", { name: "Потврди опомену" }).click();
     await expect(
-      page.getByRole("heading", { name: "Ваша опомена је забележена." }),
+      page.getByRole("heading", { name: "Опомена је забележена" }),
     ).toBeVisible();
     expect((await write(voted.id, "warning")).status()).toBe(429);
     expect((await write(voted.id, 8)).status()).toBe(429);
@@ -974,13 +976,11 @@ test("card votes and warnings have independent cooldowns and update the live lea
     await expectCompactCenteredDialog(warningDialog);
     await page.getByRole("button", { name: "Потврди опомену" }).click();
     await expect(
-      page.getByRole("heading", { name: "Ваша опомена је забележена." }),
+      page.getByRole("heading", { name: "Опомена је забележена" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("dialog", { name: "Ваша опомена је забележена." }),
-    ).toHaveAccessibleDescription(
-      /Ова опомена одузима 1 поен на ранг-листи\..*за 24 сата/,
-    );
+      page.getByRole("dialog", { name: "Опомена је забележена" }),
+    ).toHaveAccessibleDescription(`${warned.name} (−1 поен)`);
     await expect(panel.getByRole("img")).toHaveAccessibleName(
       new RegExp(
         "Ранг: —.*Нето поени: " +

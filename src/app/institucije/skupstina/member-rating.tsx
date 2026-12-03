@@ -6,7 +6,7 @@ import {
   votingPeriodLabel,
 } from "./use-voting-hours";
 import { savedRanking, useAssemblySnapshot } from "./use-assembly-snapshot";
-import { Check, Flag, LoaderCircle, Star, Vote } from "lucide-react";
+import { Check, Flag, LoaderCircle, Vote } from "lucide-react";
 import {
   startTransition,
   useEffect,
@@ -17,8 +17,10 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -57,11 +59,37 @@ const newGuest: PrivateRating = {
   nextVoteAt: null,
   nextWarningAt: null,
 };
-function Remaining({ allowance }: { allowance: Allowance }) {
+function Remaining({
+  allowance,
+  confirmation = false,
+}: {
+  allowance: Allowance;
+  confirmation?: boolean;
+}) {
+  const fractionSeparator = confirmation ? " од " : "/";
+  const itemSeparator = confirmation ? " " : " · ";
   return (
-    <p className="text-sm text-muted-foreground" aria-live="polite">
-      Преостало данас · Оцене {allowance.vote}/{dailyLimits.vote} · Опомене{" "}
-      {allowance.warning}/{dailyLimits.warning}
+    <p
+      className={
+        confirmation
+          ? "assembly-rating-allowance"
+          : "text-sm text-muted-foreground"
+      }
+      aria-live={confirmation ? undefined : "polite"}
+    >
+      <span>Преостало данас</span>
+      {itemSeparator}
+      <span>
+        Оцене {allowance.vote}
+        {fractionSeparator}
+        {dailyLimits.vote}
+      </span>
+      {itemSeparator}
+      <span>
+        Опомене {allowance.warning}
+        {fractionSeparator}
+        {dailyLimits.warning}
+      </span>
     </p>
   );
 }
@@ -439,13 +467,7 @@ function RatingChoices({
       {warning ? (
         <Flag aria-hidden="true" className="assembly-rating-icon" />
       ) : (
-        <Star
-          aria-hidden="true"
-          className="assembly-rating-icon"
-          fill="currentColor"
-          strokeWidth={1.75}
-          viewBox="1 1 22 22"
-        />
+        <Vote aria-hidden="true" className="assembly-rating-icon" />
       )}
       <DialogTitle>
         {warning ? "Опомена за посланика" : "Оцена рада"}
@@ -457,10 +479,7 @@ function RatingChoices({
           Достигнут је укупан дневни лимит гласања. Гласање се наставља сутра.
         </p>
       ) : allowance?.[cooldownFor] === 0 ? (
-        <p role="alert">
-          Дневни лимит за овај прегледач или мрежу је достигнут. Покушајте
-          поново сутра.
-        </p>
+        <p role="alert">Ваш дневни лимит је достигнут.</p>
       ) : cooldown ? (
         <CooldownMessage countdown={cooldown} warning={warning} />
       ) : loading ? (
@@ -533,16 +552,6 @@ function SavingRating({ name }: { name: string }) {
   );
 }
 
-function ratingNotice(action: RatingAction) {
-  const warning = action === "warning";
-  return {
-    title: warning ? "Ваша опомена је забележена." : "Ваш глас је забележен.",
-    description: warning
-      ? `Ова опомена одузима ${warningPointPenaltyLabel} на ранг-листи. Можете поново да опоменете овог посланика сутра током гласања.`
-      : `Можете поново да оцените рад овог посланика сутра током гласања.`,
-  };
-}
-
 function RatingDialog({
   member,
   term,
@@ -559,10 +568,6 @@ function RatingDialog({
   const [feedback, setFeedback] = useState<SavedRating | null>(null);
   const [displayedFeedback, setOptimisticFeedback] =
     useOptimistic<RatingNotice | null>(feedback);
-  const notice =
-    displayedFeedback &&
-    displayedFeedback.status === "saved" &&
-    ratingNotice(action);
 
   function showVoteConfirmation(record: () => Promise<void>) {
     startTransition(async () => {
@@ -633,23 +638,41 @@ function RatingDialog({
         {displayedFeedback?.status === "saving" && (
           <SavingRating name={member.name} />
         )}
-        {notice && (
-          <div className="assembly-rating-feedback" aria-live="polite">
-            <span
-              aria-hidden="true"
-              className="assembly-rating-confirmation-mark"
-              data-kind={warning ? "warning" : "vote"}
-              data-ripple={feedback?.ripple || undefined}
-            >
-              {warning ? <Flag /> : <Check />}
-            </span>
-            <DialogTitle>{notice.title}</DialogTitle>
-            <DialogDescription>
-              <strong className="block">{member.name}</strong>
-              {notice.description}
-            </DialogDescription>
-            {feedback?.allowance && (
-              <Remaining allowance={feedback.allowance} />
+        {displayedFeedback?.status === "saved" && (
+          <div className="assembly-rating-confirmation" aria-live="polite">
+            <div className="assembly-rating-confirmation-header">
+              <div>
+                <DialogTitle>
+                  {warning ? "Опомена је забележена" : "Глас је забележен"}
+                </DialogTitle>
+                <DialogDescription>
+                  <strong>{member.name}</strong>
+                  {warning && (
+                    <span className="assembly-rating-penalty">
+                      {" "}
+                      (−{warningPointPenaltyLabel})
+                    </span>
+                  )}
+                </DialogDescription>
+              </div>
+              <span
+                aria-hidden="true"
+                className="assembly-rating-confirmation-mark"
+                data-kind={warning ? "warning" : "vote"}
+                data-ripple={feedback?.ripple || undefined}
+              >
+                {warning ? <Flag /> : <Check />}
+              </span>
+            </div>
+            {feedback && (
+              <DialogFooter className="assembly-rating-confirmation-footer">
+                {feedback.allowance && (
+                  <Remaining allowance={feedback.allowance} confirmation />
+                )}
+                <DialogClose render={<Button variant="outline" />}>
+                  У реду
+                </DialogClose>
+              </DialogFooter>
             )}
           </div>
         )}
