@@ -1,0 +1,106 @@
+.support-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  background: var(--brand);
+  color: var(--brand-foreground);
+  font-size: var(--text-sm);
+  pointer-events: auto;
+}
+/* Keep the pause target full size while tightening the visible strip. */
+.support-pause {
+  margin-block: calc(-1 * var(--space-1));
+}
+.support-window {
+  cursor: pointer;
+  align-self: stretch;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 3%,
+    black 97%,
+    transparent
+  );
+}
+.support-track,
+.support-repeat,
+.support-repeat > span {
+  display: flex;
+  align-items: center;
+  width: max-content;
+}
+.support-track {
+  animation: support-scroll 90s linear infinite;
+}
+.support-repeat > span {
+  gap: var(--space-4);
+  padding-inline-end: var(--space-4);
+}
+@keyframes support-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.support-still > svg {
+  display: inline;
+  vertical-align: middle;
+}
+.support-window:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.support-still {
+  display: none;
+}
+.support-banner[data-paused] .support-track,
+.support-banner[data-paused] .support-heart {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .support-track,
+  .support-pause {
+    display: none;
+  }
+  .support-still {
+    display: inline-block;
+    padding-block: var(--space-1);
+  }
+}
+@media print {
+  .support-banner,
+  #site-support {
+    display: none;
+  }
+}
+
+.ui-button-ghost .support-heart {
+  color: var(--chart-1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .support-heart {
+    animation: support-heartbeat 2s ease-in-out infinite;
+  }
+}
+
+@keyframes support-heartbeat {
+  0%,
+  30%,
+  100% {
+    transform: scale(1);
+  }
+  10% {
+    transform: scale(1.16);
+  }
+  18% {
+    transform: scale(1.04);
+  }
+  23% {
+    transform: scale(1.1);
+  }
+}

@@ -439,11 +439,18 @@ export type OpenChamber = (
   animateEntry: boolean,
 ) => void;
 
-export function AssemblyChamberButton({ onOpen }: { onOpen: OpenChamber }) {
+export function AssemblyChamberButton({
+  onOpen,
+  variant = "default",
+}: {
+  onOpen: OpenChamber;
+  variant?: "default" | "outline";
+}) {
   return (
     <Button
       size="sm"
       aria-haspopup="dialog"
+      variant={variant}
       data-assembly-chamber-entry=""
       onClick={(event) => onOpen(event.currentTarget, event.detail > 0)}
     >

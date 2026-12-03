@@ -25,6 +25,8 @@ import {
   loadCardArtwork,
   traceCardShield,
 } from "./deputy-card";
+import { SupportBanner } from "@/components/support-banner";
+import { ProjectSupport } from "@/components/project-support";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -419,6 +421,7 @@ export function SeatView({
           className="assembly-seat-view-header"
           data-occupied={member ? "" : undefined}
         >
+          <SupportBanner />
           <nav
             className="assembly-seat-nav"
             aria-label="Навигација у сали"
@@ -433,13 +436,13 @@ export function SeatView({
                 />
               }
             >
-              <ArrowLeft /> Назад
+              <ArrowLeft aria-hidden="true" /> <span className="assembly-nav-label">Назад</span>
             </DialogClose>
             {state === "ready" && (
               <SeatSearch occupants={occupants} onVisit={onVisit} />
             )}
             <Sheet>
-              <SheetTrigger render={<Button size="sm" />}>
+              <SheetTrigger render={<Button size="sm" variant="outline" />}>
                 <ListOrdered /> Ранг-листа
               </SheetTrigger>
               <SheetContent
@@ -468,6 +471,7 @@ export function SeatView({
                 />
               </SheetContent>
             </Sheet>
+            <ProjectSupport labeled />
           </nav>
           <div className={member ? "sr-only" : undefined}>
             <DialogTitle>Поглед са седишта</DialogTitle>

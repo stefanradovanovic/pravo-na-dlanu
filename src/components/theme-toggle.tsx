@@ -42,7 +42,7 @@ export function ThemeToggle() {
   return (
     <Button
       variant="ghost"
-      size="icon"
+      size="icon-sm"
       className={dark === null ? "invisible" : undefined}
       aria-label="Тамна тема"
       aria-pressed={dark ?? undefined}

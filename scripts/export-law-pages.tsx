@@ -19,6 +19,7 @@ import { lawMetadata } from "../src/lib/law-metadata";
 import { lawPath, type RegistryRecord } from "../src/lib/registry-types";
 import { siteName, siteUrl } from "../src/lib/social-metadata";
 import { MobileNavigationLinks } from "../src/components/mobile-navigation-links";
+import { supportControls } from "../src/reader/support-controls";
 import { HeaderSearch } from "../src/components/header-search";
 import { SiteNavigationGroup } from "../src/components/site-navigation-group";
 import { siteNavigation } from "../src/components/site-navigation";
@@ -65,6 +66,11 @@ assert.equal(
   "Missing mobile navigation shell",
 );
 $("nav.mobile-navigation").replaceWith("LAW_PAGE_NAVIGATION_PLACEHOLDER");
+for (const [id, content] of Object.entries(supportControls)) {
+  const shell = $("#" + id);
+  assert.equal(shell.length, 1, "Missing support shell " + id);
+  shell.html(renderToString(content, { identifierPrefix: id }));
+}
 const headerSearch = $("#site-header-search");
 assert.equal(headerSearch.length, 1, "Missing header search shell");
 headerSearch.html(

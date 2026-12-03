@@ -1,0 +1,121 @@
+import { expect, test } from "@playwright/test";
+import { dismissVotingNotice } from "./voting-notice";
+
+test.beforeEach(dismissVotingNotice);
+
+test("support works from the homepage and returns visitors to the chamber", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  const support = page.locator("main").getByRole("button", { name: "Донирај" });
+  const dialog = page.getByRole("dialog", { name: "Подржи Право на длану" });
+  await support.click();
+  await expect(dialog.getByRole("img")).toHaveJSProperty("naturalWidth", 312);
+  await dialog.getByRole("button", { name: "Копирај број рачуна" }).click();
+  await expect(dialog.getByRole("status")).toContainText("копиран");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "325930050045082140",
+  );
+  await page.keyboard.press("Escape");
+  await expect(support).toBeFocused();
+  await expect(page.locator(".ui-dialog")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
+  const chamber = page.locator("[data-seat-view]");
+  const heart = chamber.getByRole("button", { name: "Донирај" });
+  await expect(heart.locator("svg")).toBeVisible();
+  await heart.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(heart).toBeFocused();
+  await chamber.locator(".support-window").click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("dt").first()).toHaveCSS("text-align", "left");
+  await expect(dialog.locator("dd").first()).toHaveCSS("text-align", "right");
+});
+
+test("the header opens support and the appeal respects motion preferences", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(0);
+  await expect
+    .poll(
+      async () => (await page.locator("#site-support-banner").boundingBox())?.y,
+    )
+    .toBe(0);
+  const track = page.locator("#site-support-banner .support-track");
+  await expect(track).toHaveCSS("animation-play-state", "running");
+  await page.getByRole("button", { name: "Заустави померање поруке" }).click();
+  await expect(track).toHaveCSS("animation-play-state", "paused");
+  const invitation = track.locator(".support-repeat > span").nth(1);
+  await expect(invitation).toHaveText(
+    "Хајде да заједно омогућимо гласање свима.",
+  );
+  await expect(invitation.locator("svg:first-child")).toHaveCount(1);
+  await page.getByRole("button", { name: "Покрени померање поруке" }).click();
+  await expect(track).toHaveCSS("animation-play-state", "running");
+  const banner = page.locator("#site-support-banner .support-window");
+  await banner.press("Enter");
+  await expect(
+    page.getByRole("dialog", { name: "Подржи Право на длану" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(banner).toBeFocused();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(track).toBeHidden();
+  await expect(page.locator(".support-still")).toContainText(
+    "Хајде да заједно омогућимо гласање свима.",
+  );
+  await expect(page.locator(".support-still")).toBeVisible();
+  await page.locator("#site-support button").click();
+  await expect(
+    page.getByRole("dialog", { name: "Подржи Право на длану" }),
+  ).toBeVisible();
+});
+
+test("mobile chamber controls stay in one row while search opens below", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Mobile toolbar layout");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
+  const nav = page.getByRole("navigation", { name: "Навигација у сали" });
+  const search = nav.getByRole("button", { name: "Претрага" });
+  await search.click();
+  const input = nav.getByRole("combobox");
+  await expect(input).toBeVisible();
+  const buttons = await nav.locator(":scope > button").evaluateAll((items) =>
+    items.map((item) => {
+      const { width, height, top, bottom } = item.getBoundingClientRect();
+      const { x, y } = item.getBoundingClientRect();
+      const hitTarget = [-21, 21].every((dx) =>
+        [-21, 21].every(
+          (dy) =>
+            document
+              .elementFromPoint(x + width / 2 + dx, y + height / 2 + dy)
+              ?.closest("button") === item,
+        ),
+      );
+      return { width, height, top, bottom, hitTarget };
+    }),
+  );
+  expect(buttons).toHaveLength(4);
+  for (const button of buttons) expect(button.top).toBe(buttons[0].top);
+  for (const button of buttons.slice(0, 2)) {
+    expect(button.width).toBe(button.height);
+    expect(button.hitTarget).toBe(true);
+  }
+  expect((await input.boundingBox())!.y).toBeGreaterThan(buttons[0].bottom);
+  await input.press("Escape");
+  await nav.getByRole("button", { name: "Назад на мапу" }).click();
+  await expect(nav).toBeHidden();
+});

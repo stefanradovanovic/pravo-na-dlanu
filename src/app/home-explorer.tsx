@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { ProjectSupport } from "@/components/project-support";
 import { RegistryExplorer } from "@/components/registry-explorer";
 import { buttonVariants } from "@/components/ui/button";
 import type { Registry } from "@/lib/registry-types";
@@ -33,11 +34,15 @@ export function HomeExplorer({
       <RegistryExplorer
         registry={registry}
         headerAction={
-          <AssemblyChamberButton
-            onOpen={(trigger, animateEntry) =>
-              openChamber.current?.(trigger, animateEntry)
-            }
-          />
+          <div className="my-4 flex flex-wrap gap-2">
+            <AssemblyChamberButton
+              variant="outline"
+              onOpen={(trigger, animateEntry) =>
+                openChamber.current?.(trigger, animateEntry)
+              }
+            />
+            <ProjectSupport labeled />
+          </div>
         }
       />
       <section

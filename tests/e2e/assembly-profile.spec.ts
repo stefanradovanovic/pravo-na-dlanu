@@ -567,7 +567,7 @@ test("visit neighboring officers directly from the chamber", async ({
   }
 });
 
-test("open the 3D chamber from the homepage law library", async ({
+test("open the 3D chamber from the homepage title", async ({
   page,
   hasTouch,
 }) => {
@@ -587,15 +587,15 @@ test("open the 3D chamber from the homepage law library", async ({
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const library = page.getByRole("region", { name: "Истраживач закона" });
-  const enter = library.getByRole("button", { name: "Скупштина у 3Д" });
-  const heading = (await library.locator(".explorer-header").boundingBox())!;
-  const collection = (await library.locator(".collection-bar").boundingBox())!;
+  const intro = page.locator(".catalog-intro-copy");
+  const enter = intro.getByRole("button", { name: "Скупштина у 3Д" });
+  const donate = intro.getByRole("button", { name: "Донирај" });
+  const heading = (await intro.locator("h1").boundingBox())!;
   const button = (await enter.boundingBox())!;
-  const topGap = button.y - (heading.y + heading.height);
   expect(button.x).toBeCloseTo(heading.x, 0);
-  expect(topGap).toBeGreaterThan(0);
-  expect(collection.y - (button.y + button.height)).toBeCloseTo(topGap, 0);
+  expect(button.y).toBeGreaterThan(heading.y + heading.height);
+  expect((await donate.boundingBox())!.y).toBeCloseTo(button.y, 0);
+  expect(button.y).toBeLessThan((await intro.locator("p").boundingBox())!.y);
 
   if (hasTouch) await enter.tap();
   else await enter.press("Enter");

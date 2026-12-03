@@ -69,6 +69,7 @@ export function SeatSearch({
         ref={trigger}
         size="sm"
         variant="outline"
+        aria-label="Претрага"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => {
@@ -76,7 +77,7 @@ export function SeatSearch({
           setOpen(!open);
         }}
       >
-        <Search /> Претрага
+        <Search aria-hidden="true" /> <span className="assembly-nav-label">Претрага</span>
       </Button>
       {open && (
         <div

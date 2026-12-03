@@ -53,8 +53,8 @@
   }
   .ui-button-outline {
     background: var(--card);
-    color: var(--foreground);
-    border-color: var(--input);
+    color: var(--ring);
+    border-color: color-mix(in srgb, var(--ring) 55%, var(--input));
   }
   .ui-button-secondary {
     background: var(--secondary);
@@ -401,9 +401,15 @@
 
   @media (hover: hover) and (pointer: fine) {
     .ui-button-primary:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--brand) 90%, var(--foreground));
+      background: var(--card);
+      color: var(--ring);
+      border-color: color-mix(in srgb, var(--ring) 55%, var(--input));
     }
-    .ui-button-outline:hover:not(:disabled),
+    .ui-button-outline:hover:not(:disabled) {
+      background: var(--ring);
+      border-color: var(--ring);
+      color: var(--card);
+    }
     .ui-button-ghost:hover:not(:disabled),
     .ui-button-secondary:hover:not(:disabled) {
       background: var(--muted);

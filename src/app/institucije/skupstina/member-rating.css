@@ -8,24 +8,6 @@
   border-color: var(--brand);
 }
 
-.assembly-rating-action.ui-button-primary {
-  background-color: var(--brand);
-  color: var(--brand-foreground);
-}
-
-.assembly-rating-action.ui-button-outline {
-  border-color: currentColor;
-  color: var(--ring);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .assembly-rating-action.ui-button:hover {
-    background-color: color-mix(in srgb, var(--brand) 90%, var(--card));
-    border-color: transparent;
-    color: var(--brand-foreground);
-  }
-}
-
 .assembly-rating-choices {
   display: grid;
   justify-self: center;

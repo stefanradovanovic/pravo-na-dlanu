@@ -27,13 +27,19 @@ html:has(.header-search .ui-input:focus) {
       max(var(--space-4), env(safe-area-inset-right, 0px));
   }
 }
-.site-header {
+.site-masthead {
   position: sticky;
   top: 0;
   z-index: 25;
-  min-height: var(--header-height);
-  padding-block: calc(var(--space-1) + env(safe-area-inset-top, 0px))
-    var(--space-1);
+}
+#site-support-banner {
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--brand);
+}
+.site-header {
+  position: relative;
+  min-height: 3.5rem;
+  padding-block: var(--space-1);
   flex-wrap: nowrap;
   gap: var(--space-4);
   background: var(--chrome);
@@ -150,7 +156,7 @@ html:has(.header-search .ui-input:focus) {
 .site-header-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 0;
   min-width: 0;
 }
 .header-search,
@@ -173,6 +179,10 @@ html:has(.header-search .ui-input:focus) {
 }
 .site-header-actions .ui-button {
   flex-shrink: 0;
+}
+.site-header-actions .ui-button-icon-sm {
+  inline-size: calc(var(--control-height) - var(--space-2));
+  min-block-size: calc(var(--control-height) - var(--space-2));
 }
 @media (min-width: 801px) {
   .header-search .ui-input {
@@ -732,7 +742,7 @@ html:has(.header-search .ui-input:focus) {
   .site-header nav {
     display: none;
   }
-  .site-header:has(.header-search[data-expanded]) :is(.brand, #site-theme-toggle, .mobile-navigation-trigger) {
+  .site-header:has(.header-search[data-expanded]) :is(.brand, #site-support, #site-theme-toggle, .mobile-navigation-trigger) {
     visibility: hidden;
   }
   .header-search[data-expanded] {
@@ -1014,5 +1024,12 @@ html:has(.header-search .ui-input:focus) {
   }
   .catalog-intro .search-hint {
     display: none;
+  }
+}
+
+@media (max-width: 350px) {
+  header.site-header {
+    gap: 0;
+    padding-inline: var(--space-2);
   }
 }
