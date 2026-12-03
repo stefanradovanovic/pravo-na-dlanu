@@ -216,6 +216,28 @@ async function verifyChallenge(
 const http = httpRouter();
 
 http.route({
+  path: "/assembly-control",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const key = process.env.ASSEMBLY_CONTROL_KEY;
+    if (!key || request.headers.get("Authorization") !== "Bearer " + key)
+      return new Response(null, { status: 403 });
+    if (assemblyVotingPaused || process.env.ASSEMBLY_WRITES_ENABLED !== "true")
+      return new Response(null, { status: 503 });
+    const { start, end, paused, revision } = await request.json();
+    return Response.json(
+      await ctx.runMutation(internal.ratings.changeSchedule, {
+        start,
+        end,
+        paused,
+        revision,
+      }),
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }),
+});
+
+http.route({
   path: assemblyRatingPath,
   method: "OPTIONS",
   handler: httpAction(async (_ctx, request) => {
@@ -256,7 +278,7 @@ http.route({
       input.operation === "write" &&
       (assemblyVotingPaused ||
         process.env.ASSEMBLY_WRITES_ENABLED !== "true" ||
-        !votingOpen(Date.now()))
+        (!process.env.ASSEMBLY_CONTROL_KEY && !votingOpen(Date.now())))
     ) {
       return respond(origin, { status: "unavailable" });
     }

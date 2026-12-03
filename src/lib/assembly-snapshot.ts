@@ -11,6 +11,9 @@ export const snapshotSchema = z.object({
   weekStart: timestamp,
   firstWeek: timestamp.nullable(),
   updatedAt: timestamp,
+  nextAt: timestamp.nullable().optional(),
+  scheduleRevision: timestamp.optional(),
+  closingWeek: z.boolean().optional(),
   intervalMinutes: z.union([z.literal(10), z.literal(30), z.literal(60)]),
   archived: z.boolean(),
   totals: z.array(

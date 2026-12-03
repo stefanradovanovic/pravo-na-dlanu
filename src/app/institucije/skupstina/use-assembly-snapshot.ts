@@ -1,5 +1,6 @@
 "use client";
 import { nextPublication, votingOpen } from "@/lib/assembly-voting-hours";
+import { currentVoting, subscribeVoting, votingNow } from "./use-voting-hours";
 import { siteOrigin } from "@/lib/social-metadata";
 import { useCallback, useSyncExternalStore } from "react";
 import {
@@ -63,6 +64,33 @@ function createFeed(
   }
 
   let attempted = false;
+  let unsubscribe: (() => void) | undefined;
+  let revision: number | undefined;
+  function publication(data: AssemblySnapshot | undefined) {
+    const schedule = currentVoting()?.schedule;
+    if (
+      schedule?.next !== undefined &&
+      (data?.scheduleRevision === undefined ||
+        (schedule.revision ?? 0) > data.scheduleRevision)
+    )
+      return schedule.next;
+    return data?.nextAt;
+  }
+  function changed() {
+    const nextRevision = currentVoting()?.schedule.revision;
+    if (nextRevision === revision) return;
+    const edited = revision !== undefined;
+    revision = nextRevision;
+    if (revision === undefined || !attempted) return;
+    const next = publication(state.data);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(
+      refresh,
+      edited || next == null
+        ? 90000
+        : Math.max(1000, next + 90000 - votingNow()),
+    );
+  }
   async function refresh() {
     const retrying = attempted && state.failed;
     attempted = true;
@@ -79,7 +107,19 @@ function createFeed(
       });
       state = { data };
       // Wait for the next voting slot, including overnight, plus KV propagation.
-      const now = Date.now();
+      const now = votingNow();
+      const planned = publication(data);
+      if (!archived && planned !== undefined) {
+        for (const notify of listeners) notify();
+        if (planned !== null && !controller.signal.aborted) {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(
+            refresh,
+            Math.min(2147483647, Math.max(120000, planned + 90000 - now)),
+          );
+        }
+        return;
+      }
       const next =
         nextPublication(data.updatedAt, data.intervalMinutes) + 90000;
       delay = Math.max(120000, next - now);
@@ -88,11 +128,12 @@ function createFeed(
       state = { ...state, failed: true };
     }
     if (controller.signal.aborted) return;
-    const now = Date.now();
+    const now = votingNow();
     // Give the closing snapshot a short retry window, then sleep until voting resumes.
     if (
       retrying &&
       state.failed &&
+      publication(state.data) === undefined &&
       !votingOpen(now) &&
       !votingOpen(now - 10 * 60000)
     ) {
@@ -100,8 +141,10 @@ function createFeed(
         nextPublication(now, state.data?.intervalMinutes ?? 10) + 90000 - now;
     }
     for (const notify of listeners) notify();
+    window.clearTimeout(timer);
     if (!archived || !state.data) timer = window.setTimeout(refresh, delay);
   }
+  if (!archived) unsubscribe = subscribeVoting(changed);
   void refresh();
   return {
     read: () => state,
@@ -111,6 +154,7 @@ function createFeed(
         listeners.delete(notify);
         if (!listeners.size) {
           controller.abort();
+          unsubscribe?.();
           window.clearTimeout(timer);
           feeds.delete(url);
         }

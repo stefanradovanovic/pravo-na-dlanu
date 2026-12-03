@@ -1,4 +1,4 @@
-import votingHours from "../../public/assembly-hours.json" with { type: "json" };
+import votingHours from "../../src/lib/initial-assembly-hours.json" with { type: "json" };
 const openAt = Date.UTC(2026, 11, 10, votingHours.open - 1);
 const outside = new Date(openAt - 3_600_000);
 import { assemblyVotingPaused } from "../../convex/ratingContract";
@@ -12,7 +12,9 @@ async function openMapForKeyboard(page: Page) {
   // Wait for the notice to mount before the locator handler dismisses it.
   // Otherwise its focus change can swallow the first Enter key.
   const notice = page.getByRole("dialog", {
-    name: assemblyVotingPaused ? "Гласање је привремено обустављено" : "Време гласања",
+    name: assemblyVotingPaused
+      ? "Гласање је привремено обустављено"
+      : "Време гласања",
   });
   await page.waitForFunction(() =>
     document.querySelector('[role="dialog"][data-open]'),
@@ -248,7 +250,7 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   await expect(view.getByRole("dialog")).toHaveCount(0);
   const buttons = await nav.getByRole("button").all();
   const first = (await buttons[0].boundingBox())!;
-  const last = (await ranking.boundingBox())!;
+  const last = (await buttons.at(-1)!.boundingBox())!;
   const field = (await input.boundingBox())!;
   const focusRing = await input.evaluate((element) => {
     const style = getComputedStyle(element);

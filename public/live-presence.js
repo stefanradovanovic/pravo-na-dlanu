@@ -43,9 +43,10 @@ function visitor() {
       socket = ws;
       ws.onmessage = (event) => {
         if (socket !== ws) return;
-        document.documentElement.dataset.assemblyNotice = JSON.parse(
-          event.data,
-        ).notice;
+        document.documentElement.dataset.assemblyState = JSON.stringify({
+          ...JSON.parse(event.data),
+          received: Date.now(),
+        });
         window.dispatchEvent(new Event("assembly-notice"));
       };
       ws.onopen = report;

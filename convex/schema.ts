@@ -16,6 +16,20 @@ export default defineSchema({
     expiresAt: v.number(),
     vote: v.number(),
     warning: v.number(),
+    // The persistent global allowance also carries the authoritative schedule.
+    counterDay: v.optional(v.number()),
+    control: v.optional(
+      v.object({
+        start: v.number(),
+        end: v.number(),
+        paused: v.boolean(),
+        revision: v.number(),
+        day: v.number(),
+        used: v.number(),
+        next: v.union(v.number(), v.null()),
+        job: v.optional(v.id("_scheduled_functions")),
+      }),
+    ),
     // Only network rows need per-deputy membership. Lists are bounded by the daily limits.
     voted: v.optional(v.array(v.string())),
     warned: v.optional(v.array(v.string())),

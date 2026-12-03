@@ -94,8 +94,9 @@ export async function onRequest({
   // This keeps the week selector available before the first Monday publication.
   const end = assemblyVotingWeek(week).endsAt;
   if (
-    publicationDue(data.updatedAt, data.intervalMinutes) &&
-    nextPublication(data.updatedAt, data.intervalMinutes) >= end
+    data.closingWeek ??
+    (publicationDue(data.updatedAt, data.intervalMinutes) &&
+      nextPublication(data.updatedAt, data.intervalMinutes) >= end)
   ) {
     await kv.put(
       term + "/archive/" + week,

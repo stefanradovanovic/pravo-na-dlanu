@@ -288,11 +288,24 @@ test("an active network cooldown carries over only until the weekly reset", asyn
   );
 });
 
-test("a write that reaches the mutation at closing is rejected before database work", async (t) => {
+test("a write that reaches the mutation at closing is rejected after the schedule lookup", async (t) => {
   t.mock.method(Date, "now", () => Date.parse("2026-12-03T19:00:00Z"));
   const save = Reflect.get(saveRating, "_handler");
   assert.deepEqual(
-    await save({}, { ...target, credentialHash: "credential", score: 8 }),
+    await save(
+      {
+        db: {
+          query: () => ({
+            withIndex: () => ({
+              unique: async () => ({
+                control: { start: 1080, end: 1200, paused: false },
+              }),
+            }),
+          }),
+        },
+      },
+      { ...target, credentialHash: "credential", score: 8 },
+    ),
     { status: "unavailable" },
   );
 });

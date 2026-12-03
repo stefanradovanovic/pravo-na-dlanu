@@ -26,19 +26,3 @@ test("one sample per browser per minute across repeated reports", () => {
   const v = update(visit("/"), JSON.stringify({ id, path: "/b" }), now + 1000);
   assert.deepEqual(v.minutes, [60]);
 });
-import { validHours } from "./hours.mjs";
-test("schedule stays within the current publication budget, including clock changes", () => {
-  assert.ok(validHours({ open: 19, close: 21 }));
-  assert.ok(validHours({ open: 23, close: 24 }));
-  for (const [open, close] of [
-    [1, 3],
-    [2, 4],
-    [18, 21],
-    [20, 18],
-    [10, 10],
-    [1.5, 2],
-    [-1, 1],
-    [24, 25],
-  ])
-    assert.equal(validHours({ open, close }), false);
-});
