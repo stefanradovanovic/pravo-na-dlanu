@@ -13,7 +13,7 @@ import { assemblyVotingWeek, votingDay } from "../src/lib/assembly-voting-week";
 
 const hour = 60 * 60 * 1_000;
 const day = 24 * hour;
-const now = Date.parse("2026-12-03T19:00:00Z");
+const now = Date.parse("2026-12-03T18:00:00Z");
 const { startsAt, endsAt } = assemblyVotingWeek(now);
 const midnight = votingDay(now).endsAt;
 const target = { term: directory.term, memberId: "30" };
@@ -254,7 +254,7 @@ test("a second warning is accepted on the next Belgrade day and adds to the week
 });
 
 test("an active network cooldown carries over only until the weekly reset", async (t) => {
-  const beforeReset = endsAt - 4 * hour;
+  const beforeReset = endsAt - 5 * hour;
   t.mock.method(Date, "now", () => beforeReset);
   const { read, vote } = ratingHandlers({
     ratingGuests: [guest],
@@ -272,7 +272,7 @@ test("an active network cooldown carries over only until the weekly reset", asyn
     (await read({ now: beforeReset, networkKey: "network" })).cooldown,
     {
       source: "network",
-      remainingMs: 4 * hour,
+      remainingMs: 5 * hour,
     },
   );
   assert.deepEqual(await vote(), {
@@ -286,7 +286,7 @@ test("an active network cooldown carries over only until the weekly reset", asyn
 });
 
 test("a write that reaches the mutation at closing is rejected before database work", async (t) => {
-  t.mock.method(Date, "now", () => Date.parse("2026-12-03T20:00:00Z"));
+  t.mock.method(Date, "now", () => Date.parse("2026-12-03T19:00:00Z"));
   const save = Reflect.get(saveRating, "_handler");
   assert.deepEqual(
     await save({}, { ...target, credentialHash: "credential", score: 8 }),
@@ -345,6 +345,41 @@ test("global ceiling applies across networks and resets with the local day", asy
     (await submit(target.memberId, "warning", "other", "other")).status,
     "ok",
   );
+});
+
+test("a dated ceiling applies only on its Belgrade calendar day", async (t) => {
+  const saved = process.env;
+  t.after(() => {
+    process.env = saved;
+  });
+  process.env = {
+    ...saved,
+    ASSEMBLY_DAILY_LIMIT: "3000",
+    ASSEMBLY_DAILY_LIMIT_OVERRIDE: "2026-12-03:7500",
+  };
+  t.mock.method(Date, "now", () => now);
+  const { read, vote } = ratingHandlers({
+    ratingGuests: [guest],
+    dailyVoting: [
+      { _id: "today", key: "all", expiresAt: midnight, vote: 7499 },
+      { _id: "tomorrow", key: "all", expiresAt: midnight + day, vote: 3000 },
+    ],
+  });
+
+  assert.deepEqual((await read()).allowance, {
+    vote: 10,
+    warning: 5,
+    full: false,
+    resetsAt: midnight,
+  });
+  assert.equal((await read({ now: midnight })).allowance.full, true);
+  process.env.ASSEMBLY_DAILY_LIMIT = "0";
+  assert.equal((await read()).allowance.full, true);
+  process.env.ASSEMBLY_DAILY_LIMIT = "3000";
+  const last = await vote();
+  assert.equal(last.status, "ok");
+  if (last.status === "ok") assert.equal(last.allowance.full, true);
+  assert.equal((await read()).allowance.full, true);
 });
 test("local midnight follows both daylight saving transitions", () => {
   for (const [date, hours] of [

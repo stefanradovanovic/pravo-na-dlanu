@@ -888,10 +888,6 @@ export function buildInterior(
         }
 
         const firstRow = (lcdHeight - (deputies.length - 1) * 50) / 2;
-        ctx.textAlign = "right";
-        ctx.font = `600 21px ${labelFont}`;
-        ctx.fillStyle = lcdLabel;
-        ctx.fillText("НЕТО ПОЕНИ", 728, firstRow - 34);
         ctx.fillStyle = lcdText;
         deputies.forEach(({ place, name, netPoints }, index) => {
           const y = firstRow + index * 50;
