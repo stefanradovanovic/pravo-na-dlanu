@@ -48,6 +48,19 @@ export async function route(request, env, authorize = allowed) {
       return deny();
     return env.ROOM.getByName("site").fetch(request);
   }
+  if (pathname === "/api/assembly-time" && request.method === "POST") {
+    if (
+      !env.ASSEMBLY_CONTROL_KEY ||
+      request.headers.get("Authorization") !==
+        "Bearer " + env.ASSEMBLY_CONTROL_KEY
+    )
+      return deny();
+    const data = await request.json().catch(() => null);
+    if (data?.fullUntil !== votingDay(Date.now()).endsAt)
+      return new Response(null, { status: 400 });
+    await env.ROOM.getByName("site").closeForDay(data.fullUntil);
+    return new Response(null, { status: 204 });
+  }
   if (request.method !== "GET") return deny();
   if (pathname === "/api/assembly-time")
     return env.ROOM.getByName("site").fetch(request);
@@ -103,6 +116,10 @@ const worker = {
 };
 
 export class Presence extends DurableObject {
+  closeForDay(fullUntil) {
+    this.ctx.storage.kv.put("fullUntil", fullUntil);
+    this.broadcast();
+  }
   async checkUsage() {
     // Retire undated schedules and cancel any recurring publication job.
     if (
@@ -137,14 +154,18 @@ export class Presence extends DurableObject {
   }
   settings() {
     const saved = this.ctx.storage.kv.get("settings");
+    const fullUntil = this.ctx.storage.kv.get("fullUntil");
     return {
       notice: saved?.notice ?? "",
       limits: saved?.limits ?? dailyLimits,
       publishedAt: this.ctx.storage.kv.get("publishedAt") ?? null,
       revision: saved?.revision ?? 0,
-      schedule: validSchedule(saved?.schedule)
-        ? saved.schedule
-        : { ...defaultSchedule, revision: 0 },
+      schedule: {
+        ...(validSchedule(saved?.schedule)
+          ? saved.schedule
+          : { ...defaultSchedule, revision: 0 }),
+        fullUntil: fullUntil > Date.now() ? fullUntil : undefined,
+      },
     };
   }
   publicState() {

@@ -389,6 +389,94 @@ test("voting notice links to Instagram and stays dismissed in the chamber", asyn
   ).toBeAttached();
 });
 
+test("personal limits explain midnight and leave the other action available", async ({
+  page,
+}) => {
+  test.skip(
+    !process.env.ASSEMBLY_DIALOG_FIXTURE,
+    "Requires voting configuration",
+  );
+  await page.clock.setFixedTime(new Date(instant));
+  await page.addInitScript(() =>
+    localStorage.setItem("assembly-rating-guest", crypto.randomUUID()),
+  );
+  await page.route("**/assembly-ratings", async (route) => {
+    const headers = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Methods": "OPTIONS,POST",
+    };
+    if (route.request().method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers });
+    const written = route.request().postDataJSON().operation === "write";
+    return route.fulfill({
+      headers,
+      json: {
+        status: "ok",
+        recordedAt: instant,
+        rating: {
+          registered: true,
+          score: null,
+          nextVoteAt: null,
+          nextWarningAt: null,
+        },
+        allowance: {
+          vote: 0,
+          warning: written ? 0 : 1,
+          full: false,
+          resetsAt: schedule.on + 86400000,
+        },
+      },
+    });
+  });
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  await page.getByRole("button", { name: "Оцени рад", exact: true }).click();
+  await expect(page.getByText(/дневни лимит за оцене.*поноћ/)).toBeVisible();
+  await expect(
+    page.getByRole("toolbar", { name: "Оцена од 0 до 10" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Изреци опомену" }).click();
+  await page.getByRole("button", { name: "Потврди опомену" }).click();
+  await expect(page.getByText(/дневни лимит за опомене.*поноћ/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "У реду" })).toBeVisible();
+});
+
+test("a shared limit broadcast closes both controls and explains why on the balcony and in the modal", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(instant));
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
+  const warning = page.getByRole("button", { name: "Изреци опомену" });
+  await expect(vote).toBeVisible();
+  await expect(warning).toBeVisible();
+  await page.evaluate(
+    ({ schedule, instant }) => {
+      document.documentElement.dataset.assemblyState = JSON.stringify({
+        now: instant + 1,
+        received: Date.now(),
+        schedule: { ...schedule, fullUntil: schedule.on + 86400000 },
+      });
+      window.dispatchEvent(new Event("assembly-notice"));
+    },
+    { schedule, instant },
+  );
+  const modal = page.getByRole("dialog", { name: "Време гласања" });
+  await expect(modal).toContainText("дневни лимит оцена и опомена за цео сајт");
+  await expect(modal).toContainText("у поноћ");
+  await modal.getByRole("button", { name: "Затвори" }).click();
+  await expect(vote).toHaveCount(0);
+  await expect(warning).toHaveCount(0);
+  await expect(
+    page
+      .locator(".assembly-seat-view .sr-only")
+      .filter({ hasText: /дневни лимит/ }),
+  ).toBeAttached();
+});
+
 test("Cloudflare time switches the notice and MP controls together without reloading", async ({
   page,
 }) => {

@@ -2,6 +2,7 @@ import initial from "./initial-assembly-hours.json";
 import { belgradeTimeAsUtc, minuteMs, votingDay } from "./assembly-voting-week";
 
 export type Schedule = {
+  fullUntil?: number;
   on?: number;
   start: number;
   end: number;
@@ -57,6 +58,14 @@ export function windows(s: Schedule, time: number) {
   return result;
 }
 export function statusAt(s: Schedule, now: number) {
+  if (s.fullUntil && now < s.fullUntil)
+    return {
+      open: false,
+      paused: false,
+      until: s.fullUntil,
+      message:
+        "Гласање је затворено. Достигнут је дневни лимит оцена и опомена за цео сајт. Лимит се обнавља у поноћ.",
+    };
   const day = votingDay(now),
     next =
       s.on === day.startsAt
