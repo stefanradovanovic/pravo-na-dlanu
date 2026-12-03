@@ -16,6 +16,8 @@ type LiveSchedule = Schedule & {
   next?: number | null;
   publishedAt?: number | null;
   limits?: DailyLimits;
+  siteLimitRevision?: number;
+  windowId?: number;
 };
 type State = ReturnType<typeof statusAt> & {
   checking: boolean;
@@ -31,6 +33,8 @@ let schedule: LiveSchedule = defaultSchedule,
 let current: State | null = null,
   timer: number,
   loading = false;
+let localFull:
+  { until: number; revision: number; windowId: number } | undefined;
 function productionClock() {
   return (
     location.hostname === "pravonadlanu.com" ||
@@ -45,17 +49,39 @@ export function currentVoting() {
   return current;
 }
 // A voter may learn the cap was reached before the shared broadcast arrives.
-export function reportFullDay(fullUntil: number) {
-  if (fullUntil <= votingNow()) return;
-  schedule = { ...schedule, fullUntil };
+export function reportFullWindow(
+  fullUntil: number,
+  revision = 0,
+  windowId = 0,
+) {
+  if (
+    fullUntil <= votingNow() ||
+    windowId !== (schedule.windowId ?? 0) ||
+    revision < (schedule.siteLimitRevision ?? 0) ||
+    (localFull && revision < localFull.revision)
+  )
+    return;
+  localFull = { until: fullUntil, revision, windowId };
   update();
 }
 function update() {
   window.clearTimeout(timer);
   const now = votingNow();
   const unavailable = productionClock() && !last;
+  if (
+    localFull &&
+    (localFull.until <= now ||
+      localFull.windowId !== (schedule.windowId ?? 0) ||
+      localFull.revision < (schedule.siteLimitRevision ?? 0))
+  )
+    localFull = undefined;
+  const effectiveSchedule = localFull
+    ? { ...schedule, fullUntil: localFull.until }
+    : schedule;
   const state = statusAt(
-    assemblyVotingPaused ? { ...schedule, paused: true } : schedule,
+    assemblyVotingPaused
+      ? { ...effectiveSchedule, paused: true }
+      : effectiveSchedule,
     now,
   );
   const next = { ...state, schedule, notice, checking: pending || unavailable };
@@ -89,6 +115,15 @@ function accept(
 ) {
   if (!Number.isSafeInteger(data.now) || data.now < last) return;
   if (validSchedule(data.schedule)) {
+    const oldWindow = schedule.windowId ?? 0;
+    const nextWindow = data.schedule.windowId ?? 0;
+    if (
+      nextWindow < oldWindow ||
+      (nextWindow === oldWindow &&
+        (data.schedule.siteLimitRevision ?? 0) <
+          (schedule.siteLimitRevision ?? 0))
+    )
+      return;
     schedule = data.schedule;
     notice = data.notice ?? "";
     pending = !!data.pending;

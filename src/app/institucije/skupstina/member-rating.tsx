@@ -1,7 +1,8 @@
 "use client";
 
 import {
-  reportFullDay,
+  currentVoting,
+  reportFullWindow,
   useVotingOpen,
   useVotingWindow,
   votingNow,
@@ -61,10 +62,30 @@ const newGuest: PrivateRating = {
   nextVoteAt: null,
   nextWarningAt: null,
 };
+function currentAllowance(allowance: Allowance) {
+  const schedule = currentVoting()?.schedule;
+  const currentWindow = schedule?.windowId ?? 0;
+  const windowId = allowance.siteLimitWindow ?? 0;
+  const previous =
+    windowId < currentWindow ||
+    (windowId === currentWindow &&
+      (allowance.siteLimitRevision ?? 0) < (schedule?.siteLimitRevision ?? 0));
+  return allowance.full && previous ? { ...allowance, full: false } : allowance;
+}
+
+function reportAllowance(allowance: Allowance) {
+  if (allowance.full)
+    reportFullWindow(
+      allowance.resetsAt,
+      allowance.siteLimitRevision,
+      allowance.siteLimitWindow,
+    );
+}
+
 function limitNotice(allowance: Allowance, warning: boolean) {
   const reset = "Дневни лимит се обнавља у поноћ по београдском времену.";
   if (allowance.full)
-    return `Достигнут је заједнички дневни лимит за цео сајт. Више није могуће давати оцене ни опомене. ${reset}`;
+    return "Достигнут је заједнички лимит оцена и опомена за овај термин.";
   const kind = warning ? "warning" : "vote";
   if (allowance.limits?.[kind] === 0)
     return warning
@@ -338,10 +359,10 @@ function RatingChoices({
         if (controller.signal.aborted) return;
         if (response.status !== "ok") setReadFailed(true);
         else {
+          const allowance = currentAllowance(response.allowance);
           setCurrent(response.rating);
-          setAllowance(response.allowance);
-          if (response.allowance.full)
-            reportFullDay(response.allowance.resetsAt);
+          setAllowance(allowance);
+          reportAllowance(allowance);
           setCooldown(cooldownFromRead(response, cooldownFor));
         }
       })
@@ -383,10 +404,11 @@ function RatingChoices({
     );
     if (request.signal.aborted) return;
     lastRead = undefined;
-    if (response?.status === "ok") return response.allowance;
+    if (response?.status === "ok") return currentAllowance(response.allowance);
     if (response?.status === "daily-limit") {
-      setAllowance(response.allowance);
-      if (response.allowance.full) reportFullDay(response.allowance.resetsAt);
+      const allowance = currentAllowance(response.allowance);
+      setAllowance(allowance);
+      reportAllowance(allowance);
       return;
     }
     if (
@@ -455,13 +477,13 @@ function RatingChoices({
         );
         if (request.signal.aborted) return;
         if (response.status === "ok") {
+          const allowance = currentAllowance(response.allowance);
           previous = response.rating;
           setCurrent(previous);
           setReadFailed(false);
-          setAllowance(response.allowance);
-          if (response.allowance.full)
-            reportFullDay(response.allowance.resetsAt);
-          if (limitNotice(response.allowance, warning)) return;
+          setAllowance(allowance);
+          reportAllowance(allowance);
+          if (limitNotice(allowance, warning)) return;
           const countdown = cooldownFromRead(response, cooldownFor);
           if (countdown) {
             setCooldown(countdown);

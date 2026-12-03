@@ -20,10 +20,18 @@ const three = {
   paused: false,
 };
 
-test("the shared cap closes only that Belgrade day without reopening voting at midnight", () => {
+test("the shared cap closes the active window", () => {
   const capped = { ...three, fullUntil: at(1440) };
   assert.equal(statusAt(capped, at(900)).open, false);
-  assert.match(statusAt(capped, at(900)).message, /дневни лимит/);
+  assert.match(
+    statusAt(capped, at(900)).message,
+    /лимит оцена и опомена за овај термин/,
+  );
+  assert.equal(statusAt(capped, at(900)).until, at(1035));
+  assert.equal(
+    statusAt(capped, at(1035)).message,
+    "Данашње гласање је завршено.",
+  );
   assert.equal(
     statusAt(capped, at(1440)).message,
     "Данас нема заказаног гласања.",

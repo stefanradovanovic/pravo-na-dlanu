@@ -63,7 +63,10 @@ function respond(origin: string, response: RatingResponse) {
         "Retry-After": String(
           Math.max(
             1,
-            Math.ceil((response.allowance.resetsAt - Date.now()) / 1000),
+            Math.ceil(
+              ((response.retryAt ?? response.allowance.resetsAt) - Date.now()) /
+                1000,
+            ),
           ),
         ),
       }),
@@ -223,8 +226,18 @@ http.route({
       return new Response(null, { status: 403 });
     if (assemblyVotingPaused || process.env.ASSEMBLY_WRITES_ENABLED !== "true")
       return new Response(null, { status: 503 });
-    const { operation, on, start, end, paused, revision, vote, warning } =
-      await request.json();
+    const {
+      operation,
+      on,
+      start,
+      end,
+      paused,
+      revision,
+      vote,
+      warning,
+      limit,
+      windowId,
+    } = await request.json();
     if (operation === "publish") {
       const publishedAt = await ctx.runAction(
         internal.ratings.publishSnapshot,
@@ -233,21 +246,33 @@ http.route({
       return Response.json({ publishedAt });
     }
     if (operation === "limits") {
-      await ctx.runMutation(internal.ratings.changeLimits, {
+      const siteUsage = await ctx.runMutation(internal.ratings.changeLimits, {
         vote,
         warning,
         revision,
       });
-      return Response.json({ revision });
+      return Response.json({ revision, siteUsage });
     }
-    return Response.json(
-      await ctx.runMutation(internal.ratings.changeSchedule, {
+    if (operation === "site-limit")
+      return Response.json(
+        await ctx.runMutation(internal.ratings.changeSiteLimit, {
+          limit,
+          revision,
+          windowId,
+        }),
+      );
+    const { siteUsage, ...schedule } = await ctx.runMutation(
+      internal.ratings.changeSchedule,
+      {
         start,
         end,
         on,
         paused,
         revision,
-      }),
+      },
+    );
+    return Response.json(
+      operation === "schedule" ? { ...schedule, siteUsage } : schedule,
       { headers: { "Cache-Control": "no-store" } },
     );
   }),

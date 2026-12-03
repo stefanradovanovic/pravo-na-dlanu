@@ -65,6 +65,20 @@
         display: block;
         font-size: clamp(var(--text-title), 6vw, var(--text-display));
       }
+      .usage-metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+        gap: var(--space-2);
+      }
+      .usage-metrics dt {
+        color: var(--muted-foreground);
+      }
+      .usage-metrics dd {
+        margin: 0;
+        font-size: var(--text-title);
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
       small,
       p,
       summary {
@@ -136,8 +150,8 @@
       <div>
         <b>Право на длану</b>
         <nav class="line" aria-label="Приватни преглед">
-          <a href="#message">Обавештење</a
-          ><a href="#hours">Време гласања</a>
+          <a href="#message">Обавештење</a><a href="#hours">Време гласања</a>
+          <a href="#site-usage">Лимит сајта</a>
           <a href="#publish">Резултати</a>
           <a href="#limits">Лимити</a>
         </nav>
@@ -241,8 +255,16 @@
                 fmt(d.cutoff) +
                 " забележених захтева.");
         }
-        window.dashboardSettings = d.settings;
-        window.dispatchEvent(new Event("dashboard-settings"));
+        const settings = window.dashboardSettings;
+        if (
+          !settings ||
+          d.settings.revision > settings.revision ||
+          (d.settings.revision === settings.revision &&
+            d.settings.now >= settings.now)
+        ) {
+          window.dashboardSettings = d.settings;
+          window.dispatchEvent(new Event("dashboard-settings"));
+        }
         last = d.now;
         for (const k of ["active", "five", "thirty"]) el(k).textContent = d[k];
         const max = Math.max(...d.trend),

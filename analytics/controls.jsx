@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import { Button } from "../src/components/ui/button";
 import { Input } from "../src/components/ui/input";
+import { validSiteLimit } from "../src/lib/site-voting-usage";
 import {
   clock,
   period,
@@ -19,6 +20,7 @@ const refreshTime = new Intl.DateTimeFormat("sr-Cyrl-RS", {
   dateStyle: "short",
   timeStyle: "short",
 });
+const votingCount = new Intl.NumberFormat("sr-Cyrl-RS");
 
 // The acknowledged schedule contains the first slot. Each published results
 // snapshot carries the following one, including an explicit null after closing.
@@ -179,6 +181,98 @@ function Hours({ settings, busy, save }) {
     </section>
   );
 }
+function SiteLimit({ settings, busy, save }) {
+  const usage = settings.siteUsage;
+  const scheduled = settings.schedule.on === votingDay(settings.now).startsAt;
+  const [draft, setDraft] = useState(null);
+  const value = draft ?? String(usage?.limit ?? "");
+  const limit = Number(value);
+  const canSave =
+    scheduled &&
+    value !== "" &&
+    validSiteLimit(limit) &&
+    limit !== usage?.limit;
+  return (
+    <section id="site-usage">
+      <div className="line">
+        <h2>Лимит гласања за цео сајт</h2>
+        <small>
+          {scheduled
+            ? period(settings.schedule) + " · Београд"
+            : "Нема термина"}
+        </small>
+      </div>
+      <dl className="usage-metrics">
+        {[
+          ["Прихваћене оцене", usage?.vote],
+          ["Прихваћене опомене", usage?.warning],
+          ["Укупно", usage?.total],
+          ["Важећи лимит", usage?.limit],
+          ["Преостало", usage?.remaining],
+        ].map(([label, count]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{count === undefined ? "—" : votingCount.format(count)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p role="status">
+        {usage?.confirmedAt
+          ? `Последња потврда · ${refreshTime.format(usage.confirmedAt)} · Београд`
+          : scheduled
+            ? "Чекамо прву потврду за овај термин."
+            : "Закажите термин гласања да бисте подесили лимит."}
+      </p>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (
+            canSave &&
+            (await save({
+              ...settings,
+              operation: "site-limit",
+              limit,
+              siteLimitWindow: settings.schedule.windowId ?? 0,
+            }))
+          )
+            setDraft(null);
+        }}
+      >
+        <label htmlFor="site-limit">Заједнички лимит оцена и опомена</label>
+        <Input
+          id="site-limit"
+          type="number"
+          required
+          min="0"
+          step="1"
+          value={value}
+          disabled={busy || !scheduled}
+          aria-describedby="site-limit-help"
+          onValueChange={setDraft}
+        />
+        <p id="site-limit-help">
+          Гласање се затвара чим укупан број достигне лимит. Измена лимита чува
+          досадашњи збир. Виши лимит може да отвори гласање у текућем термину
+          ако гласање није паузирано. Сваки нови термин почиње са нулом и
+          подразумеваним лимитом.
+        </p>
+        <Button type="submit" disabled={busy || !canSave}>
+          Сачувај лимит за цео сајт
+        </Button>
+        {draft !== null && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => setDraft(null)}
+          >
+            Одустани
+          </Button>
+        )}
+      </form>
+    </section>
+  );
+}
 function Limits({ settings, busy, save }) {
   const limits = settings.limits ?? dailyLimits;
   const [draft, setDraft] = useState(null);
@@ -260,7 +354,7 @@ function Controls({ settings }) {
       });
       if (r.status === 409) {
         setStatus(
-          "Подешавања су промењена у другој картици. Освежите страницу пре поновног уноса.",
+          "Подешавања су у међувремену промењена или је почео нови дан. Освежите страницу пре поновног уноса.",
         );
         return;
       }
@@ -270,7 +364,11 @@ function Controls({ settings }) {
       }
       if (!r.ok) throw Error();
       const saved = await r.json();
-      window.dashboardSettings = { now: Date.now(), ...saved };
+      if (
+        saved.revision >= window.dashboardSettings.revision &&
+        saved.now >= window.dashboardSettings.now
+      )
+        window.dashboardSettings = saved;
       if (typeof BroadcastChannel !== "undefined" && saved.now) {
         const channel = new BroadcastChannel("assembly-schedule");
         channel.postMessage({
@@ -336,6 +434,14 @@ function Controls({ settings }) {
         </Button>
       </section>
       <p role="status">{status}</p>
+      <SiteLimit
+        key={
+          settings.schedule.windowId + ":" + votingDay(settings.now).startsAt
+        }
+        settings={settings}
+        busy={busy}
+        save={save}
+      />
       <Limits settings={settings} busy={busy} save={save} />
       <section id="message">
         <h2>Обавештење о гласању</h2>

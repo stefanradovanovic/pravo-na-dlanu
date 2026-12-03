@@ -471,8 +471,7 @@ test("a shared limit broadcast closes both controls and explains why on the balc
     { schedule, instant },
   );
   const modal = page.getByRole("dialog", { name: "Време гласања" });
-  await expect(modal).toContainText("дневни лимит оцена и опомена за цео сајт");
-  await expect(modal).toContainText("у поноћ");
+  await expect(modal).toContainText("лимит оцена и опомена за овај термин");
   await modal.getByRole("button", { name: "Затвори" }).click();
   await expect(vote).toHaveCount(0);
   await expect(warning).toHaveCount(0);
