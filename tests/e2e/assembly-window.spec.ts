@@ -48,7 +48,7 @@ test("public rankings use the shared snapshot and display the local schedule", a
   expect(requests).toHaveLength(1);
 });
 
-test("a configured voting dialog reuses its read and shows the allowance returned by a save", async ({
+test("voting confirmations show the updated allowance and can be dismissed", async ({
   page,
 }) => {
   test.skip(
@@ -60,6 +60,8 @@ test("a configured voting dialog reuses its read and shows the allowance returne
     localStorage.setItem("assembly-rating-guest", crypto.randomUUID()),
   );
   const operations: string[] = [];
+  let voteRemaining = 10;
+  let warningRemaining = 5;
   await page.route("**/assembly-ratings", (route) => {
     const request = route.request();
     const headers = {
@@ -69,8 +71,12 @@ test("a configured voting dialog reuses its read and shows the allowance returne
     };
     if (request.method() === "OPTIONS")
       return route.fulfill({ status: 204, headers });
-    const { operation } = request.postDataJSON();
+    const { operation, score } = request.postDataJSON();
     operations.push(operation);
+    if (operation === "write") {
+      if (score === "warning") warningRemaining--;
+      else voteRemaining--;
+    }
     return route.fulfill({
       headers,
       json: {
@@ -82,8 +88,8 @@ test("a configured voting dialog reuses its read and shows the allowance returne
           nextWarningAt: null,
         },
         allowance: {
-          vote: operation === "read" ? 10 : 9,
-          warning: 5,
+          vote: voteRemaining,
+          warning: warningRemaining,
           full: false,
           resetsAt: instant + 18000000,
         },
@@ -102,8 +108,24 @@ test("a configured voting dialog reuses its read and shows the allowance returne
   await page.keyboard.press("Escape");
   await vote.click();
   await page.getByRole("button", { name: "8", exact: true }).click();
-  await expect(page.getByText(/Оцене 9\/10/)).toBeVisible();
+  const confirmation = page.locator('[data-rating-feedback="saved"]');
+  await expect(confirmation).toHaveText(
+    /^Глас је забележен\s*Бодирога Дејан\s*Преостало данас Оцене 9 од 10 Опомене 5 од 5\s*У реду$/,
+  );
+  await confirmation.getByRole("button", { name: "У реду" }).click({
+    timeout: 5_000,
+  });
+  await expect(confirmation).toBeHidden();
   expect(operations).toEqual(["read", "write"]);
+
+  await page.getByRole("button", { name: "Изреци опомену" }).click();
+  await page.getByRole("button", { name: "Потврди опомену" }).click();
+  await expect(confirmation).toHaveText(
+    /^Опомена је забележена\s*Бодирога Дејан \(−1 поен\)\s*Преостало данас Оцене 9 од 10 Опомене 4 од 5\s*У реду$/,
+  );
+  await expect(confirmation).toHaveAccessibleDescription(
+    "Бодирога Дејан (−1 поен)",
+  );
 });
 
 test("saved standings survive an unavailable public endpoint only in their own week", async ({
