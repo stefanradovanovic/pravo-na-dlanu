@@ -1,0 +1,125 @@
+import initial from "./initial-assembly-hours.json";
+import { belgradeTimeAsUtc, minuteMs, votingDay } from "./assembly-voting-week";
+
+export type Schedule = {
+  on?: number;
+  start: number;
+  end: number;
+  paused: boolean;
+};
+export const defaultSchedule: Schedule = {
+  on: 0,
+  start: initial.open * 60,
+  end: initial.close * 60,
+  paused: false,
+};
+export const publicationLimit = 12;
+export function validSchedule(s: unknown): s is Schedule {
+  const v = s as Schedule;
+  return (
+    !!v &&
+    Number.isSafeInteger(v.on) &&
+    Number.isInteger(v.start) &&
+    Number.isInteger(v.end) &&
+    v.start >= 0 &&
+    v.end <= 1440 &&
+    v.start < v.end &&
+    typeof v.paused === "boolean"
+  );
+}
+export function clock(m: number) {
+  return (
+    String(Math.floor(m / 60)).padStart(2, "0") +
+    ":" +
+    String(m % 60).padStart(2, "0")
+  );
+}
+export function period(s: Schedule) {
+  return clock(s.start) + "–" + clock(s.end);
+}
+// Split the clock-change day at the European transition (01:00 UTC).
+// Intersect each constant-offset segment with the requested local minutes.
+export function windows(s: Schedule, time: number) {
+  const { startsAt: a, endsAt: b } = votingDay(time);
+  const transition = Math.ceil(a / 86400000) * 86400000 + 3600000;
+  const cuts = b - a === 86400000 ? [a, b] : [a, transition, b];
+  const result: { start: number; end: number }[] = [];
+  for (let i = 1; i < cuts.length; i++) {
+    const from = cuts[i - 1],
+      midnight = from - (belgradeTimeAsUtc(from) % 86400000);
+    const start = Math.max(from, midnight + s.start * minuteMs),
+      end = Math.min(cuts[i], midnight + s.end * minuteMs);
+    if (end <= start) continue;
+    const last = result.at(-1);
+    if (last?.end === start) last.end = end;
+    else result.push({ start, end });
+  }
+  return result;
+}
+export function statusAt(s: Schedule, now: number) {
+  const day = votingDay(now),
+    next =
+      s.on === day.startsAt
+        ? windows(s, now).find((w) => w.end > now)
+        : undefined;
+  if (!next)
+    return {
+      open: false,
+      paused: false,
+      until: day.endsAt,
+      message:
+        s.on === day.startsAt
+          ? "Данашње гласање је завршено."
+          : "Данас нема заказаног гласања.",
+    };
+  const open = !s.paused && !!next && next.start <= now;
+  const until = s.paused ? next.end : open ? next.end : next.start;
+  const local = (at: number) =>
+    at === day.endsAt
+      ? "24:00"
+      : clock(Math.floor((belgradeTimeAsUtc(at) % 86400000) / minuteMs));
+  const message = s.paused
+    ? "Гласање је привремено паузирано."
+    : open
+      ? "Гласање је отворено до " + local(next.end) + "."
+      : "Данас можете гласати од " +
+        local(next.start) +
+        " до " +
+        local(next.end) +
+        ".";
+  return { open, until, message, paused: s.paused };
+}
+// Space the remaining slots across the remaining open minutes, including close.
+// Recompute after each change without replenishing the day's budget.
+export function nextSlot(
+  s: Schedule,
+  after: number,
+  used: number,
+): number | null {
+  if (
+    s.paused ||
+    s.on !== votingDay(after).startsAt ||
+    used >= publicationLimit
+  )
+    return null;
+  const remaining = publicationLimit - used,
+    cursor = after;
+  const spans = windows(s, cursor)
+    .map((w) => ({
+      ...w,
+      start: Math.max(w.start, Math.ceil(cursor / minuteMs) * minuteMs),
+    }))
+    .filter((w) => w.end > w.start);
+  const duration = spans.reduce((n, w) => n + w.end - w.start, 0);
+  if (remaining > 0 && duration) {
+    let delay = Math.min(
+      duration,
+      Math.max(10, Math.ceil(duration / minuteMs / remaining)) * minuteMs,
+    );
+    for (const w of spans) {
+      if (delay <= w.end - w.start) return w.start + delay;
+      delay -= w.end - w.start;
+    }
+  }
+  return null;
+}

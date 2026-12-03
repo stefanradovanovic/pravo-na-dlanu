@@ -1,6 +1,6 @@
 "use client";
 
-import { votingHoursLabel } from "../use-voting-hours";
+import { useVotingWindow } from "../use-voting-hours";
 import { useAssemblySnapshot } from "../use-assembly-snapshot";
 import { MoveHorizontal } from "lucide-react";
 import {
@@ -148,6 +148,7 @@ function memberLink(memberId: string, name: string) {
 }
 
 function RankingContent({ term, members, renderName }: RankingProps) {
+  const voting = useVotingWindow();
   const currentWeek = useVotingWeek();
   const [period, setPeriod] = useState("current");
   const labelId = useId();
@@ -224,8 +225,7 @@ function RankingContent({ term, members, renderName }: RankingProps) {
       {!historical && current.data && (
         <div className="assembly-ranking-details text-sm text-muted-foreground">
           <p>
-            {votingHoursLabel} Резултати се током гласања ажурирају на сваких{" "}
-            {current.data.intervalMinutes} минута.
+            {voting?.message} Резултати се објављују највише 12 пута дневно.
           </p>
           <p>
             Последње ажурирање:{" "}

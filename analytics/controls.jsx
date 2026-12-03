@@ -1,113 +1,129 @@
+import { votingDay } from "../src/lib/assembly-voting-week";
 import { createRoot } from "react-dom/client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "../src/components/ui/button";
 import { Input } from "../src/components/ui/input";
-import { validHours } from "./hours.mjs";
-import localHours from "../public/assembly-hours.json";
-
-const label = (h) => h.open + ":00–" + h.close + ":00";
+import { clock, period, statusAt, validSchedule } from "../src/lib/live-voting";
+function minutes(value) {
+  const [h, m] = value.split(":").map(Number);
+  return h * 60 + m;
+}
 function Hours({ settings, busy, save }) {
-  const [live, setLive] = useState(
-    location.hostname === "127.0.0.1" ? localHours : null,
-  );
+  const live = settings.schedule;
+  const today = votingDay(settings.now).startsAt;
+  const scheduled = live.on === today;
   const [edit, setEdit] = useState(null);
-  useEffect(() => {
-    if (location.hostname === "127.0.0.1") {
-      return;
-    }
-    fetch("/assembly-hours.json", { cache: "no-store" })
-      .then((r) => r.json())
-      .then(setLive)
-      .catch(() => setLive(null));
-  }, []);
-  const hours = edit ?? settings.hours ?? live;
-  const pending =
-    settings.hours && (!live || label(settings.hours) !== label(live));
+  const form = edit ?? {
+    start: clock(live.start),
+    end: clock(live.end % 1440),
+  };
+  const schedule = {
+    start: minutes(form.start),
+    end: form.end === "00:00" ? 1440 : minutes(form.end),
+    on: today,
+    paused: scheduled && live.paused,
+  };
+  const valid = validSchedule(schedule);
+  const changed =
+    !scheduled || schedule.start !== live.start || schedule.end !== live.end;
+  const state = statusAt(live, settings.now);
   return (
     <section id="hours">
-      <h2>Време гласања</h2>
-      <p>
-        {location.hostname === "127.0.0.1"
-          ? "Локални распоред"
-          : "Распоред на сајту"}{" "}
-        · {live ? label(live) : "Није доступан"} · Београд
+      <div className="line">
+        <h2>Време гласања</h2>
+        <small>Београд · само данас</small>
+      </div>
+      <p role="status">
+        {settings.pending
+          ? "Чекамо потврду система за гласање."
+          : state.message}
       </p>
-      {pending && <p>Сачувано за следеће издање · {label(settings.hours)}</p>}
+      <div className="line">
+        <strong>{scheduled ? period(live) : "Нема термина"}</strong>
+        {scheduled && (
+          <>
+            <Button
+              type="button"
+              variant={live.paused ? "default" : "outline"}
+              disabled={busy}
+              onClick={() =>
+                save({
+                  ...settings,
+                  schedule: { ...live, paused: !live.paused },
+                })
+              }
+            >
+              {live.paused ? "Настави по распореду" : "Паузирај гласање"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() =>
+                save({
+                  ...settings,
+                  schedule: { ...live, on: 0, paused: false },
+                })
+              }
+            >
+              Уклони термин
+            </Button>
+          </>
+        )}
+      </div>
       <p>
-        Промена важи тек када се исти распоред објави на сајту и у систему за
-        гласање. Чување не мења данашње гласање само по себи.
+        Термин важи само данас. Сутра је гласање затворено док не закажете нови
+        термин. Наставак важи само у оквиру данашњег термина.
       </p>
-      {hours && (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (await save({ ...settings, hours })) setEdit(null);
-          }}
-        >
-          <div className="line">
-            {["open", "close"].map((k) => (
-              <label key={k}>
-                {k === "open" ? "Почетак" : "Крај"} (сат)
-                <Input
-                  type="number"
-                  min={k === "open" ? 0 : 1}
-                  max={k === "open" ? 23 : 24}
-                  required
-                  value={hours[k] ?? ""}
-                  disabled={busy}
-                  onChange={(e) =>
-                    setEdit({
-                      ...hours,
-                      [k]:
-                        e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
-                />
-              </label>
-            ))}
-          </div>
-          <p>
-            Изаберите један или два цела сата истог дана. Период од 2 до 3 је
-            изузет због промене часовника.
-          </p>
-          <Button type="submit" disabled={busy || !validHours(hours)}>
-            Сачувај за следеће издање
-          </Button>
-        </form>
-      )}
-      {pending && (
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (valid && changed && (await save({ ...settings, schedule })))
+            setEdit(null);
+        }}
+      >
+        <div className="line">
+          {["start", "end"].map((k) => (
+            <label key={k}>
+              {k === "start" ? "Почетак" : "Крај"}
+              <Input
+                type="time"
+                required
+                value={form[k]}
+                disabled={busy}
+                onChange={(e) => setEdit({ ...form, [k]: e.target.value })}
+              />
+            </label>
+          ))}
+        </div>
         <p>
-          <a
-            download="assembly-hours.json"
-            href={
-              "data:application/json," +
-              encodeURIComponent(JSON.stringify(settings.hours))
-            }
-          >
-            Преузми распоред за објаву
-          </a>
+          {valid
+            ? "Крај у 00:00 означава поноћ на крају дана."
+            : "Крај мора бити после почетка истог дана или у поноћ."}
         </p>
-      )}
-      {pending && (
-        <Button
-          variant="outline"
-          disabled={busy}
-          onClick={async () => {
-            if (await save({ ...settings, hours: null })) setEdit(null);
-          }}
-        >
-          Откажи промену
+        <Button type="submit" disabled={busy || !valid || !changed}>
+          Закажи за данас
         </Button>
-      )}
+        {edit && (
+          <Button type="button" variant="ghost" onClick={() => setEdit(null)}>
+            Одустани
+          </Button>
+        )}
+      </form>
+      <p>
+        Измене важе одмах. Обавештење за посетиоце прати распоред и паузу.
+        Резултати се објављују највише 12 пута дневно. Измена термина не обнавља
+        дневни лимит.
+      </p>
     </section>
   );
 }
-
 function Controls({ settings }) {
   const [draft, setDraft] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const [saving, setBusy] = useState(false);
   const [status, setStatus] = useState("");
-  const current = draft ?? settings;
+  const busy = saving || settings.pending;
+  const current = draft ? { ...settings, notice: draft.notice } : settings;
   async function save(value) {
     setBusy(true);
     setStatus("");
@@ -123,10 +139,14 @@ function Controls({ settings }) {
         );
         return;
       }
+      if (r.status === 503) {
+        setStatus("Чекамо потврду. Систем ће аутоматски покушати поново.");
+        return;
+      }
       if (!r.ok) throw Error();
-      window.dashboardSettings = await r.json();
+      window.dashboardSettings = { ...(await r.json()), now: Date.now() };
       window.dispatchEvent(new Event("dashboard-settings"));
-      setDraft(null);
+      if (value.notice !== settings.notice) setDraft(null);
       setStatus("Измене су сачуване.");
       return true;
     } catch {
@@ -137,13 +157,20 @@ function Controls({ settings }) {
   }
   return (
     <>
+      <Hours settings={settings} busy={busy} save={save} />
+      <p role="status">{status}</p>
       <section id="message">
-        <h2>Екран на балкону Скупштине</h2>
+        <h2>Обавештење о гласању</h2>
         <p>
-          Порука се приказује и током гласања. Када је уклоните, враћа се
-          уобичајено обавештење ван времена гласања.
+          Прозор за гласање и екран на балкону приказују исту поруку. Време
+          гласања се приказује аутоматски. Овде додајте само посебно обавештење,
+          без понављања сатнице.
         </p>
-        <p>Тренутна порука · {settings.notice || "Нема посебне поруке"}</p>
+        <p>
+          {[statusAt(settings.schedule, settings.now).message, settings.notice]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -190,12 +217,6 @@ function Controls({ settings }) {
           )}
         </form>
       </section>
-      <Hours
-        settings={settings}
-        busy={busy || Boolean(draft && draft.notice !== settings.notice)}
-        save={save}
-      />
-      <p role="status">{status}</p>
     </>
   );
 }

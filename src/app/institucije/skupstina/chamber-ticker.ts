@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { votingHours } from "@/lib/assembly-voting-hours";
+
 import { gallery, seatingCenterZ } from "./chamber-layout";
 
 const radius = gallery.edge - 0.13;
@@ -10,7 +10,6 @@ const rows = 16;
 const displayColumns = Math.round((radius * sweep * rows) / displayHeight);
 const padding = 12;
 const stepMs = 1_000 / 18;
-const stillNotice = `ГЛАСАЊЕ ${votingHours.open}:00–${votingHours.close}:00`;
 
 function arc(radius: number, height: number, angle: number) {
   return new THREE.CylinderGeometry(
@@ -37,7 +36,11 @@ function ledTile(pitch: number, stops: readonly (readonly [number, string])[]) {
   return tile;
 }
 
-function noticeTexture(message: string, maxTextureSize: number, scroll: boolean) {
+function noticeTexture(
+  message: string,
+  maxTextureSize: number,
+  scroll: boolean,
+) {
   const caption = document.createElement("canvas");
   const mask = caption.getContext("2d", { willReadFrequently: true })!;
   const family = getComputedStyle(document.documentElement)
@@ -129,10 +132,7 @@ export function mountVotingTicker(
     side: THREE.BackSide,
     toneMapped: false,
   });
-  const display = new THREE.Mesh(
-    arc(radius, displayHeight, sweep),
-    material,
-  );
+  const display = new THREE.Mesh(arc(radius, displayHeight, sweep), material);
   const bezel = new THREE.Mesh(
     arc(radius + 0.027, 0.69, sweep + 0.006),
     new THREE.MeshStandardMaterial({
@@ -157,7 +157,11 @@ export function mountVotingTicker(
       texture.dispose();
       stillTexture?.dispose();
       stillTexture = undefined;
-      ({ texture, columns } = noticeTexture(custom || notice, maxTextureSize, true));
+      ({ texture, columns } = noticeTexture(
+        custom || notice,
+        maxTextureSize,
+        true,
+      ));
       material.map = texture;
       column = 0;
       lastStep = undefined;
@@ -166,10 +170,19 @@ export function mountVotingTicker(
       display.visible = bezel.visible = visible;
       lastStep = undefined;
     },
-    update(now: number, camera: THREE.Camera, settled: boolean, reduce: boolean) {
+    update(
+      now: number,
+      camera: THREE.Camera,
+      settled: boolean,
+      reduce: boolean,
+    ) {
       if (!display.visible) return;
       if (reduce) {
-        stillTexture ??= noticeTexture(custom || stillNotice, maxTextureSize, false).texture;
+        stillTexture ??= noticeTexture(
+          custom || notice,
+          maxTextureSize,
+          false,
+        ).texture;
         material.map = stillTexture;
       } else {
         material.map = texture;

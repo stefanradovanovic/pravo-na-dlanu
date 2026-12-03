@@ -4,7 +4,7 @@ Cloudflare Access protects `pravonadlanu.com/admin/analitika` and its descendant
 The Worker also verifies the signed Access assertion, team, application audience,
 expiry and exact owner email on every private request. Keep the Access allow
 policy and the Worker OWNER_EMAIL variable in sync. There is no public dashboard
-asset or Pages fallback. The separate public WebSocket sends only the published
+asset or Pages fallback. The separate public WebSocket sends the public schedule, clock and
 balcony notice. Visitor reports are self-reported estimates and can include bots.
 
 ## Local checks
@@ -27,20 +27,29 @@ using the owner account. The public site deploys separately from master.
 Set NEXT_PUBLIC_LIVE_PRESENCE=0 and rebuild Pages to stop new connections
 and live notices. Existing tabs need a reload.
 
-The balcony message is public immediately. Clearing it restores the normal
-closed-hours notice. The separate source pause still takes precedence.
+## Voting
 
-Voting hours are staged privately. Download the saved schedule and run
-`node analytics/apply-hours.mjs PATH_TO_DOWNLOAD` from the repository root.
-Review the shared public/assembly-hours.json change. Run tests, typecheck,
-build and hosting:check. Release Pages and the existing Convex voting backend
-from that same revision outside both voting windows. Verify the schedule on
-both sides. The dashboard reads the site's published file on load and cannot
-verify the backend deployment. Roll back both together if needed.
+The dashboard edits a one-time window for today in Belgrade with minute precision.
+An end of 00:00 means the end of the same day. A pause can be resumed within that window. No window repeats.
+The modal and balcony share one generated status and optional announcement.
+Connected tabs receive changes immediately. Without the socket, the Assembly
+clock endpoint supplies updates on refresh and periodic synchronization.
 
-The editor allows one or two whole hours per Belgrade day and excludes the
-clock-change hour. This keeps the existing scheduled publication ceiling.
-Actual vote traffic can change. No dashboard operation queries Convex.
+Configure the same independent ASSEMBLY_CONTROL_KEY secret in Convex and
+the Worker. VOTING_ORIGIN must point at the production Convex HTTP service.
+Deploy the Convex schema and functions, then the Worker and Pages. On its
+first scheduled check the Worker retires undated schedules and leaves voting closed.
+It persists pending edits, retries failed acknowledgements and broadcasts
+only acknowledged changes. A dashboard edit uses one HTTP action and one
+transaction. Analytics and notice-only edits make no Convex calls.
+
+The vote mutation reads the persistent global allowance row, which also
+holds the schedule. The first migration carries over existing daily totals.
+The publication scheduler reserves at most 12 attempts per Belgrade day.
+Pausing an open window can use a slot for closing results. Rescheduling
+does not replenish the budget. After exhaustion results wait for the next
+explicitly scheduled window on a later day. Failed attempts consume a slot. Keep the control row on rollback to
+preserve quotas. The existing writes kill switch remains an emergency stop.
 
 ## Data and limits
 

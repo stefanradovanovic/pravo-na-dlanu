@@ -1,91 +1,143 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import {
-  nextVotingBoundary,
-  votingHours,
-  votingOpen,
-} from "@/lib/assembly-voting-hours";
+  defaultSchedule,
+  statusAt,
+  validSchedule,
+  type Schedule,
+} from "@/lib/live-voting";
 import { assemblyVotingPaused } from "../../../../convex/ratingContract";
 
-// All cards and notices observe the same transition, even across dialog remounts.
+type LiveSchedule = Schedule & { revision?: number; next?: number | null };
+type State = ReturnType<typeof statusAt> & {
+  schedule: LiveSchedule;
+  notice: string;
+};
 const listeners = new Set<() => void>();
-let offset = 0;
-let syncedAt = 0;
-type WindowState = { open: boolean; until: number };
-let current: WindowState | null = assemblyVotingPaused
-  ? { open: false, until: Infinity }
-  : null;
-let timer: number;
-let pending: Promise<void> | undefined;
-
-function schedule() {
+let schedule: LiveSchedule = defaultSchedule,
+  notice = "",
+  pending = false,
+  offset = 0,
+  last = 0;
+let current: State | null = null,
+  timer: number,
+  loading = false;
+function productionClock() {
+  return (
+    location.hostname === "pravonadlanu.com" ||
+    location.hostname.endsWith(".pages.dev") ||
+    location.hostname === "www.pravonadlanu.com"
+  );
+}
+export function votingNow() {
+  return Date.now() + offset;
+}
+export function currentVoting() {
+  return current;
+}
+function update() {
   window.clearTimeout(timer);
-  if (!listeners.size) return;
-  const now = Date.now() + offset;
-  const until = nextVotingBoundary(now);
-  // Recheck the server at each boundary and retry failed syncs on long-lived tabs.
-  const delay = until - now + 10;
-  timer = window.setTimeout(refresh, Math.min(delay, 15 * 60_000));
-  if (current?.until !== until) {
-    current = { open: votingOpen(now), until };
-    listeners.forEach((notify) => notify());
+  const now = votingNow();
+  const unavailable = productionClock() && !last;
+  const state = statusAt(
+    assemblyVotingPaused ? { ...schedule, paused: true } : schedule,
+    now,
+  );
+  const next = { ...state, schedule, notice };
+  if (pending || unavailable) {
+    next.open = false;
+    next.paused = true;
+    next.message = "Проверавамо време гласања. Покушајте поново ускоро.";
+  }
+  next.message = [next.message, notice].filter(Boolean).join(" · ");
+  if (JSON.stringify(next) !== JSON.stringify(current)) {
+    current = next;
+    for (const notify of listeners) notify();
+  }
+  if (listeners.size)
+    timer = window.setTimeout(
+      refresh,
+      Math.min(
+        state.until - now + 20,
+        pending || unavailable ? 30000 : 15 * 60000,
+      ),
+    );
+}
+function accept(
+  data: {
+    now: number;
+    schedule?: LiveSchedule;
+    notice?: string;
+    pending?: boolean;
+  },
+  received: number,
+) {
+  if (!Number.isSafeInteger(data.now) || data.now < last) return;
+  if (validSchedule(data.schedule)) {
+    schedule = data.schedule;
+    notice = data.notice ?? "";
+    pending = !!data.pending;
+  } else if (productionClock()) return;
+  last = data.now;
+  offset = data.now - received;
+  update();
+}
+function socket() {
+  const raw = document.documentElement.dataset.assemblyState;
+  if (raw) {
+    const data = JSON.parse(raw);
+    if (data.now > last) accept(data, data.received);
   }
 }
-
 function refresh() {
-  if (current !== null) schedule();
-  if (document.hidden || pending) return;
+  if (current) update();
+  if (document.hidden || loading) return;
+  loading = true;
   const start = Date.now();
-  if (syncedAt && Math.abs(start - syncedAt) < 30000) return;
-  pending = fetch("/api/assembly-time", {
+  const local =
+    location.hostname === "127.0.0.1" &&
+    document.querySelector("script[data-local-presence]");
+  const origin = local
+    ? "http://127.0.0.1:8788"
+    : productionClock()
+      ? "https://pravonadlanu.com"
+      : "";
+  fetch(origin + "/api/assembly-time", {
     cache: "no-store",
-    signal: AbortSignal.timeout(3000),
+    signal: AbortSignal.timeout(3500),
   })
-    .then(async (response) => {
-      if (!response.ok) return;
-      const { now } = await response.json();
-      if (!Number.isSafeInteger(now)) return;
-      syncedAt = Date.now();
-      offset = now - (start + syncedAt) / 2;
+    .then(async (r) => {
+      if (r.ok) accept(await r.json(), (start + Date.now()) / 2);
     })
-    .catch(() => {
-      // Static previews and offline tabs keep the last offset or use device time.
-    })
+    .catch(() => {})
     .finally(() => {
-      pending = undefined;
-      schedule();
+      loading = false;
+      update();
     });
 }
-
-function subscribe(notify: () => void) {
-  if (assemblyVotingPaused) return () => {};
+export function subscribeVoting(notify: () => void) {
   listeners.add(notify);
   if (listeners.size === 1) {
+    window.addEventListener("assembly-notice", socket);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("pageshow", refresh);
-    window.addEventListener("focus", refresh);
     window.addEventListener("online", refresh);
+    socket();
     refresh();
   }
   return () => {
     listeners.delete(notify);
     if (listeners.size) return;
-    window.clearTimeout(timer);
+    clearTimeout(timer);
+    window.removeEventListener("assembly-notice", socket);
     document.removeEventListener("visibilitychange", refresh);
     window.removeEventListener("pageshow", refresh);
-    window.removeEventListener("focus", refresh);
     window.removeEventListener("online", refresh);
   };
 }
 export function useVotingWindow() {
-  return useSyncExternalStore(
-    subscribe,
-    () => current,
-    () => null,
-  );
+  return useSyncExternalStore(subscribeVoting, currentVoting, () => null);
 }
 export function useVotingOpen() {
   return useVotingWindow()?.open ?? null;
 }
-export const votingPeriodLabel = `од ${votingHours.open}:00 до ${votingHours.close}:00`;
-export const votingHoursLabel = `Гласање је отворено ${votingPeriodLabel}.`;

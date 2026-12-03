@@ -350,6 +350,11 @@
   block-size: auto;
   pointer-events: none;
 }
+/* Without voting controls the portrait itself gives the selected region its height. */
+:where(.assembly-seat-deputy:not(:has(.assembly-card-actions))) > .assembly-seat-artwork {
+  position: relative;
+  inset-block-end: auto;
+}
 .assembly-seat-glow {
   z-index: 0;
   /* Stop the halo above the voting controls. */

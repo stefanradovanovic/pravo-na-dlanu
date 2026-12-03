@@ -1,5 +1,13 @@
 import { signSnapshot } from "../src/lib/assembly-signature";
-import { publicationDue, votingOpen } from "../src/lib/assembly-voting-hours";
+import {
+  defaultSchedule,
+  nextSlot,
+  publicationLimit,
+  statusAt,
+  validSchedule,
+  type Schedule,
+} from "../src/lib/live-voting";
+import { publicationDue } from "../src/lib/assembly-voting-hours";
 import { MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import {
   snapshotUrl,
@@ -272,9 +280,18 @@ export const snapshotRows = internalQuery({
 });
 
 export const publishSnapshot = internalAction({
-  args: { force: v.optional(v.boolean()) },
+  args: {
+    force: v.optional(v.boolean()),
+    planned: v.optional(
+      v.object({
+        slot: v.number(),
+        next: v.union(v.number(), v.null()),
+        revision: v.number(),
+      }),
+    ),
+  },
   returns: v.null(),
-  handler: async (ctx, { force }): Promise<null> => {
+  handler: async (ctx, { force, planned }): Promise<null> => {
     const updatedAt = Date.now();
     const intervalMinutes =
       process.env.ASSEMBLY_REFRESH_MINUTES === "60"
@@ -282,7 +299,12 @@ export const publishSnapshot = internalAction({
         : process.env.ASSEMBLY_REFRESH_MINUTES === "30"
           ? 30
           : 10;
-    if (!force && !publicationDue(updatedAt, intervalMinutes)) return null;
+    if (
+      !planned &&
+      (process.env.ASSEMBLY_CONTROL_KEY ||
+        (!force && !publicationDue(updatedAt, intervalMinutes)))
+    )
+      return null;
     const origin = process.env.ASSEMBLY_PUBLISH_ORIGIN;
     const signingKey = process.env.ASSEMBLY_SIGNING_KEY ?? "";
     if (!origin || !signingKey)
@@ -304,6 +326,17 @@ export const publishSnapshot = internalAction({
         archived,
         updatedAt,
         intervalMinutes,
+        ...(planned
+          ? {
+              nextAt: planned.next,
+              scheduleRevision: planned.revision,
+              closingWeek:
+                votingDay(planned.slot - 1).endsAt ===
+                  assemblyVotingWeek(planned.slot - 1).endsAt &&
+                (planned.next === null ||
+                  planned.next > assemblyVotingWeek(planned.slot - 1).endsAt),
+            }
+          : {}),
       };
       const body = JSON.stringify(snapshot);
       const response = await fetch(
@@ -327,7 +360,7 @@ export const publishSnapshot = internalAction({
         throw Error("Invalid archive cursor");
       return nextArchive;
     }
-    const slot = Math.floor(updatedAt / 600000) * 600000;
+    const slot = planned?.slot ?? Math.floor(updatedAt / 600000) * 600000;
     const current = assemblyVotingWeek(force ? updatedAt : slot - 1).startsAt;
     const next = await publish(current, false);
     if (next !== null && next < current) await publish(next, true);
@@ -376,6 +409,7 @@ async function dailyUsage(
   credentialHash: string,
   networkKey: string,
   now: number,
+  control?: Doc<"dailyVoting"> | null,
 ) {
   const expiresAt = votingDay(now).endsAt;
   const read = async (key: string) => ({
@@ -390,7 +424,15 @@ async function dailyUsage(
   const [browser, network, global] = await Promise.all([
     read("browser:" + credentialHash),
     read("network:" + networkKey),
-    read("all"),
+    (async () => {
+      const row = control === undefined ? await globalControl(ctx) : control;
+      if (!row) return read("all");
+      return {
+        key: "control",
+        row:
+          row.counterDay === expiresAt ? row : { ...row, vote: 0, warning: 0 },
+      };
+    })(),
   ]);
   const defaultLimit = Number(process.env.ASSEMBLY_DAILY_LIMIT ?? 3000);
   const override = process.env.ASSEMBLY_DAILY_LIMIT_OVERRIDE?.match(
@@ -431,6 +473,7 @@ async function dailyUsage(
         const { key, row } = entry;
         const list = kind === "vote" ? "voted" : "warned";
         const update = {
+          ...(entry.key === "control" ? { counterDay: expiresAt } : {}),
           vote: row?.vote ?? 0,
           warning: row?.warning ?? 0,
           ...(entry === network
@@ -596,7 +639,9 @@ export const saveRating = internalMutation({
     { term, memberId, credentialHash, score, verifiedChallenge, networkKey },
   ): Promise<RatingResponse> => {
     const now = Date.now();
-    if (!votingOpen(now)) return { status: "unavailable" };
+    const control = await globalControl(ctx);
+    if (!control?.control || !statusAt(control.control, now).open)
+      return { status: "unavailable" };
     const week = assemblyVotingWeek(now);
     const weekStart = week.startsAt;
     if (
@@ -644,7 +689,13 @@ export const saveRating = internalMutation({
       return { status: "cooldown", nextVoteAt: cooldown };
     }
 
-    const usage = await dailyUsage(ctx, credentialHash, networkKey, now);
+    const usage = await dailyUsage(
+      ctx,
+      credentialHash,
+      networkKey,
+      now,
+      control,
+    );
     let allowance = usage.allowance;
     const expiresAt = allowance.resetsAt;
     if (score !== null) {
@@ -803,6 +854,172 @@ export const publishResult = internalMutation({
       publicationScheduled: false,
       changedGuests: [],
     });
+    return null;
+  },
+});
+
+// Keep the global row outside the expiry sweep. Its counters roll over lazily
+// at Belgrade midnight. Reading it in the vote transaction serializes pauses
+// against in-flight submissions without another per-vote database lookup.
+const permanent = Number.MAX_SAFE_INTEGER;
+function globalControl(ctx: QueryCtx) {
+  return ctx.db
+    .query("dailyVoting")
+    .withIndex("by_expiry_key", (q) =>
+      q.eq("expiresAt", permanent).eq("key", "control"),
+    )
+    .unique();
+}
+type Control = NonNullable<Doc<"dailyVoting">["control"]>;
+const scheduleArgs = {
+  on: v.number(),
+  start: v.number(),
+  end: v.number(),
+  paused: v.boolean(),
+  revision: v.number(),
+};
+const resultValidator = v.object({
+  ...scheduleArgs,
+  next: v.union(v.number(), v.null()),
+  used: v.number(),
+  day: v.number(),
+});
+function summary(c: Control) {
+  const { on, start, end, paused, revision, next, used, day } = c;
+  return { on: on ?? 0, start, end, paused, revision, next, used, day };
+}
+async function plan(
+  ctx: MutationCtx,
+  id: Id<"dailyVoting">,
+  schedule: Schedule,
+  revision: number,
+  used: number,
+  now: number,
+  publishSlot: number | null,
+) {
+  const publish = publishSlot !== null && used < publicationLimit;
+  if (publish) used++;
+  const anchor =
+    publishSlot !== null && now - publishSlot < 60000 ? publishSlot : now;
+  const next = nextSlot(schedule, anchor, used);
+  const job =
+    next === null
+      ? undefined
+      : await ctx.scheduler.runAt(next, internal.ratings.publicationTick, {
+          revision,
+          slot: next,
+        });
+  const control: Control = {
+    ...schedule,
+    revision,
+    day: votingDay(now).startsAt,
+    used,
+    next,
+    ...(job ? { job } : {}),
+  };
+  await ctx.db.patch(id, { control });
+  if (publish && publishSlot !== null)
+    await ctx.scheduler.runAfter(0, internal.ratings.publishSnapshot, {
+      planned: { slot: publishSlot, next, revision },
+    });
+  return summary(control);
+}
+
+export const changeSchedule = internalMutation({
+  args: scheduleArgs,
+  returns: resultValidator,
+  handler: async (
+    ctx,
+    { on, start, end, paused, revision },
+  ): Promise<ReturnType<typeof summary>> => {
+    const schedule = { on, start, end, paused };
+    if (
+      !validSchedule(schedule) ||
+      (on !== 0 && votingDay(on).startsAt !== on) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0
+    )
+      throw Error("Invalid schedule");
+    const now = Date.now(),
+      day = votingDay(now),
+      row = await globalControl(ctx);
+    if (!row) {
+      // Bootstrap once, preserving today's pre-migration allowance and reserving
+      // every legacy ten-minute publication that could already have run.
+      if (
+        start !== defaultSchedule.start ||
+        end !== defaultSchedule.end ||
+        paused
+      )
+        throw Error("Initialize the voting schedule first");
+      const old = await ctx.db
+        .query("dailyVoting")
+        .withIndex("by_expiry_key", (q) =>
+          q.eq("expiresAt", day.endsAt).eq("key", "all"),
+        )
+        .unique();
+      const id = await ctx.db.insert("dailyVoting", {
+        key: "control",
+        expiresAt: permanent,
+        counterDay: day.endsAt,
+        vote: old?.vote ?? 0,
+        warning: old?.warning ?? 0,
+      });
+      const minute = (belgradeTimeAsUtc(now) % 86400000) / 60000;
+      const used = Math.min(
+        publicationLimit,
+        Math.max(0, Math.floor((minute - defaultSchedule.start) / 10)),
+      );
+      return plan(ctx, id, schedule, revision, used, now, null);
+    }
+    const old = row.control!;
+    if (
+      revision === old.revision &&
+      on === old.on &&
+      start === old.start &&
+      end === old.end &&
+      paused === old.paused
+    )
+      return summary(old);
+    if (revision <= old.revision) throw Error("Outdated schedule");
+    if (old.job) {
+      const job = await ctx.db.system.get(old.job);
+      if (job?.state.kind === "pending") await ctx.scheduler.cancel(old.job);
+    }
+    const used = old.day === day.startsAt ? old.used : 0;
+    const closing = statusAt(old, now).open && !statusAt(schedule, now).open;
+    const overdue = old.next !== null && old.next <= now ? old.next : null;
+    return plan(
+      ctx,
+      row._id,
+      schedule,
+      revision,
+      used,
+      now,
+      overdue ?? (closing ? now : null),
+    );
+  },
+});
+
+export const publicationTick = internalMutation({
+  args: { revision: v.number(), slot: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { revision, slot }): Promise<null> => {
+    const row = await globalControl(ctx),
+      c = row?.control;
+    if (!row || !c || !c.on || c.revision !== revision || c.next !== slot)
+      return null;
+    const now = Date.now(),
+      used = c.day === votingDay(now).startsAt ? c.used : 0;
+    await plan(
+      ctx,
+      row._id,
+      { on: c.on, start: c.start, end: c.end, paused: c.paused },
+      revision,
+      used,
+      now,
+      slot,
+    );
     return null;
   },
 });

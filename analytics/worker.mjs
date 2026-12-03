@@ -1,3 +1,4 @@
+import { votingDay } from "../src/lib/assembly-voting-week.ts";
 import { DurableObject } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import html from "./dashboard.html";
@@ -5,7 +6,7 @@ import tokens from "../src/app/design-tokens.css";
 import components from "../src/app/components.css";
 import controls from "./controls.generated.mjs";
 import { update, summarize } from "./stats.mjs";
-import { validHours } from "./hours.mjs";
+import { defaultSchedule, validSchedule } from "../src/lib/live-voting.ts";
 import { cloudflare, reconcile, cutoff } from "./guard.mjs";
 
 const base = "/admin/analitika";
@@ -47,6 +48,8 @@ export async function route(request, env, authorize = allowed) {
     return env.ROOM.getByName("site").fetch(request);
   }
   if (request.method !== "GET") return deny();
+  if (pathname === "/api/assembly-time")
+    return env.ROOM.getByName("site").fetch(request);
   if (pathname === "/live-presence") {
     if (
       request.headers.get("Origin") !== origin ||
@@ -100,6 +103,23 @@ const worker = {
 
 export class Presence extends DurableObject {
   async checkUsage() {
+    // Retire undated schedules and cancel any recurring publication job.
+    if (
+      this.env.ASSEMBLY_CONTROL_KEY &&
+      !validSchedule(this.ctx.storage.kv.get("settings")?.schedule) &&
+      !this.ctx.storage.kv.get("pending")
+    ) {
+      const initial = this.settings();
+      this.ctx.storage.kv.put("pending", {
+        ...initial,
+        revision: initial.revision + 1,
+        schedule: { ...defaultSchedule, revision: initial.revision + 1 },
+      });
+    }
+    if (this.ctx.storage.kv.get("pending"))
+      await this.syncSchedule().catch(() =>
+        console.error("Voting schedule synchronization pending"),
+      );
     if (!this.env.USAGE_GUARD_TOKEN) {
       const state = { ...this.ctx.storage.kv.get("guard"), error: "missing" };
       this.ctx.storage.kv.put("guard", state);
@@ -114,11 +134,73 @@ export class Presence extends DurableObject {
       "CREATE TABLE IF NOT EXISTS recent (at INTEGER, visitor TEXT, minutes TEXT)",
     );
   }
-  async fetch(request) {
-    const settings = this.ctx.storage.kv.get("settings") ?? {
-      notice: "",
-      revision: 0,
+  settings() {
+    const saved = this.ctx.storage.kv.get("settings");
+    return {
+      notice: saved?.notice ?? "",
+      revision: saved?.revision ?? 0,
+      schedule: validSchedule(saved?.schedule)
+        ? saved.schedule
+        : { ...defaultSchedule, revision: 0 },
     };
+  }
+  publicState() {
+    const { notice, schedule } = this.settings();
+    return {
+      notice,
+      schedule,
+      now: Date.now(),
+      pending: !!this.ctx.storage.kv.get("pending"),
+    };
+  }
+  broadcast() {
+    const message = JSON.stringify(this.publicState());
+    for (const socket of this.ctx.getWebSockets()) {
+      try {
+        socket.send(message);
+      } catch {
+        /* Closing tab. */
+      }
+    }
+  }
+  async syncSchedule() {
+    const pending = this.ctx.storage.kv.get("pending");
+    if (!pending) return;
+    let schedule = pending.schedule;
+    if (this.env.LOCAL_PREVIEW !== "1") {
+      if (!this.env.ASSEMBLY_CONTROL_KEY)
+        throw Error("Voting control unavailable");
+      const r = await fetch(this.env.VOTING_ORIGIN + "/assembly-control", {
+        method: "POST",
+        redirect: "manual",
+        signal: AbortSignal.timeout(8000),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + this.env.ASSEMBLY_CONTROL_KEY,
+        },
+        body: JSON.stringify(schedule),
+      });
+      if (!r.ok) throw Error("Voting control unavailable");
+      schedule = await r.json();
+      if (!validSchedule(schedule) || schedule.revision !== pending.revision)
+        throw Error("Invalid acknowledgement");
+    }
+    if (this.ctx.storage.kv.get("pending")?.revision !== pending.revision)
+      return;
+    this.ctx.storage.kv.put("settings", { ...pending, schedule });
+    this.ctx.storage.kv.delete("pending");
+    this.broadcast();
+  }
+  async fetch(request) {
+    const settings = this.settings();
+    if (new URL(request.url).pathname === "/api/assembly-time") {
+      return Response.json(this.publicState(), {
+        headers: {
+          "Cache-Control": "no-store",
+          "Access-Control-Allow-Origin": "*",
+        },
+      });
+    }
     if (request.method === "POST") {
       const data = await request.json().catch(() => null);
       if (
@@ -127,33 +209,56 @@ export class Presence extends DurableObject {
         /[\x00-\x1f]/.test(data.notice)
       )
         return new Response(null, { status: 400 });
-      const current = this.ctx.storage.kv.get("settings") ?? settings;
-      if (data.revision !== current.revision)
+      const current = this.settings();
+      if (
+        data.revision !== current.revision ||
+        (this.env.ASSEMBLY_CONTROL_KEY &&
+          !validSchedule(this.ctx.storage.kv.get("settings")?.schedule)) ||
+        this.ctx.storage.kv.get("pending")
+      )
         return new Response(null, { status: 409 });
-      if (data.hours != null && !validHours(data.hours))
+      if (!validSchedule(data.schedule))
         return new Response(null, { status: 400 });
+      const revision = current.revision + 1;
+      const { on, start, end, paused } = data.schedule;
+      if (
+        on !== current.schedule.on &&
+        on !== 0 &&
+        on !== votingDay(Date.now()).startsAt
+      )
+        return new Response(null, { status: 409 });
       const saved = {
         notice: data.notice.trim(),
-        hours: data.hours
-          ? { open: data.hours.open, close: data.hours.close }
-          : null,
-        revision: current.revision + 1,
+        revision,
+        schedule: current.schedule,
       };
-      this.ctx.storage.kv.put("settings", saved);
-      if (saved.notice !== current.notice)
-        for (const socket of this.ctx.getWebSockets()) {
-          try {
-            socket.send(JSON.stringify({ notice: saved.notice }));
-          } catch {
-            /* Closing tab. */
-          }
+      if (
+        on !== current.schedule.on ||
+        start !== current.schedule.start ||
+        end !== current.schedule.end ||
+        paused !== current.schedule.paused
+      ) {
+        this.ctx.storage.kv.put("pending", {
+          ...saved,
+          schedule: { on, start, end, paused, revision },
+        });
+        try {
+          await this.syncSchedule();
+        } catch {
+          return new Response(null, { status: 503 });
         }
-      return Response.json(saved, { headers: { "Cache-Control": "no-store" } });
+      } else {
+        this.ctx.storage.kv.put("settings", saved);
+        this.broadcast();
+      }
+      return Response.json(this.settings(), {
+        headers: { "Cache-Control": "no-store" },
+      });
     }
     if (new URL(request.url).pathname === "/live-presence") {
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
-      server.send(JSON.stringify({ notice: settings.notice }));
+      server.send(JSON.stringify(this.publicState()));
       return new Response(null, { status: 101, webSocket: client });
     }
     const now = Date.now();
@@ -172,7 +277,11 @@ export class Presence extends DurableObject {
     return Response.json(
       {
         ...summarize(open, closed, now),
-        settings,
+        settings: {
+          ...settings,
+          pending: !!this.ctx.storage.kv.get("pending"),
+          now,
+        },
         guard: this.ctx.storage.kv.get("guard"),
         cutoff,
       },

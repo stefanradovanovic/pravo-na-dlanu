@@ -14,7 +14,7 @@ import { useCardRatings, useTopDeputies } from "./card-ratings";
 import { DeputyCardArt } from "./deputy-card-art";
 import { assemblyVotingPaused } from "../../../../convex/ratingContract";
 import { CardRatingActions, VotingNotice } from "./member-rating";
-import { useVotingOpen, votingPeriodLabel } from "./use-voting-hours";
+import { useVotingWindow } from "./use-voting-hours";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
 import { topDeputiesMessage, type RankingMember } from "./deputy-ranking";
@@ -51,8 +51,7 @@ import type {
   mountChamber,
 } from "./chamber-scene";
 
-const tickerNotice =
-  `Због неочекивано велике посећености, принуђени смо да гласање лимитирамо ${votingPeriodLabel}. Хвала на разумевању.`;
+const tickerNotice = "Гласање";
 
 export type SeatViewSelection = ChamberPlace & {
   memberId?: string;
@@ -145,15 +144,9 @@ export function SeatView({
   const countdown = useRef<HTMLSpanElement>(null);
   const countdownId = useId();
   const tickerNoticeId = useId();
-  const [notice, setNotice] = useState("");
-  useEffect(() => {
-    const read = () => setNotice(document.documentElement.dataset.assemblyNotice ?? "");
-    read();
-    window.addEventListener("assembly-notice", read);
-    return () => window.removeEventListener("assembly-notice", read);
-  }, []);
-  const votingOpen = useVotingOpen();
-  const showTicker = (Boolean(notice) || votingOpen === false) && !assemblyVotingPaused;
+  const voting = useVotingWindow();
+  const notice = voting?.message ?? "";
+  const showTicker = !!voting && !assemblyVotingPaused;
   const engine = useRef<ReturnType<typeof mountChamber> | null>(null);
   const [hint, setHint] = useState<CardHint | null>(null);
   const pendingCardClick = useRef(false);
@@ -206,7 +199,7 @@ export function SeatView({
   const initializeView = useEffectEvent(
     (mountedEngine: ReturnType<typeof mountChamber>) => {
       mountedEngine.showTicker(showTicker, notice);
-        mountedEngine.updateStandings(ratings, topDeputies);
+      mountedEngine.updateStandings(ratings, topDeputies);
       mountedEngine.visit(seat, seat.animateEntry);
     },
   );
@@ -453,7 +446,8 @@ export function SeatView({
                 />
               }
             >
-              <ArrowLeft aria-hidden="true" /> <span className="assembly-nav-label">Назад</span>
+              <ArrowLeft aria-hidden="true" />{" "}
+              <span className="assembly-nav-label">Назад</span>
             </DialogClose>
             {state === "ready" && (
               <SeatSearch occupants={occupants} onVisit={onVisit} />

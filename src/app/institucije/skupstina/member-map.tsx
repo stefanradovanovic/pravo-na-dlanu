@@ -321,9 +321,7 @@ function chamberAddress(position: SeatPosition) {
 }
 
 const officers = new Map(
-  presidingIds.map(
-    (id, index) => [id, dais[index + 2]] as const,
-  ),
+  presidingIds.map((id, index) => [id, dais[index + 2]] as const),
 );
 function office(id: string) {
   if (id === speakerId) return "Председник Народне скупштине";
@@ -434,10 +432,7 @@ function MemberCard({
   );
 }
 
-export type OpenChamber = (
-  trigger: HTMLElement,
-  animateEntry: boolean,
-) => void;
+export type OpenChamber = (trigger: HTMLElement, animateEntry: boolean) => void;
 
 export function AssemblyChamberButton({
   onOpen,
@@ -529,7 +524,9 @@ export function MemberMap({
       if (dragged.current && event.touches.length === 1 && event.cancelable)
         event.preventDefault();
     }
-    viewport.addEventListener("touchmove", preventNativePan, { passive: false });
+    viewport.addEventListener("touchmove", preventNativePan, {
+      passive: false,
+    });
     return () => viewport.removeEventListener("touchmove", preventNativePan);
   }, [zoomed]);
 
@@ -579,12 +576,14 @@ export function MemberMap({
         event.detail &&
         dragged.current &&
         viewportRef.current?.contains(event.target)
-      ) return;
+      )
+        return;
       if (
         event.target.closest(
           ".member-map-tools :is(button, a), [data-assembly-chamber-entry]",
         )
-      ) return;
+      )
+        return;
       if (event.target.closest(".member-seat")?.querySelector("input:enabled"))
         return;
       clearSelection();
@@ -924,7 +923,6 @@ export function MemberMap({
           ))}
         </ul>
       </div>
-      {enableSeatView && !view && <VotingNotice />}
       {view && (
         <SeatView
           onVisit={(card, animateEntry) => {
@@ -1041,6 +1039,7 @@ export function MemberMap({
               >
                 Ранг-листа
               </Link>
+              {enableSeatView && !view && <VotingNotice trigger />}
             </div>
             {controls}
           </div>

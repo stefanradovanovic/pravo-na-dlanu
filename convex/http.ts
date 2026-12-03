@@ -1,4 +1,3 @@
-import { votingOpen } from "../src/lib/assembly-voting-hours";
 import { httpRouter } from "convex/server";
 import { internal } from "./_generated/api";
 import { httpAction, type ActionCtx } from "./_generated/server";
@@ -216,6 +215,29 @@ async function verifyChallenge(
 const http = httpRouter();
 
 http.route({
+  path: "/assembly-control",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const key = process.env.ASSEMBLY_CONTROL_KEY;
+    if (!key || request.headers.get("Authorization") !== "Bearer " + key)
+      return new Response(null, { status: 403 });
+    if (assemblyVotingPaused || process.env.ASSEMBLY_WRITES_ENABLED !== "true")
+      return new Response(null, { status: 503 });
+    const { on, start, end, paused, revision } = await request.json();
+    return Response.json(
+      await ctx.runMutation(internal.ratings.changeSchedule, {
+        start,
+        end,
+        on,
+        paused,
+        revision,
+      }),
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }),
+});
+
+http.route({
   path: assemblyRatingPath,
   method: "OPTIONS",
   handler: httpAction(async (_ctx, request) => {
@@ -254,9 +276,7 @@ http.route({
     if (!input) return respond(origin, { status: "invalid" });
     if (
       input.operation === "write" &&
-      (assemblyVotingPaused ||
-        process.env.ASSEMBLY_WRITES_ENABLED !== "true" ||
-        !votingOpen(Date.now()))
+      (assemblyVotingPaused || process.env.ASSEMBLY_WRITES_ENABLED !== "true")
     ) {
       return respond(origin, { status: "unavailable" });
     }

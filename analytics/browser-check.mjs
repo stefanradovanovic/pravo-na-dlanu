@@ -11,7 +11,7 @@ try {
   await page.locator("#notice").waitFor();
   const original = await page.evaluate(() => window.dashboardSettings);
   assert.equal(original.notice, "");
-  assert.ok(!original.hours);
+  assert.equal(original.schedule.paused, false);
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 375);
   await page.evaluate(async () => {
     window.notices = [];
@@ -33,21 +33,34 @@ try {
   await page.waitForFunction(
     () => window.notices.length >= 3 && window.notices.at(-1) === "",
   );
-  await page.locator("#hours input").first().fill("19");
-  await page.locator("#hours input").last().fill("21");
-  await page.getByText("Сачувај за следеће издање").click();
-  await page.locator("a[download]").waitFor();
+
+  async function schedule(start, end) {
+    await page.locator("#hours input").first().fill(start);
+    await page.locator("#hours input").last().fill(end);
+    await page.getByText("Закажи за данас").click();
+    await page.waitForFunction(
+      (start) => window.dashboardSettings.schedule.start === start,
+      Number(start.slice(0, 2)) * 60 + Number(start.slice(3)),
+    );
+  }
+  await schedule("14:15", "17:15");
+  await page.getByText("Паузирај гласање").click();
+  await page.getByText("Настави по распореду").waitFor();
   const d = await (await page.request.get(url + "/data")).json();
-  assert.deepEqual(d.settings.hours, { open: 19, close: 21 });
+  assert.equal(d.settings.schedule.paused, true);
+  assert.equal(d.settings.schedule.end, 1035);
   assert.ok(d.pages.some(([path]) => path === "/institucije/skupstina"));
-  await page.getByText("Откажи промену").click();
-  await page.locator("a[download]").waitFor({ state: "hidden" });
+  await page.getByText("Настави по распореду").click();
+  await page.getByText("Паузирај гласање").waitFor();
+  await schedule("18:00", "20:00");
+  await page.getByText("Уклони термин").click();
+  await page.getByText("Нема термина").waitFor();
   await page.evaluate(() => window.socket.close());
   await page.setViewportSize({ width: 1280, height: 800 });
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 1280);
   assert.deepEqual(errors, []);
   console.log(
-    "Verified mobile and desktop layout, presence, LCD publish/clear and schedule staging/cancellation.",
+    "Verified mobile and desktop layout, presence, LCD publish/clear and live schedule, pause and resume.",
   );
 } finally {
   await browser.close();
