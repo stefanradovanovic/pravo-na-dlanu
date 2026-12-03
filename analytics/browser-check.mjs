@@ -15,6 +15,10 @@ try {
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 375);
   await page.evaluate(async () => {
     window.notices = [];
+    window.scheduleChannel = new BroadcastChannel("assembly-schedule");
+    window.scheduleChannel.onmessage = ({ data }) => {
+      window.confirmedSchedule = data;
+    };
     window.socket = new WebSocket("ws://127.0.0.1:8788/live-presence");
     window.socket.onmessage = (e) =>
       window.notices.push(JSON.parse(e.data).notice);
@@ -44,6 +48,13 @@ try {
     );
   }
   await schedule("14:15", "17:15");
+  await page.waitForFunction(
+    () => window.confirmedSchedule?.schedule.start === 855,
+  );
+  const confirmed = await page.evaluate(() => window.confirmedSchedule);
+  assert.equal(confirmed.schedule.end, 1035);
+  assert.ok(Number.isSafeInteger(confirmed.now));
+  assert.ok(Number.isSafeInteger(confirmed.received));
   await page.getByText("Паузирај гласање").click();
   await page.getByText("Настави по распореду").waitFor();
   const d = await (await page.request.get(url + "/data")).json();

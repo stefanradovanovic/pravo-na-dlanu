@@ -751,7 +751,7 @@ let dismissedUntil: string | undefined;
 
 export function VotingNotice({ trigger = false }: { trigger?: boolean }) {
   const voting = useVotingWindow();
-  if (!voting || (voting.open && !trigger)) return null;
+  if (!voting || voting.open || voting.checking) return null;
   const key = voting.until + voting.message;
   return (
     <VotingDialog
@@ -759,7 +759,6 @@ export function VotingNotice({ trigger = false }: { trigger?: boolean }) {
       until={key}
       message={voting.message}
       trigger={trigger}
-      automatic={!voting.open}
     />
   );
 }
@@ -768,20 +767,18 @@ function VotingDialog({
   until,
   message,
   trigger,
-  automatic,
 }: {
   until: string;
   message: string;
   trigger: boolean;
-  automatic: boolean;
 }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (!automatic || dismissedUntil === until) return;
+    if (dismissedUntil === until) return;
     // Let the chamber enter the browser's top layer before opening its notice.
     const frame = requestAnimationFrame(() => setOpen(true));
     return () => cancelAnimationFrame(frame);
-  }, [until, automatic]);
+  }, [until]);
   return (
     <>
       {trigger && (
