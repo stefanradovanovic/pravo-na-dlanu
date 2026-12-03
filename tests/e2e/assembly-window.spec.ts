@@ -478,7 +478,7 @@ test("a shared limit broadcast closes both controls and explains why on the balc
   await expect(
     page
       .locator(".assembly-seat-view .sr-only")
-      .filter({ hasText: /дневни лимит/ }),
+      .filter({ hasText: /лимит оцена и опомена за овај термин/ }),
   ).toBeAttached();
 });
 
