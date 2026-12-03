@@ -677,7 +677,19 @@ export function VotingPauseNotice() {
           <DialogDescription>
             Због превелике заинтересованости морали смо да привремено обуставимо
             гласање. Оно ће убудуће бити лимитирано на неколико сати дневно.
-            Посетите нас ускоро и сазнајте најновије информације.
+            <span className="mt-2 block">
+              За најновија обавештења запратите овај профил:{" "}
+              <a
+                className="text-link break-all"
+                style={{ display: "inline", font: "inherit" }}
+                href="https://www.instagram.com/iamklara_/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                https://www.instagram.com/iamklara_/
+              </a>
+              .
+            </span>
           </DialogDescription>
         </DialogHeader>
       </DialogContent>
@@ -695,7 +707,7 @@ export function CardRatingActions({
   onDialogCoveredChange?: (covered: boolean) => void;
 }) {
   if (assemblyVotingPaused)
-    return <p className="assembly-card-actions">{pauseTitle}.</p>;
+    return <p className="text-center">{pauseTitle}.</p>;
   return (
     <div
       className="assembly-card-actions"

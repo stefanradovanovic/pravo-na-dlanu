@@ -14,9 +14,26 @@ test("paused voting keeps the archived ranking without a reset or live connectio
   const notice = page.getByRole("dialog", {
     name: "Гласање је привремено обустављено",
   });
-  await expect(notice).toContainText("Посетите нас ускоро");
+  await expect(notice).toContainText("За најновија обавештења запратите овај профил");
+  const profile = "https://www.instagram.com/iamklara_/";
+  const link = notice.getByRole("link", { name: profile });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", profile);
+  const description = notice.locator(".ui-dialog-description");
+  for (const property of ["font-size", "font-family", "font-weight", "line-height"]) {
+    const expected = await description.evaluate(
+      (element, name) => getComputedStyle(element).getPropertyValue(name),
+      property,
+    );
+    await expect(link).toHaveCSS(property, expected);
+  }
   await notice.getByRole("button", { name: "Затвори" }).click();
   await expect(notice).toBeHidden();
+  const warning = page.getByText("Гласање је привремено обустављено.", {
+    exact: true,
+  });
+  await expect(warning).toBeVisible();
+  await expect(warning).toHaveCSS("text-align", "center");
   await expect(
     page.getByRole("button", { name: "Претрага", exact: true }),
   ).toBeVisible();
