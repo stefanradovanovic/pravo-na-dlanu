@@ -2,7 +2,6 @@ import { SourceLink } from "@/components/source-link";
 import data from "../../../../content/assembly-directory.json";
 import { AssemblyShell } from "./assembly-shell";
 import { MemberDirectory } from "./member-directory";
-import { VotingPauseNotice } from "./member-rating";
 
 import { siteMetadata } from "@/lib/social-metadata";
 
@@ -20,7 +19,6 @@ export default function MembersPage() {
       description={`Број посланика: ${data.members.length}`}
       accessedAt={data.accessedAt}
     >
-      <VotingPauseNotice />
       <MemberDirectory
         members={data.members.map(({ academicTitle, ...member }) => ({
           ...member,
