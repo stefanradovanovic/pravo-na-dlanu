@@ -106,11 +106,11 @@ export function statusAt(s: Schedule, now: number) {
     ? "Гласање је привремено паузирано."
     : open
       ? "Гласање је отворено до " + local(next.end) + "."
-      : "Данас можете гласати од " +
+      : "Гласање је заказано за данас од " +
         local(next.start) +
         " до " +
         local(next.end) +
-        ".";
+        " по српском времену.";
   return { open, until, message, paused: s.paused };
 }
 // Space the remaining slots across the remaining open minutes, including close.

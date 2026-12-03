@@ -64,7 +64,7 @@ function NextRefresh({ schedule, now }) {
     label = "Дневни лимит је достигнут";
   else if (due) label = "Чека се потврда следећег термина";
   else if (active && next > now)
-    label = refreshTime.format(next) + " · Београд";
+    label = refreshTime.format(next) + " · српско време";
   return (
     <p role="status">
       Следеће ажурирање резултата · <strong>{label}</strong>
@@ -98,7 +98,7 @@ function Hours({ settings, busy, save }) {
     <section id="hours">
       <div className="line">
         <h2>Време гласања</h2>
-        <small>Београд · само данас</small>
+        <small>Српско време · само данас</small>
       </div>
       <p role="status">
         {settings.pending
@@ -198,7 +198,7 @@ function SiteLimit({ settings, busy, save }) {
         <h2>Лимит гласања за цео сајт</h2>
         <small>
           {scheduled
-            ? period(settings.schedule) + " · Београд"
+            ? period(settings.schedule) + " · српско време"
             : "Нема термина"}
         </small>
       </div>
@@ -218,7 +218,7 @@ function SiteLimit({ settings, busy, save }) {
       </dl>
       <p role="status">
         {usage?.confirmedAt
-          ? `Последња потврда · ${refreshTime.format(usage.confirmedAt)} · Београд`
+          ? `Последња потврда · ${refreshTime.format(usage.confirmedAt)} · српско време`
           : scheduled
             ? "Чекамо прву потврду за овај термин."
             : "Закажите термин гласања да бисте подесили лимит."}
@@ -283,7 +283,7 @@ function Limits({ settings, busy, save }) {
     value.vote !== limits.vote || value.warning !== limits.warning;
   return (
     <section id="limits">
-      <h2>Дневни лимити по кориснику</h2>
+      <h2>Лимити по кориснику у једној рунди</h2>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -312,12 +312,11 @@ function Limits({ settings, busy, save }) {
           ))}
         </div>
         <p>
-          Нула искључује ту радњу. Измена важи одмах и остаје за наредне дане.
-          Већ искоришћене оцене и опомене се рачунају до поноћи по београдском
-          времену.
+          Нула искључује ту радњу. Измена важи одмах и за наредне рунде.
+          Лимити се обнављају када се гласање поново отвори.
         </p>
         <p>
-          Исти посланик може да добије по једну оцену и опомену дневно. Лимити
+          Исти посланик може да добије по једну оцену и опомену у једној рунди. Лимити
           важе и за заједничку мрежу.
         </p>
         <Button type="submit" disabled={busy || !valid || !changed}>
@@ -420,7 +419,7 @@ function Controls({ settings }) {
         {settings.publishedAt && (
           <p>
             Последња ручна објава · {refreshTime.format(settings.publishedAt)} ·
-            Београд
+            српско време
           </p>
         )}
         <Button

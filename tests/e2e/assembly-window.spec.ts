@@ -289,7 +289,7 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
   await page.getByRole("button", { name: "8", exact: true }).click();
   const confirmation = page.locator('[data-rating-feedback="saved"]');
   await expect(confirmation).toHaveText(
-    /^Глас је забележен\s*Бодирога Дејан\s*Преостало данас Оцене 9 од 10 Опомене 5 од 5\s*У реду$/,
+    /^Глас је забележен\s*Бодирога Дејан\s*Преостало у овој рунди Оцене 9 од 10 Опомене 5 од 5\s*У реду$/,
   );
   await confirmation.getByRole("button", { name: "У реду" }).click({
     timeout: 5_000,
@@ -304,7 +304,7 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
   await page.getByRole("button", { name: "Изреци опомену" }).click();
   await page.getByRole("button", { name: "Потврди опомену" }).click();
   await expect(confirmation).toHaveText(
-    /^Опомена је забележена\s*Бодирога Дејан \(−1 поен\)\s*Преостало данас Оцене 9 од 10 Опомене 4 од 5\s*У реду$/,
+    /^Опомена је забележена\s*Бодирога Дејан \(−1 поен\)\s*Преостало у овој рунди Оцене 9 од 10 Опомене 4 од 5\s*У реду$/,
   );
   await expect(confirmation).toHaveAccessibleDescription(
     "Бодирога Дејан (−1 поен)",
@@ -367,7 +367,7 @@ test("voting notice links to Instagram and stays dismissed in the chamber", asyn
   await page.goto("/institucije/skupstina#mapa-poslanika");
   const notice = page.getByRole("dialog", { name: "Време гласања" });
   await expect(notice).toContainText(
-    `Данас можете гласати од ${votingHours.open}:00 до ${votingHours.close}:00.`,
+    `Гласање је заказано за данас од ${votingHours.open}:00 до ${votingHours.close}:00 по српском времену.`,
   );
   await expect(notice).toContainText(
     "За термине будућих гласања пратите профил:",
@@ -388,12 +388,53 @@ test("voting notice links to Instagram and stays dismissed in the chamber", asyn
     page
       .getByRole("dialog", { name: "Поглед са седишта" })
       .getByText(
-        `Данас можете гласати од ${votingHours.open}:00 до ${votingHours.close}:00.`,
+        `Гласање је заказано за данас од ${votingHours.open}:00 до ${votingHours.close}:00 по српском времену.`,
       ),
   ).toBeAttached();
 });
 
-test("personal limits explain midnight and leave the other action available", async ({
+test("a newly scheduled window reaches the balcony LCD and dialog without reloading", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(outside);
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
+      if (value.startsWith("Гласање је заказано"))
+        document.documentElement.dataset.lastCaption = value;
+      return draw.call(this, value, ...args);
+    };
+  });
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  const modal = page.getByRole("dialog", { name: "Време гласања" });
+  await modal.getByRole("button", { name: "Затвори" }).click();
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-last-caption",
+    /заказано/,
+  );
+  await page.evaluate((schedule) => {
+    document.documentElement.dataset.assemblyState = JSON.stringify({
+      now: Date.now() + 1,
+      received: Date.now(),
+      schedule: { ...schedule, start: 1200, end: 1275, revision: 2 },
+      notice: "Нова рунда",
+    });
+    window.dispatchEvent(new Event("assembly-notice"));
+  }, schedule);
+  const message =
+    "Гласање је заказано за данас од 20:00 до 21:15 по српском времену. · Нова рунда";
+  await expect(modal).toContainText(message);
+  await expect(page.locator(".assembly-seat-view p.sr-only")).toContainText(
+    message,
+  );
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-last-caption",
+    message,
+  );
+});
+
+test("personal limits name the round and leave the other action available", async ({
   page,
 }) => {
   test.skip(
@@ -436,7 +477,11 @@ test("personal limits explain midnight and leave the other action available", as
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   await page.getByRole("button", { name: "Оцени рад", exact: true }).click();
-  await expect(page.getByText(/дневни лимит за оцене.*поноћ/)).toBeVisible();
+  await expect(
+    page.getByText(
+      "Достигли сте дневни лимит од 10 оцена за ову рунду гласања.",
+    ),
+  ).toBeVisible();
   await expect(
     page.getByRole("toolbar", { name: "Оцена од 0 до 10" }),
   ).toHaveCount(0);
@@ -445,7 +490,11 @@ test("personal limits explain midnight and leave the other action available", as
   await expect(dialog).toHaveCount(0);
   await page.getByRole("button", { name: "Изреци опомену" }).click();
   await page.getByRole("button", { name: "Потврди опомену" }).click();
-  await expect(page.getByText(/дневни лимит за опомене.*поноћ/)).toBeVisible();
+  await expect(
+    page.getByText(
+      "Достигли сте дневни лимит од 5 опомена за ову рунду гласања.",
+    ),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "У реду" })).toBeVisible();
 });
 
