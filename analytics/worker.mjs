@@ -6,7 +6,6 @@ import html from "./dashboard.html";
 import tokens from "../src/app/design-tokens.css";
 import components from "../src/app/components.css";
 import controls from "./controls.generated.mjs";
-import { update, summarize } from "./stats.mjs";
 import {
   defaultSchedule,
   validSchedule,
@@ -19,7 +18,6 @@ import {
   validSiteLimit,
   validSiteUsage,
 } from "../src/lib/site-voting-usage.ts";
-import { cloudflare, reconcile, cutoff } from "./guard.mjs";
 
 const base = "/admin/analitika";
 let keys;
@@ -82,7 +80,7 @@ export async function route(request, env, authorize = allowed) {
   if (request.method !== "GET") return deny();
   if (pathname === "/api/assembly-time")
     return env.ROOM.getByName("site").fetch(request);
-  if (pathname === "/live-presence") {
+  if (pathname === "/api/assembly-live") {
     if (
       request.headers.get("Origin") !== origin ||
       request.headers.get("Upgrade")?.toLowerCase() !== "websocket"
@@ -116,17 +114,13 @@ export async function route(request, env, authorize = allowed) {
         "Referrer-Policy": "no-referrer",
         "Content-Security-Policy":
           "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
-        "Set-Cookie":
-          "pnd_ignore=1; Path=/; Max-Age=31536000; SameSite=Strict; Secure",
       },
     },
   );
 }
 const worker = {
   async scheduled(_event, env) {
-    const result = await env.ROOM.getByName("site").checkUsage();
-    if (result.error) throw Error("Usage guard: " + result.error);
-    console.log("Usage guard", result.day, result.requests, result.paused);
+    await env.ROOM.getByName("site").syncPendingSchedule();
   },
   fetch(request, env) {
     return route(request, env);
@@ -155,7 +149,7 @@ export class Presence extends DurableObject {
     )
       this.broadcast();
   }
-  async checkUsage() {
+  async syncPendingSchedule() {
     // Retire undated schedules and cancel any recurring publication job.
     if (
       this.env.ASSEMBLY_CONTROL_KEY &&
@@ -173,19 +167,6 @@ export class Presence extends DurableObject {
       await this.syncSchedule().catch(() =>
         console.error("Voting schedule synchronization pending"),
       );
-    if (!this.env.USAGE_GUARD_TOKEN) {
-      const state = { ...this.ctx.storage.kv.get("guard"), error: "missing" };
-      this.ctx.storage.kv.put("guard", state);
-      return state;
-    }
-    return reconcile(cloudflare(this.env), this.ctx.storage.kv, Date.now());
-  }
-  constructor(ctx, env) {
-    super(ctx, env);
-    this.sql = ctx.storage.sql;
-    this.sql.exec(
-      "CREATE TABLE IF NOT EXISTS recent (at INTEGER, visitor TEXT, minutes TEXT)",
-    );
   }
   settings(now = Date.now()) {
     const saved = this.ctx.storage.kv.get("settings");
@@ -468,35 +449,21 @@ export class Presence extends DurableObject {
         },
       );
     }
-    if (new URL(request.url).pathname === "/live-presence") {
+    if (new URL(request.url).pathname === "/api/assembly-live") {
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
       server.send(JSON.stringify(this.publicState()));
       return new Response(null, { status: 101, webSocket: client });
     }
     const now = Date.now();
-    const open = this.ctx
-      .getWebSockets()
-      .map((s) => s.deserializeAttachment())
-      .filter(Boolean);
-    const closed = this.sql
-      .exec("SELECT * FROM recent WHERE at > ?", now - 1800000)
-      .toArray()
-      .map((r) => ({
-        id: r.visitor,
-        at: r.at,
-        minutes: JSON.parse(r.minutes),
-      }));
     return Response.json(
       {
-        ...summarize(open, closed, now),
+        now,
         settings: {
           ...settings,
           pending: !!this.ctx.storage.kv.get("pending"),
           now,
         },
-        guard: this.ctx.storage.kv.get("guard"),
-        cutoff,
       },
       {
         headers: {
@@ -506,30 +473,22 @@ export class Presence extends DurableObject {
       },
     );
   }
-  webSocketMessage(ws, message) {
-    const v = update(ws.deserializeAttachment(), message, Date.now());
-    if (!v) return ws.close(1008, "Invalid update");
-    ws.serializeAttachment(v);
-  }
-  async webSocketClose(ws) {
-    const v = ws.deserializeAttachment();
-    if (!v || Date.now() - v.at >= 1800000) return;
-    ws.serializeAttachment(null);
-    this.sql.exec(
-      "INSERT INTO recent VALUES (?,?,?)",
-      v.at,
-      v.id,
-      JSON.stringify(v.minutes),
-    );
-    if ((await this.ctx.storage.getAlarm()) === null)
-      await this.ctx.storage.setAlarm(Date.now() + 300000);
-  }
-  webSocketError(ws) {
-    return this.webSocketClose(ws);
+  webSocketMessage(socket) {
+    socket.close(1008, "This connection only broadcasts voting updates");
   }
   async alarm() {
-    this.sql.exec("DELETE FROM recent WHERE at <= ?", Date.now() - 1800000);
-    if (this.sql.exec("SELECT 1 FROM recent LIMIT 1").toArray().length)
+    // Let previously collected visitor reports expire on their original schedule.
+    const sql = this.ctx.storage.sql;
+    if (
+      !sql
+        .exec(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'recent'",
+        )
+        .toArray().length
+    )
+      return;
+    sql.exec("DELETE FROM recent WHERE at <= ?", Date.now() - 1800000);
+    if (sql.exec("SELECT 1 FROM recent LIMIT 1").toArray().length)
       await this.ctx.storage.setAlarm(Date.now() + 300000);
   }
 }

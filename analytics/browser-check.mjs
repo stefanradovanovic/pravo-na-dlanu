@@ -6,30 +6,32 @@ try {
   const page = await browser.newPage({ viewport: { width: 375, height: 810 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const url = "http://127.0.0.1:8788/admin/analitika";
+  const origin = `http://127.0.0.1:${process.env.ASSEMBLY_DASHBOARD_PORT || 8788}`;
+  const url = origin + "/admin/analitika";
   await page.goto(url);
   await page.locator("#notice").waitFor();
+  assert.equal(await page.getByText("Посете уживо").count(), 0);
+  assert.ok(
+    !(await page.context().cookies()).some(({ name }) => name === "pnd_ignore"),
+  );
   const original = await page.evaluate(() => window.dashboardSettings);
   assert.equal(original.notice, "");
   assert.equal(original.schedule.paused, false);
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 375);
-  await page.evaluate(async () => {
-    window.notices = [];
-    window.scheduleChannel = new BroadcastChannel("assembly-schedule");
-    window.scheduleChannel.onmessage = ({ data }) => {
-      window.confirmedSchedule = data;
-    };
-    window.socket = new WebSocket("ws://127.0.0.1:8788/live-presence");
-    window.socket.onmessage = (e) =>
-      window.notices.push(JSON.parse(e.data).notice);
-    await new Promise((resolve) => (window.socket.onopen = resolve));
-    window.socket.send(
-      JSON.stringify({
-        id: crypto.randomUUID(),
-        path: "/institucije/skupstina",
-      }),
-    );
-  });
+  await page.evaluate(
+    async (socketUrl) => {
+      window.notices = [];
+      window.scheduleChannel = new BroadcastChannel("assembly-schedule");
+      window.scheduleChannel.onmessage = ({ data }) => {
+        window.confirmedSchedule = data;
+      };
+      window.socket = new WebSocket(socketUrl);
+      window.socket.onmessage = (e) =>
+        window.notices.push(JSON.parse(e.data).notice);
+      await new Promise((resolve) => (window.socket.onopen = resolve));
+    },
+    origin.replace("http:", "ws:") + "/api/assembly-live",
+  );
   await page.fill("#notice", "Пробна порука");
   await page.getByText("Објави поруку", { exact: true }).click();
   await page.waitForFunction(() => window.notices.includes("Пробна порука"));
@@ -60,12 +62,12 @@ try {
   const d = await (await page.request.get(url + "/data")).json();
   assert.equal(d.settings.schedule.paused, true);
   assert.equal(d.settings.schedule.end, 1035);
-  assert.ok(d.pages.some(([path]) => path === "/institucije/skupstina"));
+  assert.deepEqual(Object.keys(d).sort(), ["now", "settings"]);
   await page.getByText("Настави по распореду").click();
   await page.getByText("Паузирај гласање").waitFor();
   await schedule("18:00", "20:00");
   await page.getByText("Уклони термин").click();
-  await page.getByText("Нема термина").waitFor();
+  await page.locator("#hours").getByText("Нема термина").waitFor();
   async function setLimits(vote, warning) {
     await page.locator("#limits input").first().fill(String(vote));
     await page.locator("#limits input").last().fill(String(warning));
@@ -146,7 +148,7 @@ try {
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 1280);
   assert.deepEqual(errors, []);
   console.log(
-    "Verified mobile and desktop layout, presence, LCD publish/clear and live schedule, pause and resume.",
+    "Verified mobile and desktop layout, LCD publish/clear and live schedule, pause and resume.",
   );
 } finally {
   await browser.close();

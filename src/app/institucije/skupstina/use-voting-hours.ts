@@ -35,6 +35,12 @@ let current: State | null = null,
   loading = false;
 let localFull:
   { until: number; revision: number; windowId: number } | undefined;
+let socket: WebSocket | undefined;
+let reconnect: number | undefined;
+let retry = 0;
+const localPreview = () =>
+  process.env.NODE_ENV === "development" && location.hostname === "127.0.0.1";
+const localWorker = `127.0.0.1:${process.env.NEXT_PUBLIC_ASSEMBLY_PREVIEW_PORT || 8788}`;
 function productionClock() {
   return (
     location.hostname === "pravonadlanu.com" ||
@@ -132,11 +138,45 @@ function accept(
   offset = data.now - received;
   update();
 }
-function socket() {
-  const raw = document.documentElement.dataset.assemblyState;
-  if (raw) {
-    const data = JSON.parse(raw);
-    if (data.now > last) accept(data, data.received);
+function connect() {
+  if (document.hidden || socket || reconnect !== undefined) return;
+  const origin = localPreview()
+    ? `ws://${localWorker}`
+    : location.hostname === "pravonadlanu.com"
+      ? "wss://pravonadlanu.com"
+      : "";
+  if (!origin) return;
+  const connection = new WebSocket(origin + "/api/assembly-live");
+  socket = connection;
+  connection.onmessage = ({ data }) => {
+    if (socket !== connection) return;
+    retry = 0;
+    accept(JSON.parse(data), Date.now());
+  };
+  connection.onclose = () => {
+    if (socket !== connection) return;
+    socket = undefined;
+    reconnect = window.setTimeout(
+      () => {
+        reconnect = undefined;
+        connect();
+      },
+      Math.min(300000, 30000 * 2 ** retry++),
+    );
+  };
+}
+function disconnect() {
+  window.clearTimeout(reconnect);
+  reconnect = undefined;
+  const connection = socket;
+  socket = undefined;
+  connection?.close();
+}
+function sync() {
+  if (document.hidden) disconnect();
+  else {
+    connect();
+    refresh();
   }
 }
 function refresh() {
@@ -144,11 +184,8 @@ function refresh() {
   if (document.hidden || loading) return;
   loading = true;
   const start = Date.now();
-  const local =
-    location.hostname === "127.0.0.1" &&
-    document.querySelector("script[data-local-presence]");
-  const origin = local
-    ? "http://127.0.0.1:8788"
+  const origin = localPreview()
+    ? `http://${localWorker}`
     : productionClock()
       ? "https://pravonadlanu.com"
       : "";
@@ -169,7 +206,7 @@ let dashboard: BroadcastChannel | undefined;
 export function subscribeVoting(notify: () => void) {
   listeners.add(notify);
   if (listeners.size === 1) {
-    // Background tabs disconnect from presence. Apply the confirmed schedule
+    // Background tabs disconnect from the socket. Apply the confirmed schedule
     // directly when the owner saves in another tab of this browser.
     if (typeof BroadcastChannel !== "undefined") {
       dashboard = new BroadcastChannel("assembly-schedule");
@@ -177,12 +214,11 @@ export function subscribeVoting(notify: () => void) {
         if (Number.isFinite(data?.received)) accept(data, data.received);
       };
     }
-    window.addEventListener("assembly-notice", socket);
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("pageshow", refresh);
-    window.addEventListener("online", refresh);
-    socket();
-    refresh();
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("pageshow", sync);
+    window.addEventListener("pagehide", disconnect);
+    window.addEventListener("online", sync);
+    sync();
   }
   return () => {
     listeners.delete(notify);
@@ -190,10 +226,11 @@ export function subscribeVoting(notify: () => void) {
     dashboard?.close();
     dashboard = undefined;
     clearTimeout(timer);
-    window.removeEventListener("assembly-notice", socket);
-    document.removeEventListener("visibilitychange", refresh);
-    window.removeEventListener("pageshow", refresh);
-    window.removeEventListener("online", refresh);
+    disconnect();
+    document.removeEventListener("visibilitychange", sync);
+    window.removeEventListener("pageshow", sync);
+    window.removeEventListener("pagehide", disconnect);
+    window.removeEventListener("online", sync);
   };
 }
 export function useVotingWindow() {

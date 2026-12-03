@@ -117,11 +117,6 @@ const assets = await build({
   minify: true,
   define: {
     "process.env.NODE_ENV": '"production"',
-    "process.env.VERCEL": JSON.stringify(process.env.VERCEL ?? ""),
-    "process.env.NEXT_PUBLIC_VERCEL_OBSERVABILITY_CLIENT_CONFIG":
-      JSON.stringify(
-        process.env.NEXT_PUBLIC_VERCEL_OBSERVABILITY_CLIENT_CONFIG ?? "",
-      ),
   },
   outdir: path.join(root, "reader-assets"),
   entryNames: "[name]-[hash]",
@@ -137,9 +132,6 @@ function entryUrl(entryPoint: string) {
 }
 const readerUrl = entryUrl("src/reader/entry.tsx");
 const redirectUrl = entryUrl("src/reader/redirect.ts");
-if (process.env.NEXT_PUBLIC_LIVE_PRESENCE !== "0") {
-  $("body").append('<script type="module" src="/live-presence.js"></script>');
-}
 $("body").append(`<script type="module" src="${readerUrl}"></script>`);
 const template = $.html();
 
