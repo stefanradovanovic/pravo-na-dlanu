@@ -213,8 +213,7 @@ function RankingContent({ term, members, renderName }: RankingProps) {
         </div>
       )}
       <p className="mb-2 text-sm text-muted-foreground">
-        Свака опомена одузима {warningPointPenaltyLabel}. По посланику се
-        рачуна једна опомена истог посетиоца недељно.
+        Свака опомена одузима {warningPointPenaltyLabel}.
       </p>
       {ranked === undefined ? (
         <p role="status">Учитавање…</p>

@@ -6,7 +6,7 @@ import {
   type CardRatingSnapshot,
 } from "../src/app/institucije/skupstina/deputy-ranking";
 
-test("warnings change rank and equal net points share a place", () => {
+test("each recorded warning affects rank and equal net points share a place", () => {
   const members = ["Абел", "Ана", "Бојан", "Вера", "Горан", "Душан"].map(
     (name) => ({
       id: name,
@@ -35,7 +35,7 @@ test("warnings change rank and equal net points share a place", () => {
       ["Бојан", 1, 6, 1, 0, 6],
       ["Вера", 1, 7, 2, 1, 6],
       ["Горан", 3, 0, 1, 0, 0],
-      ["Ана", 4, 2, 1, 3, -1],
+      ["Ана", 4, 2, 1, 4, -2],
       ["Душан", null, 0, 0, 4, -4],
       ["Абел", null, 0, 0, 0, 0],
     ],

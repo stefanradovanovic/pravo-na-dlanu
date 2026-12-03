@@ -4,7 +4,6 @@ type RatingTotal = {
   sum: number;
   count: number;
   warnings?: number;
-  rankingWarnings?: number;
 };
 export type CardStats = {
   place: number | null;
@@ -92,7 +91,7 @@ export function rankDeputies(members: RankingMember[], totals: RatingTotal[]) {
   const entries = members.map(({ id, name }) => {
     const total = totalsByMember.get(id);
     const sum = total?.sum ?? 0;
-    const warnings = total?.rankingWarnings ?? total?.warnings ?? 0;
+    const warnings = total?.warnings ?? 0;
     return {
       memberId: id,
       name,

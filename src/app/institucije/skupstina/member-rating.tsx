@@ -507,7 +507,7 @@ function ratingNotice(action: RatingAction) {
   return {
     title: warning ? "Ваша опомена је забележена." : "Ваш глас је забележен.",
     description: warning
-      ? `Ова опомена одузима ${warningPointPenaltyLabel} на ранг-листи. Следећу опомену овом посланику можете дати у понедељак од 00.00.`
+      ? `Ова опомена одузима ${warningPointPenaltyLabel} на ранг-листи. Можете поново да опоменете овог посланика за ${ratingCooldownHours} сата, а најкасније у понедељак у 00.00.`
       : `Можете поново да оцените рад овог посланика за ${ratingCooldownHours} сата, а најкасније у понедељак у 00.00.`,
   };
 }
