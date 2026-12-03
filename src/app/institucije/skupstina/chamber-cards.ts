@@ -24,6 +24,15 @@ export type CardPlacement = DeputyCard & {
   yaw: number;
   chairHeight: number;
 };
+
+export type CardTile = {
+  canvas: HTMLCanvasElement;
+  left: number;
+  top: number;
+  density: number;
+  stats?: CardStats;
+  portrait?: HTMLImageElement;
+};
 // Let the lower edge overlap the chair back so the card sits in the seat.
 const chairBackOverlap = 0.34;
 
@@ -118,8 +127,10 @@ export function addChamberCards(
   viewer: THREE.Vector3,
   artwork: CardArtwork,
   redraw: () => void,
+  previousTiles?: ReadonlyMap<string, CardTile>,
 ) {
   let active = true;
+  const tiles = new Map<string, CardTile>();
   const sheets: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] =
     [];
   const backArt = document.createElement("canvas");
@@ -209,22 +220,41 @@ export function addChamberCards(
     const positions: number[] = [],
       uvs: number[] = [],
       indices: number[] = [];
-    batch.forEach((card, i) => {
+    for (const [i, card] of batch.entries()) {
       const left = (i % columns) * cardWidth,
         top = Math.floor(i / columns) * cardHeight;
-      let stats: CardStats | undefined;
-      function paint(portrait?: HTMLImageElement) {
+      const tile: CardTile = { canvas, left, top, density: scale };
+      tiles.set(card.id, tile);
+      function paint() {
         ctx.save();
         ctx.translate(left, top);
         ctx.clearRect(0, 0, cardWidth, cardHeight);
-        paintDeputyCard(ctx, card, artwork, stats, portrait);
+        paintDeputyCard(ctx, card, artwork, tile.stats, tile.portrait);
         ctx.restore();
       }
-      paint();
-      if (scale >= 4) {
+      const previous = previousTiles?.get(card.id);
+      if (previous?.density === scale) {
+        tile.stats = previous.stats;
+        tile.portrait = previous.portrait;
+        ctx.drawImage(
+          previous.canvas,
+          previous.left * scale,
+          previous.top * scale,
+          cardWidth * scale,
+          cardHeight * scale,
+          left,
+          top,
+          cardWidth,
+          cardHeight,
+        );
+      } else {
+        paint();
+      }
+      if (scale >= 4 && !tile.portrait) {
         void loadDetailPortrait(card.id).then((portrait) => {
           if (!active || !portrait) return;
-          paint(portrait);
+          tile.portrait = portrait;
+          paint();
           texture.needsUpdate = true;
           redraw();
         });
@@ -253,15 +283,15 @@ export function addChamberCards(
         card,
         updateStats(next) {
           if (
-            stats?.place === next?.place &&
-            stats?.sum === next?.sum &&
-            stats?.warnings === next?.warnings
+            tile.stats?.place === next?.place &&
+            tile.stats?.sum === next?.sum &&
+            tile.stats?.warnings === next?.warnings
           )
             return;
-          stats = next;
+          tile.stats = next;
           ctx.save();
           ctx.translate(left, top);
-          paintCardStats(ctx, stats);
+          paintCardStats(ctx, next);
           ctx.restore();
           texture.needsUpdate = true;
         },
@@ -287,7 +317,7 @@ export function addChamberCards(
       }
       const n = i * 4;
       indices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
-    });
+    }
     geometry.setAttribute(
       "position",
       new THREE.Float32BufferAttribute(positions, 3),
@@ -330,6 +360,7 @@ export function addChamberCards(
     return point.distanceToSquared(localRay.origin) * scale * scale;
   }
   return {
+    tiles,
     updateStandings(standings: CardStandings) {
       for (const item of targets)
         item.updateStats(cardStats(standings, item.card.id));

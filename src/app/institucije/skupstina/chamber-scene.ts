@@ -105,6 +105,8 @@ export function mountChamber(
 
   function mountDestinationCards() {
     if (!pendingSeat) return;
+    // The canvases remain readable after their WebGL textures are disposed.
+    const previousTiles = cards?.tiles;
     cards?.dispose();
     cards = mountSeatCards(
       scene,
@@ -114,6 +116,7 @@ export function mountChamber(
       eye,
       artwork,
       requestDraw,
+      previousTiles,
     );
     cards.updateStandings(ratings?.cards);
     pendingSeat = undefined;
