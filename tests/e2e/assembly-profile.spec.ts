@@ -466,7 +466,7 @@ test("visit neighboring officers directly from the chamber", async ({
     ).toBeInViewport({ ratio: 1 });
     await expect(
       deputy.getByRole("button", { name: "Изреци опомену" }),
-    ).toHaveCount(0);
+    ).toBeInViewport({ ratio: 1 });
     await view.getByRole("button", { name: "Назад на мапу" }).click();
     await expect(
       page.getByRole("radio", { name: new RegExp(name) }),
@@ -622,6 +622,9 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
   const seat = map.getByRole("radio", { name: /Чупић Александар/ });
   const chair = seat.locator("..");
   const profile = map.getByRole("region", { name: "Чупић Александар" });
+  const occupation = profile.getByText(
+    "доцент на Саобраћајном факултету · Сопот",
+  );
   await chair.hover();
   await expect(chair.locator("small")).toContainText(
     "Председник Народне скупштине",
@@ -630,10 +633,10 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
   await page.getByRole("button", { name: "Назад на мапу" }).click();
   await expect(seat).toBeChecked();
   await expect(profile).toContainText("Председник Народне скупштине");
-  await expect(profile).toContainText("доцент · Сопот");
+  await expect(occupation).toBeVisible();
   const portrait = profile.getByRole("img");
   await expect(portrait).toHaveAccessibleName(
-    /Картица: Чупић Александар.*Председник Народне скупштине.*Ранг: .*Бодови: .*Опомене: /,
+    /Картица: Чупић Александар.*Председник Народне скупштине.*Ранг: .*Нето поени: .*Опомене: /,
   );
   await expect
     .poll(() =>
@@ -705,12 +708,9 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
     await expect(profile).toHaveCSS("border-top-width", "0px");
   }
   expect(photo.y + photo.height).toBeLessThan(name.y);
-  await expect(profile.getByText("доцент · Сопот")).toHaveCSS(
-    "text-align",
-    "center",
-  );
+  await expect(occupation).toHaveCSS("text-align", "center");
 
-  await profile.getByText("доцент · Сопот").click();
+  await occupation.click();
   await expect(seat).toBeChecked();
   await seat.press("Escape");
   await expect(profile).toHaveCount(0);

@@ -4,6 +4,7 @@ type RatingTotal = {
   sum: number;
   count: number;
   warnings?: number;
+  rankingWarnings?: number;
 };
 export type CardStats = {
   place: number | null;
@@ -25,11 +26,21 @@ type TopDeputy = {
   memberId: string;
   name: string;
   place: number;
-  sum: number;
+  netPoints: number;
 };
 export type TopDeputies = readonly TopDeputy[] | null | undefined;
 const unrated: CardStats = { place: null, sum: 0, count: 0, warnings: 0 };
 const byName = new Intl.Collator("sr-Cyrl-RS");
+const warningPointPenalty = 1;
+const warningPointUnit =
+  new Intl.PluralRules("sr-Cyrl-RS").select(warningPointPenalty) === "one"
+    ? "поен"
+    : "поена";
+export const warningPointPenaltyLabel = `${warningPointPenalty} ${warningPointUnit}`;
+
+export function deputyNetPoints(points: number, warnings: number) {
+  return points - warningPointPenalty * warnings;
+}
 
 export function topDeputiesMessage(deputies: TopDeputies) {
   if (deputies === null) return "Ранг-листа није доступна.";
@@ -80,32 +91,36 @@ export function rankDeputies(members: RankingMember[], totals: RatingTotal[]) {
   );
   const entries = members.map(({ id, name }) => {
     const total = totalsByMember.get(id);
+    const sum = total?.sum ?? 0;
+    const warnings = total?.rankingWarnings ?? total?.warnings ?? 0;
     return {
       memberId: id,
       name,
       count: total?.count ?? 0,
-      sum: total?.sum ?? 0,
-      warnings: total?.warnings ?? 0,
+      sum,
+      warnings,
+      netPoints: deputyNetPoints(sum, warnings),
     };
   });
   entries.sort((left, right) => {
     const ratedFirst = Number(right.count > 0) - Number(left.count > 0);
-    const points = right.sum - left.sum;
     const warnedFirst =
       left.count === 0 && right.count === 0
         ? Number(right.warnings > 0) - Number(left.warnings > 0)
         : 0;
     return (
       ratedFirst ||
-      points ||
       warnedFirst ||
+      (left.count > 0 && right.count > 0
+        ? right.netPoints - left.netPoints
+        : 0) ||
       byName.compare(left.name, right.name)
     );
   });
   let place = 0;
   return entries.map((entry, index) => {
     if (entry.count === 0) return { ...entry, place: null };
-    if (entries[index - 1]?.sum !== entry.sum) place = index + 1;
+    if (entries[index - 1]?.netPoints !== entry.netPoints) place = index + 1;
     return { ...entry, place };
   });
 }

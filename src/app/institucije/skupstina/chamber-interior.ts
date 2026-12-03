@@ -856,8 +856,12 @@ export function buildInterior(
         }
 
         const firstRow = (lcdHeight - (deputies.length - 1) * 50) / 2;
+        ctx.textAlign = "right";
+        ctx.font = `600 21px ${labelFont}`;
+        ctx.fillStyle = lcdLabel;
+        ctx.fillText("НЕТО ПОЕНИ", 728, firstRow - 34);
         ctx.fillStyle = lcdText;
-        deputies.forEach(({ place, name, sum }, index) => {
+        deputies.forEach(({ place, name, netPoints }, index) => {
           const y = firstRow + index * 50;
           ctx.textAlign = "left";
           ctx.font = `600 36px ${labelFont}`;
@@ -865,7 +869,7 @@ export function buildInterior(
           ctx.fillText(name, 106, y, 482);
           ctx.textAlign = "right";
           ctx.font = `bold 37px ${digitsFont}`;
-          ctx.fillText(ratingNumber.format(sum), 728, y, 120);
+          ctx.fillText(ratingNumber.format(netPoints), 728, y, 120);
         });
       });
     },

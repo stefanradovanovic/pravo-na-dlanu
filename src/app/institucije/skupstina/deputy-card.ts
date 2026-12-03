@@ -1,4 +1,4 @@
-import type { CardStats } from "./deputy-ranking";
+import { deputyNetPoints, type CardStats } from "./deputy-ranking";
 import portraits from "./card-portraits.json";
 import emblems from "./city-emblems.json";
 
@@ -124,7 +124,10 @@ export function formatCardStat(value?: number | null) {
 export function cardStatFields(stats?: CardStats) {
   return [
     ["Ранг", formatCardStat(stats?.place)],
-    ["Бодови", formatCardStat(stats?.sum)],
+    [
+      "Нето поени",
+      formatCardStat(stats && deputyNetPoints(stats.sum, stats.warnings)),
+    ],
     ["Опомене", formatCardStat(stats?.warnings)],
   ] as const;
 }
@@ -141,7 +144,7 @@ export function paintCardStats(
     const x = 48 + i * 48;
     ctx.font = "700 8px Arial, sans-serif";
     ctx.fillStyle = "#ebcfc3";
-    ctx.fillText(label.toLocaleUpperCase("sr"), x, 231);
+    ctx.fillText(label.toLocaleUpperCase("sr"), x, 231, 45);
     ctx.font = "700 15px Arial, sans-serif";
     ctx.fillStyle = cardLettering;
     ctx.fillText(value, x, 247, 45);

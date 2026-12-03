@@ -1,7 +1,6 @@
 import { MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import { v } from "convex/values";
 import directory from "../content/assembly-directory.json";
-import { isPresidingOfficer } from "../src/lib/assembly-presidium";
 import { assemblyVotingWeek } from "../src/lib/assembly-voting-week";
 import { components, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -117,18 +116,19 @@ async function guestRatingCooldowns(
       ])
     : [null, null];
   const { vote, warning } = legacyLastActions(legacy);
+  const warnedBeforeRollout = (legacy?.warnings ?? 0) > 0;
   return {
     weekly,
+    warnedBeforeRollout,
     nextVoteAt: availableAt(
       Math.max(weekly?.lastVotedAt ?? -Infinity, vote ?? -Infinity),
       now,
       week.endsAt,
     ),
-    nextWarningAt: availableAt(
-      Math.max(weekly?.lastWarningAt ?? -Infinity, warning ?? -Infinity),
-      now,
-      week.endsAt,
-    ),
+    nextWarningAt:
+      weekly?.lastWarningAt != null || warnedBeforeRollout
+        ? week.endsAt
+        : availableAt(warning ?? -Infinity, now, week.endsAt),
   };
 }
 
@@ -235,26 +235,72 @@ const rankingFields = {
   count: v.number(),
   sum: v.number(),
   warnings: v.number(),
+  rankingWarnings: v.optional(v.number()),
 };
+
+function warningRows(
+  ctx: QueryCtx,
+  total: Doc<"deputyRatingTotals"> | undefined | null,
+) {
+  if (!total?.warnings) return [];
+  return ctx.db
+    .query("deputyRatings")
+    .withIndex("by_deputy_week_and_warnings", (q) =>
+      q
+        .eq("term", total.term)
+        .eq("memberId", total.memberId)
+        .eq("weekStart", total.weekStart)
+        .gt("warnings", 0),
+    )
+    .take(total.warnings);
+}
+
+async function rankingWarningCount(
+  ctx: QueryCtx,
+  weekly: Doc<"deputyRatingTotals"> | undefined | null,
+  carriedOver?: Doc<"deputyRatingTotals"> | null,
+) {
+  if (weekly?.rankingWarnings !== undefined) return weekly.rankingWarnings;
+  const warnings = (weekly?.warnings ?? 0) + (carriedOver?.warnings ?? 0);
+  if (warnings <= 1) return warnings;
+  // Before the weekly limit, a guest could warn repeatedly or appear in both rows.
+  const [current, carried] = await Promise.all([
+    warningRows(ctx, weekly),
+    warningRows(ctx, carriedOver),
+  ]);
+  return new Set([...current, ...carried].map(({ guestId }) => guestId)).size;
+}
 
 async function rankingTotals(ctx: QueryCtx, term: number, weekStart: number) {
   // Each indexed round holds at most one total per deputy.
   const weekly = await totalsForWeek(ctx, term, weekStart).collect();
-  if (weekStart !== rolloutWeekStart) return weekly;
+  const carriedOver =
+    weekStart === rolloutWeekStart
+      ? await totalsForWeek(ctx, term).collect()
+      : [];
+  const weeklyByMember = new Map(weekly.map((row) => [row.memberId, row]));
+  const carriedByMember = new Map(
+    carriedOver.map((row) => [row.memberId, row]),
+  );
+  const members = new Set([
+    ...weeklyByMember.keys(),
+    ...carriedByMember.keys(),
+  ]);
 
-  const carriedOver = await totalsForWeek(ctx, term).collect();
-  const totals = new Map(carriedOver.map((row) => [row.memberId, row]));
-  for (const row of weekly) {
-    const previous = totals.get(row.memberId);
-    totals.set(row.memberId, {
-      ...row,
-      memberName: row.memberName ?? previous?.memberName,
-      count: row.count + (previous?.count ?? 0),
-      sum: row.sum + (previous?.sum ?? 0),
-      warnings: (row.warnings ?? 0) + (previous?.warnings ?? 0),
-    });
-  }
-  return [...totals.values()];
+  return Promise.all(
+    [...members].map(async (memberId) => {
+      const current = weeklyByMember.get(memberId);
+      const carried = carriedByMember.get(memberId);
+      return {
+        memberId,
+        memberName: current?.memberName ?? carried?.memberName,
+        count: (current?.count ?? 0) + (carried?.count ?? 0),
+        sum: (current?.sum ?? 0) + (carried?.sum ?? 0),
+        warnings: (current?.warnings ?? 0) + (carried?.warnings ?? 0),
+        rankingWarnings: await rankingWarningCount(ctx, current, carried),
+      };
+    }),
+  );
 }
 
 export const ranking = query({
@@ -266,10 +312,11 @@ export const ranking = query({
   ) => {
     if (term !== directory.term) return [];
     const totals = await rankingTotals(ctx, term, weekStart);
-    return totals.flatMap(({ memberId, count, sum, warnings = 0 }) =>
-      (count > 0 || warnings > 0) && memberNames.has(memberId)
-        ? [{ memberId, count, sum, warnings }]
-        : [],
+    return totals.flatMap(
+      ({ memberId, count, sum, warnings, rankingWarnings }) =>
+        (count > 0 || warnings > 0) && memberNames.has(memberId)
+          ? [{ memberId, count, sum, warnings, rankingWarnings }]
+          : [],
     );
   },
 });
@@ -302,18 +349,20 @@ export const archivedRanking = query({
   handler: async (ctx, { term, weekStart }) => {
     if (term !== directory.term) return [];
     const totals = await rankingTotals(ctx, term, weekStart);
-    return totals.flatMap(({ memberId, memberName, count, sum, warnings = 0 }) =>
-      count > 0 || warnings > 0
-        ? [
-            {
-              memberId,
-              memberName: memberName ?? memberNames.get(memberId) ?? null,
-              count,
-              sum,
-              warnings,
-            },
-          ]
-        : [],
+    return totals.flatMap(
+      ({ memberId, memberName, count, sum, warnings, rankingWarnings }) =>
+        count > 0 || warnings > 0
+          ? [
+              {
+                memberId,
+                memberName: memberName ?? memberNames.get(memberId) ?? null,
+                count,
+                sum,
+                warnings,
+                rankingWarnings,
+              },
+            ]
+          : [],
     );
   },
 });
@@ -378,13 +427,18 @@ export const privateRating = internalQuery({
   ): Promise<{ rating: PrivateRating; cooldown: RatingCooldown | null }> => {
     const week = assemblyVotingWeek(now);
     const guest = await findGuest(ctx, credentialHash);
-    const { weekly, ...deadlines } = await guestRatingCooldowns(
-      ctx, { term, memberId }, guest?._id, week, now,
+    const { weekly, nextVoteAt, nextWarningAt } = await guestRatingCooldowns(
+      ctx,
+      { term, memberId },
+      guest?._id,
+      week,
+      now,
     );
     const state = {
       registered: !!guest,
       score: weekly?.score ?? null,
-      ...deadlines,
+      nextVoteAt,
+      nextWarningAt,
     };
     if (!cooldownFor) return { rating: state, cooldown: null };
 
@@ -469,7 +523,6 @@ export const saveRating = internalMutation({
     const weekStart = week.startsAt;
     if (
       !isCurrentDeputy(term, memberId) ||
-      (score === "warning" && isPresidingOfficer(term, memberId)) ||
       (score !== null && score !== "warning" && !isRatingScore(score))
     ) {
       return { status: "invalid" };
@@ -497,8 +550,18 @@ export const saveRating = internalMutation({
         };
     }
 
-    const { weekly: oldRating, nextVoteAt, nextWarningAt } =
-      await guestRatingCooldowns(ctx, { term, memberId }, guest?._id, week, now);
+    const {
+      weekly: oldRating,
+      warnedBeforeRollout,
+      nextVoteAt,
+      nextWarningAt,
+    } = await guestRatingCooldowns(
+      ctx,
+      { term, memberId },
+      guest?._id,
+      week,
+      now,
+    );
     const cooldown = score === "warning" ? nextWarningAt : nextVoteAt;
     if (score !== null && cooldown !== null) {
       return { status: "cooldown", nextVoteAt: cooldown };
@@ -552,7 +615,7 @@ export const saveRating = internalMutation({
       registered: true,
       score: lastScore,
       nextVoteAt: isVote ? expiresAt : nextVoteAt,
-      nextWarningAt: score === "warning" ? expiresAt : nextWarningAt,
+      nextWarningAt: score === "warning" ? week.endsAt : nextWarningAt,
     };
     if (score === null && previousCount === 0 && previousWarnings === 0)
       return { status: "ok", rating };
@@ -562,6 +625,17 @@ export const saveRating = internalMutation({
     const sumChange = score === null ? -previousSum : points;
     const warningsChange =
       score === null ? -previousWarnings : Number(score === "warning");
+    const totals = await findTotals(ctx, term, memberId, weekStart);
+    let rankingWarnings = totals?.rankingWarnings;
+    if (warningsChange !== 0) {
+      const carriedOver =
+        rankingWarnings === undefined && weekStart === rolloutWeekStart
+          ? await findTotals(ctx, term, memberId)
+          : null;
+      const previous = await rankingWarningCount(ctx, totals, carriedOver);
+      rankingWarnings =
+        previous + (warnedBeforeRollout ? 0 : Math.sign(warningsChange));
+    }
     const guestUpdate = {
       score: lastScore,
       warnings: previousWarnings + warningsChange,
@@ -589,7 +663,6 @@ export const saveRating = internalMutation({
       recordedAt: now,
     });
 
-    const totals = await findTotals(ctx, term, memberId, weekStart);
     const count = (totals?.count ?? 0) + countChange;
     const sum = (totals?.sum ?? 0) + sumChange;
     const warnings = (totals?.warnings ?? 0) + warningsChange;
@@ -628,6 +701,7 @@ export const saveRating = internalMutation({
       count,
       sum,
       warnings,
+      rankingWarnings,
       changedGuests,
       publicationScheduled,
     };

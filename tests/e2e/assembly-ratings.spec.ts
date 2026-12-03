@@ -54,7 +54,7 @@ async function routeGuestRequests(page: Page, endpoint: URL, network?: string) {
 async function deputiesWithActivity(table: Locator) {
   const ids = await table.locator("tbody tr").evaluateAll((rows) =>
     rows.flatMap((row) => {
-      const [, , warnings, , ratings] = row.querySelectorAll("td");
+      const [, , , warnings, , ratings] = row.querySelectorAll("td");
       const link = row.querySelector("a");
       return link &&
         (ratings.textContent !== "0" ||
@@ -162,7 +162,7 @@ test("the ranking column headings stay visible while rows scroll", async ({
       };
     });
     expect(position.offset).toBeGreaterThan(0);
-    expect(position.headers).toHaveLength(6);
+    expect(position.headers).toHaveLength(7);
     for (const top of position.headers) expect(top).toBeCloseTo(0, 0);
   }
 
@@ -177,7 +177,7 @@ test("the ranking column headings stay visible while rows scroll", async ({
   await checkHeader(panel.getByRole("region", { name: "Табела ранг-листе" }));
 });
 
-test("ratings and warnings have separate cooldowns capped at the weekly reset", async ({
+test("ratings keep their cooldown and each guest can warn once per deputy per week", async ({
   baseURL,
   page,
   request,
@@ -242,10 +242,7 @@ test("ratings and warnings have separate cooldowns capped at the weekly reset", 
     const { rating: warned } = await warning.json();
     expect(warned.score).toBe(7);
     expect(warned.nextVoteAt).toBe(rating.nextVoteAt);
-    expect(warned.nextWarningAt).toBeGreaterThanOrEqual(
-      expiry(warningStartedAt),
-    );
-    expect(warned.nextWarningAt).toBeLessThanOrEqual(expiry(Date.now()));
+    expect(warned.nextWarningAt).toBe(endsAt);
 
     const repeatWarning = await write(
       firstGuest,
@@ -304,12 +301,16 @@ test("ratings and warnings have separate cooldowns capped at the weekly reset", 
     );
     expect(sameWarningNetwork.status()).toBe(429);
     expect(Number(sameWarningNetwork.headers()["retry-after"])).toBeGreaterThan(
-      (warned.nextWarningAt - Date.now()) / 1_000 - 1,
+      (expiry(warningStartedAt) - Date.now()) / 1_000 - 1,
     );
-    expect(await sameWarningNetwork.json()).toMatchObject({
-      status: "network-cooldown",
-      nextVoteAt: warned.nextWarningAt,
-    });
+    const networkWarningCooldown = await sameWarningNetwork.json();
+    expect(networkWarningCooldown.status).toBe("network-cooldown");
+    expect(networkWarningCooldown.nextVoteAt).toBeGreaterThanOrEqual(
+      expiry(warningStartedAt),
+    );
+    expect(networkWarningCooldown.nextVoteAt).toBeLessThanOrEqual(
+      expiry(Date.now()),
+    );
 
     const submitted: RatingRequest[] = [];
     page.on("request", (request) => {
@@ -539,7 +540,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     .click();
   await expect(rankingPage).toHaveURL(`${assemblyPath}/rang-lista`);
   const ranking = rankingPage.getByRole("table", {
-    name: "Ранг-листа по укупном броју поена",
+    name: "Ранг-листа по нето поенима",
   });
   await expect(ranking.locator("tbody tr")).toHaveCount(
     directory.members.length,
@@ -571,7 +572,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
   let visitorCredential: string | undefined;
   async function write(
     credential: string,
-    score: number | null,
+    score: number | "warning" | null,
     challenge?: string,
     memberId = deputy.id,
   ) {
@@ -601,6 +602,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     await expect(assemblyResults).toHaveCount(0);
     await expect(homepageResults).toHaveCount(0);
     await expect(deputyRow.getByRole("cell")).toHaveText([
+      "—",
       "—",
       "0",
       "0",
@@ -656,13 +658,13 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     await expect(popup).not.toBeAttached();
     const trigger = page.getByRole("button", { name: "Оцените рад" });
     await expect(trigger).toBeFocused();
-    await expect(deputyTotals).toHaveText(["6", "0", "6", "1"]);
+    await expect(deputyTotals).toHaveText(["6", "6", "0", "6", "1"]);
     const duplicate = await write(visitorCredential!, 10);
     expect(duplicate.status()).toBe(429);
     const cooldown = await duplicate.json();
     expect(cooldown.status).toBe("cooldown");
     expect(cooldown.nextVoteAt).toBeGreaterThan(Date.now());
-    await expect(deputyTotals).toHaveText(["6", "0", "6", "1"]);
+    await expect(deputyTotals).toHaveText(["6", "6", "0", "6", "1"]);
 
     for (const credential of fixtureCredentials) {
       expect((await write(credential, 8, dummyChallenge)).status()).toBe(200);
@@ -670,7 +672,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     await Promise.all([
       expect(assemblyResults).toHaveText("Укупно поена: 78 (10)"),
       expect(homepageResults).toHaveText("Укупно поена: 78 (10)"),
-      expect(deputyTotals).toHaveText(["78", "0", "7,8", "10"]),
+      expect(deputyTotals).toHaveText(["78", "78", "0", "7,8", "10"]),
     ]);
 
     const zeroRating = await write(zeroRatingCredential, 0, dummyChallenge);
@@ -679,26 +681,37 @@ test("homepage, Assembly and ranking share live vote totals", async ({
       registered: true,
       score: 0,
     });
-    await expect(deputyTotals).toHaveText(["78", "0", "7,1", "11"]);
+    await expect(deputyTotals).toHaveText(["78", "78", "0", "7,1", "11"]);
     expect((await write(zeroRatingCredential, 8)).status()).toBe(429);
     expect((await write(zeroRatingCredential, null)).status()).toBe(200);
-    await expect(deputyTotals).toHaveText(["78", "0", "7,8", "10"]);
+    await expect(deputyTotals).toHaveText(["78", "78", "0", "7,8", "10"]);
 
     for (const credential of [...fixtureCredentials, visitorCredential!]) {
       expect(
         (await write(credential, 7, undefined, otherDeputy.id)).status(),
       ).toBe(200);
     }
-    await expect(otherTotals).toHaveText(["70", "0", "7", "10"]);
+    await expect(otherTotals).toHaveText(["70", "70", "0", "7", "10"]);
     expect(await rankOf(deputyRow)).toBeLessThan(await rankOf(otherRow));
-    for (const credential of extraRankingCredentials) {
+    for (const [index, credential] of extraRankingCredentials.entries()) {
       expect(
-        (await write(credential, 7, dummyChallenge, otherDeputy.id)).status(),
+        (
+          await write(credential, 4 + index, dummyChallenge, otherDeputy.id)
+        ).status(),
       ).toBe(200);
     }
-    await expect(otherTotals).toHaveText(["84", "0", "7", "12"]);
-    await expect(deputyTotals).toHaveText(["78", "0", "7,8", "10"]);
+    await expect(otherTotals).toHaveText(["79", "79", "0", "6,6", "12"]);
+    await expect(deputyTotals).toHaveText(["78", "78", "0", "7,8", "10"]);
     expect(await rankOf(otherRow)).toBeLessThan(await rankOf(deputyRow));
+    for (const credential of extraRankingCredentials) {
+      expect(
+        (
+          await write(credential, "warning", undefined, otherDeputy.id)
+        ).status(),
+      ).toBe(200);
+    }
+    await expect(otherTotals).toHaveText(["77", "79", "2", "6,6", "12"]);
+    expect(await rankOf(deputyRow)).toBeLessThan(await rankOf(otherRow));
 
     await page
       .getByRole("region", { name: "Народна скупштина", exact: true })
@@ -800,17 +813,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
   }
   try {
     for (const id of presidingIds) {
-      const response = await request.post(endpoint.href, {
-        headers: { Origin: origin },
-        data: {
-          operation: "write",
-          term: directory.term,
-          memberId: id,
-          credential,
-          score: "warning",
-        },
-      });
-      expect(response.status()).toBe(400);
+      expect((await write(id, "warning")).status()).toBe(200);
     }
     const first = await openSeat(voted);
     const warnings = await warningCount(first);
@@ -841,6 +844,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
     await expect(rankingTable.getByRole("columnheader")).toHaveText([
       "Место",
       "Посланик",
+      "Нето поени",
       "Поени",
       "Опомене",
       "Просек",
@@ -867,6 +871,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
     await voteHeader.scrollIntoViewIfNeeded();
     await expect(voteHeader).toBeInViewport({ ratio: 0.99 });
     await expect(row.locator("td:nth-child(n+3)")).toHaveText([
+      String(7 - warnings),
       "7",
       String(warnings),
       "7",
@@ -874,7 +879,15 @@ test("card votes and warnings have independent cooldowns and update the live lea
     ]);
     const rank = await row.getByRole("cell").first().innerText();
     await expect(first.getByRole("img")).toHaveAccessibleName(
-      new RegExp("Ранг: " + rank + ".*Бодови: 7.*Опомене: " + warnings + "\\."),
+      new RegExp(
+        "Ранг: " +
+          rank +
+          ".*Нето поени: " +
+          (7 - warnings) +
+          ".*Опомене: " +
+          warnings +
+          "\\.",
+      ),
     );
     await warn.click();
     await page.getByRole("button", { name: "Потврди опомену" }).click();
@@ -896,11 +909,16 @@ test("card votes and warnings have independent cooldowns and update the live lea
     await repeatWarningDialog.getByRole("button", { name: "Затвори" }).click();
     await expect(first.getByRole("img")).toHaveAccessibleName(
       new RegExp(
-        "Ранг: " + rank + ".*Бодови: 7.*Опомене: " + (warnings + 1) + "\\.",
+        "Ранг: \\d+.*Нето поени: " +
+          (7 - (warnings + 1)) +
+          ".*Опомене: " +
+          (warnings + 1) +
+          "\\.",
       ),
     );
     await expect(row.getByRole("cell")).toHaveText([
-      rank,
+      /^\d+$/,
+      String(7 - (warnings + 1)),
       "7",
       String(warnings + 1),
       "7",
@@ -909,7 +927,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
     const panel = await openSeat(warned);
     const previousWarnings = await warningCount(panel);
     await expect(panel.getByRole("img")).toHaveAccessibleName(
-      /Ранг: —.*Бодови: 0/,
+      new RegExp("Ранг: —.*Нето поени: " + -previousWarnings),
     );
     const viewport = page.viewportSize()!;
     async function expectCompactCenteredDialog(dialog: Locator) {
@@ -952,14 +970,24 @@ test("card votes and warnings have independent cooldowns and update the live lea
       exact: true,
     });
     await expect(warningDialog).toHaveAccessibleDescription(warned.name);
+    await expect(
+      warningDialog.getByText("Опомена одузима 1 поен на ранг-листи."),
+    ).toBeVisible();
     await expectCompactCenteredDialog(warningDialog);
     await page.getByRole("button", { name: "Потврди опомену" }).click();
     await expect(
       page.getByRole("heading", { name: "Ваша опомена је забележена." }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("dialog", { name: "Ваша опомена је забележена." }),
+    ).toHaveAccessibleDescription(/Ова опомена одузима 1 поен на ранг-листи\./);
     await expect(panel.getByRole("img")).toHaveAccessibleName(
       new RegExp(
-        "Ранг: —.*Бодови: 0.*Опомене: " + (previousWarnings + 1) + "\\.",
+        "Ранг: —.*Нето поени: " +
+          -(previousWarnings + 1) +
+          ".*Опомене: " +
+          (previousWarnings + 1) +
+          "\\.",
       ),
     );
     await seatView.getByRole("button", { name: "Назад на мапу" }).click();
@@ -968,13 +996,18 @@ test("card votes and warnings have independent cooldowns and update the live lea
       .getByRole("img");
     await expect(portrait).toHaveAccessibleName(
       new RegExp(
-        "Ранг: —.*Бодови: 0.*Опомене: " + (previousWarnings + 1) + "\\.",
+        "Ранг: —.*Нето поени: " +
+          -(previousWarnings + 1) +
+          ".*Опомене: " +
+          (previousWarnings + 1) +
+          "\\.",
       ),
     );
     const warnedRow = ranking.getByRole("row").filter({
       has: ranking.getByRole("link", { name: warned.name, exact: true }),
     });
     await expect(warnedRow.getByRole("cell")).toHaveText([
+      "—",
       "—",
       "0",
       String(previousWarnings + 1),
@@ -984,6 +1017,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
     expect((await write(warned.id, 10)).status()).toBe(200);
     await expect(warnedRow.getByRole("cell")).toHaveText([
       /^\d+$/,
+      String(10 - (previousWarnings + 1)),
       "10",
       String(previousWarnings + 1),
       "10",
@@ -991,6 +1025,8 @@ test("card votes and warnings have independent cooldowns and update the live lea
     ]);
     expect((await write(warned.id, 9)).status()).toBe(429);
   } finally {
-    await Promise.all([write(voted.id, null), write(warned.id, null)]);
+    await Promise.all(
+      [voted.id, warned.id, ...presidingIds].map((id) => write(id, null)),
+    );
   }
 });

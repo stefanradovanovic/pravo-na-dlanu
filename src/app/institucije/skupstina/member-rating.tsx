@@ -10,7 +10,6 @@ import {
   useState,
 } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { isPresidingOfficer } from "@/lib/assembly-presidium";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +30,7 @@ import {
   type RatingResponse,
 } from "../../../../convex/ratingContract";
 import type { Member } from "./member-map";
+import { warningPointPenaltyLabel } from "./deputy-ranking";
 import {
   ratingConfiguration as configuration,
   ratingNumber,
@@ -439,9 +439,16 @@ function RatingChoices({
       ) : (
         <div className="assembly-rating-choices">
           {warning ? (
-            <Button onClick={(event) => activate("warning", event.detail > 0)}>
-              Потврди опомену
-            </Button>
+            <>
+              <p className="text-sm text-muted-foreground">
+                Опомена одузима {warningPointPenaltyLabel} на ранг-листи.
+              </p>
+              <Button
+                onClick={(event) => activate("warning", event.detail > 0)}
+              >
+                Потврди опомену
+              </Button>
+            </>
           ) : (
             <Toolbar
               aria-label="Оцена од 0 до 10"
@@ -500,7 +507,7 @@ function ratingNotice(action: RatingAction) {
   return {
     title: warning ? "Ваша опомена је забележена." : "Ваш глас је забележен.",
     description: warning
-      ? `Следећу опомену овом посланику можете дати за ${ratingCooldownHours} сата, а најкасније у понедељак у 00.00.`
+      ? `Ова опомена одузима ${warningPointPenaltyLabel} на ранг-листи. Следећу опомену овом посланику можете дати у понедељак од 00.00.`
       : `Можете поново да оцените рад овог посланика за ${ratingCooldownHours} сата, а најкасније у понедељак у 00.00.`,
   };
 }
@@ -656,14 +663,12 @@ export function CardRatingActions({
         action="vote"
         onDialogCoveredChange={onDialogCoveredChange}
       />
-      {!isPresidingOfficer(term, member.id) && (
-        <RatingDialog
-          member={member}
-          term={term}
-          action="warning"
-          onDialogCoveredChange={onDialogCoveredChange}
-        />
-      )}
+      <RatingDialog
+        member={member}
+        term={term}
+        action="warning"
+        onDialogCoveredChange={onDialogCoveredChange}
+      />
     </div>
   );
 }
