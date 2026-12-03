@@ -14,6 +14,7 @@ import { useCardRatings, useTopDeputies } from "./card-ratings";
 import { DeputyCardArt } from "./deputy-card-art";
 import { assemblyVotingPaused } from "../../../../convex/ratingContract";
 import { CardRatingActions, VotingNotice } from "./member-rating";
+import { votingPeriodLabel } from "./use-voting-hours";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
 import { topDeputiesMessage, type RankingMember } from "./deputy-ranking";
@@ -47,6 +48,9 @@ import type {
   ChamberPlace,
   mountChamber,
 } from "./chamber-scene";
+
+const tickerNotice =
+  `Због неочекивано велике посећености, принуђени смо да гласање лимитирамо ${votingPeriodLabel}. Хвала на разумевању.`;
 
 export type SeatViewSelection = ChamberPlace & {
   memberId?: string;
@@ -138,6 +142,7 @@ export function SeatView({
   const ratingDialogOpen = useRef(false);
   const countdown = useRef<HTMLSpanElement>(null);
   const countdownId = useId();
+  const tickerNoticeId = useId();
   const engine = useRef<ReturnType<typeof mountChamber> | null>(null);
   const [hint, setHint] = useState<CardHint | null>(null);
   const pendingCardClick = useRef(false);
@@ -228,6 +233,7 @@ export function SeatView({
           (remaining) => {
             if (countdown.current) countdown.current.textContent = remaining;
           },
+          tickerNotice,
         );
         initializeView(engine.current);
         setState("ready");
@@ -284,7 +290,9 @@ export function SeatView({
           tabIndex={state === "ready" ? 0 : -1}
           aria-label="Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
           aria-describedby={
-            !assemblyVotingPaused && state === "ready" ? countdownId : undefined
+            !assemblyVotingPaused && state === "ready"
+              ? `${countdownId} ${tickerNoticeId}`
+              : undefined
           }
           onKeyDown={(event) => {
             if (event.key === "Enter") {
@@ -363,9 +371,14 @@ export function SeatView({
           aria-hidden="true"
         />
         {!assemblyVotingPaused && (
-          <span id={countdownId} role="timer" className="sr-only">
-            Гласање се ресетује за: <span ref={countdown} />
-          </span>
+          <>
+            <span id={countdownId} role="timer" className="sr-only">
+              Гласање се ресетује за: <span ref={countdown} />
+            </span>
+            <p id={tickerNoticeId} className="sr-only">
+              {tickerNotice}
+            </p>
+          </>
         )}
         {state === "ready" && (
           <section aria-label="Топ 5" className="sr-only">

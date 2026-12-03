@@ -44,6 +44,7 @@ export function mountChamber(
   activityLayer: HTMLDivElement,
   showHint: (hint: CardHint | null) => void,
   showCountdown: (countdown: string) => void,
+  tickerNotice: string,
 ) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -74,7 +75,9 @@ export function mountChamber(
   scene.add(sun);
 
   const interior = buildInterior(scene, rows, requestDraw);
-  const ticker = mountVotingTicker(scene);
+  const ticker = assemblyVotingPaused
+    ? undefined
+    : mountVotingTicker(scene, tickerNotice, renderer.capabilities.maxTextureSize);
   const activity = mountChamberRatingActivity(activityLayer, requestDraw);
   let cards: ReturnType<typeof mountSeatCards> | undefined;
   const eye = new THREE.Vector3();
@@ -86,6 +89,7 @@ export function mountChamber(
     targetPitch = 0,
     turning = false,
     frame = 0;
+  let tickerTimer: number | undefined;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let travel:
     | {
@@ -217,6 +221,12 @@ export function mountChamber(
       }
     }
     camera.rotation.set(viewPitch, viewHeading, 0, "YXZ");
+    const tickerDelay = ticker?.update(
+      now,
+      camera,
+      !travel && !turning,
+      reducedMotion.matches,
+    );
     const moving = cards.updateLift(
       Math.max(1 / 120, Math.min(delta / 1000, 1 / 30)),
       activity.worldGlows,
@@ -258,8 +268,11 @@ export function mountChamber(
       showHint(null);
     }
     if (travel || turning || moving) requestDraw();
+    else if (tickerDelay !== undefined)
+      tickerTimer = window.setTimeout(requestDraw, tickerDelay);
   }
   function requestDraw() {
+    window.clearTimeout(tickerTimer);
     if (!frame) frame = requestAnimationFrame(draw);
   }
   let viewportWidth = 0;
@@ -282,13 +295,16 @@ export function mountChamber(
   let week = assemblyVotingWeek(Date.now());
   function updateClock() {
     window.clearTimeout(clockTimer);
-    if (document.hidden) return;
+    if (document.hidden) {
+      window.clearTimeout(tickerTimer);
+      ticker?.update(performance.now(), camera, false, reducedMotion.matches);
+      return;
+    }
     const now = Date.now();
     if (now < week.startsAt || now >= week.endsAt)
       week = assemblyVotingWeek(now);
     const countdown = formatVotingCountdown(week.endsAt, now);
     interior.paintVotingCountdown(countdown);
-    ticker.paint(countdown);
     showCountdown(
       countdown.map(({ value, label }) => `${value} ${label}`).join(", "),
     );
@@ -369,11 +385,12 @@ export function mountChamber(
       document.removeEventListener("visibilitychange", updateClock);
       reducedMotion.removeEventListener("change", requestDraw);
       window.clearTimeout(clockTimer);
+      window.clearTimeout(tickerTimer);
       cancelAnimationFrame(frame);
       activity.clear();
       cards?.dispose();
       interior.dispose();
-      ticker.dispose();
+      ticker?.dispose();
       sun.shadow.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
