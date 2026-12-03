@@ -1,8 +1,22 @@
 import { assemblyVotingPaused } from "../../convex/ratingContract";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { dismissVotingNotice } from "./voting-notice";
 
 test.beforeEach(dismissVotingNotice);
+
+async function openMapForKeyboard(page: Page) {
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  if (!assemblyVotingPaused) return;
+  // Wait for the notice to mount before the locator handler dismisses it.
+  // Otherwise its focus change can swallow the first Enter key.
+  const notice = page.getByRole("dialog", {
+    name: "Гласање је привремено обустављено",
+  });
+  await page.waitForFunction(() =>
+    document.querySelector('[role="dialog"][data-open]'),
+  );
+  await expect(notice).toBeHidden();
+}
 
 const assembly = "#institucija-narodna-skupstina";
 const cupicCard = /Картица: Чупић Александар/;
@@ -111,7 +125,7 @@ test("look around from a floor seat and return to the seating map", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await openMapForKeyboard(page);
   const map = page.getByRole("region", { name: "Распоред у Великој сали" });
   const seat = map.getByRole("radio", { name: "Бакић Јово" });
   await seat.press("Enter");
@@ -190,7 +204,7 @@ test("the rear-row sightline clears the cards in front of the speaker", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await openMapForKeyboard(page);
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const view = page.getByRole("dialog", { name: "Поглед са седишта" });
   await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
