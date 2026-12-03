@@ -62,6 +62,16 @@ export default function RootLayout({
           <BackToTop />
         </div>
         <MobileNavigation />
+        {process.env.NEXT_PUBLIC_LIVE_PRESENCE !== "0" && (
+          <script
+            async
+            type="module"
+            src="/live-presence.js"
+            data-local-presence={
+              process.env.NODE_ENV === "development" ? "1" : undefined
+            }
+          />
+        )}
         {process.env.VERCEL === "1" && <SiteAnalytics />}
       </body>
     </html>

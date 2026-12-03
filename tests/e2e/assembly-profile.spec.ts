@@ -1,3 +1,6 @@
+import votingHours from "../../public/assembly-hours.json" with { type: "json" };
+const openAt = Date.UTC(2026, 11, 10, votingHours.open - 1);
+const outside = new Date(openAt - 3_600_000);
 import { assemblyVotingPaused } from "../../convex/ratingContract";
 import { expect, test, type Page } from "@playwright/test";
 import { dismissVotingNotice } from "./voting-notice";
@@ -124,7 +127,7 @@ test("look around from a floor seat and return to the seating map", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
+  await page.clock.setFixedTime(outside);
   await openMapForKeyboard(page);
   const map = page.getByRole("region", { name: "Распоред у Великој сали" });
   const seat = map.getByRole("radio", { name: "Бакић Јово" });
@@ -204,7 +207,7 @@ test("the rear-row sightline clears the cards in front of the speaker", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
+  await page.clock.setFixedTime(outside);
   await openMapForKeyboard(page);
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const view = page.getByRole("dialog", { name: "Поглед са седишта" });
@@ -308,7 +311,7 @@ test("the selected deputy shields the portrait and the gaps around its buttons",
     assemblyVotingPaused,
     "Voting buttons are hidden during the pause.",
   );
-  await page.clock.setFixedTime(new Date("2026-12-10T18:00:00Z"));
+  await page.clock.setFixedTime(new Date(openAt + 600000));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
@@ -497,7 +500,7 @@ test("visit neighboring officers directly from the chamber", async ({
   page,
   hasTouch,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-12-10T18:00:00Z"));
+  await page.clock.setFixedTime(new Date(openAt + 600000));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
   const speaker = page.getByRole("radio", { name: /Чупић Александар/ });
@@ -573,7 +576,7 @@ test("open the 3D chamber from the homepage title", async ({
   page,
   hasTouch,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
+  await page.clock.setFixedTime(outside);
   await page.addInitScript(() => {
     const fillText = CanvasRenderingContext2D.prototype.fillText;
     const previousText = new WeakMap<HTMLCanvasElement, string>();

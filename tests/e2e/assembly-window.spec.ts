@@ -1,3 +1,6 @@
+import votingHours from "../../public/assembly-hours.json" with { type: "json" };
+const openAt = Date.UTC(2026, 11, 10, votingHours.open - 1);
+const outside = new Date(openAt - 3_600_000);
 import { expect, test } from "@playwright/test";
 import { assemblyVotingPaused } from "../../convex/ratingContract";
 import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week";
@@ -5,7 +8,7 @@ import saved from "../../content/assembly-ranking-archive.json" with { type: "js
 import directory from "../../content/assembly-directory.json" with { type: "json" };
 
 test.skip(assemblyVotingPaused, "Voting is paused");
-const instant = Date.parse("2026-12-10T17:10:00Z");
+const instant = openAt + 600000;
 const weekStart = assemblyVotingWeek(instant).startsAt;
 const deputy = directory.members[0];
 
@@ -40,7 +43,7 @@ test("public rankings use the shared snapshot and display the local schedule", a
   await page.goto("/institucije/skupstina/rang-lista");
   await expect(page.getByText(/Последње ажурирање/)).toBeVisible();
   await expect(page.getByText(/Гласање је отворено/)).toContainText(
-    "Гласање је отворено од 18:00 до 20:00.",
+    `Гласање је отворено од ${votingHours.open}:00 до ${votingHours.close}:00.`,
   );
   await expect(
     page.getByRole("row").filter({ hasText: deputy.name }),
@@ -155,11 +158,11 @@ test("saved standings survive an unavailable public endpoint only in their own w
 test("voting notice links to Instagram and stays dismissed in the chamber", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
+  await page.clock.setFixedTime(outside);
   await page.goto("/institucije/skupstina#mapa-poslanika");
   const notice = page.getByRole("dialog", { name: "Време гласања" });
   await expect(notice).toContainText(
-    "Због велике посећености, гласање је лимитирано. Од сада можете гласати од 18:00 до 20:00.",
+    `Због велике посећености, гласање је лимитирано. Од сада можете гласати од ${votingHours.open}:00 до ${votingHours.close}:00.`,
   );
   await expect(
     notice.getByRole("link", { name: "https://www.instagram.com/iamklara_/" }),
@@ -176,7 +179,7 @@ test("voting notice links to Instagram and stays dismissed in the chamber", asyn
     page
       .getByRole("dialog", { name: "Поглед са седишта" })
       .getByText(
-        "Због неочекивано велике посећености, принуђени смо да гласање лимитирамо од 18:00 до 20:00. Хвала на разумевању.",
+        `Због неочекивано велике посећености, принуђени смо да гласање лимитирамо од ${votingHours.open}:00 до ${votingHours.close}:00. Хвала на разумевању.`,
       ),
   ).toBeAttached();
 });
@@ -185,7 +188,7 @@ test("Cloudflare time switches the notice and MP controls together without reloa
   page,
 }) => {
   // The device is three hours slow throughout the voting window.
-  await page.clock.install({ time: new Date("2026-12-03T13:58:00Z") });
+  await page.clock.install({ time: new Date(openAt - 3 * 3600000 - 120000) });
   await page.route("**/api/assembly-time", async (route) => {
     const now = await page.evaluate(() => Date.now());
     await route.fulfill({ json: { now: now + 3 * 3600000 } });
@@ -210,14 +213,14 @@ test("Cloudflare time switches the notice and MP controls together without reloa
     .getByText(/Гласање је отворено од/);
   await expect(hours).toHaveCount(0);
   await expect(ticker).toHaveCount(0);
-  await page.clock.fastForward(2 * 3600000);
+  await page.clock.fastForward((votingHours.close - votingHours.open) * 3600000);
   await expect(notice).toBeVisible();
   await notice.getByRole("button", { name: "Затвори" }).click();
   await expect(vote).toHaveCount(0);
   await expect(warning).toHaveCount(0);
   await expect(hours).toBeVisible();
   await expect(ticker).toBeAttached();
-  await page.clock.fastForward(22 * 3600000);
+  await page.clock.fastForward((24 - votingHours.close + votingHours.open) * 3600000);
   await expect(vote).toBeVisible();
   await expect(warning).toBeVisible();
   await expect(hours).toHaveCount(0);

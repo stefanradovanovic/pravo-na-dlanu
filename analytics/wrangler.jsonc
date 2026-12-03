@@ -1,0 +1,29 @@
+{
+  "name": "pravo-live",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "vars": {
+    "ACCESS_TEAM": "royal-sound-9ec8",
+    "ACCESS_AUD": "dc47a0195ca316db0569bd21a6469666fdff953c4dc75fa4705a9a021f1e7574"
+  },
+  "routes": [
+    {
+      "pattern": "pravonadlanu.com/live-presence",
+      "zone_name": "pravonadlanu.com",
+    },
+    {
+      "pattern": "pravonadlanu.com/admin/analitika*",
+      "zone_name": "pravonadlanu.com",
+    },
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "Presence" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Presence"] }],
+  "rules": [
+    { "type": "Text", "globs": ["**/*.css", "**/*.html"], "fallthrough": true },
+  ],
+}

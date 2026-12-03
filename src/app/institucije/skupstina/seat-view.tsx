@@ -145,7 +145,15 @@ export function SeatView({
   const countdown = useRef<HTMLSpanElement>(null);
   const countdownId = useId();
   const tickerNoticeId = useId();
-  const showTicker = useVotingOpen() === false && !assemblyVotingPaused;
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    const read = () => setNotice(document.documentElement.dataset.assemblyNotice ?? "");
+    read();
+    window.addEventListener("assembly-notice", read);
+    return () => window.removeEventListener("assembly-notice", read);
+  }, []);
+  const votingOpen = useVotingOpen();
+  const showTicker = (Boolean(notice) || votingOpen === false) && !assemblyVotingPaused;
   const engine = useRef<ReturnType<typeof mountChamber> | null>(null);
   const [hint, setHint] = useState<CardHint | null>(null);
   const pendingCardClick = useRef(false);
@@ -197,14 +205,14 @@ export function SeatView({
 
   const initializeView = useEffectEvent(
     (mountedEngine: ReturnType<typeof mountChamber>) => {
-      mountedEngine.showTicker(showTicker);
+      mountedEngine.showTicker(showTicker, notice);
         mountedEngine.updateStandings(ratings, topDeputies);
       mountedEngine.visit(seat, seat.animateEntry);
     },
   );
   useEffect(() => {
-    engine.current?.showTicker(showTicker);
-  }, [showTicker]);
+    engine.current?.showTicker(showTicker, notice);
+  }, [showTicker, notice]);
   useEffect(() => {
     engine.current?.visit(seat, seat.animateEntry);
     ratingDialogOpen.current = false;
@@ -386,7 +394,7 @@ export function SeatView({
             </span>
             {showTicker && (
               <p id={tickerNoticeId} className="sr-only">
-                {tickerNotice}
+                {notice || tickerNotice}
               </p>
             )}
           </>

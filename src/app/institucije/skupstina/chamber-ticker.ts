@@ -122,7 +122,8 @@ export function mountVotingTicker(
   notice: string,
   maxTextureSize: number,
 ) {
-  const { texture, columns } = noticeTexture(notice, maxTextureSize, true);
+  let { texture, columns } = noticeTexture(notice, maxTextureSize, true);
+  let custom = "";
   const material = new THREE.MeshBasicMaterial({
     map: texture,
     side: THREE.BackSide,
@@ -150,6 +151,17 @@ export function mountVotingTicker(
   let column = 0;
 
   return {
+    setNotice(message: string) {
+      if (custom === message) return;
+      custom = message;
+      texture.dispose();
+      stillTexture?.dispose();
+      stillTexture = undefined;
+      ({ texture, columns } = noticeTexture(custom || notice, maxTextureSize, true));
+      material.map = texture;
+      column = 0;
+      lastStep = undefined;
+    },
     setVisible(visible: boolean) {
       display.visible = bezel.visible = visible;
       lastStep = undefined;
@@ -157,7 +169,7 @@ export function mountVotingTicker(
     update(now: number, camera: THREE.Camera, settled: boolean, reduce: boolean) {
       if (!display.visible) return;
       if (reduce) {
-        stillTexture ??= noticeTexture(stillNotice, maxTextureSize, false).texture;
+        stillTexture ??= noticeTexture(custom || stillNotice, maxTextureSize, false).texture;
         material.map = stillTexture;
       } else {
         material.map = texture;

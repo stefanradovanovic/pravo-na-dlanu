@@ -1,3 +1,6 @@
+import { votingHours } from "../src/lib/assembly-voting-hours";
+// These dated scenarios exercise a fixed winter evening window in this isolated test process.
+Object.assign(votingHours, { open: 18, close: 20 });
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";

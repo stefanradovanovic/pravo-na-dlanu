@@ -1,3 +1,6 @@
+import { votingHours } from "../src/lib/assembly-voting-hours";
+// These dated scenarios exercise a fixed winter evening window in this isolated test process.
+Object.assign(votingHours, { open: 18, close: 20 });
 import { generateKeyPairSync } from "node:crypto";
 import { signSnapshot } from "../src/lib/assembly-signature";
 import {

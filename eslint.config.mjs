@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     "public/pdfjs/**",
     "convex/_generated/**",
     "work/**",
+    "analytics/.wrangler/**",
+    "analytics/controls.generated.mjs",
     ".cache/**",
     "next-env.d.ts",
   ]),

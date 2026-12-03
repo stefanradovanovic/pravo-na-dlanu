@@ -319,7 +319,8 @@ export function mountChamber(
 
   return {
     visit,
-    showTicker(visible: boolean) {
+    showTicker(visible: boolean, notice: string) {
+      ticker?.setNotice(notice);
       ticker?.setVisible(visible);
       requestDraw();
     },
