@@ -38,7 +38,7 @@ test("public rankings use the shared snapshot and display the local schedule", a
   });
   await page.goto("/institucije/skupstina/rang-lista");
   await expect(page.getByText(/Последње ажурирање/)).toContainText(
-    "18:00 до 21:00",
+    "Гласање је отворено од 18:00 до 21:00.",
   );
   await expect(
     page.getByRole("row").filter({ hasText: deputy.name }),

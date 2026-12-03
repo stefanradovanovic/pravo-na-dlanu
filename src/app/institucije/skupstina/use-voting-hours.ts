@@ -35,4 +35,4 @@ export const votingHoursLabel =
   votingHours.open +
   ":00 до " +
   votingHours.close +
-  ":00 по београдском времену.";
+  ":00.";
