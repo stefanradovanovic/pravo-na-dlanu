@@ -524,7 +524,7 @@ export function LearningWorkspace({ catalog }: { catalog: LearningCatalog }) {
                     {due.length === 0 && (
                       <p className="learning-notice">
                         {nextReviewAt !== null
-                          ? `Следеће понављање: ${new Date(nextReviewAt).toLocaleString("sr-RS", { timeZone: "Europe/Belgrade", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} (београдско време). `
+                          ? `Следеће понављање: ${new Date(nextReviewAt).toLocaleString("sr-RS", { timeZone: "Europe/Belgrade", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} (српско време). `
                           : "Нема питања за понављање. "}
                         У међувремену можете да истражите нову тему.
                       </p>

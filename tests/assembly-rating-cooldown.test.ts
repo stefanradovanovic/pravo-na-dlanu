@@ -9,6 +9,7 @@ import type { internal } from "../convex/_generated/api";
 import {
   cleanDailyVoting,
   changeLimits,
+  changeSchedule,
   changeSiteLimit,
   privateRating,
   snapshotRows,
@@ -20,6 +21,7 @@ const hour = 60 * 60 * 1_000;
 const day = 24 * hour;
 const now = Date.parse("2026-12-03T18:00:00Z");
 const { startsAt, endsAt } = assemblyVotingWeek(now);
+const close = now + hour;
 const midnight = votingDay(now).endsAt;
 const target = { term: directory.term, memberId: "30" };
 const guest = { _id: "guest", credentialHash: "credential" };
@@ -47,10 +49,17 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
     counterDay: midnight,
     vote:
       daily.find((r) => r.key === "all" && r.expiresAt === midnight)?.vote ?? 0,
-    control: schedule,
+    control: {
+      ...schedule,
+      revision: 0,
+      used: 12,
+      day: schedule.on,
+      next: null,
+    },
   });
   const ctx = {
     db: {
+      system: { get: async () => null },
       query(table: string) {
         let rows = tables[table] ?? [];
         const range = {
@@ -120,8 +129,17 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
   ) => Promise<FunctionReturnType<Rank>>;
   return {
     closures,
+    change: (revision: number, start: number, end: number, paused = false) =>
+      Reflect.get(changeSchedule, "_handler")(ctx, {
+        ...schedule,
+        revision,
+        start,
+        end,
+        paused,
+      }),
     scheduleToday: () => {
-      schedule.on = votingDay(Date.now()).startsAt;
+      (daily.find((r) => r.key === "control")!.control as typeof schedule).on =
+        votingDay(Date.now()).startsAt;
     },
     setLimits: (vote: number, warning: number, revision: number) =>
       Reflect.get(changeLimits, "_handler")(ctx, { vote, warning, revision }),
@@ -131,9 +149,6 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
         revision,
         windowId: schedule.windowId,
       }),
-    startWindow: (windowId: number) => {
-      schedule.windowId = windowId;
-    },
     submit: (
       memberId: string,
       score: number | "warning" | null,
@@ -202,13 +217,13 @@ test("an active vote from before weekly archives still blocks a repeat vote", as
   });
   assert.deepEqual((await read()).cooldown, {
     source: "browser",
-    remainingMs: midnight - now,
+    remainingMs: close - now,
   });
   assert.deepEqual(await vote(), {
     status: "cooldown",
-    nextVoteAt: midnight,
+    nextVoteAt: close,
   });
-  assert.equal((await read({ now: now + 23 * hour })).cooldown, null);
+  assert.equal((await read({ now: close })).cooldown, null);
 });
 
 test("existing votes and every recorded warning carry into the first weekly ranking", async (t) => {
@@ -240,7 +255,7 @@ test("existing votes and every recorded warning carry into the first weekly rank
   ]);
   assert.equal(
     (await read({ cooldownFor: "warning" })).rating.nextWarningAt,
-    midnight,
+    close,
   );
   assert.equal(
     (await read({ cooldownFor: "warning", now: endsAt })).rating.nextWarningAt,
@@ -278,22 +293,22 @@ test("a second warning is accepted on the next Belgrade day and adds to the week
   });
   assert.equal(
     (await read({ cooldownFor: "warning" })).rating.nextWarningAt,
-    midnight,
+    close,
   );
   currentTime += 1000;
-  assert.deepEqual(await warn(), { status: "cooldown", nextVoteAt: midnight });
+  assert.deepEqual(await warn(), { status: "cooldown", nextVoteAt: close });
 
   currentTime = now + day - hour;
   scheduleToday();
   assert.deepEqual(await warn(), {
     status: "ok",
     recordedAt: currentTime,
-    allowance: { vote: 10, warning: 4, full: false, resetsAt: midnight + day },
+    allowance: { vote: 10, warning: 4, full: false, resetsAt: close + day },
     rating: {
       registered: true,
       score: 7,
       nextVoteAt: null,
-      nextWarningAt: midnight + day,
+      nextWarningAt: close + day,
     },
   });
   assert.deepEqual(await rank(), [
@@ -301,7 +316,7 @@ test("a second warning is accepted on the next Belgrade day and adds to the week
   ]);
 });
 
-test("an active network cooldown carries over only until the weekly reset", async (t) => {
+test("a network duplicate is blocked until the window closes", async (t) => {
   const beforeReset = endsAt - 5 * hour;
   t.mock.method(Date, "now", () => beforeReset);
   const { read, vote } = ratingHandlers({
@@ -320,12 +335,12 @@ test("an active network cooldown carries over only until the weekly reset", asyn
     (await read({ now: beforeReset, networkKey: "network" })).cooldown,
     {
       source: "network",
-      remainingMs: 5 * hour,
+      remainingMs: hour,
     },
   );
   assert.deepEqual(await vote(), {
     status: "network-cooldown",
-    nextVoteAt: endsAt,
+    nextVoteAt: beforeReset + hour,
   });
   assert.equal(
     (await read({ now: endsAt, networkKey: "network" })).cooldown,
@@ -360,6 +375,53 @@ test("a write that reaches the mutation at closing is rejected after the schedul
   );
 });
 
+test("new windows refresh both quotas and duplicate checks without clearing weekly results", async (t) => {
+  let clock = now;
+  t.mock.method(Date, "now", () => clock);
+  const { change, setLimits, submit, read, rank } = ratingHandlers({
+    ratingGuests: [guest, { _id: "other", credentialHash: "other" }],
+  });
+  await setLimits(1, 1, 1);
+  const id = target.memberId;
+  for (const score of [8, "warning"] as const)
+    assert.equal((await submit(id, score)).status, "ok");
+  await change(1, 1080, 1230);
+  assert.equal((await read()).allowance.vote, 0);
+  await change(2, 1260, 1320);
+  clock += 2 * hour;
+  assert.equal((await read({ now: clock })).cooldown, null);
+  assert.equal((await read({ now: clock })).allowance.warning, 1);
+  for (const score of [10, "warning"] as const) {
+    assert.equal((await submit(id, score)).status, "ok");
+    assert.equal(
+      (await submit(id, score, "credential", "different")).status,
+      "cooldown",
+    );
+    assert.equal((await submit(id, score, "other")).status, "network-cooldown");
+  }
+  await change(3, 1260, 1350);
+  assert.equal((await submit(id, 10)).status, "cooldown");
+  await change(4, 1260, 1350, true);
+  await change(5, 1260, 1350);
+  assert.equal((await submit(id, 9)).status, "ok");
+  assert.deepEqual(await rank(), [
+    { memberId: id, count: 3, sum: 27, warnings: 2 },
+  ]);
+});
+
+test("the two openings during the repeated autumn hour have separate limits", async (t) => {
+  let clock = Date.parse("2026-10-25T00:00:00Z");
+  t.mock.method(Date, "now", () => clock);
+  const { change, vote, read } = ratingHandlers({ ratingGuests: [guest] });
+  await change(1, 135, 165);
+  clock += hour / 2;
+  assert.equal((await vote()).status, "ok");
+  assert.equal((await vote()).status, "cooldown");
+  clock += hour;
+  assert.equal((await read({ now: clock })).allowance.vote, 10);
+  assert.equal((await vote()).status, "ok");
+});
+
 test("dashboard limits retain spent votes, allow zero and reject stale edits", async (t) => {
   t.mock.method(Date, "now", () => now);
   const { submit, setLimits, read } = ratingHandlers({ ratingGuests: [guest] });
@@ -378,7 +440,7 @@ test("dashboard limits retain spent votes, allow zero and reject stale edits", a
     warning: 1,
     limits: { vote: 3, warning: 1 },
     full: false,
-    resetsAt: midnight,
+    resetsAt: close,
   });
   assert.equal((await submit(b.id, "warning")).status, "ok");
 });
@@ -402,7 +464,7 @@ test("daily quotas follow both identities, remain separate and survive withdrawa
     for (const score of [10, "warning"] as const)
       assert.deepEqual(await submit(ids[11], score, browser, network), {
         status: "daily-limit",
-        allowance: { vote: 0, warning: 0, full: false, resetsAt: midnight },
+        allowance: { vote: 0, warning: 0, full: false, resetsAt: close },
       });
   }
   assert.equal(
@@ -443,12 +505,12 @@ test("the shared ceiling applies across networks and a new Belgrade day can have
   );
 });
 
-test("a new window resets only the shared allowance within the same day", async (t) => {
-  t.mock.method(Date, "now", () => now);
-  const { submit, setLimits, setWindowLimit, startWindow, read } =
-    ratingHandlers({
-      ratingGuests: [guest, { _id: "other", credentialHash: "other" }],
-    });
+test("a second same-day window resets shared and personal allowances", async (t) => {
+  let clock = now;
+  t.mock.method(Date, "now", () => clock);
+  const { submit, setLimits, setWindowLimit, change, read } = ratingHandlers({
+    ratingGuests: [guest, { _id: "other", credentialHash: "other" }],
+  });
   const [a, b, c] = directory.members;
   await setLimits(1, 1, 1);
   await setWindowLimit(1, 2);
@@ -460,12 +522,13 @@ test("a new window resets only the shared allowance within the same day", async 
   await setWindowLimit(2, 3);
   assert.equal((await submit(b.id, "warning", "other", "other")).status, "ok");
   assert.equal((await read()).allowance.full, true);
-  startWindow(4);
-  const { allowance } = await read();
+  clock = close + hour / 2;
+  await change(4, 1230, 1350);
+  const { allowance } = await read({ now: clock });
   assert.equal(allowance.full, false);
-  assert.equal(allowance.vote, 0);
+  assert.equal(allowance.vote, 1);
   assert.equal(allowance.siteLimitWindow, 4);
-  assert.equal((await submit(c.id, 5)).status, "daily-limit");
+  assert.equal((await submit(c.id, 5)).status, "ok");
   assert.equal((await submit(c.id, 5, "other", "other")).status, "ok");
 });
 
@@ -492,7 +555,7 @@ test("a dated ceiling applies only on its Belgrade calendar day", async (t) => {
     vote: 10,
     warning: 5,
     full: false,
-    resetsAt: midnight,
+    resetsAt: close,
   });
   assert.equal((await read({ now: midnight })).allowance.full, false);
   process.env.ASSEMBLY_DAILY_LIMIT = "0";

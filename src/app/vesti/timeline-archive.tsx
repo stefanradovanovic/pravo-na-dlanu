@@ -14,7 +14,7 @@ function TimelineIntro() {
     <header className="timeline-intro">
       <h1>Вести</h1>
       <p className="heading-description">
-        Изабрани догађаји у Србији. Време објаве је приказано по београдском
+        Изабрани догађаји у Србији. Време објаве је приказано по српском
         времену.
       </p>
     </header>

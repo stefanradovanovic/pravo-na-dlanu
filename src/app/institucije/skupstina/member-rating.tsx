@@ -83,7 +83,6 @@ function reportAllowance(allowance: Allowance) {
 }
 
 function limitNotice(allowance: Allowance, warning: boolean) {
-  const reset = "Дневни лимит се обнавља у поноћ по београдском времену.";
   if (allowance.full)
     return "Достигнут је заједнички лимит оцена и опомена за овај термин.";
   const kind = warning ? "warning" : "vote";
@@ -92,8 +91,17 @@ function limitNotice(allowance: Allowance, warning: boolean) {
       ? "Давање опомена је тренутно искључено."
       : "Оцењивање је тренутно искључено.";
   if (allowance[kind] > 0) return null;
-  const action = warning ? "опомене" : "оцене";
-  return `Достигнут је дневни лимит за ${action} у овом прегледачу или на овој мрежи. ${reset}`;
+  const limit = (allowance.limits ?? dailyLimits)[kind];
+  const plural = new Intl.PluralRules("sr-Cyrl-RS").select(limit);
+  const action =
+    plural === "other"
+      ? warning
+        ? "опомена"
+        : "оцена"
+      : warning
+        ? "опомене"
+        : "оцене";
+  return `Достигли сте дневни лимит од ${limit} ${action} за ову рунду гласања.`;
 }
 
 function Remaining({
@@ -114,7 +122,7 @@ function Remaining({
       }
       aria-live={confirmation ? undefined : "polite"}
     >
-      <span>Преостало данас</span>
+      <span>Преостало у овој рунди</span>
       {itemSeparator}
       <span>
         Оцене {allowance.vote}
@@ -165,7 +173,7 @@ function CooldownMessage({
       className="rounded-md bg-destructive/10 px-3 py-2 text-destructive"
     >
       <p className="font-semibold">{title}</p>
-      <p>Можете поново гласати следећег дана када се гласање отвори.</p>
+      <p>Можете поново гласати у следећој рунди.</p>
     </div>
   );
 }
@@ -330,9 +338,12 @@ function RatingChoices({
 }) {
   const memberId = member.id;
   const cooldownFor = warning ? "warning" : "vote";
-  const limitsKey = JSON.stringify(
-    useVotingWindow()?.schedule.limits ?? dailyLimits,
-  );
+  const windowState = useVotingWindow();
+  const limitsKey = JSON.stringify([
+    windowState?.schedule.revision,
+    windowState?.until,
+    windowState?.schedule.limits ?? dailyLimits,
+  ]);
   const [initialCredential] = useState(readCredential);
   const [current, setCurrent] = useState<PrivateRating | null>(null);
   const [cooldown, setCooldown] = useState<RatingCooldown | null>(null);

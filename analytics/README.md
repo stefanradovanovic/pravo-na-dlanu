@@ -29,7 +29,7 @@ and live notices. Existing tabs need a reload.
 
 ## Voting
 
-The dashboard edits a one-time window for today in Belgrade with minute precision.
+The dashboard edits a one-time window for today in Serbian time with minute precision.
 An end of 00:00 means the end of the same day. A pause can be resumed within that window. No window repeats.
 The modal and balcony share one generated status and optional announcement.
 Connected tabs receive changes immediately. Without the socket, the Assembly
@@ -45,13 +45,13 @@ transaction. Analytics and notice-only edits make no Convex calls.
 
 The vote mutation reads the persistent global allowance row, which also
 holds the schedule. The first migration carries over existing daily totals.
-The publication scheduler reserves at most 12 attempts per Belgrade day.
+The publication scheduler reserves at most 12 attempts per local day.
 Pausing an open window can use a slot for closing results. Rescheduling
 does not replenish the budget. After exhaustion results wait for the next
 explicitly scheduled window on a later day. Failed attempts consume a slot. Keep the control row on rollback to
 preserve quotas. The existing writes kill switch remains an emergency stop.
 
-The dashboard shows the first refresh confirmed by the scheduler in Belgrade
+The dashboard shows the first refresh confirmed by the scheduler in Serbian
 time. Once due, it reads the existing public results snapshot for the next
 slot. It ignores older schedule revisions and retries once a minute while
 waiting for publication. This adds no Convex requests.
@@ -62,15 +62,15 @@ job intact and broadcasts the publication time to connected pages. Failed
 manual requests are never automatically retried. Check the ranking timestamp
 before repeating a request whose outcome is unclear.
 
-Daily vote and warning limits default to 10 and 5. The owner may set either
+Per-window vote and warning limits default to 10 and 5. The owner may set either
 to zero. Changes persist across days and reuse the existing allowance row.
-Browser and network counters, per-deputy cooldowns and the site-wide ceiling
-still apply. Only the counters reset at Belgrade midnight.
+Browser and network quotas and per-deputy restrictions reset when voting
+opens again.
 
 The site-wide cap covers accepted ratings and warnings together in one window.
-Pauses and edits to an active window keep both counters and the window's cap.
+Pauses and edits to an active window keep the site-wide counts and cap.
 A new window starts with zero accepted actions and the configured default.
-The dated Convex override supplies that default on its Belgrade date. A raised
+The dated Convex override supplies that default on its date in Serbian time. A raised
 cap can resume voting during the active, unpaused window.
 
 The dashboard reads cached totals from the Worker and shows their confirmation

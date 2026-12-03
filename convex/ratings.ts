@@ -6,6 +6,7 @@ import {
   statusAt,
   validSchedule,
   votingWindowId,
+  windows,
   type Schedule,
 } from "../src/lib/live-voting";
 import { publicationDue } from "../src/lib/assembly-voting-hours";
@@ -116,26 +117,34 @@ async function guestRatingCooldowns(
   { term, memberId }: { term: number; memberId: string },
   guestId: Id<"ratingGuests"> | undefined,
   week: VotingWeek,
-  now: number,
+  usage: Awaited<ReturnType<typeof dailyUsage>>,
 ) {
   const [weekly, legacy] = guestId
     ? await Promise.all([
         findRating(ctx, term, memberId, guestId, week.startsAt),
-        week.startsAt === rolloutWeekStart
+        usage.legacy && week.startsAt === rolloutWeekStart
           ? findRating(ctx, term, memberId, guestId)
           : null,
       ])
     : [null, null];
   const { vote, warning } = legacyLastActions(legacy);
-  const day = votingDay(now);
-  const available = (...times: (number | null | undefined)[]) =>
-    times.some((time) => time != null && time >= day.startsAt)
-      ? day.endsAt
+  // Finish an existing window with its stored timestamps. New rounds track
+  // membership independently of weekly scores, including after withdrawal.
+  const available = (
+    kind: "vote" | "warning",
+    ...times: (number | null | undefined)[]
+  ) =>
+    (
+      usage.legacy
+        ? times.some((time) => time != null && time >= usage.dayStart)
+        : usage.alreadyInBrowser(kind, memberId)
+    )
+      ? usage.windowEnd
       : null;
   return {
     weekly,
-    nextVoteAt: available(weekly?.lastVotedAt, vote),
-    nextWarningAt: available(weekly?.lastWarningAt, warning),
+    nextVoteAt: available("vote", weekly?.lastVotedAt, vote),
+    nextWarningAt: available("warning", weekly?.lastWarningAt, warning),
   };
 }
 
@@ -532,6 +541,19 @@ function siteUsageNow(
   };
 }
 
+// The autumn clock change can split a single local schedule into two openings.
+function activeRound(row: Doc<"dailyVoting"> | null, now: number) {
+  const schedule = row?.control;
+  if (!schedule || schedule.paused || schedule.on !== votingDay(now).startsAt)
+    return null;
+  const periods = windows(schedule, now);
+  const index = periods.findIndex(
+    ({ start, end }) => start <= now && now < end,
+  );
+  if (index < 0) return null;
+  return { end: periods[index].end, key: row?.roundKeys?.[index] ?? null };
+}
+
 async function dailyUsage(
   ctx: QueryCtx,
   credentialHash: string,
@@ -541,6 +563,11 @@ async function dailyUsage(
 ) {
   const day = votingDay(now);
   const expiresAt = day.endsAt;
+  const row = control === undefined ? await globalControl(ctx) : control;
+  const round = activeRound(row, now);
+  const windowEnd = round?.end ?? expiresAt;
+  const legacy = round !== null && round.key === null;
+  const prefix = round?.key ? "round:" + round.key + ":" : "";
   const read = async (key: string) => ({
     key,
     row: await ctx.db
@@ -551,13 +578,9 @@ async function dailyUsage(
       .unique(),
   });
   const [browser, network, global] = await Promise.all([
-    read("browser:" + credentialHash),
-    read("network:" + networkKey),
-    (async () => {
-      const row = control === undefined ? await globalControl(ctx) : control;
-      if (!row) return read("all");
-      return { key: "control", row };
-    })(),
+    round ? read(prefix + "browser:" + credentialHash) : { key: "", row: null },
+    round ? read(prefix + "network:" + networkKey) : { key: "", row: null },
+    row ? { key: "control", row } : read("all"),
   ]);
   const snapshot = siteUsageNow(
     global.row && global.key === "all"
@@ -582,7 +605,7 @@ async function dailyUsage(
       : {}),
     vote: remaining("vote"),
     warning: remaining("warning"),
-    resetsAt: expiresAt,
+    resetsAt: used >= limit ? expiresAt : windowEnd,
     full: used >= limit,
     ...(snapshot.revision && { siteLimitRevision: snapshot.revision }),
     ...(snapshot.windowId && { siteLimitWindow: snapshot.windowId }),
@@ -590,6 +613,15 @@ async function dailyUsage(
   return {
     allowance,
     snapshot,
+    legacy,
+    dayStart: day.startsAt,
+    windowEnd,
+    alreadyInBrowser(kind: "vote" | "warning", id: string) {
+      return (
+        browser.row?.[kind === "vote" ? "voted" : "warned"]?.includes(id) ??
+        false
+      );
+    },
     alreadyOnNetwork(kind: "vote" | "warning", id: string) {
       return (
         network.row?.[kind === "vote" ? "voted" : "warned"]?.includes(id) ??
@@ -606,9 +638,7 @@ async function dailyUsage(
             : {}),
           vote: entry === global ? snapshot.vote : (row?.vote ?? 0),
           warning: entry === global ? snapshot.warning : (row?.warning ?? 0),
-          ...(entry === network
-            ? { [list]: [...(row?.[list] ?? []), id] }
-            : {}),
+          ...(entry !== global ? { [list]: [...(row?.[list] ?? []), id] } : {}),
         };
         update[kind]++;
         if (row) await writer.db.patch(row._id, update);
@@ -618,6 +648,7 @@ async function dailyUsage(
       return {
         ...allowance,
         [kind]: allowance[kind] - 1,
+        resetsAt: used + 1 >= limit ? expiresAt : windowEnd,
         full: used + 1 >= limit,
       };
     },
@@ -675,12 +706,13 @@ export const privateRating = internalQuery({
   }> => {
     const week = assemblyVotingWeek(now);
     const guest = await findGuest(ctx, credentialHash);
+    const usage = await dailyUsage(ctx, credentialHash, networkKey, now);
     const { weekly, nextVoteAt, nextWarningAt } = await guestRatingCooldowns(
       ctx,
       { term, memberId },
       guest?._id,
       week,
-      now,
+      usage,
     );
     const state = {
       registered: !!guest,
@@ -688,7 +720,6 @@ export const privateRating = internalQuery({
       nextVoteAt,
       nextWarningAt,
     };
-    const usage = await dailyUsage(ctx, credentialHash, networkKey, now);
     const { allowance } = usage;
     if (!cooldownFor) return { rating: state, allowance, cooldown: null };
 
@@ -696,7 +727,7 @@ export const privateRating = internalQuery({
       (cooldownFor === "warning" ? state.nextWarningAt : state.nextVoteAt) ??
       now;
     const networkExpiresAt = usage.alreadyOnNetwork(cooldownFor, memberId)
-      ? allowance.resetsAt
+      ? usage.windowEnd
       : now;
     const later = Math.max(browser, networkExpiresAt);
     return {
@@ -806,6 +837,13 @@ export const saveRating = internalMutation({
         };
     }
 
+    const usage = await dailyUsage(
+      ctx,
+      credentialHash,
+      networkKey,
+      now,
+      control,
+    );
     const {
       weekly: oldRating,
       nextVoteAt,
@@ -815,22 +853,15 @@ export const saveRating = internalMutation({
       { term, memberId },
       guest?._id,
       week,
-      now,
+      usage,
     );
     const cooldown = score === "warning" ? nextWarningAt : nextVoteAt;
     if (score !== null && cooldown !== null) {
       return { status: "cooldown", nextVoteAt: cooldown };
     }
 
-    const usage = await dailyUsage(
-      ctx,
-      credentialHash,
-      networkKey,
-      now,
-      control,
-    );
     let allowance = usage.allowance;
-    const expiresAt = allowance.resetsAt;
+    const expiresAt = usage.windowEnd;
     if (score !== null) {
       const kind = score === "warning" ? "warning" : "vote";
       if (usage.alreadyOnNetwork(kind, memberId))
@@ -1226,7 +1257,15 @@ export const changeSchedule = internalMutation({
       if (job?.state.kind === "pending") await ctx.scheduler.cancel(old.job);
     }
     const used = old.day === day.startsAt ? old.used : 0;
-    const closing = statusAt(old, now).open && !statusAt(schedule, now).open;
+    const current = activeRound(row, now);
+    // Only a continuously open window keeps its key across schedule edits.
+    const roundKeys = windows(schedule, on).map(({ start, end }, index) =>
+      current && start <= now && now < end
+        ? current.key
+        : revision + ":" + index,
+    );
+    await ctx.db.patch(row._id, { roundKeys });
+    const closing = !!current && !statusAt(schedule, now).open;
     const overdue = old.next !== null && old.next <= now ? old.next : null;
     const windowId = votingWindowId(old, schedule, now, revision);
     const siteUsage = siteUsageNow(row, now, day, { on, windowId });

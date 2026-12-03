@@ -17,6 +17,8 @@ export default defineSchema({
     vote: v.number(),
     warning: v.number(),
     // The persistent global allowance also carries the authoritative schedule.
+    // One key per window in chronological order. Null retains pre-migration usage.
+    roundKeys: v.optional(v.array(v.union(v.string(), v.null()))),
     counterDay: v.optional(v.number()),
     counterWindow: v.optional(v.number()),
     limits: v.optional(
@@ -43,7 +45,7 @@ export default defineSchema({
         job: v.optional(v.id("_scheduled_functions")),
       }),
     ),
-    // Only network rows need per-deputy membership. Lists are bounded by the daily limits.
+    // Browser and network lists are scoped to one voting window.
     voted: v.optional(v.array(v.string())),
     warned: v.optional(v.array(v.string())),
   }).index("by_expiry_key", ["expiresAt", "key"]),
