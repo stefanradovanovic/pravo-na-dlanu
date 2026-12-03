@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import type { InstitutionContact } from "@/lib/institution-directory";
 import type { ReactNode } from "react";
 
@@ -49,9 +50,9 @@ export function InstitutionContactDetails({
           </div>
         )}
       </dl>
-      <a className="text-link" href={source}>
+      <SourceLink className="text-link" href={source}>
         Извор контакта<span className="sr-only"> · {name}</span>
-      </a>
+      </SourceLink>
     </div>
   );
 }

@@ -4,17 +4,22 @@ import { ArrowLeft, ListOrdered } from "lucide-react";
 import {
   useEffect,
   useEffectEvent,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   type Ref,
 } from "react";
-import { useCardStandings } from "./card-ratings";
+import { useCardStandings, useTopDeputies } from "./card-ratings";
 import { DeputyCardArt } from "./deputy-card-art";
 import { CardRatingActions } from "./member-rating";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
-import type { RankingMember } from "./deputy-ranking";
+import {
+  topDeputiesMessage,
+  type RankingMember,
+} from "./deputy-ranking";
+import { ratingNumber } from "./rating-client";
 import {
   cardHeight,
   cardWidth,
@@ -114,6 +119,7 @@ export function SeatView({
   onVisit: (card: ChamberOccupant, animateEntry: boolean) => void;
 }) {
   const standings = useCardStandings();
+  const topDeputies = useTopDeputies();
   const member = occupants.find(({ id }) => id === seat.memberId);
   const [expandedSeat, setExpandedSeat] = useState<SeatViewSelection | null>(
     null,
@@ -122,6 +128,8 @@ export function SeatView({
   const artwork = useRef<HTMLDivElement>(null);
   const previousCardBounds = useRef<DOMRect | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const countdown = useRef<HTMLSpanElement>(null);
+  const countdownId = useId();
   const engine = useRef<ReturnType<typeof mountChamber> | null>(null);
   const [hint, setHint] = useState<CardHint | null>(null);
   const pendingCardClick = useRef(false);
@@ -173,7 +181,7 @@ export function SeatView({
 
   const initializeView = useEffectEvent(
     (mountedEngine: ReturnType<typeof mountChamber>) => {
-      mountedEngine.updateStandings(standings);
+      mountedEngine.updateStandings(standings, topDeputies);
       mountedEngine.visit(seat, seat.animateEntry);
     },
   );
@@ -205,6 +213,9 @@ export function SeatView({
                 ? previous
                 : next,
             ),
+          (remaining) => {
+            if (countdown.current) countdown.current.textContent = remaining;
+          },
         );
         initializeView(engine.current);
         setState("ready");
@@ -221,8 +232,8 @@ export function SeatView({
   }, [rows, occupants]);
 
   useEffect(() => {
-    engine.current?.updateStandings(standings);
-  }, [standings]);
+    engine.current?.updateStandings(standings, topDeputies);
+  }, [standings, topDeputies]);
 
   return (
     <Dialog
@@ -253,6 +264,7 @@ export function SeatView({
           ref={canvas}
           tabIndex={state === "ready" ? 0 : -1}
           aria-label="Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
+          aria-describedby={state === "ready" ? countdownId : undefined}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               const rect = event.currentTarget.getBoundingClientRect();
@@ -324,6 +336,24 @@ export function SeatView({
             drag.current = null;
           }}
         />
+        <span id={countdownId} role="timer" className="sr-only">
+          Гласање се ресетује за: <span ref={countdown} />
+        </span>
+        {state === "ready" && (
+          <section aria-label="Топ 5" className="sr-only">
+            {topDeputies?.length ? (
+              <ul>
+                {topDeputies.map(({ memberId, name, place, sum }) => (
+                  <li key={memberId}>
+                    {place}. {name} · Поени {ratingNumber.format(sum)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{topDeputiesMessage(topDeputies)}</p>
+            )}
+          </section>
+        )}
         {hint && state === "ready" && (
           <Tooltip
             open
@@ -378,24 +408,22 @@ export function SeatView({
                 <SheetHeader>
                   <SheetTitle>Ранг-листа</SheetTitle>
                 </SheetHeader>
-                <div className="min-h-0 overflow-y-auto">
-                  <RatingRanking
-                    term={term}
-                    members={members}
-                    renderName={(id, name) => {
-                      const occupant = occupants.find((card) => card.id === id);
-                      if (!occupant || state !== "ready") return name;
-                      return (
-                        <SheetClose
-                          className="text-link text-start"
-                          onClick={() => onVisit(occupant, true)}
-                        >
-                          {name}
-                        </SheetClose>
-                      );
-                    }}
-                  />
-                </div>
+                <RatingRanking
+                  term={term}
+                  members={members}
+                  renderName={(id, name) => {
+                    const occupant = occupants.find((card) => card.id === id);
+                    if (!occupant || state !== "ready") return name;
+                    return (
+                      <SheetClose
+                        className="text-link text-start"
+                        onClick={() => onVisit(occupant, true)}
+                      >
+                        {name}
+                      </SheetClose>
+                    );
+                  }}
+                />
               </SheetContent>
             </Sheet>
           </nav>
@@ -409,8 +437,8 @@ export function SeatView({
             </DialogDescription>
           </div>
         </div>
-        <div className="assembly-seat-view-footer">
-          {member && (
+        {member && (
+          <div className="assembly-seat-view-footer">
             <section
               key={member.id}
               className="assembly-seat-deputy"
@@ -424,13 +452,8 @@ export function SeatView({
               />
               <CardRatingActions member={member} term={term} />
             </section>
-          )}
-          <p className="assembly-seat-caption">
-            Илустративни модел Велике сале.{" "}
-            {state === "ready" &&
-              "За поглед од 360° превуците или користите стрелице."}
-          </p>
-        </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

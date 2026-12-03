@@ -1,6 +1,11 @@
-import type { CardStandings } from "./deputy-ranking";
+import type { CardStandings, TopDeputies } from "./deputy-ranking";
 import type { CardArtwork } from "./deputy-card";
 import * as THREE from "three";
+import {
+  assemblyVotingWeek,
+  formatVotingCountdown,
+  minuteMs,
+} from "@/lib/assembly-voting-week";
 import {
   buildInterior,
   mountSeatCards,
@@ -9,6 +14,7 @@ import {
   type ChamberPlace,
   type ChamberOccupant,
 } from "./chamber-interior";
+import { mountVotingTicker, tickerStepMs } from "./chamber-ticker";
 export type {
   ChamberSeat,
   ChamberPlace,
@@ -25,6 +31,7 @@ export function mountChamber(
   occupants: ChamberOccupant[],
   artwork: CardArtwork,
   showHint: (hint: CardHint | null) => void,
+  showCountdown: (countdown: string) => void,
 ) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -56,6 +63,9 @@ export function mountChamber(
   scene.add(sun);
 
   const interior = buildInterior(scene, rows, requestDraw);
+  const ticker = mountVotingTicker(scene);
+  const tickerStart = performance.now();
+  let tickerTimer: number | undefined;
   let cards: ReturnType<typeof mountSeatCards> | undefined;
   const eye = new THREE.Vector3();
   let heading = 0,
@@ -174,6 +184,8 @@ export function mountChamber(
     const moving = cards.updateLift(
       Math.max(1 / 120, Math.min(delta / 1000, 1 / 30)),
     );
+    const animateTicker = !reducedMotion.matches && !document.hidden;
+    ticker.setElapsed(animateTicker ? now - tickerStart : null);
     renderer.render(scene, camera);
     const hovered = !travel && cards.hoveredCardTop(cardTop);
     if (hovered) {
@@ -188,8 +200,12 @@ export function mountChamber(
       showHint(null);
     }
     if (travel || moving) requestDraw();
+    else if (animateTicker && ticker.isVisible(camera)) {
+      tickerTimer = window.setTimeout(requestDraw, tickerStepMs);
+    }
   }
   function requestDraw() {
+    window.clearTimeout(tickerTimer);
     if (!frame) frame = requestAnimationFrame(draw);
   }
   function resize() {
@@ -203,11 +219,37 @@ export function mountChamber(
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
+
+  let clockTimer: number;
+  let week = assemblyVotingWeek(Date.now());
+  function updateClock() {
+    window.clearTimeout(clockTimer);
+    if (document.hidden) {
+      window.clearTimeout(tickerTimer);
+      return;
+    }
+    const now = Date.now();
+    if (now < week.startsAt || now >= week.endsAt) week = assemblyVotingWeek(now);
+    const countdown = formatVotingCountdown(week.endsAt, now);
+    interior.paintVotingCountdown(countdown);
+    ticker.paint(countdown);
+    showCountdown(
+      countdown.map(({ value, label }) => `${value} ${label}`).join(", "),
+    );
+    requestDraw();
+    clockTimer = window.setTimeout(updateClock, minuteMs - (now % minuteMs));
+  }
+  updateClock();
+  document.addEventListener("visibilitychange", updateClock);
+  reducedMotion.addEventListener("change", requestDraw);
+
   return {
     visit,
-    updateStandings(next: CardStandings) {
+    updateStandings(next: CardStandings, topDeputies: TopDeputies) {
       standings = next;
       cards?.updateStandings(next);
+      interior.paintTopDeputies(topDeputies);
+      requestDraw();
     },
     hover(x?: number, y?: number) {
       const rect = canvas.getBoundingClientRect();
@@ -234,9 +276,14 @@ export function mountChamber(
     },
     dispose() {
       observer.disconnect();
+      document.removeEventListener("visibilitychange", updateClock);
+      reducedMotion.removeEventListener("change", requestDraw);
+      window.clearTimeout(clockTimer);
+      window.clearTimeout(tickerTimer);
       cancelAnimationFrame(frame);
       cards?.dispose();
       interior.dispose();
+      ticker.dispose();
       sun.shadow.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

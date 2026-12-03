@@ -36,6 +36,7 @@ import {
   ratingNumber,
 } from "./rating-client";
 import { Turnstile } from "./turnstile";
+import { useVotingWeek } from "./use-voting-week";
 import "./member-rating.css";
 
 const storageKey = "assembly-rating-guest";
@@ -177,7 +178,11 @@ function PublishedRating({
   term: number;
   memberId: string;
 }) {
-  const published = useQuery(api.ratings.result, { term, memberId });
+  const weekStart = useVotingWeek();
+  const published = useQuery(
+    api.ratings.result,
+    weekStart === undefined ? "skip" : { term, memberId, weekStart },
+  );
   if (published?.sum == null) return null;
   return (
     <p role="status" className="mt-1 text-muted-foreground">
@@ -498,8 +503,8 @@ function ratingNotice(action: RatingAction) {
   return {
     title: warning ? "Ваша опомена је забележена." : "Ваш глас је забележен.",
     description: warning
-      ? `Следећу опомену овом посланику можете дати за ${ratingCooldownHours} сата.`
-      : `За ${ratingCooldownHours} сата можете поново да оцените рад овог посланика.`,
+      ? `Следећу опомену овом посланику можете дати за ${ratingCooldownHours} сата, а најкасније у понедељак у 00.00.`
+      : `Можете поново да оцените рад овог посланика за ${ratingCooldownHours} сата, а најкасније у понедељак у 00.00.`,
   };
 }
 

@@ -4,6 +4,21 @@ const assembly = "#institucija-narodna-skupstina";
 const cupicCard = /Картица: Чупић Александар/;
 const cupicOccupation = /доцент на Саобраћајном факултету/;
 
+test("the chamber countdown rolls over at Belgrade midnight", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-03-29T21:59:58Z") });
+  await page.clock.pauseAt(new Date("2026-03-29T21:59:59Z"));
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
+  const countdown = page.getByRole("timer");
+  await expect(countdown).toHaveText(
+    "Гласање се ресетује за: 0 дана, 00 сати, 01 минута",
+  );
+  await page.clock.runFor(1_000);
+  await expect(countdown).toContainText("7 дана, 00 сати, 00 минута");
+  await page.clock.fastForward(60_000);
+  await expect(countdown).toContainText("6 дана, 23 сати, 59 минута");
+});
+
 test("enter the 3D chamber from the upper-left map button", async ({
   page,
   hasTouch,
@@ -219,8 +234,10 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   await expect(sheet).toBeVisible();
   const bounds = (await sheet.boundingBox())!;
   expect(bounds.x).toBeCloseTo(0, 0);
+  expect(bounds.y).toBeCloseTo(0, 0);
   expect(bounds.height).toBeCloseTo(viewport.height, 0);
-  expect(bounds.width).toBeLessThan(viewport.width);
+  if (hasTouch) expect(bounds.width).toBeCloseTo(viewport.width, 0);
+  else expect(bounds.width).toBeLessThan(viewport.width);
   await expect(page).toHaveURL(/\/institucije\/skupstina#mapa-poslanika$/);
   if (hasTouch) await sheet.getByRole("button", { name: "Затвори" }).tap();
   else await page.keyboard.press("Escape");
@@ -675,15 +692,9 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
     expect(card.height).toBeGreaterThan(card.width);
 
     const viewport = map.locator(".member-map-viewport");
-    const origin = await viewport.evaluate((el) => [el.scrollLeft, el.scrollTop]);
     await viewport.evaluate((el) => el.scrollBy(32, 40));
-    const moved = (await map.locator(".member-map-floor").boundingBox())!;
-    expect(moved.x).toBeLessThan(floor.x);
-    expect(moved.y).toBeLessThan(floor.y);
-    const anchored = (await selection.boundingBox())!;
-    expect(anchored.x - moved.x).toBeCloseTo(card.x - floor.x, 0);
-    expect(anchored.y - moved.y).toBeCloseTo(card.y - floor.y, 0);
-    await viewport.evaluate((el, [x, y]) => el.scrollTo(x, y), origin);
+    expect(await map.locator(".member-map-floor").boundingBox()).toEqual(floor);
+    expect(await selection.boundingBox()).toEqual(card);
   } else {
     expect(card.y).toBeGreaterThanOrEqual(floor.y + floor.height);
     expect(card.width).toBeLessThan(floor.width);
@@ -962,7 +973,7 @@ test("align round Assembly legend markers and counts with the first label line",
   }
 });
 
-test("pan from a seat and reset the map before and after zooming", async ({
+test("pan only after zooming and lock the canvas again after reset", async ({
   page,
   hasTouch,
 }) => {
@@ -971,9 +982,7 @@ test("pan from a seat and reset the map before and after zooming", async ({
   const viewport = map.locator(".member-map-viewport");
   const reset = map.getByRole("button", { name: "Врати почетни приказ" });
   const seat = map.getByRole("radio", { name: "Бакић Јово" }).locator("..");
-  await expect(viewport).toHaveAttribute("data-pannable", "");
   const pan = () => viewport.evaluate((el) => [el.scrollLeft, el.scrollTop]);
-  const initial = await pan();
   const cdp = hasTouch ? await page.context().newCDPSession(page) : null;
 
   for (const zoomed of [false, true]) {
@@ -981,12 +990,17 @@ test("pan from a seat and reset the map before and after zooming", async ({
       const zoomIn = map.getByRole("button", { name: "Увећај мапу" });
       if (hasTouch) await zoomIn.tap();
       else await zoomIn.click();
+      await expect(viewport).toHaveAttribute("data-pannable", "");
+    } else {
+      await expect(viewport).not.toHaveAttribute("data-pannable");
+      await expect(viewport).toHaveCSS("touch-action", "auto");
     }
     await seat.scrollIntoViewIfNeeded();
     const box = (await seat.boundingBox())!;
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
     const [left, top] = await pan();
+    const pageScroll = await page.evaluate(() => window.scrollY);
     if (cdp) {
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchStart",
@@ -1008,13 +1022,24 @@ test("pan from a seat and reset the map before and after zooming", async ({
       await page.mouse.move(x - 48, y - 48, { steps: 6 });
       await page.mouse.up();
     }
-    await expect.poll(async () => (await pan())[0]).toBeGreaterThan(left);
-    await expect.poll(async () => (await pan())[1]).toBeGreaterThan(top);
+    if (zoomed) {
+      await expect.poll(async () => (await pan())[0]).toBeGreaterThan(left);
+      await expect.poll(async () => (await pan())[1]).toBeGreaterThan(top);
+    } else {
+      await expect.poll(pan).toEqual([0, 0]);
+      if (hasTouch) {
+        await expect
+          .poll(() => page.evaluate(() => window.scrollY))
+          .toBeGreaterThan(pageScroll);
+      }
+    }
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(map.getByRole("radio", { checked: true })).toHaveCount(0);
     if (hasTouch) await reset.tap();
     else await reset.click();
-    await expect.poll(pan).toEqual(initial);
+    await expect(viewport).not.toHaveAttribute("data-pannable");
+    await viewport.evaluate((el) => el.scrollTo(40, 40));
+    await expect.poll(pan).toEqual([0, 0]);
     await expect(
       map.getByRole("button", { name: "Умањи мапу" }),
     ).toBeDisabled();

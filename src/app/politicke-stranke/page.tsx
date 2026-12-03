@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -31,7 +32,7 @@ export default function PartiesPage() {
           </p>
           <div className="party-fact">
             <p>{featured.fact}</p>
-            <a href={historicalSource}>Историјски архив Београда</a>
+            <SourceLink href={historicalSource}>Историјски архив Београда</SourceLink>
           </div>
           <Link className="party-next" href="/politicke-stranke/istorijske">
             Истражи историјске странке{" "}

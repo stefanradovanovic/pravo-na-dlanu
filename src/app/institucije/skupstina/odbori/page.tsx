@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import { assemblyRulesSource } from "@/lib/assembly-map";
 import data from "../../../../../content/assembly-directory.json";
 import { AssemblyShell } from "../assembly-shell";
@@ -66,23 +67,23 @@ export default function CommitteesPage() {
               </ul>
             </details>
             <p className="assembly-links">
-              <a className="text-link" href={committee.source}>
+              <SourceLink className="text-link" href={committee.source}>
                 Састав на сајту Скупштине
-              </a>
-              <a className="text-link" href={committee.leadership.source}>
+              </SourceLink>
+              <SourceLink className="text-link" href={committee.leadership.source}>
                 Извештај са прве седнице
-              </a>
+              </SourceLink>
               {committee.article === 67 && (
-                <a className="text-link" href={assemblyRulesSource(47).href}>
+                <SourceLink className="text-link" href={assemblyRulesSource(47).href}>
                   Председник по функцији · члан 47. Пословника
-                </a>
+                </SourceLink>
               )}
-              <a
+              <SourceLink
                 className="text-link"
                 href={assemblyRulesSource(committee.article).href}
               >
                 Пословник, члан {committee.article}.
-              </a>
+              </SourceLink>
             </p>
           </article>
         ))}

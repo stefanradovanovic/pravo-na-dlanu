@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/components/source-link";
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,16 +52,16 @@ function Entry({
               sources[source];
             return (
               <li key={label}>
-                <a className="text-link" href={lawHref ?? url}>
+                <SourceLink className="text-link" href={lawHref ?? url}>
                   {label}
-                </a>
+                </SourceLink>
                 {lawHref && (
                   <>
                     {" "}
                     ·{" "}
-                    <a className="text-link" href={url}>
+                    <SourceLink className="text-link" href={url}>
                       ПИС
-                    </a>
+                    </SourceLink>
                   </>
                 )}
                 {version && (

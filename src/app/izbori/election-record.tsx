@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import { memo } from "react";
 import { ChevronDown } from "lucide-react";
 import { turnout, voteShare } from "@/lib/elections";
@@ -44,7 +45,7 @@ export function ElectionSources({ sources }: { sources: ElectionSource[] }) {
     <ul className="elections-sources">
       {sources.map(({ title, href }) => (
         <li key={href}>
-          <a href={href}>{title}</a>
+          <SourceLink href={href}>{title}</SourceLink>
         </li>
       ))}
     </ul>
@@ -313,9 +314,9 @@ export const ElectionRecord = memo(function ElectionRecord({
                 {portraits.map(
                   ({ name, credit, sourceUrl, license, licenseUrl }) => (
                     <li key={sourceUrl}>
-                      <a href={sourceUrl}>{name}</a> · {credit} ·{" "}
+                      <SourceLink href={sourceUrl}>{name}</SourceLink> · {credit} ·{" "}
                       {licenseUrl ? (
-                        <a href={licenseUrl}>{license}</a>
+                        <SourceLink href={licenseUrl}>{license}</SourceLink>
                       ) : (
                         license
                       )}

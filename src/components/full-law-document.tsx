@@ -1,4 +1,5 @@
 import ReactMarkdown from "react-markdown";
+import { SourceLink } from "@/components/source-link";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
@@ -194,9 +195,7 @@ export function FullLawDocument({
                     );
                   },
                   a: ({ children, href }) => (
-                    <a href={href} target="_blank" rel="noreferrer">
-                      {children}
-                    </a>
+                    <SourceLink href={href}>{children}</SourceLink>
                   ),
                   img: ({ alt, src }) => (
                     <a

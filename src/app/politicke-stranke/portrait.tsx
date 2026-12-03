@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import Image from "next/image";
 import { electionPortraits } from "../../../content/elections/portraits";
 
@@ -13,7 +14,7 @@ export function LeaderPortrait({ id }: { id: string }) {
         alt={portrait.name}
       />
       <figcaption>
-        <a href={portrait.sourceUrl}>{portrait.credit}</a> · {portrait.license}
+        <SourceLink href={portrait.sourceUrl}>{portrait.credit}</SourceLink> · {portrait.license}
       </figcaption>
     </figure>
   );

@@ -7,8 +7,21 @@ type RatingTotal = {
 };
 export type CardStats = { place: number | null; sum: number; warnings: number };
 export type CardStandings = ReadonlyMap<string, CardStats> | undefined;
+type TopDeputy = {
+  memberId: string;
+  name: string;
+  place: number;
+  sum: number;
+};
+export type TopDeputies = readonly TopDeputy[] | null | undefined;
 const unrated: CardStats = { place: null, sum: 0, warnings: 0 };
 const byName = new Intl.Collator("sr-Cyrl-RS");
+
+export function topDeputiesMessage(deputies: TopDeputies) {
+  if (deputies === null) return "Ранг-листа није доступна.";
+  if (deputies === undefined) return "Учитавање…";
+  if (deputies.length === 0) return "Ове недеље још нема гласова.";
+}
 
 export function cardStats(standings: CardStandings, id: string) {
   return standings && (standings.get(id) ?? unrated);

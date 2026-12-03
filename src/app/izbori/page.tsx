@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import type { Metadata } from "next";
 import { ChevronDown } from "lucide-react";
 import { electionEras } from "../../../content/elections/archive";
@@ -59,9 +60,9 @@ export default function ElectionsPage() {
                 делу скупштине који се бирао. Излазност се односи на уписане
                 бираче у назначеном кругу и подручју.
               </p>
-              <a href="https://stat.gov.rs/sr-cyrl/oblasti/izbori/spisak-izbora-i-referenduma/">
+              <SourceLink href="https://stat.gov.rs/sr-cyrl/oblasti/izbori/spisak-izbora-i-referenduma/">
                 РЗС · Списак избора и референдума
-              </a>
+              </SourceLink>
             </div>
           </details>
         </header>

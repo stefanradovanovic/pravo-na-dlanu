@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import data from "../../../../content/assembly-directory.json";
 import { AssemblyShell } from "./assembly-shell";
 import { MemberDirectory } from "./member-directory";
@@ -27,12 +28,12 @@ export default function MembersPage() {
         term={data.term}
       />
       <p className="assembly-links">
-        <a className="text-link" href={data.memberSource}>
+        <SourceLink className="text-link" href={data.memberSource}>
           Скупштински именик посланика
-        </a>
-        <a className="text-link" href={data.groupSource}>
+        </SourceLink>
+        <SourceLink className="text-link" href={data.groupSource}>
           Састав посланичких група
-        </a>
+        </SourceLink>
       </p>
     </AssemblyShell>
   );

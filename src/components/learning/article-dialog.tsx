@@ -1,4 +1,5 @@
 "use client";
+import { SourceLink } from "@/components/source-link";
 import { useState } from "react";
 import { BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -68,9 +69,9 @@ export function ArticleDialog({ source }: { source: LearningSource }) {
         {unavailable && (
           <p>
             Преглед члана није доступан.{" "}
-            <a className="text-link" href={source.href}>
+            <SourceLink className="text-link" href={source.href}>
               Отвори члан у закону
-            </a>
+            </SourceLink>
           </p>
         )}
         {open && !unavailable && (

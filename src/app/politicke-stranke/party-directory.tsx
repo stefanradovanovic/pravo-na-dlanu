@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/components/source-link";
 import Image from "next/image";
 import { useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -137,7 +138,7 @@ export function PartyDirectory({ children }: { children: ReactNode }) {
             {query
               ? `Пронађено: ${matches.length} од ${parties.length}`
               : `Уписано у регистар: ${parties.length}`}{" "}
-            · <a href={register.source}>Регистар политичких странака</a> ·{" "}
+            · <SourceLink href={register.source}>Регистар политичких странака</SourceLink> ·{" "}
             <time dateTime={register.accessed}>29. 11. 2026.</time>
           </p>
           <p className="party-coverage">
@@ -182,22 +183,22 @@ export function PartyDirectory({ children }: { children: ReactNode }) {
                             <span className="party-president-role">
                               {presidency.role}
                             </span>
-                            <a
+                            <SourceLink
                               className="party-president-name"
                               href={presidency.source}
                             >
                               {person.name}
-                            </a>
+                            </SourceLink>
                             <small>
-                              <a href={person.source}>{person.credit}</a>
+                              <SourceLink href={person.source}>{person.credit}</SourceLink>
                               {person.license && (
                                 <>
                                   {" "}
                                   ·{" "}
                                   {person.licenseUrl ? (
-                                    <a href={person.licenseUrl}>
+                                    <SourceLink href={person.licenseUrl}>
                                       {person.license}
-                                    </a>
+                                    </SourceLink>
                                   ) : (
                                     person.license
                                   )}
@@ -233,17 +234,17 @@ export function PartyDirectory({ children }: { children: ReactNode }) {
                                 </li>
                               ))}
                             </ul>
-                            <a href={officials.source}>
+                            <SourceLink href={officials.source}>
                               Списак на сајту странке
-                            </a>
+                            </SourceLink>
                           </>
                         ) : (
                           <p>
                             У овом прегледу још нема провереног списка
                             руководства.{" "}
-                            <a href={register.source}>
+                            <SourceLink href={register.source}>
                               Подаци о заступнику у регистру
-                            </a>
+                            </SourceLink>
                           </p>
                         )}
                       </AccordionContent>

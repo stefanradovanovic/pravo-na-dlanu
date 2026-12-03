@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
@@ -126,7 +127,7 @@ export default function ElectionInstitutionsPage() {
               </p>
               <ul className="elections-sources elections-guide-references">
                 <li>
-                  <a href={rikRoster.source}>РИК · Званични састав комисије</a>
+                  <SourceLink href={rikRoster.source}>РИК · Званични састав комисије</SourceLink>
                 </li>
                 <li>
                   <Link href={`${electionLawPaths.assembly}#clan-17`}>
@@ -154,14 +155,14 @@ export default function ElectionInstitutionsPage() {
               </p>
               <ul className="elections-sources elections-guide-references">
                 <li>
-                  <a href="https://pik.skupstinavojvodine.gov.rs/Strana/pik">
+                  <SourceLink href="https://pik.skupstinavojvodine.gov.rs/Strana/pik">
                     ПИК · Надлежности
-                  </a>
+                  </SourceLink>
                 </li>
                 <li>
-                  <a href="https://pik.skupstinavojvodine.gov.rs/Strana/sastav">
+                  <SourceLink href="https://pik.skupstinavojvodine.gov.rs/Strana/sastav">
                     ПИК · Имена чланова и заменика
-                  </a>
+                  </SourceLink>
                 </li>
               </ul>
             </section>
@@ -182,9 +183,9 @@ export default function ElectionInstitutionsPage() {
               </p>
               <ul className="elections-sources elections-guide-references">
                 <li>
-                  <a href="https://www.rik.parlament.gov.rs/tekst/105783/adresar-lokalnih-izbornih-komisija.php">
+                  <SourceLink href="https://www.rik.parlament.gov.rs/tekst/105783/adresar-lokalnih-izbornih-komisija.php">
                     РИК · Адресар локалних изборних комисија
-                  </a>
+                  </SourceLink>
                 </li>
                 <li>
                   <Link href={`${electionLawPaths.assembly}#clan-27`}>
@@ -237,9 +238,9 @@ export default function ElectionInstitutionsPage() {
               </p>
               <ul className="elections-sources elections-guide-references">
                 <li>
-                  <a href="https://upit.birackispisak.gov.rs/">
+                  <SourceLink href="https://upit.birackispisak.gov.rs/">
                     Провери упис у бирачки списак
-                  </a>
+                  </SourceLink>
                 </li>
                 <li>
                   <Link href={`${electionLawPaths.voterRoll}#clan-2`}>

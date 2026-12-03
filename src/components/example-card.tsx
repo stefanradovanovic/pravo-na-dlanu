@@ -1,4 +1,5 @@
 "use client";
+import { SourceLink } from "@/components/source-link";
 import { useState } from "react";
 import { ArrowUpRight, Check, Lightbulb, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,10 +64,10 @@ export function ExampleCard({
         </div>
       )}
       {sourceHref ? (
-        <a className="example-source" href={sourceHref}>
+        <SourceLink className="example-source" href={sourceHref}>
           {law.shortTitle} · правило из члана {article.number}
           <ArrowUpRight size={15} />
-        </a>
+        </SourceLink>
       ) : (
         <p className="example-source">
           {law.shortTitle} · правило из члана {article.number}

@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/components/source-link";
 import { useState } from "react";
 import type { CourtDirectoryData, CourtGroup } from "@/lib/court-directory";
 import { normalizeCourtSearch, searchCourtGroups } from "@/lib/court-search";
@@ -121,12 +122,12 @@ export function CourtDirectory({ data }: { data: CourtDirectoryData }) {
           то подручје и којим се предметима баве.
         </p>
         <p className="heading-description">
-          <a
+          <SourceLink
             className="text-link"
             href="https://www.vrh.sud.rs/sr/корисни-линкови"
           >
             Списак званичних сајтова судова
-          </a>
+          </SourceLink>
         </p>
       </header>
       <div role="search" aria-label="Претрага судова">
@@ -186,28 +187,28 @@ export function CourtDirectory({ data }: { data: CourtDirectoryData }) {
               <p>
                 {mitrovicaCourts}{" "}
                 {data.territorialScope.map(({ href, title }) => (
-                  <a className="text-link me-2" href={href} key={href}>
+                  <SourceLink className="text-link me-2" href={href} key={href}>
                     {title}
-                  </a>
+                  </SourceLink>
                 ))}
               </p>
               <p>
                 Надлежности основног и вишег суда привремено су пренете на
                 одговарајуће судове у Лесковцу, а надлежност прекршајног на
                 Прекршајни суд у Прокупљу.{" "}
-                <a
+                <SourceLink
                   className="text-link"
                   href={data.transferSources.general.href}
                 >
                   Решење Врховног суда
-                </a>
+                </SourceLink>
                 {" · "}
-                <a
+                <SourceLink
                   className="text-link"
                   href={data.transferSources.misdemeanor.href}
                 >
                   {data.transferSources.misdemeanor.title}
-                </a>
+                </SourceLink>
               </p>
             </>
           )}
