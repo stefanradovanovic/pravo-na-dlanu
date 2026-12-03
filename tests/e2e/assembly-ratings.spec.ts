@@ -177,7 +177,7 @@ test("the ranking column headings stay visible while rows scroll", async ({
   await checkHeader(panel.getByRole("region", { name: "Табела ранг-листе" }));
 });
 
-test("ratings keep their cooldown and each guest can warn once per deputy per week", async ({
+test("ratings and warnings have separate 24-hour cooldowns capped at the weekly reset", async ({
   baseURL,
   page,
   request,
@@ -242,7 +242,8 @@ test("ratings keep their cooldown and each guest can warn once per deputy per we
     const { rating: warned } = await warning.json();
     expect(warned.score).toBe(7);
     expect(warned.nextVoteAt).toBe(rating.nextVoteAt);
-    expect(warned.nextWarningAt).toBe(endsAt);
+    expect(warned.nextWarningAt).toBeGreaterThanOrEqual(expiry(warningStartedAt));
+    expect(warned.nextWarningAt).toBeLessThanOrEqual(expiry(Date.now()));
 
     const repeatWarning = await write(
       firstGuest,
@@ -301,16 +302,12 @@ test("ratings keep their cooldown and each guest can warn once per deputy per we
     );
     expect(sameWarningNetwork.status()).toBe(429);
     expect(Number(sameWarningNetwork.headers()["retry-after"])).toBeGreaterThan(
-      (expiry(warningStartedAt) - Date.now()) / 1_000 - 1,
+      (warned.nextWarningAt - Date.now()) / 1_000 - 1,
     );
-    const networkWarningCooldown = await sameWarningNetwork.json();
-    expect(networkWarningCooldown.status).toBe("network-cooldown");
-    expect(networkWarningCooldown.nextVoteAt).toBeGreaterThanOrEqual(
-      expiry(warningStartedAt),
-    );
-    expect(networkWarningCooldown.nextVoteAt).toBeLessThanOrEqual(
-      expiry(Date.now()),
-    );
+    expect(await sameWarningNetwork.json()).toMatchObject({
+      status: "network-cooldown",
+      nextVoteAt: warned.nextWarningAt,
+    });
 
     const submitted: RatingRequest[] = [];
     page.on("request", (request) => {
@@ -980,7 +977,9 @@ test("card votes and warnings have independent cooldowns and update the live lea
     ).toBeVisible();
     await expect(
       page.getByRole("dialog", { name: "Ваша опомена је забележена." }),
-    ).toHaveAccessibleDescription(/Ова опомена одузима 1 поен на ранг-листи\./);
+    ).toHaveAccessibleDescription(
+      /Ова опомена одузима 1 поен на ранг-листи\..*за 24 сата/,
+    );
     await expect(panel.getByRole("img")).toHaveAccessibleName(
       new RegExp(
         "Ранг: —.*Нето поени: " +
