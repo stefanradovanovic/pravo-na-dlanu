@@ -20,6 +20,20 @@ const three = {
   paused: false,
 };
 
+test("the shared cap closes only that Belgrade day without reopening voting at midnight", () => {
+  const capped = { ...three, fullUntil: at(1440) };
+  assert.equal(statusAt(capped, at(900)).open, false);
+  assert.match(statusAt(capped, at(900)).message, /дневни лимит/);
+  assert.equal(
+    statusAt(capped, at(1440)).message,
+    "Данас нема заказаног гласања.",
+  );
+  assert.equal(
+    statusAt({ ...capped, on: at(1440) }, at(1440 + 900)).open,
+    true,
+  );
+});
+
 test("Belgrade status follows the exact minute, pause and local midnight", () => {
   assert.equal(statusAt(three, at(855) - 1).open, false);
   assert.match(statusAt(three, at(800)).message, /14:15.*17:15/);

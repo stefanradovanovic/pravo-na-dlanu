@@ -1,6 +1,11 @@
 "use client";
 
-import { useVotingOpen, useVotingWindow, votingNow } from "./use-voting-hours";
+import {
+  reportFullDay,
+  useVotingOpen,
+  useVotingWindow,
+  votingNow,
+} from "./use-voting-hours";
 import { savedRanking, useAssemblySnapshot } from "./use-assembly-snapshot";
 import { previewRating } from "./local-standings";
 import { Check, Clock, Flag, LoaderCircle, Vote } from "lucide-react";
@@ -56,6 +61,20 @@ const newGuest: PrivateRating = {
   nextVoteAt: null,
   nextWarningAt: null,
 };
+function limitNotice(allowance: Allowance, warning: boolean) {
+  const reset = "Дневни лимит се обнавља у поноћ по београдском времену.";
+  if (allowance.full)
+    return `Достигнут је заједнички дневни лимит за цео сајт. Више није могуће давати оцене ни опомене. ${reset}`;
+  const kind = warning ? "warning" : "vote";
+  if (allowance.limits?.[kind] === 0)
+    return warning
+      ? "Давање опомена је тренутно искључено."
+      : "Оцењивање је тренутно искључено.";
+  if (allowance[kind] > 0) return null;
+  const action = warning ? "опомене" : "оцене";
+  return `Достигнут је дневни лимит за ${action} у овом прегледачу или на овој мрежи. ${reset}`;
+}
+
 function Remaining({
   allowance,
   confirmation = false,
@@ -321,6 +340,8 @@ function RatingChoices({
         else {
           setCurrent(response.rating);
           setAllowance(response.allowance);
+          if (response.allowance.full)
+            reportFullDay(response.allowance.resetsAt);
           setCooldown(cooldownFromRead(response, cooldownFor));
         }
       })
@@ -365,6 +386,7 @@ function RatingChoices({
     if (response?.status === "ok") return response.allowance;
     if (response?.status === "daily-limit") {
       setAllowance(response.allowance);
+      if (response.allowance.full) reportFullDay(response.allowance.resetsAt);
       return;
     }
     if (
@@ -437,6 +459,9 @@ function RatingChoices({
           setCurrent(previous);
           setReadFailed(false);
           setAllowance(response.allowance);
+          if (response.allowance.full)
+            reportFullDay(response.allowance.resetsAt);
+          if (limitNotice(response.allowance, warning)) return;
           const countdown = cooldownFromRead(response, cooldownFor);
           if (countdown) {
             setCooldown(countdown);
@@ -476,6 +501,7 @@ function RatingChoices({
     ) : null;
   }
 
+  const notice = allowance && limitNotice(allowance, warning);
   const feedback = (error || readFailed) && (
     <p role="alert" className="text-destructive">
       {error || "Није могуће учитати податке о гласању. Покушајте поново."}
@@ -492,11 +518,9 @@ function RatingChoices({
         {warning ? "Опомена за посланика" : "Оцена рада"}
       </DialogTitle>
       <DialogDescription>{member.name}</DialogDescription>
-      {allowance && <Remaining allowance={allowance} />}
-      {allowance?.full ? (
-        <p role="alert">Достигнут је укупан дневни лимит гласања.</p>
-      ) : allowance?.[cooldownFor] === 0 ? (
-        <p role="alert">Ваш дневни лимит је достигнут.</p>
+      {allowance && !allowance.full && <Remaining allowance={allowance} />}
+      {notice ? (
+        <p role="alert">{notice}</p>
       ) : cooldown ? (
         <CooldownMessage countdown={cooldown} warning={warning} />
       ) : loading ? (
@@ -585,6 +609,8 @@ function RatingDialog({
   const [feedback, setFeedback] = useState<SavedRating | null>(null);
   const [displayedFeedback, setOptimisticFeedback] =
     useOptimistic<RatingNotice | null>(feedback);
+  const savedNotice =
+    feedback?.allowance && limitNotice(feedback.allowance, warning);
 
   function showVoteConfirmation(record: () => Promise<void>) {
     startTransition(async () => {
@@ -598,10 +624,10 @@ function RatingDialog({
   }
 
   useEffect(() => {
-    if (!open || !feedback) return;
+    if (!open || !feedback || savedNotice) return;
     const timer = window.setTimeout(() => setOpen(false), confirmationDuration);
     return () => window.clearTimeout(timer);
-  }, [open, feedback]);
+  }, [open, feedback, savedNotice]);
 
   return (
     <Dialog
@@ -681,9 +707,10 @@ function RatingDialog({
                 {warning ? <Flag /> : <Check />}
               </span>
             </div>
+            {savedNotice && <p>{savedNotice}</p>}
             {feedback && (
               <DialogFooter className="assembly-rating-confirmation-footer">
-                {feedback.allowance && (
+                {feedback.allowance && !feedback.allowance.full && (
                   <Remaining allowance={feedback.allowance} confirmation />
                 )}
                 <DialogClose render={<Button variant="outline" />}>

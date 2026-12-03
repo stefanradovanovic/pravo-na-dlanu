@@ -43,6 +43,12 @@ export function votingNow() {
 export function currentVoting() {
   return current;
 }
+// A voter may learn the cap was reached before the shared broadcast arrives.
+export function reportFullDay(fullUntil: number) {
+  if (fullUntil <= votingNow()) return;
+  schedule = { ...schedule, fullUntil };
+  update();
+}
 function update() {
   window.clearTimeout(timer);
   const now = votingNow();

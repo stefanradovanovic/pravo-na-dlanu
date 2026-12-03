@@ -283,6 +283,44 @@ export const snapshotRows = internalQuery({
   },
 });
 
+// Only the transaction accepting the final action queues this notification.
+// Enforcement stays transactional even while Cloudflare is unreachable.
+export const notifyDailyLimit = internalAction({
+  args: { fullUntil: v.number(), attempt: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { fullUntil, attempt }): Promise<null> => {
+    if (Date.now() >= fullUntil) return null;
+    const origin = process.env.ASSEMBLY_PUBLISH_ORIGIN;
+    const key = process.env.ASSEMBLY_CONTROL_KEY;
+    if (!origin || !key)
+      throw Error("Missing voting notification configuration");
+    try {
+      const response = await fetch(new URL("/api/assembly-time", origin), {
+        method: "POST",
+        redirect: "error",
+        headers: {
+          Authorization: "Bearer " + key,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ fullUntil }),
+      });
+      if (response.status !== 204)
+        throw Error("Daily limit notification failed");
+    } catch (error) {
+      if (attempt >= 4) throw error;
+      await ctx.scheduler.runAfter(
+        5000 * 3 ** attempt,
+        internal.ratings.notifyDailyLimit,
+        {
+          fullUntil,
+          attempt: attempt + 1,
+        },
+      );
+    }
+    return null;
+  },
+});
+
 export const publishSnapshot = internalAction({
   args: {
     manual: v.optional(v.boolean()),
@@ -723,6 +761,11 @@ export const saveRating = internalMutation({
       if (allowance.full || !allowance[kind])
         return { status: "daily-limit", allowance };
       allowance = await usage.consume(ctx, kind, memberId);
+      if (allowance.full && process.env.ASSEMBLY_CONTROL_KEY)
+        await ctx.scheduler.runAfter(2000, internal.ratings.notifyDailyLimit, {
+          fullUntil: allowance.resetsAt,
+          attempt: 0,
+        });
     }
 
     const guestId =

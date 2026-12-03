@@ -88,8 +88,17 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
       },
     },
     runMutation: async () => ({ ok: true }),
-    scheduler: { runAfter: async () => {} },
+    scheduler: {
+      runAfter: async (
+        _delay: number,
+        _fn: unknown,
+        args: { fullUntil?: number },
+      ) => {
+        if (args.fullUntil) closures.push(args.fullUntil);
+      },
+    },
   };
+  const closures: number[] = [];
   const args = { ...target, credentialHash: guest.credentialHash };
   type Read = typeof internal.ratings.privateRating;
   type Rank = typeof internal.ratings.snapshotRows;
@@ -108,6 +117,7 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
     args: FunctionArgs<Rank>,
   ) => Promise<FunctionReturnType<Rank>>;
   return {
+    closures,
     scheduleToday: () => {
       schedule.on = votingDay(Date.now()).startsAt;
     },
@@ -398,10 +408,14 @@ test("global ceiling applies across networks and resets with the local day", asy
   t.after(() => {
     process.env = saved;
   });
-  process.env = { ...saved, ASSEMBLY_DAILY_LIMIT: "1" };
+  process.env = {
+    ...saved,
+    ASSEMBLY_DAILY_LIMIT: "1",
+    ASSEMBLY_CONTROL_KEY: "fixture",
+  };
   let clock = now;
   t.mock.method(Date, "now", () => clock);
-  const { submit, scheduleToday } = ratingHandlers({
+  const { submit, scheduleToday, closures } = ratingHandlers({
     ratingGuests: [guest, { _id: "other", credentialHash: "other" }],
   });
   assert.equal((await submit(target.memberId, 5)).status, "ok");
@@ -409,6 +423,7 @@ test("global ceiling applies across networks and resets with the local day", asy
     (await submit(target.memberId, "warning", "other", "other")).status,
     "daily-limit",
   );
+  assert.deepEqual(closures, [votingDay(clock).endsAt]);
   clock += day;
   scheduleToday();
   assert.equal(
