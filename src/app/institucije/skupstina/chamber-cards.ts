@@ -72,6 +72,46 @@ function createCardBody(width: number, height: number, halfDepth: number) {
   return geometry;
 }
 
+function createRatingGlow(width: number, height: number, capacity: number) {
+  const padding = 48;
+  const canvas = document.createElement("canvas");
+  canvas.width = cardWidth + 2 * padding;
+  canvas.height = cardHeight + 2 * padding;
+  const ctx = canvas.getContext("2d")!;
+  ctx.translate(padding, padding);
+  ctx.beginPath();
+  traceCardShield(ctx);
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 24;
+  ctx.shadowColor = "#fff";
+  ctx.shadowBlur = 32;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fill();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(
+      (width * canvas.width) / cardWidth,
+      (height * canvas.height) / cardHeight,
+    ),
+    new THREE.MeshBasicMaterial({
+      map: texture,
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+    capacity,
+  );
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  return { mesh, texture };
+}
+
 export function addChamberCards(
   scene: THREE.Scene,
   cards: CardPlacement[],
@@ -274,6 +314,13 @@ export function addChamberCards(
   const localRay = new THREE.Ray();
   const matrix = new THREE.Matrix4(),
     rotation = new THREE.Quaternion();
+  const byId = new Map(targets.map((item) => [item.card.id, item]));
+  let ratingGlow: ReturnType<typeof createRatingGlow> | undefined;
+  const glowColor = new THREE.Color();
+  function positionCardTop(item: (typeof targets)[number], position: THREE.Vector3) {
+    bodies.getMatrixAt(item.instance, matrix);
+    position.set(0, height / 2, halfDepth).applyMatrix4(matrix);
+  }
   function hitDistance(ray: THREE.Ray, inverse: THREE.Matrix4, scale: number) {
     localRay.copy(ray).applyMatrix4(inverse);
     if (!localRay.intersectBox(box, point)) return Infinity;
@@ -287,6 +334,30 @@ export function addChamberCards(
       for (const item of targets)
         item.updateStats(cardStats(standings, item.card.id));
       redraw();
+    },
+    updateRatingGlows(glows: Iterable<readonly [memberId: string, color: string]>) {
+      let count = 0;
+      for (const [memberId, color] of glows) {
+        const item = byId.get(memberId);
+        if (!item) continue;
+        if (!ratingGlow) {
+          ratingGlow = createRatingGlow(width, height, cards.length);
+          scene.add(ratingGlow.mesh);
+        }
+        bodies.getMatrixAt(item.instance, matrix);
+        ratingGlow.mesh.setMatrixAt(count, matrix);
+        ratingGlow.mesh.setColorAt(
+          count,
+          glowColor.setStyle(color).multiplyScalar(1.35),
+        );
+        count++;
+      }
+      if (!ratingGlow) return;
+      ratingGlow.mesh.count = count;
+      if (count > 0) {
+        ratingGlow.mesh.instanceMatrix.needsUpdate = true;
+        ratingGlow.mesh.instanceColor!.needsUpdate = true;
+      }
     },
     hover(ray: THREE.Ray | null) {
       let nearest: (typeof targets)[number] | undefined;
@@ -305,17 +376,24 @@ export function addChamberCards(
     },
     hoveredCardTop(position: THREE.Vector3) {
       if (!selected) return;
-      bodies.getMatrixAt(selected.instance, matrix);
-      position.set(0, height / 2, halfDepth).applyMatrix4(matrix);
+      positionCardTop(selected, position);
       return selected.card;
     },
-    updateLift(delta: number) {
+    cardTop(memberId: string, position: THREE.Vector3) {
+      const item = byId.get(memberId);
+      if (!item) return false;
+      positionCardTop(item, position);
+      return true;
+    },
+    updateLift(delta: number, activity: ReadonlyMap<string, string>) {
       let moving = false;
+      const reduce = reducedMotion.matches;
       for (const item of targets) {
-        const goal = item === selected ? 1 : 0;
+        const goal =
+          item === selected || (!reduce && activity.has(item.card.id)) ? 1 : 0;
         if (item.progress === goal) continue;
         const next =
-          reducedMotion.matches || Math.abs(item.progress - goal) < 0.001
+          reduce || Math.abs(item.progress - goal) < 0.001
             ? goal
             : THREE.MathUtils.damp(item.progress, goal, 19, delta);
         rotation.slerpQuaternions(item.resting, item.facing, next);
@@ -325,7 +403,7 @@ export function addChamberCards(
           .setPosition(
             item.center.x,
             item.center.y +
-              (reducedMotion.matches ? 0 : 0.24 * next * item.scale.y),
+              (reduce ? 0 : 0.24 * next * item.scale.y),
             item.center.z,
           );
         item.inverse.copy(matrix).invert();
@@ -347,6 +425,14 @@ export function addChamberCards(
     },
     dispose() {
       active = false;
+      if (ratingGlow) {
+        const { mesh, texture } = ratingGlow;
+        scene.remove(mesh);
+        mesh.dispose();
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+        texture.dispose();
+      }
       scene.remove(bodies);
       bodies.dispose();
       bodies.geometry.dispose();

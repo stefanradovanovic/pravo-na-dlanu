@@ -5,8 +5,22 @@ type RatingTotal = {
   count: number;
   warnings?: number;
 };
-export type CardStats = { place: number | null; sum: number; warnings: number };
+export type CardStats = {
+  place: number | null;
+  sum: number;
+  count: number;
+  warnings: number;
+};
 export type CardStandings = ReadonlyMap<string, CardStats> | undefined;
+export type CardRatingSnapshot = {
+  weekStart: number;
+  cards: NonNullable<CardStandings>;
+};
+export type RatingIncrease = {
+  memberId: string;
+  points: number | null;
+  warnings: number;
+};
 type TopDeputy = {
   memberId: string;
   name: string;
@@ -14,7 +28,7 @@ type TopDeputy = {
   sum: number;
 };
 export type TopDeputies = readonly TopDeputy[] | null | undefined;
-const unrated: CardStats = { place: null, sum: 0, warnings: 0 };
+const unrated: CardStats = { place: null, sum: 0, count: 0, warnings: 0 };
 const byName = new Intl.Collator("sr-Cyrl-RS");
 
 export function topDeputiesMessage(deputies: TopDeputies) {
@@ -25,6 +39,39 @@ export function topDeputiesMessage(deputies: TopDeputies) {
 
 export function cardStats(standings: CardStandings, id: string) {
   return standings && (standings.get(id) ?? unrated);
+}
+
+export function ratingIncreases(
+  previous: CardRatingSnapshot | undefined,
+  next: CardRatingSnapshot | undefined,
+) {
+  const increases: RatingIncrease[] = [];
+  if (!previous || !next || previous.weekStart !== next.weekStart)
+    return increases;
+  for (const [memberId, current] of next.cards) {
+    const before = previous.cards.get(memberId) ?? unrated;
+    const points = current.sum - before.sum;
+    const voted = points > 0 || (points === 0 && current.count > before.count);
+    const warnings = Math.max(0, current.warnings - before.warnings);
+    if (voted || warnings)
+      increases.push({ memberId, points: voted ? points : null, warnings });
+  }
+  return increases;
+}
+
+export function mergeRatingIncreases(
+  previous: RatingIncrease | undefined,
+  next: RatingIncrease,
+): RatingIncrease {
+  if (!previous) return next;
+  return {
+    memberId: next.memberId,
+    points:
+      previous.points === null && next.points === null
+        ? null
+        : (previous.points ?? 0) + (next.points ?? 0),
+    warnings: previous.warnings + next.warnings,
+  };
 }
 
 export function rankDeputies(members: RankingMember[], totals: RatingTotal[]) {

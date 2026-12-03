@@ -10,7 +10,7 @@ import {
   useState,
   type Ref,
 } from "react";
-import { useCardStandings, useTopDeputies } from "./card-ratings";
+import { useCardRatings, useTopDeputies } from "./card-ratings";
 import { DeputyCardArt } from "./deputy-card-art";
 import { CardRatingActions } from "./member-rating";
 import { SeatSearch } from "./seat-search";
@@ -67,11 +67,13 @@ function paintGlowMask(canvas: HTMLCanvasElement | null) {
 
 function SelectedCardArtwork({
   ref,
+  activityRef,
   member,
   expanded,
   onToggle,
 }: {
   ref: Ref<HTMLDivElement>;
+  activityRef: Ref<HTMLDivElement>;
   member: ChamberOccupant;
   expanded: boolean;
   onToggle: (animate: boolean) => void;
@@ -89,6 +91,11 @@ function SelectedCardArtwork({
         card={member}
         detailed
         className="assembly-seat-portrait"
+      />
+      <div
+        ref={activityRef}
+        className="assembly-selected-rating-activity"
+        aria-hidden="true"
       />
       <Button
         variant="ghost"
@@ -118,7 +125,7 @@ export function SeatView({
   onClose: () => void;
   onVisit: (card: ChamberOccupant, animateEntry: boolean) => void;
 }) {
-  const standings = useCardStandings();
+  const ratings = useCardRatings();
   const topDeputies = useTopDeputies();
   const member = occupants.find(({ id }) => id === seat.memberId);
   const [expandedSeat, setExpandedSeat] = useState<SeatViewSelection | null>(
@@ -128,6 +135,9 @@ export function SeatView({
   const artwork = useRef<HTMLDivElement>(null);
   const previousCardBounds = useRef<DOMRect | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const activityLayer = useRef<HTMLDivElement>(null);
+  const selectedActivity = useRef<HTMLDivElement>(null);
+  const ratingDialogOpen = useRef(false);
   const countdown = useRef<HTMLSpanElement>(null);
   const countdownId = useId();
   const engine = useRef<ReturnType<typeof mountChamber> | null>(null);
@@ -181,17 +191,20 @@ export function SeatView({
 
   const initializeView = useEffectEvent(
     (mountedEngine: ReturnType<typeof mountChamber>) => {
-      mountedEngine.updateStandings(standings, topDeputies);
+      mountedEngine.updateStandings(ratings, topDeputies);
       mountedEngine.visit(seat, seat.animateEntry);
     },
   );
   useEffect(() => {
     engine.current?.visit(seat, seat.animateEntry);
+    ratingDialogOpen.current = false;
   }, [seat]);
 
   useEffect(() => {
     let mounted = true;
-    const element = canvas.current!;
+    const element = canvas.current;
+    const activity = activityLayer.current;
+    if (!element || !activity) return;
     function lost(event: Event) {
       event.preventDefault();
       setState("unavailable");
@@ -205,6 +218,7 @@ export function SeatView({
           rows,
           occupants,
           artwork,
+          activity,
           (next) =>
             setHint((previous) =>
               previous?.name === next?.name &&
@@ -232,8 +246,15 @@ export function SeatView({
   }, [rows, occupants]);
 
   useEffect(() => {
-    engine.current?.updateStandings(standings, topDeputies);
-  }, [standings, topDeputies]);
+    const layer = selectedActivity.current;
+    engine.current?.updateStandings(
+      ratings,
+      topDeputies,
+      member && layer
+        ? { memberId: member.id, layer, covered: ratingDialogOpen.current }
+        : undefined,
+    );
+  }, [member, ratings, topDeputies]);
 
   return (
     <Dialog
@@ -335,6 +356,11 @@ export function SeatView({
           onLostPointerCapture={() => {
             drag.current = null;
           }}
+        />
+        <div
+          ref={activityLayer}
+          className="assembly-chamber-rating-activity"
+          aria-hidden="true"
         />
         <span id={countdownId} role="timer" className="sr-only">
           Гласање се ресетује за: <span ref={countdown} />
@@ -446,11 +472,19 @@ export function SeatView({
             >
               <SelectedCardArtwork
                 ref={artwork}
+                activityRef={selectedActivity}
                 member={member}
                 expanded={expanded}
                 onToggle={toggleCardSize}
               />
-              <CardRatingActions member={member} term={term} />
+              <CardRatingActions
+                member={member}
+                term={term}
+                onDialogCoveredChange={(covered) => {
+                  ratingDialogOpen.current = covered;
+                  if (!covered) engine.current?.revealSelectedRating();
+                }}
+              />
             </section>
           </div>
         )}
