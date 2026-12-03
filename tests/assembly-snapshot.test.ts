@@ -84,6 +84,10 @@ test("only authenticated, matching public snapshots replace the last good copy",
   assert.equal((await put({ ...data, totals: null })).status, 400);
   const response = await get();
   assert.match(response.headers.get("cache-control")!, /max-age=60/);
+  assert.equal(
+    response.headers.get("access-control-allow-origin"),
+    "https://pravonadlanu.com",
+  );
   const result = await response.json();
   assert.equal(result.privateField, undefined);
   assert.deepEqual(result.profiles, rows.profiles);

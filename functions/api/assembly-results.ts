@@ -1,3 +1,4 @@
+import { siteOrigin } from "../../src/lib/social-metadata";
 import { verifySnapshot } from "../../src/lib/assembly-signature";
 import {
   nextPublication,
@@ -52,6 +53,7 @@ export async function onRequest({
     return new Response(json, {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
+        "Access-Control-Allow-Origin": siteOrigin.origin,
         "Cache-Control":
           period === "archive" ? "public, max-age=3600" : "public, max-age=60",
       },

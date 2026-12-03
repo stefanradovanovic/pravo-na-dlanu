@@ -1,5 +1,6 @@
 "use client";
 import { nextPublication, votingOpen } from "@/lib/assembly-voting-hours";
+import { siteOrigin } from "@/lib/social-metadata";
 import { useCallback, useSyncExternalStore } from "react";
 import {
   snapshotSchema,
@@ -44,21 +45,38 @@ function createFeed(
         },
       }
     : empty;
+  async function read(source: string) {
+    const response = await fetch(source, {
+      signal: controller.signal,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    });
+    if (!response.ok) throw Error("Snapshot unavailable");
+    const data = snapshotSchema.parse(await response.json());
+    if (
+      data.term !== term ||
+      data.weekStart !== week ||
+      data.archived !== archived
+    )
+      throw Error("Wrong voting period");
+    return data;
+  }
+
   let attempted = false;
   async function refresh() {
     const retrying = attempted && state.failed;
     attempted = true;
     let delay = 120000;
     try {
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw Error("Snapshot unavailable");
-      const data = snapshotSchema.parse(await response.json());
-      if (
-        data.term !== term ||
-        data.weekStart !== week ||
-        data.archived !== archived
-      )
-        throw Error("Wrong voting period");
+      const data = await read(url).catch((error) => {
+        // Some resolvers still serve the static site without the Pages Function.
+        if (
+          controller.signal.aborted ||
+          window.location.origin !== siteOrigin.origin
+        )
+          throw error;
+        return read("https://pravo-na-dlanu.pages.dev" + url);
+      });
       state = { data };
       // Wait for the next voting slot, including overnight, plus KV propagation.
       const now = Date.now();
