@@ -436,7 +436,9 @@ test("personal limits explain midnight and leave the other action available", as
   await expect(
     page.getByRole("toolbar", { name: "Оцена од 0 до 10" }),
   ).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  const dialog = page.locator("[data-assembly-rating-dialog]");
+  await dialog.getByRole("button", { name: "Затвори" }).click();
+  await expect(dialog).toHaveCount(0);
   await page.getByRole("button", { name: "Изреци опомену" }).click();
   await page.getByRole("button", { name: "Потврди опомену" }).click();
   await expect(page.getByText(/дневни лимит за опомене.*поноћ/)).toBeVisible();
