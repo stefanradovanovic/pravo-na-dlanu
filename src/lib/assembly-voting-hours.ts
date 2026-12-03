@@ -1,10 +1,8 @@
 import { belgradeTimeAsUtc, minuteMs } from "./assembly-voting-week";
+import releaseHours from "../../public/assembly-hours.json";
 
 // Whole hours on the Belgrade clock. Use 0 and 24 for all-day voting.
-export const votingHours: { open: number; close: number } = {
-  open: 18,
-  close: 20,
-};
+export const votingHours: { open: number; close: number } = releaseHours;
 if (
   !Number.isInteger(votingHours.open) ||
   !Number.isInteger(votingHours.close) ||

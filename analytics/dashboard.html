@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="sr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Посете уживо · Право на длану</title>
+    <style>
+      /* tokens */
+      :root {
+        color-scheme: light dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--foreground);
+        font: var(--text-body)/1.5 var(--type-ui);
+        font-variant-numeric: tabular-nums;
+      }
+      main,
+      header div {
+        max-width: 58rem;
+        margin: auto;
+        padding: var(--space-4);
+      }
+      header {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      header div,
+      .line {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: var(--space-2);
+        flex-wrap: wrap;
+      }
+      h1,
+      h2 {
+        font-family: var(--type-editorial);
+        margin: 0;
+      }
+      h1 {
+        font-size: var(--text-title);
+      }
+      h2 {
+        font-size: var(--text-reading);
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: var(--space-4);
+        margin: var(--space-4) 0;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--space-2);
+      }
+      strong {
+        display: block;
+        font-size: clamp(var(--text-title), 6vw, var(--text-display));
+      }
+      small,
+      p,
+      summary {
+        color: var(--muted-foreground);
+      }
+      small {
+        font-size: var(--text-caption);
+      }
+      #status {
+        color: var(--editorial-foreground);
+      }
+      #status.bad {
+        color: var(--destructive);
+      }
+      #bars {
+        display: flex;
+        align-items: end;
+        height: 10rem;
+        gap: var(--space-1);
+        margin-top: var(--space-4);
+        border-bottom: 1px solid var(--border);
+      }
+      #bars span {
+        flex: 1;
+        background: var(--brand);
+        min-width: 0;
+      }
+      #bars span:last-child {
+        opacity: 0.6;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: var(--space-3);
+      }
+      td,
+      th {
+        padding: var(--space-3) 0;
+        text-align: left;
+        border-top: 1px solid var(--border);
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+        padding-left: var(--space-2);
+      }
+      a {
+        color: inherit;
+        overflow-wrap: anywhere;
+        text-underline-offset: 0.2em;
+      }
+      td small {
+        display: block;
+        overflow-wrap: anywhere;
+      }
+      summary {
+        cursor: pointer;
+      }
+      p {
+        max-width: 70ch;
+      }
+      #stale {
+        color: var(--destructive);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <b>Право на длану</b>
+        <nav class="line" aria-label="Приватни преглед">
+          <a href="#message">Порука на балкону</a
+          ><a href="#hours">Време гласања</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="line">
+        <h1>Посете уживо</h1>
+        <span id="status" role="status">Повезивање…</span>
+      </div>
+      <p id="stale" hidden>
+        Веза је прекинута. Последњи подаци могу бити застарели. Покушавамо
+        поново.
+      </p>
+      <section class="metrics">
+        <div>Тренутно<strong id="active">—</strong></div>
+        <div>За 5 мин.<strong id="five">—</strong></div>
+        <div>За 30 мин.<strong id="thirty">—</strong></div>
+      </section>
+      <section>
+        <div class="line">
+          <h2>Посетиоци по минуту</h2>
+          <small id="peak"></small>
+        </div>
+        <div id="bars"></div>
+        <div class="line">
+          <small id="start"></small><small>Текући минут</small>
+        </div>
+        <p id="point">Изаберите стубац за тачно време и број посетилаца.</p>
+      </section>
+      <section>
+        <h2>Шта се сада чита</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Страница</th>
+              <th>Активни</th>
+            </tr>
+          </thead>
+          <tbody id="pages"></tbody>
+        </table>
+        <p id="empty" hidden>Тренутно нема активних посетилаца.</p>
+      </section>
+      <details>
+        <summary>Како се броје посетиоци?</summary>
+        <p>
+          Тренутно бројимо видљиве картице које су се јавиле у последњих 75
+          секунди. Више картица истог прегледача рачунамо једном, на последњој
+          пријављеној страници. Различити уређаји могу се рачунати засебно.
+        </p>
+        <p>
+          За 5 и 30 минута бројимо и оне који су у међувремену отишли. Сваки
+          стубац приказује различите посетиоце у том минуту. Текући минут још
+          траје.
+        </p>
+        <p>
+          Преглед се освежава на 15 секунди. Овај прегледач се изузима из
+          будућег бројања после отварања контролне табле. На другом уређају
+          отворите таблу да бисте изузели и њега.
+        </p>
+      </details>
+      <div id="controls"></div>
+    </main>
+    <script>
+      const el = (id) => document.getElementById(id),
+        time = (ms, seconds = false) =>
+          new Date(ms).toLocaleTimeString("sr-RS", {
+            hour: "2-digit",
+            minute: "2-digit",
+            ...(seconds ? { second: "2-digit" } : {}),
+          });
+      const names = {
+        "/": "Почетна",
+        "/institucije": "Институције",
+        "/institucije/skupstina": "Народна скупштина",
+        "/institucije/skupstina/rang-lista": "Ранг-листа посланика",
+      };
+      let last = 0,
+        selected,
+        previousPages;
+      function render(d) {
+        window.dashboardSettings = d.settings;
+        window.dispatchEvent(new Event("dashboard-settings"));
+        last = d.now;
+        for (const k of ["active", "five", "thirty"]) el(k).textContent = d[k];
+        const max = Math.max(...d.trend),
+          first = Math.floor(d.now / 60000) * 60000 - 29 * 60000;
+        el("peak").textContent = "Највише у минуту · " + max;
+        el("start").textContent = time(first);
+        el("bars").replaceChildren(
+          ...d.trend.map((n, i) => {
+            const bar = document.createElement("span"),
+              at = first + i * 60000;
+            bar.style.height = Math.max(1, (n / (max || 1)) * 100) + "%";
+            bar.title = time(at) + " · " + n;
+            bar.setAttribute("role", "img");
+            bar.setAttribute("aria-label", bar.title);
+            bar.onclick = () => {
+              selected = at;
+              el("point").textContent = bar.title;
+            };
+            if (selected === at) el("point").textContent = bar.title;
+            return bar;
+          }),
+        );
+        if (selected < first)
+          el("point").textContent =
+            "Изаберите стубац за тачно време и број посетилаца.";
+        el("empty").hidden = d.pages.length > 0;
+        if (previousPages === JSON.stringify(d.pages)) return;
+        previousPages = JSON.stringify(d.pages);
+        el("pages").replaceChildren(
+          ...d.pages.map(([path, n]) => {
+            const row = document.createElement("tr"),
+              cell = row.insertCell(),
+              link = document.createElement("a");
+            link.href = location.origin + path;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = names[path.replace(/\/$/, "") || "/"] || path;
+            cell.append(link);
+            if (link.textContent !== path) {
+              const sub = document.createElement("small");
+              sub.textContent = path;
+              cell.append(sub);
+            }
+            row.insertCell().textContent = n;
+            return row;
+          }),
+        );
+      }
+      let busy = false;
+      async function refresh() {
+        if (document.hidden || busy) return;
+        busy = true;
+        try {
+          const r = await fetch("/admin/analitika/data", {
+            cache: "no-store",
+            signal: AbortSignal.timeout(10000),
+          });
+          if (!r.ok) throw Error();
+          render(await r.json());
+          el("stale").hidden = true;
+          el("status").className = "";
+          el("status").textContent = "● Уживо · " + time(last, true);
+        } catch {
+          el("stale").hidden = false;
+          el("status").className = "bad";
+          el("status").textContent = last
+            ? "Последњи подаци · " + time(last, true)
+            : "Нема везе. Освежите страницу за поновну пријаву.";
+        } finally {
+          busy = false;
+        }
+      }
+      refresh();
+      setInterval(refresh, 15000);
+      document.addEventListener("visibilitychange", refresh);
+    </script>
+    <script type="module" src="/admin/analitika/controls.js"></script>
+  </body>
+</html>

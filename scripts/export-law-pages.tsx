@@ -137,6 +137,9 @@ function entryUrl(entryPoint: string) {
 }
 const readerUrl = entryUrl("src/reader/entry.tsx");
 const redirectUrl = entryUrl("src/reader/redirect.ts");
+if (process.env.NEXT_PUBLIC_LIVE_PRESENCE !== "0") {
+  $("body").append('<script type="module" src="/live-presence.js"></script>');
+}
 $("body").append(`<script type="module" src="${readerUrl}"></script>`);
 const template = $.html();
 
