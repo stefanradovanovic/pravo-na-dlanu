@@ -867,7 +867,7 @@ export function buildInterior(
     paintVotingCountdown(countdown: ReturnType<typeof formatVotingCountdown>) {
       votingLcd.paint((ctx) => {
         ctx.font = `600 52px ${labelFont}`;
-        ctx.fillText("Ресет гласања", lcdWidth / 2, 60);
+        ctx.fillText("Ресет табеле за:", lcdWidth / 2, 60);
         countdown.forEach(({ label, value }, index) => {
           const x = lcdWidth / 2 + (index - 1) * 210;
           ctx.fillStyle = lcdLabel;

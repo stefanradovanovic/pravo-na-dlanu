@@ -39,12 +39,11 @@ try {
   await save(allDay, "Пробно обавештење");
   await page.goto("http://127.0.0.1:3006/institucije/skupstina#mapa-poslanika");
   const modal = page.getByRole("dialog", { name: "Време гласања" });
-  await page
-    .getByRole("button", { name: "Време гласања" })
-    .click({ timeout: 15000 });
   const message = "Гласање је отворено до 24:00. · Пробно обавештење";
-  await expect(modal.getByText(message, { exact: true })).toBeVisible();
-  await modal.getByRole("button", { name: "Затвори" }).click();
+  await expect(modal).toBeHidden();
+  await expect(page.getByRole("button", { name: "Време гласања" })).toHaveCount(
+    0,
+  );
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
   const warning = page.getByRole("button", { name: "Изреци опомену" });

@@ -383,7 +383,7 @@ export function SeatView({
         {!assemblyVotingPaused && (
           <>
             <span id={countdownId} role="timer" className="sr-only">
-              Гласање се ресетује за: <span ref={countdown} />
+              Ресет табеле за: <span ref={countdown} />
             </span>
             {showTicker && (
               <p id={tickerNoticeId} className="sr-only">

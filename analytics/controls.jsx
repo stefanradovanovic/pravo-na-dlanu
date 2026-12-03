@@ -269,7 +269,22 @@ function Controls({ settings }) {
         return;
       }
       if (!r.ok) throw Error();
-      window.dashboardSettings = { ...(await r.json()), now: Date.now() };
+      const saved = await r.json();
+      window.dashboardSettings = { now: Date.now(), ...saved };
+      if (typeof BroadcastChannel !== "undefined" && saved.now) {
+        const channel = new BroadcastChannel("assembly-schedule");
+        channel.postMessage({
+          now: saved.now,
+          received: Date.now(),
+          notice: saved.notice,
+          schedule: {
+            ...saved.schedule,
+            limits: saved.limits,
+            publishedAt: saved.publishedAt,
+          },
+        });
+        channel.close();
+      }
       window.dispatchEvent(new Event("dashboard-settings"));
       if (!value.operation && value.notice !== settings.notice) setDraft(null);
       setStatus(

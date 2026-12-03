@@ -18,6 +18,7 @@ type LiveSchedule = Schedule & {
   limits?: DailyLimits;
 };
 type State = ReturnType<typeof statusAt> & {
+  checking: boolean;
   schedule: LiveSchedule;
   notice: string;
 };
@@ -57,7 +58,7 @@ function update() {
     assemblyVotingPaused ? { ...schedule, paused: true } : schedule,
     now,
   );
-  const next = { ...state, schedule, notice };
+  const next = { ...state, schedule, notice, checking: pending || unavailable };
   if (pending || unavailable) {
     next.open = false;
     next.paused = true;
@@ -129,9 +130,18 @@ function refresh() {
       update();
     });
 }
+let dashboard: BroadcastChannel | undefined;
 export function subscribeVoting(notify: () => void) {
   listeners.add(notify);
   if (listeners.size === 1) {
+    // Background tabs disconnect from presence. Apply the confirmed schedule
+    // directly when the owner saves in another tab of this browser.
+    if (typeof BroadcastChannel !== "undefined") {
+      dashboard = new BroadcastChannel("assembly-schedule");
+      dashboard.onmessage = ({ data }) => {
+        if (Number.isFinite(data?.received)) accept(data, data.received);
+      };
+    }
     window.addEventListener("assembly-notice", socket);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("pageshow", refresh);
@@ -142,6 +152,8 @@ export function subscribeVoting(notify: () => void) {
   return () => {
     listeners.delete(notify);
     if (listeners.size) return;
+    dashboard?.close();
+    dashboard = undefined;
     clearTimeout(timer);
     window.removeEventListener("assembly-notice", socket);
     document.removeEventListener("visibilitychange", refresh);

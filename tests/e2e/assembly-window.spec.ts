@@ -369,6 +369,10 @@ test("voting notice links to Instagram and stays dismissed in the chamber", asyn
   await expect(notice).toContainText(
     `Данас можете гласати од ${votingHours.open}:00 до ${votingHours.close}:00.`,
   );
+  await expect(notice).toContainText(
+    "За термине будућих гласања пратите профил:",
+  );
+  await expect(notice).not.toContainText("Време је приказано");
   await expect(
     notice.getByRole("link", { name: "https://www.instagram.com/iamklara_/" }),
   ).toHaveAttribute("href", "https://www.instagram.com/iamklara_/");
@@ -477,6 +481,48 @@ test("a shared limit broadcast closes both controls and explains why on the balc
       .locator(".assembly-seat-view .sr-only")
       .filter({ hasText: /дневни лимит/ }),
   ).toBeAttached();
+});
+
+test("a dashboard save opens voting without a socket, reload or hours dialog", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(instant));
+  await page.route("**/api/assembly-time", (route) =>
+    route.fulfill({
+      json: { now: instant, schedule: { ...schedule, paused: true } },
+    }),
+  );
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  const modal = page.getByRole("dialog", { name: "Време гласања" });
+  await expect(modal).toContainText("паузирано");
+  const other = await page.context().newPage();
+  await other.goto(new URL("/robots.txt", page.url()).href);
+  await other.evaluate(
+    ({ schedule, instant }) => {
+      const channel = new BroadcastChannel("assembly-schedule");
+      channel.postMessage({ schedule, now: instant + 1, received: instant });
+      channel.close();
+    },
+    { schedule, instant },
+  );
+  await other.close();
+  await expect(modal).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Време гласања" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Оцени рад", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Изреци опомену" }),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator(".assembly-seat-view .sr-only")
+      .filter({ hasText: /Гласање је отворено до/ }),
+  ).toBeAttached();
+  await expect(modal).toHaveCount(0);
 });
 
 test("Cloudflare time switches the notice and MP controls together without reloading", async ({

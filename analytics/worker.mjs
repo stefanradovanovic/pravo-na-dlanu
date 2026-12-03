@@ -257,9 +257,12 @@ export class Presence extends DurableObject {
             throw Error("Missing publication time");
           this.ctx.storage.kv.put("publishedAt", publishedAt);
           this.broadcast();
-          return Response.json(this.settings(), {
-            headers: { "Cache-Control": "no-store" },
-          });
+          return Response.json(
+            { ...this.settings(), now: Date.now() },
+            {
+              headers: { "Cache-Control": "no-store" },
+            },
+          );
         } catch {
           return new Response(null, { status: 502 });
         } finally {
@@ -330,9 +333,12 @@ export class Presence extends DurableObject {
         this.ctx.storage.kv.put("settings", saved);
         this.broadcast();
       }
-      return Response.json(this.settings(), {
-        headers: { "Cache-Control": "no-store" },
-      });
+      return Response.json(
+        { ...this.settings(), now: Date.now() },
+        {
+          headers: { "Cache-Control": "no-store" },
+        },
+      );
     }
     if (new URL(request.url).pathname === "/live-presence") {
       const [client, server] = Object.values(new WebSocketPair());

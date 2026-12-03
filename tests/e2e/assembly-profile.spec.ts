@@ -48,7 +48,7 @@ test("the chamber countdown rolls over at Belgrade midnight", async ({
   await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
   const countdown = page.getByRole("timer");
   await expect(countdown).toHaveText(
-    "Гласање се ресетује за: 0 дана, 00 сати, 01 минута",
+    "Ресет табеле за: 0 дана, 00 сати, 01 минута",
   );
   await page.clock.runFor(1_000);
   await expect(countdown).toContainText("7 дана, 00 сати, 00 минута");

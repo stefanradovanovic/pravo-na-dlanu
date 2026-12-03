@@ -34,6 +34,9 @@ function visitor() {
       stop();
       return;
     }
+    // Signing into the dashboard changes whether this tab counts as a visitor.
+    // Replace the connection now instead of missing updates until the next tick.
+    if (ignored && id && socket) stop();
     if (!socket && Date.now() >= next) {
       id = ignored ? "" : visitor();
       const ws = new WebSocket(
@@ -57,10 +60,7 @@ function visitor() {
       };
     }
     if (socket?.readyState === WebSocket.OPEN) {
-      if (ignored) {
-        if (id) stop();
-        return;
-      }
+      if (ignored) return;
       if (Date.now() - next > 300000) retry = 0;
       try {
         localStorage.setItem(key, JSON.stringify({ id, at: Date.now() }));
