@@ -124,6 +124,7 @@ test("look around from a floor seat and return to the seating map", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
   await openMapForKeyboard(page);
   const map = page.getByRole("region", { name: "Распоред у Великој сали" });
   const seat = map.getByRole("radio", { name: "Бакић Јово" });
@@ -203,6 +204,7 @@ test("the rear-row sightline clears the cards in front of the speaker", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
   await openMapForKeyboard(page);
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const view = page.getByRole("dialog", { name: "Поглед са седишта" });
@@ -412,7 +414,7 @@ test("travel across the chamber lands at the selected deputy's seat", async ({
 }) => {
   await page.clock.install({ time: new Date("2026-12-01T12:00:00Z") });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await openMapForKeyboard(page);
   const view = page.getByRole("dialog", { name: "Поглед са седишта" });
   const { width, height } = page.viewportSize()!;
   // This crop covers the chamber architecture, clear of portraits and controls.

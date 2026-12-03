@@ -2,6 +2,7 @@
 
 import {
   useVotingOpen,
+  useVotingWindow,
   votingHoursLabel,
   votingPeriodLabel,
 } from "./use-voting-hours";
@@ -703,21 +704,27 @@ function RatingDialog({
 
 const pauseTitle = "Гласање је привремено обустављено";
 
-let noticeDismissed = false;
+let dismissedUntil: number | undefined;
 
 export function VotingNotice() {
+  const voting = useVotingWindow();
+  if (!voting || voting.open) return null;
+  return <ClosedVotingNotice key={voting.until} until={voting.until} />;
+}
+
+function ClosedVotingNotice({ until }: { until: number }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (noticeDismissed) return;
+    if (dismissedUntil === until) return;
     // Let the chamber enter the browser's top layer before opening its notice.
     const frame = requestAnimationFrame(() => setOpen(true));
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [until]);
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) noticeDismissed = true;
+        if (!next) dismissedUntil = until;
         setOpen(next);
       }}
     >
@@ -768,6 +775,7 @@ export function CardRatingActions({
     wasOpen.current = open;
   }, [open, onDialogCoveredChange]);
   if (assemblyVotingPaused) return <p className="text-center">{pauseTitle}.</p>;
+  if (open === null) return null;
   if (!open) return <p className="text-center">{votingHoursLabel}</p>;
   return (
     <div
@@ -813,7 +821,7 @@ export function MemberRating({
 
   return (
     <div className="assembly-rating-control">
-      {open ? (
+      {open === null ? null : open ? (
         <RatingDialog member={member} term={term} />
       ) : (
         <span>{votingHoursLabel}</span>

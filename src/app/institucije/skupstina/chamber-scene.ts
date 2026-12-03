@@ -319,6 +319,10 @@ export function mountChamber(
 
   return {
     visit,
+    showTicker(visible: boolean) {
+      ticker?.setVisible(visible);
+      requestDraw();
+    },
     updateStandings(
       next: CardRatingSnapshot | undefined,
       topDeputies: TopDeputies,

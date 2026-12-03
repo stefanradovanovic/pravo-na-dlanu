@@ -150,7 +150,12 @@ export function mountVotingTicker(
   let column = 0;
 
   return {
+    setVisible(visible: boolean) {
+      display.visible = bezel.visible = visible;
+      lastStep = undefined;
+    },
     update(now: number, camera: THREE.Camera, settled: boolean, reduce: boolean) {
+      if (!display.visible) return;
       if (reduce) {
         stillTexture ??= noticeTexture(stillNotice, maxTextureSize, false).texture;
         material.map = stillTexture;

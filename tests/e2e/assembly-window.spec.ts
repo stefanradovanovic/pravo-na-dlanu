@@ -97,10 +97,9 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
     });
   });
   await page.goto("/institucije/skupstina#mapa-poslanika");
-  await page
-    .getByRole("dialog", { name: "Време гласања" })
-    .getByRole("button", { name: "Затвори" })
-    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Време гласања" }),
+  ).toBeHidden();
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
   await vote.click();
@@ -156,6 +155,7 @@ test("saved standings survive an unavailable public endpoint only in their own w
 test("voting notice links to Instagram and stays dismissed in the chamber", async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00Z"));
   await page.goto("/institucije/skupstina#mapa-poslanika");
   const notice = page.getByRole("dialog", { name: "Време гласања" });
   await expect(notice).toContainText(
@@ -179,4 +179,47 @@ test("voting notice links to Instagram and stays dismissed in the chamber", asyn
         "Због неочекивано велике посећености, принуђени смо да гласање лимитирамо од 18:00 до 20:00. Хвала на разумевању.",
       ),
   ).toBeAttached();
+});
+
+test("Cloudflare time switches the notice and MP controls together without reloading", async ({
+  page,
+}) => {
+  // The device is three hours slow throughout the voting window.
+  await page.clock.install({ time: new Date("2026-12-03T13:58:00Z") });
+  await page.route("**/api/assembly-time", async (route) => {
+    const now = await page.evaluate(() => Date.now());
+    await route.fulfill({ json: { now: now + 3 * 3600000 } });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  const notice = page.getByRole("dialog", { name: "Време гласања" });
+  await expect(notice).toBeVisible();
+  await page.clock.fastForward(121000);
+  await expect(notice).toBeHidden();
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
+  const warning = page.getByRole("button", { name: "Изреци опомену" });
+  const ticker = page.getByText(/Због неочекивано велике посећености/);
+  await expect(vote).toBeInViewport();
+  await expect(warning).toBeInViewport();
+  await vote.click({ trial: true });
+  await warning.click({ trial: true });
+  const hours = page
+    .getByRole("dialog", { name: "Поглед са седишта" })
+    .getByRole("region", { name: "Бодирога Дејан" })
+    .getByText(/Гласање је отворено од/);
+  await expect(hours).toHaveCount(0);
+  await expect(ticker).toHaveCount(0);
+  await page.clock.fastForward(2 * 3600000);
+  await expect(notice).toBeVisible();
+  await notice.getByRole("button", { name: "Затвори" }).click();
+  await expect(vote).toHaveCount(0);
+  await expect(warning).toHaveCount(0);
+  await expect(hours).toBeVisible();
+  await expect(ticker).toBeAttached();
+  await page.clock.fastForward(22 * 3600000);
+  await expect(vote).toBeVisible();
+  await expect(warning).toBeVisible();
+  await expect(hours).toHaveCount(0);
+  await expect(ticker).toHaveCount(0);
 });

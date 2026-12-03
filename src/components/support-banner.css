@@ -35,7 +35,7 @@
   width: max-content;
 }
 .support-track {
-  animation: support-scroll 90s linear infinite;
+  animation: support-scroll 60s linear infinite;
 }
 .support-repeat > span {
   gap: var(--space-4);

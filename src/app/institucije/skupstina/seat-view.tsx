@@ -14,7 +14,7 @@ import { useCardRatings, useTopDeputies } from "./card-ratings";
 import { DeputyCardArt } from "./deputy-card-art";
 import { assemblyVotingPaused } from "../../../../convex/ratingContract";
 import { CardRatingActions, VotingNotice } from "./member-rating";
-import { votingPeriodLabel } from "./use-voting-hours";
+import { useVotingOpen, votingPeriodLabel } from "./use-voting-hours";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
 import { topDeputiesMessage, type RankingMember } from "./deputy-ranking";
@@ -145,6 +145,7 @@ export function SeatView({
   const countdown = useRef<HTMLSpanElement>(null);
   const countdownId = useId();
   const tickerNoticeId = useId();
+  const showTicker = useVotingOpen() === false && !assemblyVotingPaused;
   const engine = useRef<ReturnType<typeof mountChamber> | null>(null);
   const [hint, setHint] = useState<CardHint | null>(null);
   const pendingCardClick = useRef(false);
@@ -196,10 +197,14 @@ export function SeatView({
 
   const initializeView = useEffectEvent(
     (mountedEngine: ReturnType<typeof mountChamber>) => {
-      mountedEngine.updateStandings(ratings, topDeputies);
+      mountedEngine.showTicker(showTicker);
+        mountedEngine.updateStandings(ratings, topDeputies);
       mountedEngine.visit(seat, seat.animateEntry);
     },
   );
+  useEffect(() => {
+    engine.current?.showTicker(showTicker);
+  }, [showTicker]);
   useEffect(() => {
     engine.current?.visit(seat, seat.animateEntry);
     ratingDialogOpen.current = false;
@@ -293,7 +298,9 @@ export function SeatView({
           aria-label="Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
           aria-describedby={
             !assemblyVotingPaused && state === "ready"
-              ? `${countdownId} ${tickerNoticeId}`
+              ? showTicker
+                ? `${countdownId} ${tickerNoticeId}`
+                : countdownId
               : undefined
           }
           onKeyDown={(event) => {
@@ -377,9 +384,11 @@ export function SeatView({
             <span id={countdownId} role="timer" className="sr-only">
               Гласање се ресетује за: <span ref={countdown} />
             </span>
-            <p id={tickerNoticeId} className="sr-only">
-              {tickerNotice}
-            </p>
+            {showTicker && (
+              <p id={tickerNoticeId} className="sr-only">
+                {tickerNotice}
+              </p>
+            )}
           </>
         )}
         {state === "ready" && (
