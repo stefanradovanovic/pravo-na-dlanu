@@ -307,6 +307,7 @@ test("the selected deputy shields the portrait and the gaps around its buttons",
     assemblyVotingPaused,
     "Voting buttons are hidden during the pause.",
   );
+  await page.clock.setFixedTime(new Date("2026-12-10T18:00:00Z"));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
@@ -495,6 +496,7 @@ test("visit neighboring officers directly from the chamber", async ({
   page,
   hasTouch,
 }) => {
+  await page.clock.setFixedTime(new Date("2026-12-10T18:00:00Z"));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
   const speaker = page.getByRole("radio", { name: /Чупић Александар/ });

@@ -2,14 +2,20 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import directory from "../content/assembly-directory.json" with { type: "json" };
-import type { api, internal } from "../convex/_generated/api";
-import { privateRating, ranking, saveRating } from "../convex/ratings";
-import { assemblyVotingWeek } from "../src/lib/assembly-voting-week";
+import type { internal } from "../convex/_generated/api";
+import {
+  cleanDailyVoting,
+  privateRating,
+  snapshotRows,
+  saveRating,
+} from "../convex/ratings";
+import { assemblyVotingWeek, votingDay } from "../src/lib/assembly-voting-week";
 
 const hour = 60 * 60 * 1_000;
 const day = 24 * hour;
-const now = Date.parse("2026-12-03T12:00:00Z");
+const now = Date.parse("2026-12-03T19:00:00Z");
 const { startsAt, endsAt } = assemblyVotingWeek(now);
+const midnight = votingDay(now).endsAt;
 const target = { term: directory.term, memberId: "30" };
 const guest = { _id: "guest", credentialHash: "credential" };
 const legacyRating = {
@@ -26,6 +32,12 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
       query(table: string) {
         let rows = tables[table] ?? [];
         const range = {
+          gt(field: string, value: unknown) {
+            rows = rows.filter(
+              (row) => value === undefined && row[field] !== undefined,
+            );
+            return range;
+          },
           eq(field: string, value: unknown) {
             rows = rows.filter((row) => row[field] === value);
             return range;
@@ -35,13 +47,19 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
           withIndex(_index: string, select: (index: typeof range) => void) {
             select(range);
             return {
+              first: async () => rows[0] ?? null,
               unique: async () => rows[0] ?? null,
               collect: async () => rows,
             };
           },
         };
       },
-      insert: async () => "inserted-row",
+      async insert(table: string, value: Record<string, unknown>) {
+        const rows = (tables[table] ??= []);
+        const _id = table + rows.length;
+        rows.push({ ...value, _id });
+        return _id;
+      },
       async patch(id: unknown, update: Record<string, unknown>) {
         const row = Object.values(tables)
           .flat()
@@ -50,11 +68,11 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
       },
     },
     runMutation: async () => ({ ok: true }),
-    scheduler: { runAt: async () => {} },
+    scheduler: { runAfter: async () => {} },
   };
   const args = { ...target, credentialHash: guest.credentialHash };
   type Read = typeof internal.ratings.privateRating;
-  type Rank = typeof api.ratings.ranking;
+  type Rank = typeof internal.ratings.snapshotRows;
   type Write = typeof internal.ratings.saveRating;
   // Call the registered handlers with the test clock and indexed fixture rows.
   const readRating = Reflect.get(privateRating, "_handler") as (
@@ -65,17 +83,51 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
     ctx: object,
     args: FunctionArgs<Write>,
   ) => Promise<FunctionReturnType<Write>>;
-  const readRanking = Reflect.get(ranking, "_handler") as (
+  const readRanking = Reflect.get(snapshotRows, "_handler") as (
     ctx: object,
     args: FunctionArgs<Rank>,
   ) => Promise<FunctionReturnType<Rank>>;
   return {
-    rank: () => readRanking(ctx, { term: target.term, weekStart: startsAt }),
+    submit: (
+      memberId: string,
+      score: number | "warning" | null,
+      credentialHash = "credential",
+      networkKey = "network",
+    ) =>
+      writeRating(ctx, {
+        term: target.term,
+        memberId,
+        score,
+        credentialHash,
+        networkKey,
+      }),
+    rank: async () =>
+      (
+        await readRanking(ctx, {
+          term: target.term,
+          weekStart: startsAt,
+          archived: false,
+        })
+      ).totals.map(({ memberId, count, sum, warnings }) => ({
+        memberId,
+        count,
+        sum,
+        warnings,
+      })),
     read: (
-      options: Pick<FunctionArgs<Read>, "cooldownFor" | "networkKey"> & {
+      options: Partial<
+        Pick<FunctionArgs<Read>, "cooldownFor" | "networkKey">
+      > & {
         now?: number;
       } = {},
-    ) => readRating(ctx, { ...args, now, cooldownFor: "vote", ...options }),
+    ) =>
+      readRating(ctx, {
+        ...args,
+        now,
+        cooldownFor: "vote",
+        networkKey: "network",
+        ...options,
+      }),
     vote: (networkKey = "network") =>
       writeRating(ctx, { ...args, networkKey, score: 10 }),
     warn: () =>
@@ -104,11 +156,11 @@ test("an active vote from before weekly archives still blocks a repeat vote", as
   });
   assert.deepEqual((await read()).cooldown, {
     source: "browser",
-    remainingMs: 23 * hour,
+    remainingMs: midnight - now,
   });
   assert.deepEqual(await vote(), {
     status: "cooldown",
-    nextVoteAt: now + 23 * hour,
+    nextVoteAt: midnight,
   });
   assert.equal((await read({ now: now + 23 * hour })).cooldown, null);
 });
@@ -142,7 +194,7 @@ test("existing votes and every recorded warning carry into the first weekly rank
   ]);
   assert.equal(
     (await read({ cooldownFor: "warning" })).rating.nextWarningAt,
-    now + 20 * hour,
+    midnight,
   );
   assert.equal(
     (await read({ cooldownFor: "warning", now: endsAt })).rating.nextWarningAt,
@@ -150,7 +202,7 @@ test("existing votes and every recorded warning carry into the first weekly rank
   );
 });
 
-test("a second warning is accepted after 24 hours and adds to the weekly total", async (t) => {
+test("a second warning is accepted on the next Belgrade day and adds to the weekly total", async (t) => {
   let currentTime = now;
   t.mock.method(Date, "now", () => currentTime);
   const { rank, read, warn } = ratingHandlers({
@@ -180,19 +232,20 @@ test("a second warning is accepted after 24 hours and adds to the weekly total",
   });
   assert.equal(
     (await read({ cooldownFor: "warning" })).rating.nextWarningAt,
-    now + day,
+    midnight,
   );
-  currentTime += day - 1;
-  assert.deepEqual(await warn(), { status: "cooldown", nextVoteAt: now + day });
+  currentTime += 1000;
+  assert.deepEqual(await warn(), { status: "cooldown", nextVoteAt: midnight });
 
-  currentTime += 1;
+  currentTime = now + day - hour;
   assert.deepEqual(await warn(), {
     status: "ok",
+    allowance: { vote: 10, warning: 4, full: false, resetsAt: midnight + day },
     rating: {
       registered: true,
       score: 7,
       nextVoteAt: null,
-      nextWarningAt: now + 2 * day,
+      nextWarningAt: midnight + day,
     },
   });
   assert.deepEqual(await rank(), [
@@ -201,17 +254,25 @@ test("a second warning is accepted after 24 hours and adds to the weekly total",
 });
 
 test("an active network cooldown carries over only until the weekly reset", async (t) => {
-  const beforeReset = endsAt - hour;
+  const beforeReset = endsAt - 4 * hour;
   t.mock.method(Date, "now", () => beforeReset);
   const { read, vote } = ratingHandlers({
     ratingGuests: [guest],
-    ratingNetworkCooldowns: [{ key: "network", expiresAt: endsAt + hour }],
+    dailyVoting: [
+      {
+        key: "network:network",
+        expiresAt: endsAt,
+        vote: 1,
+        warning: 0,
+        voted: [target.memberId],
+      },
+    ],
   });
   assert.deepEqual(
     (await read({ now: beforeReset, networkKey: "network" })).cooldown,
     {
       source: "network",
-      remainingMs: hour,
+      remainingMs: 4 * hour,
     },
   );
   assert.deepEqual(await vote(), {
@@ -222,4 +283,125 @@ test("an active network cooldown carries over only until the weekly reset", asyn
     (await read({ now: endsAt, networkKey: "network" })).cooldown,
     null,
   );
+});
+
+test("a write that reaches the mutation at closing is rejected before database work", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse("2026-12-03T20:00:00Z"));
+  const save = Reflect.get(saveRating, "_handler");
+  assert.deepEqual(
+    await save({}, { ...target, credentialHash: "credential", score: 8 }),
+    { status: "unavailable" },
+  );
+});
+
+test("daily quotas follow both identities, remain separate and survive withdrawals", async (t) => {
+  let clock = now;
+  t.mock.method(Date, "now", () => clock);
+  const { submit } = ratingHandlers({
+    ratingGuests: [guest, { _id: "other", credentialHash: "other" }],
+  });
+  const ids = directory.members.slice(0, 12).map((x) => x.id);
+  for (const id of ids.slice(0, 10))
+    assert.equal((await submit(id, 0)).status, "ok");
+  for (const id of ids.slice(0, 5))
+    assert.equal((await submit(id, "warning")).status, "ok");
+  assert.equal((await submit(ids[0], null)).status, "ok");
+  for (const [browser, network] of [
+    ["other", "network"],
+    ["credential", "different"],
+  ]) {
+    for (const score of [10, "warning"] as const)
+      assert.deepEqual(await submit(ids[11], score, browser, network), {
+        status: "daily-limit",
+        allowance: { vote: 0, warning: 0, full: false, resetsAt: midnight },
+      });
+  }
+  assert.equal(
+    (await submit(ids[0], 10, "other", "network")).status,
+    "network-cooldown",
+  );
+  assert.equal((await submit(ids[0], 10, "other", "different")).status, "ok");
+  clock += day;
+  assert.equal((await submit(ids[0], 10)).status, "ok");
+});
+test("global ceiling applies across networks and resets with the local day", async (t) => {
+  const saved = process.env;
+  t.after(() => {
+    process.env = saved;
+  });
+  process.env = { ...saved, ASSEMBLY_DAILY_LIMIT: "1" };
+  let clock = now;
+  t.mock.method(Date, "now", () => clock);
+  const { submit } = ratingHandlers({
+    ratingGuests: [guest, { _id: "other", credentialHash: "other" }],
+  });
+  assert.equal((await submit(target.memberId, 5)).status, "ok");
+  assert.equal(
+    (await submit(target.memberId, "warning", "other", "other")).status,
+    "daily-limit",
+  );
+  clock += day;
+  assert.equal(
+    (await submit(target.memberId, "warning", "other", "other")).status,
+    "ok",
+  );
+});
+test("local midnight follows both daylight saving transitions", () => {
+  for (const [date, hours] of [
+    ["2026-03-29", 23],
+    ["2026-10-25", 25],
+  ] as const) {
+    const day = votingDay(Date.parse(date + "T12:00Z"));
+    assert.equal(day.endsAt - day.startsAt, hours * hour);
+  }
+});
+
+test("cleanup deletes only expired rows and schedules another batch only when full", async (t) => {
+  t.mock.method(Date, "now", () => now);
+  const records = Array.from({ length: 258 }, (_, i) => ({
+    _id: String(i),
+    expiresAt: i === 257 ? midnight : now,
+  }));
+  let queued = 0;
+  const ctx = {
+    db: {
+      query: (table: string) => {
+        assert.equal(table, "dailyVoting");
+        return {
+          withIndex: (name: string, range: (q: object) => void) => {
+            assert.equal(name, "by_expiry_key");
+            let cutoff = 0;
+            range({
+              lte(field: string, value: number) {
+                assert.equal(field, "expiresAt");
+                cutoff = value;
+              },
+            });
+            return {
+              take: async (n: number) =>
+                records.filter((r) => r.expiresAt <= cutoff).slice(0, n),
+            };
+          },
+        };
+      },
+      delete: async (id: string) => {
+        records.splice(
+          records.findIndex((row) => row._id === id),
+          1,
+        );
+      },
+    },
+    scheduler: {
+      runAfter: async () => {
+        queued++;
+      },
+    },
+  };
+  const run = Reflect.get(cleanDailyVoting, "_handler");
+  await run(ctx, {});
+  assert.equal(records.length, 2);
+  assert.equal(queued, 1);
+  await run(ctx, {});
+  assert.deepEqual(records, [{ _id: "257", expiresAt: midnight }]);
+  assert.equal(queued, 1);
 });

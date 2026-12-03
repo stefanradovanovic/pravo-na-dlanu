@@ -40,23 +40,36 @@ For example, the Labour Law HTML fell from 873,915 to 383,870 bytes (local gzip 
 
 ## Assembly guest ratings
 
-The Assembly page enables ratings when the following three public variables are present at build time. Use a separate Convex deployment and Turnstile widget for each environment.
+The Assembly page enables ratings when the following two public variables are present at build time. Use a separate Convex deployment and Turnstile widget for each environment.
 
 | Location          | Variable                         | Value                                                          |
 | ----------------- | -------------------------------- | -------------------------------------------------------------- |
-| Next.js build     | `NEXT_PUBLIC_CONVEX_URL`         | Convex client URL (`.convex.cloud` in production)              |
 | Next.js build     | `NEXT_PUBLIC_CONVEX_SITE_URL`    | Convex HTTP actions URL (`.convex.site` in production)         |
 | Next.js build     | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Public Turnstile site key                                      |
 | Convex deployment | `TURNSTILE_SECRET_KEY`           | Secret key for the matching Turnstile widget                   |
 | Convex deployment | `RATINGS_ALLOWED_ORIGINS`        | Comma-separated browser origins, with scheme and optional port |
 
-Add each browser hostname to the Turnstile widget. Deploy the Convex functions to the selected deployment before building the frontend. The frontend then connects to Convex directly while Vercel serves the static export. For Vercel previews, configure the preview frontend with its own backend URLs and allow its origin on that backend.
+Add each browser hostname to the Turnstile widget. Private voting requests still go directly to the Convex HTTP action. Use separate bindings, origins and secrets for preview and production.
 
-Each browser profile keeps a voting credential that associates ratings with that guest. Convex stores its hash and checks the Assembly term and deputy ID against `content/assembly-directory.json`. Guests can rate and warn each deputy every 24 hours, with separate cooldowns capped at the end of the voting week. Both actions are available for presiding officers. Repeat ratings add points and increment the vote count. A deputy profile displays its first published total at ten ratings. Later profile updates require changes from at least three guests and publish five minutes after becoming eligible. The profile total is removed immediately if the count drops below ten.
+### Public Assembly snapshots
 
-For each deputy, a client IP can submit one rating and one warning every 24 hours, with separate cooldowns starting when each action is accepted. Convex derives a keyed hash from the action type, Assembly term, deputy ID, client IP in its request metadata, and existing Turnstile secret. The rate-limit table stores the hash, voting week, and expiry. Convex schedules deletion when the cooldown ends. Requests during a network cooldown receive HTTP 429 with `Retry-After` and the time the action reopens. A withdrawal keeps both cooldowns in effect for the rest of their original window within the same week.
+Cloudflare Pages serves the exported site. Only `/api/assembly-results` invokes the Pages Function, as specified in the exported `_routes.json`. Current standings, chamber cards and published profile scores share a snapshot keyed by term and Belgrade voting week. Browsers never query Convex for these results. A missing snapshot returns 404 and the browser retries. Failed refreshes leave the previous successful snapshot available. Historical weeks use separate keys.
 
-The Assembly ranking at `/institucije/skupstina/rang-lista` shows live totals for the current voting week. Net points equal total rating points minus one point for each recorded warning, including repeat warnings and the legacy records carried into the first weekly round. Voting weeks begin every Monday at 00:00 in `Europe/Belgrade`. The server assigns each accepted action to its week. New weeks start with zero points and warnings and fresh voting cooldowns. The cutoff follows local daylight saving time and requires no scheduled reset job.
+1. Bind a Cloudflare KV namespace as `ASSEMBLY_RESULTS` on Pages. Use a P-256 signing pair. Store only the base64 PKCS#8 private key in Convex as `ASSEMBLY_SIGNING_KEY` and the matching base64 SPKI public key on Pages as `ASSEMBLY_PUBLIC_KEY`. The publisher signs the exact JSON body. Pages checks the signature, timestamp and destination before accepting it. Set Convex `ASSEMBLY_PUBLISH_ORIGIN` to the canonical HTTPS origin without redirects, e.g. `https://pravonadlanu.com`.
+2. Deploy Pages with its Functions directory and the static export, then deploy the matching Convex functions. Old live-query clients must reload. While voting is paused the site keeps its bundled archive and the scheduled publisher is disabled.
+3. Seed or test publication with `npx convex run ratings:publishSnapshot '{"force":true}'` on the intended deployment (add `--prod` for production). Verify the JSON at `/api/assembly-results?term=15&week=<Monday epoch milliseconds>&period=current` after KV propagation. Only public aggregates belong there. Plain Next dev and static-only servers need a Pages proxy or a mocked endpoint for active voting tests.
+4. Keep `ASSEMBLY_WRITES_ENABLED=false` in Convex until the public snapshot is verified. Set it to `true` to accept submissions during the window. Setting it back to `false` immediately stops new HTTP submissions without rebuilding. The separate source pause also disables scheduled publishing and shows the bundled archive. The shared window in `src/lib/assembly-voting-hours.ts` uses whole hours in Europe/Belgrade. Rebuild both deployments when changing it. The staged window accepts votes from 18:00 until 21:00 exclusive. By default snapshots publish every ten minutes from 18:10 through 21:00 inclusive (18 per day). Set Convex `ASSEMBLY_REFRESH_MINUTES` to `10`, `30` or `60` for 18, six or three updates respectively. UTC cron wake-ups outside a publication slot exit before querying the database. A forced manual run bypasses the schedule. Sunday closing totals also supply the archive and an empty Monday snapshot. Each run can backfill one missing earlier week. Profile scores still follow their separate publication delay, so late changes may appear in the next window.
+5. Monitor the scheduled action, Cloudflare requests and KV usage, and team Database I/O in Convex. Estimate daily snapshot I/O by multiplying measured I/O per publication by the number of daily updates, then add other team usage. Compare that projection with remaining monthly I/O divided by remaining days, allowing for traffic spikes. Cache propagation can delay visibility briefly.
+
+### Daily voting rules
+
+Voting uses a random browser credential and a keyed hash of the network address supplied by Convex. Each browser and each shared IP gets ten ratings and five warnings per Belgrade calendar day, with one of each per deputy. The lower remaining allowance applies. People on the same network share its quota. This does not identify individual people.
+
+The save mutation checks and updates the browser, network and overall counters in the same transaction as the vote. Set `ASSEMBLY_DAILY_LIMIT` in Convex to change the combined ceiling (default 3,000, zero closes new submissions). Withdrawals do not restore slots. New counters start at rollout without reconstructing prior network activity. Existing weekly scores and events remain intact. Per-deputy browser timestamps still count on the transition day.
+
+Counters expire logically at local midnight, including daylight saving transitions. A 00:10 UTC cleanup removes expired rows in batches of 256. Previously scheduled network cleanup jobs can finish. The dialog reuses its last private read for up to a minute and invalidates it after submission. The server checks every write and returns the updated allowance.
+
+The weekly ranking resets Monday at midnight in Belgrade. Profile totals retain the ten-rating threshold, three-changed-guest rule and delayed publication. Public results reflect the latest successful snapshot.
 
 The period selector on the ranking page and in the 3D chamber shows public totals for finished voting weeks.
 
@@ -64,11 +77,11 @@ In the Convex dashboard’s Data tab, filter `deputyRatingTotals` by `term` and 
 
 Rows created before weekly voting have an unset `weekStart` and keep their original cumulative values. These totals count toward the first weekly round, and any cooldown carried into that round expires at its original deadline or at the Monday reset, whichever comes first. Earlier score history is limited to the latest score and cumulative values the old system stored. When upgrading a deployment with older profile snapshots, run `npx convex run ratings:backfillPublishedSums '{"term":15}'` after updating its functions to fill in exact historical profile totals where they can be recovered.
 
-For local testing, run `npx convex dev` and select local development. It writes the two Convex URLs to `.env.local`. Add `NEXT_PUBLIC_TURNSTILE_SITE_KEY` with the published Cloudflare always-pass test site key. Set `TURNSTILE_SECRET_KEY` on the local Convex deployment to the matching test secret and `RATINGS_ALLOWED_ORIGINS` to the preview origin, for example `http://127.0.0.1:3001`. The test key works only with a loopback frontend and backend. Start the Next.js dev server, then set `PLAYWRIGHT_PORT` to its port and `ASSEMBLY_RATINGS_E2E_URL` to the local HTTP actions URL to run `npm run test:e2e -- tests/e2e/assembly-ratings.spec.ts --project=desktop`.
+For the voting dialog browser tests, run a local build with `NEXT_PUBLIC_CONVEX_SITE_URL=http://127.0.0.1:3211` and the public Turnstile test key. Set `PLAYWRIGHT_PORT` to its port and `ASSEMBLY_DIALOG_FIXTURE=1`, then run `npm run test:e2e -- tests/e2e/assembly-window.spec.ts`. Playwright supplies the clock and responses. The older optional `assembly-ratings.spec.ts` integration scenarios assume live subscriptions and rolling cooldowns and need migration before use with this schedule.
 
-The Playwright suite uses fixture network IDs when both the frontend and backend are on loopback and the backend uses the Turnstile test secret. Hosted rating requests use Convex request metadata.
+For a local Convex deployment use a separate signing pair and namespace, loopback origins and matching Turnstile test keys. Fixture network IDs are accepted only with the test secret on loopback. Hosted rating requests use Convex request metadata.
 
-[Convex deployment guide](https://docs.convex.dev/production/hosting/vercel) · [Turnstile test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
+[Cloudflare Pages bindings](https://developers.cloudflare.com/pages/functions/bindings/) · [Turnstile test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
 
 ## Free-tier conditions
 

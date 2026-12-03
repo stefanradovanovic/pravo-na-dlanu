@@ -11,6 +11,15 @@ export default defineSchema({
   })
     .index("by_credential", ["credentialHash"])
     .index("by_challenge", ["challengeHash"]),
+  dailyVoting: defineTable({
+    key: v.string(),
+    expiresAt: v.number(),
+    vote: v.number(),
+    warning: v.number(),
+    // Only network rows need per-deputy membership. Lists are bounded by the daily limits.
+    voted: v.optional(v.array(v.string())),
+    warned: v.optional(v.array(v.string())),
+  }).index("by_expiry_key", ["expiresAt", "key"]),
   ratingNetworkCooldowns: defineTable({
     ...votingWeek,
     key: v.string(),
