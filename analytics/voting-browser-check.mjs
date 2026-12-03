@@ -14,7 +14,7 @@ await page.addInitScript(() => {
   };
 });
 const caption = () => page.evaluate(() => window.lastVotingCaption);
-const admin = "http://127.0.0.1:8788/admin/analitika";
+const admin = `http://127.0.0.1:${process.env.ASSEMBLY_DASHBOARD_PORT || 8788}/admin/analitika`;
 const origin = process.env.VOTING_BROWSER_ORIGIN ?? "http://127.0.0.1:3006";
 async function read() {
   return (await (await fetch(admin + "/data")).json()).settings;

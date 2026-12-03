@@ -8,8 +8,6 @@
   "triggers": { "crons": ["* * * * *"] },
   "vars": {
     "VOTING_ORIGIN": "https://valuable-warbler-786.convex.site",
-    "ACCOUNT_ID": "7ed11b91defd987a73cb03afec395799",
-    "ZONE_ID": "46e071eeed6d82a2986479d63bda02c3",
     "ACCESS_TEAM": "royal-sound-9ec8",
     "ACCESS_AUD": "dc47a0195ca316db0569bd21a6469666fdff953c4dc75fa4705a9a021f1e7574",
   },
@@ -19,7 +17,7 @@
       "zone_name": "pravonadlanu.com",
     },
     {
-      "pattern": "pravonadlanu.com/live-presence",
+      "pattern": "pravonadlanu.com/api/assembly-live",
       "zone_name": "pravonadlanu.com",
     },
     {

@@ -4,7 +4,7 @@ export { Presence } from "./worker.mjs";
 const worker = {
   fetch(request, env) {
     if (
-      new URL(request.url).pathname === "/live-presence" &&
+      new URL(request.url).pathname === "/api/assembly-live" &&
       /^http:\/\/127\.0\.0\.1:\d+$/.test(request.headers.get("Origin"))
     ) {
       const headers = new Headers(request.headers);

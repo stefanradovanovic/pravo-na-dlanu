@@ -57,22 +57,14 @@ export default function RootLayout({
           <span>© 2026 Право на длану</span>
           <span>Право које разумете. Знање које делите.</span>
           <Link href="/o-projektu">О збирци и изворима ↗</Link>
+          <div id="site-analytics">
+            <SiteAnalytics />
+          </div>
         </footer>
         <div id="site-top-control">
           <BackToTop />
         </div>
         <MobileNavigation />
-        {process.env.NEXT_PUBLIC_LIVE_PRESENCE !== "0" && (
-          <script
-            async
-            type="module"
-            src="/live-presence.js"
-            data-local-presence={
-              process.env.NODE_ENV === "development" ? "1" : undefined
-            }
-          />
-        )}
-        {process.env.VERCEL === "1" && <SiteAnalytics />}
       </body>
     </html>
   );
