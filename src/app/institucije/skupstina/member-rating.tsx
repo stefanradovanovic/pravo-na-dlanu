@@ -1,7 +1,7 @@
 "use client";
 
 import { ConvexProvider, useQuery } from "convex/react";
-import { Flag, LoaderCircle, Star, Vote } from "lucide-react";
+import { Check, Flag, LoaderCircle, Star, Vote } from "lucide-react";
 import {
   startTransition,
   useEffect,
@@ -42,7 +42,6 @@ import "./member-rating.css";
 const storageKey = "assembly-rating-guest";
 const confirmationDuration = 3_000;
 const minuteMs = 60_000;
-const savedFeedback = { status: "saved" } as const;
 const newGuest: PrivateRating = {
   registered: false,
   score: null,
@@ -211,7 +210,7 @@ function RatingChoices({
   warning: boolean;
   showChoices: boolean;
   onVote: (record: () => Promise<void>) => void;
-  onRecorded: () => void;
+  onRecorded: (ripple: boolean) => void;
 }) {
   const memberId = member.id;
   const cooldownFor = warning ? "warning" : "vote";
@@ -298,10 +297,7 @@ function RatingChoices({
       request.signal,
     ).catch(() => null);
     if (request.signal.aborted) return;
-    if (response?.status === "ok") {
-      startTransition(onRecorded);
-      return;
-    }
+    if (response?.status === "ok") return true;
     if (
       response?.status === "cooldown" ||
       response?.status === "network-cooldown"
@@ -331,14 +327,17 @@ function RatingChoices({
     }
   }
 
-  function activate(score: RatingChoice) {
+  function activate(score: RatingChoice, ripple: boolean) {
     if (activeRequest.current || loading || cooldown) return;
     const request = new AbortController();
     activeRequest.current = request;
     setError("");
     onVote(async () => {
       try {
-        await record(request, score);
+        const recorded = await record(request, score);
+        if (recorded && !request.signal.aborted) {
+          startTransition(() => onRecorded(ripple));
+        }
       } finally {
         activeRequest.current = null;
       }
@@ -385,10 +384,7 @@ function RatingChoices({
       }
     }
 
-    if (previous.registered) {
-      await submit(request, credential, score);
-      return;
-    }
+    if (previous.registered) return submit(request, credential, score);
 
     const token = await new Promise<string | null>((resolve) => {
       request.signal.addEventListener("abort", () => resolve(null), {
@@ -398,10 +394,8 @@ function RatingChoices({
     });
     if (request.signal.aborted) return;
     setCompleteVerification(null);
-    if (token) await submit(request, credential, score, token);
-    else {
-      setError("Провера посетиоца није успела. Покушајте поново.");
-    }
+    if (token) return submit(request, credential, score, token);
+    setError("Провера посетиоца није успела. Покушајте поново.");
   }
 
   if (!showChoices) {
@@ -445,7 +439,9 @@ function RatingChoices({
       ) : (
         <div className="assembly-rating-choices">
           {warning ? (
-            <Button onClick={() => activate("warning")}>Потврди опомену</Button>
+            <Button onClick={(event) => activate("warning", event.detail > 0)}>
+              Потврди опомену
+            </Button>
           ) : (
             <Toolbar
               aria-label="Оцена од 0 до 10"
@@ -459,7 +455,7 @@ function RatingChoices({
                     size: "icon",
                     className: "assembly-rating-score",
                   })}
-                  onClick={() => activate(score)}
+                  onClick={(event) => activate(score, event.detail > 0)}
                 >
                   {score}
                 </ToolbarButton>
@@ -474,7 +470,8 @@ function RatingChoices({
 }
 
 type RatingAction = "profile" | "vote" | "warning";
-type RatingNotice = typeof savedFeedback | { status: "saving" };
+type SavedRating = { status: "saved"; ripple: boolean };
+type RatingNotice = SavedRating | { status: "saving" };
 
 function SavingRating({ name }: { name: string }) {
   const [delayed, setDelayed] = useState(false);
@@ -519,7 +516,7 @@ function RatingDialog({
 }) {
   const warning = action === "warning";
   const [open, setOpen] = useState(false);
-  const [feedback, setFeedback] = useState<typeof savedFeedback | null>(null);
+  const [feedback, setFeedback] = useState<SavedRating | null>(null);
   const [displayedFeedback, setOptimisticFeedback] =
     useOptimistic<RatingNotice | null>(feedback);
   const notice =
@@ -530,7 +527,9 @@ function RatingDialog({
   function showVoteConfirmation(record: () => Promise<void>) {
     startTransition(async () => {
       setOptimisticFeedback(
-        action === "profile" ? savedFeedback : { status: "saving" },
+        action === "profile"
+          ? { status: "saved", ripple: false }
+          : { status: "saving" },
       );
       await record();
     });
@@ -590,6 +589,14 @@ function RatingDialog({
         )}
         {notice && (
           <div className="assembly-rating-feedback" aria-live="polite">
+            <span
+              aria-hidden="true"
+              className="assembly-rating-confirmation-mark"
+              data-kind={warning ? "warning" : "vote"}
+              data-ripple={feedback?.ripple || undefined}
+            >
+              {warning ? <Flag /> : <Check />}
+            </span>
             <DialogTitle>{notice.title}</DialogTitle>
             <DialogDescription>
               <strong className="block">{member.name}</strong>
@@ -612,7 +619,7 @@ function RatingDialog({
             siteKey={configuration.siteKey}
             showChoices={!displayedFeedback}
             onVote={showVoteConfirmation}
-            onRecorded={() => setFeedback(savedFeedback)}
+            onRecorded={(ripple) => setFeedback({ status: "saved", ripple })}
           />
         )}
       </DialogContent>

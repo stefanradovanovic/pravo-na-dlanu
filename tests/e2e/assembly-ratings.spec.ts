@@ -57,7 +57,8 @@ async function deputiesWithActivity(table: Locator) {
       const [, , warnings, , ratings] = row.querySelectorAll("td");
       const link = row.querySelector("a");
       return link &&
-        (ratings.textContent !== "0" || warnings.textContent !== "0")
+        (ratings.textContent !== "0" ||
+          Number.parseInt(warnings.textContent, 10) > 0)
         ? [link.hash.replace("#poslanik-", "")]
         : [];
     }),

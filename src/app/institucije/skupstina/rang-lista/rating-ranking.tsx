@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { isPresidingOfficer } from "@/lib/assembly-presidium";
 import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
 import { api } from "../../../../../convex/_generated/api";
 import { ratingClient, ratingNumber } from "../rating-client";
@@ -39,9 +40,11 @@ type RankingProps = {
 };
 
 function RankingTable({
+  term,
   ranked,
   renderName,
 }: {
+  term: number;
   ranked: ReturnType<typeof rankDeputies>;
   renderName: NonNullable<RankingProps["renderName"]>;
 }) {
@@ -108,7 +111,11 @@ function RankingTable({
                 <td>
                   <strong>{ratingNumber.format(sum)}</strong>
                 </td>
-                <td>{ratingNumber.format(warnings)}</td>
+                <td>
+                  {warnings === 0 && isPresidingOfficer(term, memberId)
+                    ? "-"
+                    : ratingNumber.format(warnings)}
+                </td>
                 <td>
                   {count > 0 ? averageRatingFormat.format(sum / count) : "—"}
                 </td>
@@ -209,6 +216,7 @@ function RankingContent({ term, members, renderName }: RankingProps) {
       ) : (
         <RankingTable
           key={period}
+          term={term}
           ranked={ranked}
           renderName={(memberId, name) => {
             if (!currentMemberIds.has(memberId)) return name;
