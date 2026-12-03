@@ -4,6 +4,7 @@ import { httpAction, type ActionCtx } from "./_generated/server";
 import {
   assemblyRatingAction,
   assemblyRatingPath,
+  assemblyVotingPaused,
   isRatingScore,
   type RatingKind,
   type RatingRequest,
@@ -246,6 +247,9 @@ http.route({
     }
     const input = parseRequest(await request.json().catch(() => null));
     if (!input) return respond(origin, { status: "invalid" });
+    if (assemblyVotingPaused && input.operation === "write") {
+      return respond(origin, { status: "unavailable" });
+    }
 
     try {
       const secret = process.env.TURNSTILE_SECRET_KEY;

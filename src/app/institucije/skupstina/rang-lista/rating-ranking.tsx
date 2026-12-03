@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/select";
 import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
 import { api } from "../../../../../convex/_generated/api";
-import { ratingClient, ratingNumber } from "../rating-client";
+import { pausedRanking, ratingClient, ratingNumber } from "../rating-client";
 import {
   rankDeputies,
   warningPointPenaltyLabel,
@@ -52,7 +52,10 @@ function RankingTable({
   const scrollRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const scrollHintId = useId();
-  const [overflow, setOverflow] = useState({ horizontal: false, vertical: false });
+  const [overflow, setOverflow] = useState({
+    horizontal: false,
+    vertical: false,
+  });
 
   useEffect(() => {
     const scroller = scrollRef.current;
@@ -133,6 +136,17 @@ function RankingTable({
         </table>
       </div>
     </div>
+  );
+}
+
+function memberLink(memberId: string, name: string) {
+  return (
+    <a
+      className="text-link"
+      href={`/institucije/skupstina#poslanik-${memberId}`}
+    >
+      {name}
+    </a>
   );
 }
 
@@ -229,16 +243,7 @@ function RankingContent({ term, members, renderName }: RankingProps) {
           ranked={ranked}
           renderName={(memberId, name) => {
             if (!currentMemberIds.has(memberId)) return name;
-            return renderName ? (
-              renderName(memberId, name)
-            ) : (
-              <a
-                className="text-link"
-                href={`/institucije/skupstina#poslanik-${memberId}`}
-              >
-                {name}
-              </a>
-            );
+            return (renderName ?? memberLink)(memberId, name);
           }}
         />
       )}
@@ -247,6 +252,30 @@ function RankingContent({ term, members, renderName }: RankingProps) {
 }
 
 export function RatingRanking(props: RankingProps) {
+  if (pausedRanking?.term === props.term) {
+    const { weekStart, archivedAt, totals } = pausedRanking;
+    const members = totals.map(({ memberId, memberName }) => ({
+      id: memberId,
+      name: memberName ?? "Посланик бр. " + memberId,
+    }));
+    const currentIds = new Set(props.members.map((member) => member.id));
+    return (
+      <div className="assembly-ranking-content">
+        <p className="mb-2 text-sm text-muted-foreground">
+          Архива гласања · {weekDate.formatRange(weekStart, archivedAt)} · Свака
+          опомена одузима {warningPointPenaltyLabel}.
+        </p>
+        <RankingTable
+          ranked={rankDeputies(members, totals)}
+          renderName={(id, name) =>
+            currentIds.has(id)
+              ? (props.renderName ?? memberLink)(id, name)
+              : name
+          }
+        />
+      </div>
+    );
+  }
   if (!ratingClient) return <p role="status">Оцене тренутно нису доступне.</p>;
   return (
     <ConvexProvider client={ratingClient}>

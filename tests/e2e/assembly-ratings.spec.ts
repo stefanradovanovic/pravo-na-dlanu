@@ -7,7 +7,7 @@ import {
 } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import directory from "../../content/assembly-directory.json" with { type: "json" };
-import type { RatingRequest } from "../../convex/ratingContract";
+import { assemblyVotingPaused, type RatingRequest } from "../../convex/ratingContract";
 import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week";
 import {
   isPresidingOfficer,
@@ -20,6 +20,7 @@ const defaultDeputy = directory.members.find(({ id }) => id === "1572")!;
 const dummyChallenge = "XXXX.DUMMY.TOKEN.XXXX";
 const fixtureNetworkHeader = "x-assembly-rating-fixture-network";
 
+test.skip(assemblyVotingPaused, "Voting is paused.");
 test.skip(!localBackend, "Requires the local Convex and Turnstile test setup.");
 
 function sendRating(

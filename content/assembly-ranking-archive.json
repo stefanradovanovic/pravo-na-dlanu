@@ -1,0 +1,1757 @@
+{
+  "term": 15,
+  "weekStart": 1795993200000,
+  "archivedAt": 1796284612799,
+  "totals": [
+    {
+      "count": 60,
+      "memberId": "1002",
+      "memberName": "Шешељ Александар",
+      "sum": 113,
+      "warnings": 78
+    },
+    {
+      "count": 3,
+      "memberId": "1015",
+      "memberName": "Колунџија Јован",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 98,
+      "memberId": "1016",
+      "memberName": "Вучевић Милош",
+      "sum": 141,
+      "warnings": 123
+    },
+    {
+      "count": 11,
+      "memberId": "1023",
+      "memberName": "Петровић Оља",
+      "sum": 38,
+      "warnings": 11
+    },
+    {
+      "count": 206,
+      "memberId": "1029",
+      "memberName": "Јованов Миленко",
+      "sum": 468,
+      "warnings": 246
+    },
+    {
+      "count": 46,
+      "memberId": "1034",
+      "memberName": "Ђурић Никитовић Невена",
+      "sum": 56,
+      "warnings": 54
+    },
+    {
+      "count": 11,
+      "memberId": "1038",
+      "memberName": "Николић мр Данијела",
+      "sum": 31,
+      "warnings": 8
+    },
+    {
+      "count": 13,
+      "memberId": "1041",
+      "memberName": "Мирковић Александар",
+      "sum": 41,
+      "warnings": 17
+    },
+    {
+      "count": 4,
+      "memberId": "1050",
+      "memberName": "Радин Милан",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 4,
+      "memberId": "1055",
+      "memberName": "Марковић Драган",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 4,
+      "memberId": "1057",
+      "memberName": "Кондић Мирослав",
+      "sum": 10,
+      "warnings": 2
+    },
+    {
+      "count": 33,
+      "memberId": "1058",
+      "memberName": "Мрдић др Угљеша",
+      "sum": 46,
+      "warnings": 43
+    },
+    {
+      "count": 9,
+      "memberId": "1062",
+      "memberName": "Кркобабић Стефан",
+      "sum": 12,
+      "warnings": 6
+    },
+    {
+      "count": 33,
+      "memberId": "1073",
+      "memberName": "Бакарец Небојша",
+      "sum": 21,
+      "warnings": 31
+    },
+    {
+      "count": 11,
+      "memberId": "1102",
+      "memberName": "Младеновић Марко",
+      "sum": 70,
+      "warnings": 4
+    },
+    {
+      "count": 5,
+      "memberId": "1106",
+      "memberName": "Матовић Рајка",
+      "sum": 12,
+      "warnings": 4
+    },
+    {
+      "count": 15,
+      "memberId": "1148",
+      "memberName": "Тандир Самир",
+      "sum": 21,
+      "warnings": 16
+    },
+    {
+      "count": 97,
+      "memberId": "118",
+      "memberName": "Радета Вјерица",
+      "sum": 94,
+      "warnings": 155
+    },
+    {
+      "count": 47,
+      "memberId": "1180",
+      "memberName": "Раденовић Стојан",
+      "sum": 68,
+      "warnings": 74
+    },
+    {
+      "count": 7,
+      "memberId": "1184",
+      "memberName": "Здравковић проф. др Марија",
+      "sum": 17,
+      "warnings": 2
+    },
+    {
+      "count": 6,
+      "memberId": "1187",
+      "memberName": "Ивковић Лепомир",
+      "sum": 10,
+      "warnings": 0
+    },
+    {
+      "count": 275,
+      "memberId": "1190",
+      "memberName": "Брнабић Ана",
+      "sum": 318,
+      "warnings": 361
+    },
+    {
+      "count": 16,
+      "memberId": "1191",
+      "memberName": "Тасић Кнежевић Наташа",
+      "sum": 46,
+      "warnings": 8
+    },
+    {
+      "count": 26,
+      "memberId": "1196",
+      "memberName": "Мацура прим. др Нада",
+      "sum": 11,
+      "warnings": 30
+    },
+    {
+      "count": 9,
+      "memberId": "1205",
+      "memberName": "Бокан Никола",
+      "sum": 10,
+      "warnings": 2
+    },
+    {
+      "count": 18,
+      "memberId": "1222",
+      "memberName": "Булатовић Дејан",
+      "sum": 11,
+      "warnings": 22
+    },
+    {
+      "count": 6,
+      "memberId": "1243",
+      "memberName": "Ђорђић Ђорђо",
+      "sum": 10,
+      "warnings": 4
+    },
+    {
+      "count": 78,
+      "memberId": "1295",
+      "memberName": "Зукорлић Усаме",
+      "sum": 330,
+      "warnings": 61
+    },
+    {
+      "count": 5,
+      "memberId": "1314",
+      "memberName": "Јосифовић Бранислав",
+      "sum": 10,
+      "warnings": 0
+    },
+    {
+      "count": 39,
+      "memberId": "1324",
+      "memberName": "Селаковић Никола",
+      "sum": 70,
+      "warnings": 47
+    },
+    {
+      "count": 31,
+      "memberId": "1326",
+      "memberName": "Гујон Арно",
+      "sum": 114,
+      "warnings": 21
+    },
+    {
+      "count": 10,
+      "memberId": "1328",
+      "memberName": "Џајић Сања",
+      "sum": 11,
+      "warnings": 7
+    },
+    {
+      "count": 11,
+      "memberId": "1330",
+      "memberName": "Ребрача Жељко",
+      "sum": 11,
+      "warnings": 12
+    },
+    {
+      "count": 10,
+      "memberId": "1332",
+      "memberName": "Ракић Горан",
+      "sum": 11,
+      "warnings": 6
+    },
+    {
+      "count": 7,
+      "memberId": "1336",
+      "memberName": "Петрашиновић Мирослав",
+      "sum": 12,
+      "warnings": 3
+    },
+    {
+      "count": 5,
+      "memberId": "1337",
+      "memberName": "Николић Горан",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 7,
+      "memberId": "1344",
+      "memberName": "Илић Соња",
+      "sum": 10,
+      "warnings": 2
+    },
+    {
+      "count": 4,
+      "memberId": "1347",
+      "memberName": "Костов Ристо",
+      "sum": 10,
+      "warnings": 3
+    },
+    {
+      "count": 9,
+      "memberId": "1415",
+      "memberName": "Бајић Борис",
+      "sum": 36,
+      "warnings": 3
+    },
+    {
+      "count": 14,
+      "memberId": "1418",
+      "memberName": "Шкријељ Ахмедин",
+      "sum": 54,
+      "warnings": 10
+    },
+    {
+      "count": 10,
+      "memberId": "1427",
+      "memberName": "Младеновић Здравко",
+      "sum": 24,
+      "warnings": 7
+    },
+    {
+      "count": 9,
+      "memberId": "1435",
+      "memberName": "Абрамовић Ненад",
+      "sum": 29,
+      "warnings": 7
+    },
+    {
+      "count": 216,
+      "memberId": "1437",
+      "memberName": "Срдановић Илија",
+      "sum": 1982,
+      "warnings": 12
+    },
+    {
+      "count": 8,
+      "memberId": "1438",
+      "memberName": "Станковић Катарина",
+      "sum": 75,
+      "warnings": 0
+    },
+    {
+      "count": 166,
+      "memberId": "1439",
+      "memberName": "Хубач Жељко",
+      "sum": 1538,
+      "warnings": 13
+    },
+    {
+      "count": 8,
+      "memberId": "1440",
+      "memberName": "Цветковић Александар",
+      "sum": 58,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1441",
+      "memberName": "Шћепановић Катарина",
+      "sum": 40,
+      "warnings": 1
+    },
+    {
+      "count": 55,
+      "memberId": "1442",
+      "memberName": "Маврић Адем",
+      "sum": 459,
+      "warnings": 1
+    },
+    {
+      "count": 6,
+      "memberId": "1443",
+      "memberName": "Јевтић Милош",
+      "sum": 40,
+      "warnings": 0
+    },
+    {
+      "count": 118,
+      "memberId": "1444",
+      "memberName": "Станић Тихомир",
+      "sum": 1075,
+      "warnings": 10
+    },
+    {
+      "count": 7,
+      "memberId": "1445",
+      "memberName": "Пауновић Татјана",
+      "sum": 40,
+      "warnings": 1
+    },
+    {
+      "count": 9,
+      "memberId": "1446",
+      "memberName": "Марић Милина",
+      "sum": 61,
+      "warnings": 1
+    },
+    {
+      "count": 19,
+      "memberId": "1447",
+      "memberName": "Срећковић Весна",
+      "sum": 153,
+      "warnings": 4
+    },
+    {
+      "count": 9,
+      "memberId": "1448",
+      "memberName": "Нешковић Александар",
+      "sum": 65,
+      "warnings": 1
+    },
+    {
+      "count": 37,
+      "memberId": "1449",
+      "memberName": "Бјелобрк Марија",
+      "sum": 310,
+      "warnings": 1
+    },
+    {
+      "count": 45,
+      "memberId": "1450",
+      "memberName": "Димитријевић Лидија",
+      "sum": 377,
+      "warnings": 1
+    },
+    {
+      "count": 17,
+      "memberId": "1451",
+      "memberName": "Вукосавић Слободан",
+      "sum": 145,
+      "warnings": 1
+    },
+    {
+      "count": 9,
+      "memberId": "1452",
+      "memberName": "Вуловић Марија",
+      "sum": 61,
+      "warnings": 1
+    },
+    {
+      "count": 77,
+      "memberId": "1453",
+      "memberName": "Кокановић Златко",
+      "sum": 687,
+      "warnings": 5
+    },
+    {
+      "count": 130,
+      "memberId": "1454",
+      "memberName": "Валентик Сара",
+      "sum": 1019,
+      "warnings": 1
+    },
+    {
+      "count": 6,
+      "memberId": "1455",
+      "memberName": "Ђорђевић Драгана",
+      "sum": 50,
+      "warnings": 0
+    },
+    {
+      "count": 13,
+      "memberId": "1456",
+      "memberName": "Мрђа Предраг",
+      "sum": 95,
+      "warnings": 2
+    },
+    {
+      "count": 18,
+      "memberId": "1457",
+      "memberName": "Тошковић Оливер",
+      "sum": 161,
+      "warnings": 1
+    },
+    {
+      "count": 11,
+      "memberId": "1458",
+      "memberName": "Крстић Митар",
+      "sum": 94,
+      "warnings": 0
+    },
+    {
+      "count": 9,
+      "memberId": "1459",
+      "memberName": "Писарић Милана",
+      "sum": 70,
+      "warnings": 1
+    },
+    {
+      "count": 16,
+      "memberId": "1460",
+      "memberName": "Бодирога Дејан",
+      "sum": 137,
+      "warnings": 3
+    },
+    {
+      "count": 4,
+      "memberId": "1461",
+      "memberName": "Крстић Маја",
+      "sum": 35,
+      "warnings": 0
+    },
+    {
+      "count": 7,
+      "memberId": "1462",
+      "memberName": "Томас Саша",
+      "sum": 60,
+      "warnings": 1
+    },
+    {
+      "count": 136,
+      "memberId": "1463",
+      "memberName": "Шошкић Дејан",
+      "sum": 1215,
+      "warnings": 13
+    },
+    {
+      "count": 8,
+      "memberId": "1464",
+      "memberName": "Стефановић Гордана",
+      "sum": 60,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1465",
+      "memberName": "Петровић Милена",
+      "sum": 30,
+      "warnings": 0
+    },
+    {
+      "count": 3,
+      "memberId": "1466",
+      "memberName": "Перков Александра",
+      "sum": 15,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1467",
+      "memberName": "Миловановић Живојин",
+      "sum": 30,
+      "warnings": 0
+    },
+    {
+      "count": 7,
+      "memberId": "1468",
+      "memberName": "Иванишевић Дејан",
+      "sum": 50,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1469",
+      "memberName": "Стошић Панић Данијела",
+      "sum": 28,
+      "warnings": 0
+    },
+    {
+      "count": 93,
+      "memberId": "1470",
+      "memberName": "Штимац Александра",
+      "sum": 822,
+      "warnings": 10
+    },
+    {
+      "count": 6,
+      "memberId": "1471",
+      "memberName": "Стојковић Драган",
+      "sum": 40,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1472",
+      "memberName": "Ђурђевић Душан",
+      "sum": 40,
+      "warnings": 0
+    },
+    {
+      "count": 4,
+      "memberId": "1473",
+      "memberName": "Филиповић Славица",
+      "sum": 20,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1474",
+      "memberName": "Рамусовић Мирза",
+      "sum": 20,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1475",
+      "memberName": "Милојковић Александар",
+      "sum": 40,
+      "warnings": 0
+    },
+    {
+      "count": 81,
+      "memberId": "1476",
+      "memberName": "Фриц Сања",
+      "sum": 657,
+      "warnings": 13
+    },
+    {
+      "count": 6,
+      "memberId": "1477",
+      "memberName": "Јовановић Владан",
+      "sum": 40,
+      "warnings": 0
+    },
+    {
+      "count": 7,
+      "memberId": "1478",
+      "memberName": "Вељковић Томислав",
+      "sum": 55,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1479",
+      "memberName": "Ћурчић Ђока",
+      "sum": 40,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1480",
+      "memberName": "Илић Александра",
+      "sum": 40,
+      "warnings": 1
+    },
+    {
+      "count": 8,
+      "memberId": "1481",
+      "memberName": "Петровић Јулицх Марина",
+      "sum": 51,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1482",
+      "memberName": "Микић Никола",
+      "sum": 38,
+      "warnings": 1
+    },
+    {
+      "count": 8,
+      "memberId": "1483",
+      "memberName": "Милошевић Станислав",
+      "sum": 60,
+      "warnings": 0
+    },
+    {
+      "count": 94,
+      "memberId": "1484",
+      "memberName": "Димовић Феђа",
+      "sum": 812,
+      "warnings": 7
+    },
+    {
+      "count": 8,
+      "memberId": "1485",
+      "memberName": "Беседеш Нађ Андреа",
+      "sum": 55,
+      "warnings": 0
+    },
+    {
+      "count": 14,
+      "memberId": "1486",
+      "memberName": "Радовић Вера",
+      "sum": 119,
+      "warnings": 1
+    },
+    {
+      "count": 1114,
+      "memberId": "1487",
+      "memberName": "Чупић Александар",
+      "sum": 10595,
+      "warnings": 8
+    },
+    {
+      "count": 5,
+      "memberId": "1488",
+      "memberName": "Стојановић Сретен",
+      "sum": 35,
+      "warnings": 0
+    },
+    {
+      "count": 15,
+      "memberId": "1489",
+      "memberName": "Микић Урош",
+      "sum": 130,
+      "warnings": 0
+    },
+    {
+      "count": 34,
+      "memberId": "1490",
+      "memberName": "Ђорђијевић Милена",
+      "sum": 300,
+      "warnings": 3
+    },
+    {
+      "count": 9,
+      "memberId": "1491",
+      "memberName": "Маруна Марија",
+      "sum": 80,
+      "warnings": 1
+    },
+    {
+      "count": 8,
+      "memberId": "1492",
+      "memberName": "Мијаиловић Иван",
+      "sum": 70,
+      "warnings": 0
+    },
+    {
+      "count": 8,
+      "memberId": "1493",
+      "memberName": "Фуштар Станко",
+      "sum": 60,
+      "warnings": 0
+    },
+    {
+      "count": 53,
+      "memberId": "1494",
+      "memberName": "Ђајић Зоран",
+      "sum": 453,
+      "warnings": 7
+    },
+    {
+      "count": 28,
+      "memberId": "1495",
+      "memberName": "Опарница Љубица",
+      "sum": 138,
+      "warnings": 14
+    },
+    {
+      "count": 19,
+      "memberId": "1496",
+      "memberName": "Рамадановић Санела",
+      "sum": 141,
+      "warnings": 2
+    },
+    {
+      "count": 10,
+      "memberId": "1497",
+      "memberName": "Кризманић Имре",
+      "sum": 75,
+      "warnings": 1
+    },
+    {
+      "count": 9,
+      "memberId": "1498",
+      "memberName": "Крстић Немања",
+      "sum": 85,
+      "warnings": 0
+    },
+    {
+      "count": 8,
+      "memberId": "1499",
+      "memberName": "Вујичић Јован",
+      "sum": 60,
+      "warnings": 1
+    },
+    {
+      "count": 10,
+      "memberId": "1500",
+      "memberName": "Петровић - Ропрет Татјана",
+      "sum": 61,
+      "warnings": 2
+    },
+    {
+      "count": 3,
+      "memberId": "1501",
+      "memberName": "Петровић Ивана",
+      "sum": 10,
+      "warnings": 0
+    },
+    {
+      "count": 16,
+      "memberId": "1502",
+      "memberName": "Андрић Мирослав",
+      "sum": 124,
+      "warnings": 2
+    },
+    {
+      "count": 5,
+      "memberId": "1503",
+      "memberName": "Манчић Владан",
+      "sum": 30,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1504",
+      "memberName": "Васов Александар",
+      "sum": 50,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1505",
+      "memberName": "Трифуновић Ана",
+      "sum": 34,
+      "warnings": 1
+    },
+    {
+      "count": 7,
+      "memberId": "1506",
+      "memberName": "Деветаковић Јована",
+      "sum": 60,
+      "warnings": 0
+    },
+    {
+      "count": 4,
+      "memberId": "1507",
+      "memberName": "Ристић Југослав",
+      "sum": 20,
+      "warnings": 1
+    },
+    {
+      "count": 33,
+      "memberId": "1508",
+      "memberName": "Лазар Тибор",
+      "sum": 241,
+      "warnings": 1
+    },
+    {
+      "count": 12,
+      "memberId": "1509",
+      "memberName": "Јовић Растко",
+      "sum": 110,
+      "warnings": 0
+    },
+    {
+      "count": 31,
+      "memberId": "1510",
+      "memberName": "Белић Сања",
+      "sum": 280,
+      "warnings": 2
+    },
+    {
+      "count": 8,
+      "memberId": "1511",
+      "memberName": "Ђорђевић Хамидовић Тања",
+      "sum": 54,
+      "warnings": 1
+    },
+    {
+      "count": 765,
+      "memberId": "1512",
+      "memberName": "Бакић Јово",
+      "sum": 7153,
+      "warnings": 60
+    },
+    {
+      "count": 8,
+      "memberId": "1513",
+      "memberName": "Сибиновић Микица",
+      "sum": 50,
+      "warnings": 0
+    },
+    {
+      "count": 4,
+      "memberId": "1514",
+      "memberName": "Николић Марко",
+      "sum": 40,
+      "warnings": 1
+    },
+    {
+      "count": 15,
+      "memberId": "1515",
+      "memberName": "Јемовић Јована",
+      "sum": 119,
+      "warnings": 1
+    },
+    {
+      "count": 5,
+      "memberId": "1516",
+      "memberName": "Попин Александра",
+      "sum": 20,
+      "warnings": 1
+    },
+    {
+      "count": 19,
+      "memberId": "1517",
+      "memberName": "Драшковић Дражен",
+      "sum": 169,
+      "warnings": 1
+    },
+    {
+      "count": 7,
+      "memberId": "1518",
+      "memberName": "Тодоровић Милош",
+      "sum": 40,
+      "warnings": 0
+    },
+    {
+      "count": 13,
+      "memberId": "1519",
+      "memberName": "Арсић Александар",
+      "sum": 109,
+      "warnings": 3
+    },
+    {
+      "count": 4,
+      "memberId": "1520",
+      "memberName": "Радовановић Бркановић Биљана",
+      "sum": 20,
+      "warnings": 0
+    },
+    {
+      "count": 7,
+      "memberId": "1521",
+      "memberName": "Савчић Сања",
+      "sum": 50,
+      "warnings": 0
+    },
+    {
+      "count": 9,
+      "memberId": "1522",
+      "memberName": "Стевановић Зоран",
+      "sum": 70,
+      "warnings": 0
+    },
+    {
+      "count": 38,
+      "memberId": "1523",
+      "memberName": "Бауцал Александер",
+      "sum": 351,
+      "warnings": 3
+    },
+    {
+      "count": 9,
+      "memberId": "1524",
+      "memberName": "Цветковић Драган",
+      "sum": 70,
+      "warnings": 0
+    },
+    {
+      "count": 41,
+      "memberId": "1525",
+      "memberName": "Петровић Јелена",
+      "sum": 344,
+      "warnings": 1
+    },
+    {
+      "count": 35,
+      "memberId": "1526",
+      "memberName": "Николић Мирјана",
+      "sum": 294,
+      "warnings": 3
+    },
+    {
+      "count": 256,
+      "memberId": "1527",
+      "memberName": "Саичић Радомир",
+      "sum": 2436,
+      "warnings": 9
+    },
+    {
+      "count": 11,
+      "memberId": "1528",
+      "memberName": "Ђурђев Дејан",
+      "sum": 95,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1529",
+      "memberName": "Младеновић Стефан",
+      "sum": 30,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1530",
+      "memberName": "Сеничић мр Весна",
+      "sum": 30,
+      "warnings": 1
+    },
+    {
+      "count": 9,
+      "memberId": "1531",
+      "memberName": "Пурић Далиборка",
+      "sum": 61,
+      "warnings": 0
+    },
+    {
+      "count": 52,
+      "memberId": "1532",
+      "memberName": "Гашић Југослав",
+      "sum": 471,
+      "warnings": 4
+    },
+    {
+      "count": 6,
+      "memberId": "1533",
+      "memberName": "Радованчев Урош",
+      "sum": 31,
+      "warnings": 0
+    },
+    {
+      "count": 9,
+      "memberId": "1534",
+      "memberName": "Ћирић Иван",
+      "sum": 50,
+      "warnings": 2
+    },
+    {
+      "count": 6,
+      "memberId": "1535",
+      "memberName": "Цветковић Марковић Маријана",
+      "sum": 30,
+      "warnings": 1
+    },
+    {
+      "count": 4,
+      "memberId": "1536",
+      "memberName": "Савић Ана",
+      "sum": 20,
+      "warnings": 1
+    },
+    {
+      "count": 7,
+      "memberId": "1537",
+      "memberName": "Јакшић Дејан",
+      "sum": 50,
+      "warnings": 0
+    },
+    {
+      "count": 7,
+      "memberId": "1538",
+      "memberName": "Узуновић Славољуб",
+      "sum": 30,
+      "warnings": 0
+    },
+    {
+      "count": 24,
+      "memberId": "1539",
+      "memberName": "Бубњевић Слободан",
+      "sum": 199,
+      "warnings": 3
+    },
+    {
+      "count": 12,
+      "memberId": "1540",
+      "memberName": "Митровић Марија",
+      "sum": 100,
+      "warnings": 1
+    },
+    {
+      "count": 21,
+      "memberId": "1541",
+      "memberName": "Лесјак Марија",
+      "sum": 194,
+      "warnings": 0
+    },
+    {
+      "count": 12,
+      "memberId": "1542",
+      "memberName": "Богуновић Милан",
+      "sum": 95,
+      "warnings": 2
+    },
+    {
+      "count": 6,
+      "memberId": "1543",
+      "memberName": "Перишић Горан",
+      "sum": 50,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1544",
+      "memberName": "Рељановић Марио",
+      "sum": 30,
+      "warnings": 0
+    },
+    {
+      "count": 9,
+      "memberId": "1545",
+      "memberName": "Љубомировић Ирена",
+      "sum": 61,
+      "warnings": 1
+    },
+    {
+      "count": 12,
+      "memberId": "1546",
+      "memberName": "Ел Сараг Сарах",
+      "sum": 101,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1547",
+      "memberName": "Роган Сузана",
+      "sum": 30,
+      "warnings": 2
+    },
+    {
+      "count": 12,
+      "memberId": "1548",
+      "memberName": "Стојић Драган",
+      "sum": 100,
+      "warnings": 0
+    },
+    {
+      "count": 11,
+      "memberId": "1549",
+      "memberName": "Јовановић Милица",
+      "sum": 100,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1550",
+      "memberName": "Миловановић Марија",
+      "sum": 40,
+      "warnings": 0
+    },
+    {
+      "count": 13,
+      "memberId": "1551",
+      "memberName": "Савић Слободан",
+      "sum": 120,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1552",
+      "memberName": "Црногорац Ђурић Маја",
+      "sum": 31,
+      "warnings": 0
+    },
+    {
+      "count": 7,
+      "memberId": "1553",
+      "memberName": "Стојановић Зорица",
+      "sum": 55,
+      "warnings": 0
+    },
+    {
+      "count": 9,
+      "memberId": "1554",
+      "memberName": "Савић Владимир",
+      "sum": 68,
+      "warnings": 0
+    },
+    {
+      "count": 7,
+      "memberId": "1555",
+      "memberName": "Џунић Марија",
+      "sum": 50,
+      "warnings": 0
+    },
+    {
+      "count": 9,
+      "memberId": "1556",
+      "memberName": "Милићев Драган",
+      "sum": 80,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1557",
+      "memberName": "Стојиљковић Зоран",
+      "sum": 30,
+      "warnings": 1
+    },
+    {
+      "count": 126,
+      "memberId": "1558",
+      "memberName": "Јовановић Драган",
+      "sum": 1163,
+      "warnings": 8
+    },
+    {
+      "count": 8,
+      "memberId": "1559",
+      "memberName": "Спасојевић Бркић Весна",
+      "sum": 50,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1560",
+      "memberName": "Здравковић Милан",
+      "sum": 50,
+      "warnings": 0
+    },
+    {
+      "count": 20,
+      "memberId": "1561",
+      "memberName": "Васиљевић Благојевић Милица",
+      "sum": 175,
+      "warnings": 2
+    },
+    {
+      "count": 5,
+      "memberId": "1562",
+      "memberName": "Милосављевић Иван",
+      "sum": 30,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1563",
+      "memberName": "Богојевић Драган",
+      "sum": 41,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1564",
+      "memberName": "Цегледи Игор",
+      "sum": 39,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1565",
+      "memberName": "Пејчић Татјана",
+      "sum": 21,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1566",
+      "memberName": "Грујић Татјана",
+      "sum": 40,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1567",
+      "memberName": "Матић Милан",
+      "sum": 50,
+      "warnings": 1
+    },
+    {
+      "count": 11,
+      "memberId": "1568",
+      "memberName": "Булатовић Анђелка",
+      "sum": 93,
+      "warnings": 0
+    },
+    {
+      "count": 65,
+      "memberId": "1569",
+      "memberName": "Митов Петар",
+      "sum": 556,
+      "warnings": 6
+    },
+    {
+      "count": 9,
+      "memberId": "1570",
+      "memberName": "Крстић Младен",
+      "sum": 66,
+      "warnings": 4
+    },
+    {
+      "count": 4,
+      "memberId": "1571",
+      "memberName": "Жунић Татјана",
+      "sum": 30,
+      "warnings": 0
+    },
+    {
+      "count": 10,
+      "memberId": "1572",
+      "memberName": "Аксентијевић Јелка",
+      "sum": 79,
+      "warnings": 2
+    },
+    {
+      "count": 5,
+      "memberId": "1573",
+      "memberName": "Међедовић Јанко",
+      "sum": 40,
+      "warnings": 0
+    },
+    {
+      "count": 101,
+      "memberId": "1574",
+      "memberName": "Димитријевић Бојан",
+      "sum": 940,
+      "warnings": 6
+    },
+    {
+      "count": 18,
+      "memberId": "1575",
+      "memberName": "Станаревић Светлана",
+      "sum": 125,
+      "warnings": 4
+    },
+    {
+      "count": 6,
+      "memberId": "1576",
+      "memberName": "Микитишин Игор",
+      "sum": 30,
+      "warnings": 3
+    },
+    {
+      "count": 4,
+      "memberId": "1577",
+      "memberName": "Јовановић проф. др Верица",
+      "sum": 10,
+      "warnings": 2
+    },
+    {
+      "count": 10,
+      "memberId": "1578",
+      "memberName": "Ђукић Милинковић Јелена",
+      "sum": 16,
+      "warnings": 9
+    },
+    {
+      "count": 52,
+      "memberId": "1579",
+      "memberName": "Лечић Бранислав",
+      "sum": 45,
+      "warnings": 58
+    },
+    {
+      "count": 10,
+      "memberId": "1580",
+      "memberName": "Месаровић Адријана",
+      "sum": 36,
+      "warnings": 5
+    },
+    {
+      "count": 6,
+      "memberId": "1581",
+      "memberName": "Милетић - Дракулић проф. др Светлана",
+      "sum": 21,
+      "warnings": 1
+    },
+    {
+      "count": 41,
+      "memberId": "1582",
+      "memberName": "Боројевић Саша",
+      "sum": 63,
+      "warnings": 44
+    },
+    {
+      "count": 4,
+      "memberId": "1583",
+      "memberName": "Стојичић др Милан",
+      "sum": 10,
+      "warnings": 0
+    },
+    {
+      "count": 6,
+      "memberId": "1584",
+      "memberName": "Попадић проф. др Светлана",
+      "sum": 18,
+      "warnings": 2
+    },
+    {
+      "count": 5,
+      "memberId": "1585",
+      "memberName": "Станојевић проф. др Горан",
+      "sum": 15,
+      "warnings": 2
+    },
+    {
+      "count": 140,
+      "memberId": "1586",
+      "memberName": "Павловић Милош",
+      "sum": 95,
+      "warnings": 192
+    },
+    {
+      "count": 67,
+      "memberId": "1587",
+      "memberName": "Вучићевић Вукашин",
+      "sum": 85,
+      "warnings": 94
+    },
+    {
+      "count": 4,
+      "memberId": "1588",
+      "memberName": "Кораћ Марко",
+      "sum": 11,
+      "warnings": 0
+    },
+    {
+      "count": 7,
+      "memberId": "1589",
+      "memberName": "Павловић Јелена",
+      "sum": 21,
+      "warnings": 4
+    },
+    {
+      "count": 4,
+      "memberId": "1590",
+      "memberName": "Радуловић Урош",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 8,
+      "memberId": "1591",
+      "memberName": "Маринковић Мирка",
+      "sum": 11,
+      "warnings": 9
+    },
+    {
+      "count": 6,
+      "memberId": "1592",
+      "memberName": "Пантелић др Владимир",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 8,
+      "memberId": "1593",
+      "memberName": "Тошић Милица",
+      "sum": 19,
+      "warnings": 4
+    },
+    {
+      "count": 13,
+      "memberId": "1594",
+      "memberName": "Лалошевић Лука",
+      "sum": 20,
+      "warnings": 12
+    },
+    {
+      "count": 4,
+      "memberId": "1595",
+      "memberName": "Ђорђевић Павле",
+      "sum": 10,
+      "warnings": 2
+    },
+    {
+      "count": 6,
+      "memberId": "1596",
+      "memberName": "Антић Периз Јелена",
+      "sum": 20,
+      "warnings": 3
+    },
+    {
+      "count": 6,
+      "memberId": "1597",
+      "memberName": "Живковић Љиљана",
+      "sum": 20,
+      "warnings": 2
+    },
+    {
+      "count": 5,
+      "memberId": "1598",
+      "memberName": "Сантрач Славица",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 7,
+      "memberId": "1599",
+      "memberName": "Шутовић Борка",
+      "sum": 21,
+      "warnings": 6
+    },
+    {
+      "count": 102,
+      "memberId": "1600",
+      "memberName": "Кубуровић Нина",
+      "sum": 121,
+      "warnings": 140
+    },
+    {
+      "count": 6,
+      "memberId": "1601",
+      "memberName": "Грубешић Алекса",
+      "sum": 12,
+      "warnings": 4
+    },
+    {
+      "count": 10,
+      "memberId": "1602",
+      "memberName": "Вучинић Дина",
+      "sum": 14,
+      "warnings": 9
+    },
+    {
+      "count": 7,
+      "memberId": "1603",
+      "memberName": "Стеванић Милош",
+      "sum": 10,
+      "warnings": 5
+    },
+    {
+      "count": 9,
+      "memberId": "1604",
+      "memberName": "Дивовић Александар",
+      "sum": 21,
+      "warnings": 5
+    },
+    {
+      "count": 12,
+      "memberId": "1605",
+      "memberName": "Станковић Марија",
+      "sum": 10,
+      "warnings": 11
+    },
+    {
+      "count": 4,
+      "memberId": "1606",
+      "memberName": "Живковић - Обрадовић Драгана",
+      "sum": 10,
+      "warnings": 4
+    },
+    {
+      "count": 5,
+      "memberId": "1607",
+      "memberName": "Стаматовић Павле",
+      "sum": 10,
+      "warnings": 0
+    },
+    {
+      "count": 3,
+      "memberId": "1608",
+      "memberName": "Марић Лазар",
+      "sum": 10,
+      "warnings": 0
+    },
+    {
+      "count": 5,
+      "memberId": "1609",
+      "memberName": "Филиповић Филип",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 12,
+      "memberId": "1610",
+      "memberName": "Васиљковић Кристина",
+      "sum": 20,
+      "warnings": 5
+    },
+    {
+      "count": 8,
+      "memberId": "1611",
+      "memberName": "Недељковић др Марина",
+      "sum": 27,
+      "warnings": 6
+    },
+    {
+      "count": 27,
+      "memberId": "1612",
+      "memberName": "Стојковић Милош",
+      "sum": 55,
+      "warnings": 34
+    },
+    {
+      "count": 7,
+      "memberId": "1613",
+      "memberName": "Грујин Иван",
+      "sum": 20,
+      "warnings": 2
+    },
+    {
+      "count": 5,
+      "memberId": "1614",
+      "memberName": "Сталовић Дејан",
+      "sum": 11,
+      "warnings": 1
+    },
+    {
+      "count": 5,
+      "memberId": "1615",
+      "memberName": "Кондић Алекса",
+      "sum": 20,
+      "warnings": 1
+    },
+    {
+      "count": 8,
+      "memberId": "1616",
+      "memberName": "Мацак Ивана",
+      "sum": 20,
+      "warnings": 4
+    },
+    {
+      "count": 5,
+      "memberId": "1617",
+      "memberName": "Филиповић Ивана",
+      "sum": 20,
+      "warnings": 1
+    },
+    {
+      "count": 55,
+      "memberId": "1618",
+      "memberName": "Балаћ Владимир",
+      "sum": 66,
+      "warnings": 72
+    },
+    {
+      "count": 11,
+      "memberId": "1619",
+      "memberName": "Ранковић Ања",
+      "sum": 34,
+      "warnings": 4
+    },
+    {
+      "count": 5,
+      "memberId": "1620",
+      "memberName": "Ердељан Јована",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 4,
+      "memberId": "1621",
+      "memberName": "Момчиловић Предраг",
+      "sum": 10,
+      "warnings": 3
+    },
+    {
+      "count": 7,
+      "memberId": "1622",
+      "memberName": "Томић Гајић Снежана",
+      "sum": 20,
+      "warnings": 3
+    },
+    {
+      "count": 10,
+      "memberId": "1623",
+      "memberName": "Весовић Марија",
+      "sum": 10,
+      "warnings": 7
+    },
+    {
+      "count": 4,
+      "memberId": "1624",
+      "memberName": "Маринковић Дејан",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 10,
+      "memberId": "1625",
+      "memberName": "Мехмети Висар",
+      "sum": 43,
+      "warnings": 4
+    },
+    {
+      "count": 9,
+      "memberId": "1626",
+      "memberName": "Паламар Џенан",
+      "sum": 20,
+      "warnings": 5
+    },
+    {
+      "count": 8,
+      "memberId": "268",
+      "memberName": "Вукелић Никола",
+      "sum": 22,
+      "warnings": 2
+    },
+    {
+      "count": 133,
+      "memberId": "270",
+      "memberName": "Вукићевић Лидија",
+      "sum": 103,
+      "warnings": 183
+    },
+    {
+      "count": 673,
+      "memberId": "30",
+      "memberName": "Вучић Александар",
+      "sum": 1171,
+      "warnings": 846
+    },
+    {
+      "count": 35,
+      "memberId": "302",
+      "memberName": "Рагуш Марина",
+      "sum": 128,
+      "warnings": 32
+    },
+    {
+      "count": 37,
+      "memberId": "324",
+      "memberName": "Пастор проф. др Балинт",
+      "sum": 131,
+      "warnings": 23
+    },
+    {
+      "count": 4,
+      "memberId": "450",
+      "memberName": "Марић Душан",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 16,
+      "memberId": "59",
+      "memberName": "Јовановић Наташа",
+      "sum": 17,
+      "warnings": 15
+    },
+    {
+      "count": 37,
+      "memberId": "598",
+      "memberName": "Ристичевић Маријан",
+      "sum": 23,
+      "warnings": 52
+    },
+    {
+      "count": 24,
+      "memberId": "617",
+      "memberName": "Пантић Пиља Биљана",
+      "sum": 27,
+      "warnings": 30
+    },
+    {
+      "count": 8,
+      "memberId": "619",
+      "memberName": "Дрецун мр Милован",
+      "sum": 10,
+      "warnings": 6
+    },
+    {
+      "count": 4,
+      "memberId": "718",
+      "memberName": "Обрадовић Јасмина",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 88,
+      "memberId": "757",
+      "memberName": "Ђукановић Владимир",
+      "sum": 93,
+      "warnings": 125
+    },
+    {
+      "count": 4,
+      "memberId": "780",
+      "memberName": "Лакетић доц. др Дарко",
+      "sum": 10,
+      "warnings": 1
+    },
+    {
+      "count": 4,
+      "memberId": "789",
+      "memberName": "Милетић Милија",
+      "sum": 10,
+      "warnings": 5
+    },
+    {
+      "count": 4,
+      "memberId": "806",
+      "memberName": "Марковић Александар",
+      "sum": 10,
+      "warnings": 2
+    },
+    {
+      "count": 18,
+      "memberId": "863",
+      "memberName": "Камбери Шаип",
+      "sum": 56,
+      "warnings": 12
+    },
+    {
+      "count": 7,
+      "memberId": "907",
+      "memberName": "Вујадиновић Милимир",
+      "sum": 20,
+      "warnings": 3
+    },
+    {
+      "count": 4,
+      "memberId": "991",
+      "memberName": "Јаношевић Станислава",
+      "sum": 10,
+      "warnings": 1
+    }
+  ]
+}

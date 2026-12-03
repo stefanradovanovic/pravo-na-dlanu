@@ -1,4 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
+import { dismissVotingNotice } from "./voting-notice";
+
+test.beforeEach(dismissVotingNotice);
 
 const destinations = [
   { name: "Почетак", href: "/" },
