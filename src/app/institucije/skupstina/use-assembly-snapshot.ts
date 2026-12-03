@@ -7,6 +7,13 @@ import {
   type AssemblySnapshot,
 } from "@/lib/assembly-snapshot";
 
+import saved from "../../../../content/assembly-ranking-archive.json";
+
+// This was a public midweek snapshot, never a final result for another period.
+export function savedRanking(term: number, week: number | undefined) {
+  return saved.term === term && saved.weekStart === week ? saved : undefined;
+}
+
 type State = { data?: AssemblySnapshot; failed?: boolean };
 const empty: State = {};
 const server = () => empty;
@@ -21,9 +28,26 @@ function createFeed(
   const listeners = new Set<() => void>();
   const controller = new AbortController();
   let timer: number;
-  let state = empty;
+  const backup = archived ? undefined : savedRanking(term, week);
+  let state: State = backup
+    ? {
+        failed: true,
+        data: {
+          term,
+          weekStart: week,
+          firstWeek: week,
+          updatedAt: backup.archivedAt,
+          intervalMinutes: 10,
+          archived: false,
+          totals: backup.totals,
+          profiles: [],
+        },
+      }
+    : empty;
+  let attempted = false;
   async function refresh() {
-    const retrying = state.failed;
+    const retrying = attempted && state.failed;
+    attempted = true;
     let delay = 120000;
     try {
       const response = await fetch(url, { signal: controller.signal });

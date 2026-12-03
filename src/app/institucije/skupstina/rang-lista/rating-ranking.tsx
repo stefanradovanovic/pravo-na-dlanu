@@ -21,11 +21,7 @@ import {
 import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
 
 import { pausedRanking, ratingNumber } from "../rating-client";
-import {
-  rankDeputies,
-  warningPointPenaltyLabel,
-  type RankingMember,
-} from "../deputy-ranking";
+import { rankDeputies, type RankingMember } from "../deputy-ranking";
 import { useVotingWeek } from "../use-voting-week";
 import "./rating-ranking.css";
 
@@ -201,7 +197,7 @@ function RankingContent({ term, members, renderName }: RankingProps) {
   return (
     <div className="assembly-ranking-content">
       {options.length > 1 && (
-        <div className="mb-4 grid w-fit max-w-full shrink-0 gap-1">
+        <div className="grid w-fit max-w-full shrink-0 gap-1">
           <span id={labelId} className="text-sm font-medium">
             Период гласања
           </span>
@@ -225,30 +221,31 @@ function RankingContent({ term, members, renderName }: RankingProps) {
           </Select>
         </div>
       )}
-      <p className="mb-2 text-sm text-muted-foreground">
-        Свака опомена одузима {warningPointPenaltyLabel}.
-      </p>
       {!historical && current.data && (
-        <p className="mb-2 text-sm text-muted-foreground">
-          Последње ажурирање:{" "}
-          {new Intl.DateTimeFormat("sr-Cyrl-RS", {
-            timeZone: "Europe/Belgrade",
-            dateStyle: "short",
-            timeStyle: "short",
-          }).format(current.data.updatedAt)}
-          . {votingHoursLabel} Резултати се током гласања ажурирају на сваких{" "}
-          {current.data.intervalMinutes} минута.
-        </p>
+        <div className="assembly-ranking-details text-sm text-muted-foreground">
+          <p>
+            {votingHoursLabel} Резултати се током гласања ажурирају на сваких{" "}
+            {current.data.intervalMinutes} минута.
+          </p>
+          <p>
+            Последње ажурирање:{" "}
+            {new Intl.DateTimeFormat("sr-Cyrl-RS", {
+              timeZone: "Europe/Belgrade",
+              dateStyle: "short",
+              timeStyle: "short",
+            }).format(current.data.updatedAt)}
+            .
+          </p>
+        </div>
       )}
-      {selected.failed && (
-        <p role="status">
-          {selected.data
-            ? "Приказани су последњи доступни резултати."
-            : "Резултати тренутно нису доступни. Покушаћемо поново."}
-        </p>
-      )}
-      {ranked === undefined && selected.failed ? null : ranked === undefined ? (
-        <p role="status">Учитавање…</p>
+      {ranked === undefined ? (
+        selected.failed ? (
+          <p role="status" className="text-foreground">
+            Резултати тренутно нису доступни. Покушаћемо поново.
+          </p>
+        ) : (
+          <p role="status">Учитавање…</p>
+        )
       ) : ranked.length === 0 ? (
         <p role="status">
           {historical
@@ -279,9 +276,8 @@ export function RatingRanking(props: RankingProps) {
     const currentIds = new Set(props.members.map((member) => member.id));
     return (
       <div className="assembly-ranking-content">
-        <p className="mb-2 text-sm text-muted-foreground">
-          Архива гласања · {weekDate.formatRange(weekStart, archivedAt)} · Свака
-          опомена одузима {warningPointPenaltyLabel}.
+        <p className="text-sm text-muted-foreground">
+          Архива гласања · {weekDate.formatRange(weekStart, archivedAt)}
         </p>
         <RankingTable
           ranked={rankDeputies(members, totals)}

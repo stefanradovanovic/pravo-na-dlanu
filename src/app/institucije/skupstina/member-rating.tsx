@@ -1,7 +1,7 @@
 "use client";
 
 import { useVotingOpen, votingHoursLabel } from "./use-voting-hours";
-import { useAssemblySnapshot } from "./use-assembly-snapshot";
+import { savedRanking, useAssemblySnapshot } from "./use-assembly-snapshot";
 import { Check, Flag, LoaderCircle, Star, Vote } from "lucide-react";
 import {
   startTransition,
@@ -198,8 +198,32 @@ function PublishedRating({
   const weekStart = useVotingWeek();
   const { data } = useAssemblySnapshot(term, weekStart);
   const published = data?.profiles.find((row) => row.memberId === memberId);
-  return published?.sum == null ? null : (
-    <RatingSummary sum={published.sum} count={published.count} />
+  if (published)
+    return <RatingSummary sum={published.sum} count={published.count} />;
+
+  // Only reuse previously public scores while the current totals still match.
+  const backup = savedRanking(term, weekStart);
+  const saved = backup?.totals.find((row) => row.memberId === memberId);
+  const current = data?.totals.find((row) => row.memberId === memberId);
+  if (
+    !backup ||
+    !saved?.count ||
+    current?.count !== saved.count ||
+    current.sum !== saved.sum
+  )
+    return null;
+  return (
+    <>
+      <RatingSummary sum={saved.sum} count={saved.count} />
+      <span className="text-sm text-muted-foreground">
+        Сачувано{" "}
+        {new Intl.DateTimeFormat("sr-Cyrl-RS", {
+          timeZone: "Europe/Belgrade",
+          dateStyle: "short",
+          timeStyle: "short",
+        }).format(backup.archivedAt)}
+      </span>
+    </>
   );
 }
 

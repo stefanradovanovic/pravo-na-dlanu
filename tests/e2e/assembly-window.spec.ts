@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { assemblyVotingPaused } from "../../convex/ratingContract";
 import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week";
+import saved from "../../content/assembly-ranking-archive.json" with { type: "json" };
 import directory from "../../content/assembly-directory.json" with { type: "json" };
 
 test.skip(assemblyVotingPaused, "Voting is paused");
@@ -37,7 +38,8 @@ test("public rankings use the shared snapshot and display the local schedule", a
     });
   });
   await page.goto("/institucije/skupstina/rang-lista");
-  await expect(page.getByText(/Последње ажурирање/)).toContainText(
+  await expect(page.getByText(/Последње ажурирање/)).toBeVisible();
+  await expect(page.getByText(/Гласање је отворено/)).toContainText(
     "Гласање је отворено од 18:00 до 21:00.",
   );
   await expect(
@@ -98,4 +100,29 @@ test("a configured voting dialog reuses its read and shows the allowance returne
   await page.getByRole("button", { name: "8", exact: true }).click();
   await expect(page.getByText(/Оцене 9\/10/)).toBeVisible();
   expect(operations).toEqual(["read", "write"]);
+});
+
+test("saved standings survive an unavailable public endpoint only in their own week", async ({
+  page,
+}) => {
+  await page.route("**/api/assembly-results?*", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.clock.setFixedTime(new Date(saved.archivedAt));
+  await page.goto("/institucije/skupstina/rang-lista");
+  await expect(
+    page.getByText("Приказани су последњи доступни резултати."),
+  ).toHaveCount(0);
+  await expect(page.getByText(/Последње ажурирање/)).toBeVisible();
+  await expect(
+    page.getByRole("row").filter({ hasText: saved.totals[0].memberName }),
+  ).toContainText(String(saved.totals[0].sum));
+  await page.clock.setFixedTime(
+    new Date(assemblyVotingWeek(saved.archivedAt).endsAt),
+  );
+  await page.reload();
+  await expect(
+    page.getByText(/Резултати тренутно нису доступни/),
+  ).toBeVisible();
+  await expect(page.getByRole("row")).toHaveCount(0);
 });
