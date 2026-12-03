@@ -7,7 +7,7 @@ import {
   validSchedule,
   type Schedule,
 } from "../src/lib/live-voting";
-import { publicationDue, votingOpen } from "../src/lib/assembly-voting-hours";
+import { publicationDue } from "../src/lib/assembly-voting-hours";
 import { MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import {
   snapshotUrl,
@@ -640,11 +640,7 @@ export const saveRating = internalMutation({
   ): Promise<RatingResponse> => {
     const now = Date.now();
     const control = await globalControl(ctx);
-    if (
-      !(control?.control
-        ? statusAt(control.control, now).open
-        : !process.env.ASSEMBLY_CONTROL_KEY && votingOpen(now))
-    )
+    if (!control?.control || !statusAt(control.control, now).open)
       return { status: "unavailable" };
     const week = assemblyVotingWeek(now);
     const weekStart = week.startsAt;
@@ -876,6 +872,7 @@ function globalControl(ctx: QueryCtx) {
 }
 type Control = NonNullable<Doc<"dailyVoting">["control"]>;
 const scheduleArgs = {
+  on: v.number(),
   start: v.number(),
   end: v.number(),
   paused: v.boolean(),
@@ -888,8 +885,8 @@ const resultValidator = v.object({
   day: v.number(),
 });
 function summary(c: Control) {
-  const { start, end, paused, revision, next, used, day } = c;
-  return { start, end, paused, revision, next, used, day };
+  const { on, start, end, paused, revision, next, used, day } = c;
+  return { on: on ?? 0, start, end, paused, revision, next, used, day };
 }
 async function plan(
   ctx: MutationCtx,
@@ -933,11 +930,12 @@ export const changeSchedule = internalMutation({
   returns: resultValidator,
   handler: async (
     ctx,
-    { start, end, paused, revision },
+    { on, start, end, paused, revision },
   ): Promise<ReturnType<typeof summary>> => {
-    const schedule = { start, end, paused };
+    const schedule = { on, start, end, paused };
     if (
       !validSchedule(schedule) ||
+      (on !== 0 && votingDay(on).startsAt !== on) ||
       !Number.isSafeInteger(revision) ||
       revision < 0
     )
@@ -977,6 +975,7 @@ export const changeSchedule = internalMutation({
     const old = row.control!;
     if (
       revision === old.revision &&
+      on === old.on &&
       start === old.start &&
       end === old.end &&
       paused === old.paused
@@ -1008,13 +1007,14 @@ export const publicationTick = internalMutation({
   handler: async (ctx, { revision, slot }): Promise<null> => {
     const row = await globalControl(ctx),
       c = row?.control;
-    if (!row || !c || c.revision !== revision || c.next !== slot) return null;
+    if (!row || !c || !c.on || c.revision !== revision || c.next !== slot)
+      return null;
     const now = Date.now(),
       used = c.day === votingDay(now).startsAt ? c.used : 0;
     await plan(
       ctx,
       row._id,
-      { start: c.start, end: c.end, paused: c.paused },
+      { on: c.on, start: c.start, end: c.end, paused: c.paused },
       revision,
       used,
       now,

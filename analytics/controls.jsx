@@ -1,3 +1,4 @@
+import { votingDay } from "../src/lib/assembly-voting-week";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import { Button } from "../src/components/ui/button";
@@ -9,6 +10,8 @@ function minutes(value) {
 }
 function Hours({ settings, busy, save }) {
   const live = settings.schedule;
+  const today = votingDay(settings.now).startsAt;
+  const scheduled = live.on === today;
   const [edit, setEdit] = useState(null);
   const form = edit ?? {
     start: clock(live.start),
@@ -17,16 +20,18 @@ function Hours({ settings, busy, save }) {
   const schedule = {
     start: minutes(form.start),
     end: form.end === "00:00" ? 1440 : minutes(form.end),
-    paused: live.paused,
+    on: today,
+    paused: scheduled && live.paused,
   };
   const valid = validSchedule(schedule);
-  const changed = schedule.start !== live.start || schedule.end !== live.end;
+  const changed =
+    !scheduled || schedule.start !== live.start || schedule.end !== live.end;
   const state = statusAt(live, settings.now);
   return (
     <section id="hours">
       <div className="line">
         <h2>Време гласања</h2>
-        <small>Београд · сваког дана</small>
+        <small>Београд · само данас</small>
       </div>
       <p role="status">
         {settings.pending
@@ -34,21 +39,41 @@ function Hours({ settings, busy, save }) {
           : state.message}
       </p>
       <div className="line">
-        <strong>{period(live)}</strong>
-        <Button
-          type="button"
-          variant={live.paused ? "default" : "outline"}
-          disabled={busy}
-          onClick={() =>
-            save({ ...settings, schedule: { ...live, paused: !live.paused } })
-          }
-        >
-          {live.paused ? "Настави по распореду" : "Паузирај гласање"}
-        </Button>
+        <strong>{scheduled ? period(live) : "Нема термина"}</strong>
+        {scheduled && (
+          <>
+            <Button
+              type="button"
+              variant={live.paused ? "default" : "outline"}
+              disabled={busy}
+              onClick={() =>
+                save({
+                  ...settings,
+                  schedule: { ...live, paused: !live.paused },
+                })
+              }
+            >
+              {live.paused ? "Настави по распореду" : "Паузирај гласање"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() =>
+                save({
+                  ...settings,
+                  schedule: { ...live, on: 0, paused: false },
+                })
+              }
+            >
+              Уклони термин
+            </Button>
+          </>
+        )}
       </div>
       <p>
-        Пауза важи док је не укинете. Наставак отвара гласање само у заказаном
-        термину.
+        Термин важи само данас. Сутра је гласање затворено док не закажете нови
+        термин. Наставак важи само у оквиру данашњег термина.
       </p>
       <form
         onSubmit={async (e) => {
@@ -77,7 +102,7 @@ function Hours({ settings, busy, save }) {
             : "Крај мора бити после почетка истог дана или у поноћ."}
         </p>
         <Button type="submit" disabled={busy || !valid || !changed}>
-          Примени распоред
+          Закажи за данас
         </Button>
         {edit && (
           <Button type="button" variant="ghost" onClick={() => setEdit(null)}>
@@ -119,7 +144,7 @@ function Controls({ settings }) {
         return;
       }
       if (!r.ok) throw Error();
-      window.dashboardSettings = {...await r.json(),now:Date.now()};
+      window.dashboardSettings = { ...(await r.json()), now: Date.now() };
       window.dispatchEvent(new Event("dashboard-settings"));
       if (value.notice !== settings.notice) setDraft(null);
       setStatus("Измене су сачуване.");
@@ -142,10 +167,7 @@ function Controls({ settings }) {
           без понављања сатнице.
         </p>
         <p>
-          {[
-            statusAt(settings.schedule, settings.now).message,
-            settings.notice,
-          ]
+          {[statusAt(settings.schedule, settings.now).message, settings.notice]
             .filter(Boolean)
             .join(" · ")}
         </p>

@@ -1,3 +1,4 @@
+import { votingDay } from "../src/lib/assembly-voting-week.ts";
 import { DurableObject } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import html from "./dashboard.html";
@@ -102,16 +103,17 @@ const worker = {
 
 export class Presence extends DurableObject {
   async checkUsage() {
-    // Bootstrap the unchanged release window once. Preserve existing announcements.
+    // Retire undated schedules and cancel any recurring publication job.
     if (
       this.env.ASSEMBLY_CONTROL_KEY &&
-      !this.ctx.storage.kv.get("settings")?.schedule &&
+      !validSchedule(this.ctx.storage.kv.get("settings")?.schedule) &&
       !this.ctx.storage.kv.get("pending")
     ) {
       const initial = this.settings();
       this.ctx.storage.kv.put("pending", {
         ...initial,
-        schedule: { ...defaultSchedule, revision: initial.revision },
+        revision: initial.revision + 1,
+        schedule: { ...defaultSchedule, revision: initial.revision + 1 },
       });
     }
     if (this.ctx.storage.kv.get("pending"))
@@ -137,7 +139,9 @@ export class Presence extends DurableObject {
     return {
       notice: saved?.notice ?? "",
       revision: saved?.revision ?? 0,
-      schedule: saved?.schedule ?? { ...defaultSchedule, revision: 0 },
+      schedule: validSchedule(saved?.schedule)
+        ? saved.schedule
+        : { ...defaultSchedule, revision: 0 },
     };
   }
   publicState() {
@@ -209,27 +213,34 @@ export class Presence extends DurableObject {
       if (
         data.revision !== current.revision ||
         (this.env.ASSEMBLY_CONTROL_KEY &&
-          !this.ctx.storage.kv.get("settings")?.schedule) ||
+          !validSchedule(this.ctx.storage.kv.get("settings")?.schedule)) ||
         this.ctx.storage.kv.get("pending")
       )
         return new Response(null, { status: 409 });
       if (!validSchedule(data.schedule))
         return new Response(null, { status: 400 });
       const revision = current.revision + 1;
-      const { start, end, paused } = data.schedule;
+      const { on, start, end, paused } = data.schedule;
+      if (
+        on !== current.schedule.on &&
+        on !== 0 &&
+        on !== votingDay(Date.now()).startsAt
+      )
+        return new Response(null, { status: 409 });
       const saved = {
         notice: data.notice.trim(),
         revision,
         schedule: current.schedule,
       };
       if (
+        on !== current.schedule.on ||
         start !== current.schedule.start ||
         end !== current.schedule.end ||
         paused !== current.schedule.paused
       ) {
         this.ctx.storage.kv.put("pending", {
           ...saved,
-          schedule: { start, end, paused, revision },
+          schedule: { on, start, end, paused, revision },
         });
         try {
           await this.syncSchedule();

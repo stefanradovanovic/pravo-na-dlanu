@@ -1,5 +1,17 @@
 import votingHours from "../../src/lib/initial-assembly-hours.json" with { type: "json" };
 const openAt = Date.UTC(2026, 11, 10, votingHours.open - 1);
+const schedule = {
+  on: Date.UTC(2026, 11, 9, 23),
+  start: votingHours.open * 60,
+  end: votingHours.close * 60,
+  paused: false,
+};
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/assembly-time", async (route) => {
+    const now = await page.evaluate(() => Date.now());
+    await route.fulfill({ json: { now, schedule } });
+  });
+});
 const outside = new Date(openAt - 3_600_000);
 import { assemblyVotingPaused } from "../../convex/ratingContract";
 import { expect, test, type Page } from "@playwright/test";

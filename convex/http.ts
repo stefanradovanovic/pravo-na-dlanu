@@ -1,4 +1,3 @@
-import { votingOpen } from "../src/lib/assembly-voting-hours";
 import { httpRouter } from "convex/server";
 import { internal } from "./_generated/api";
 import { httpAction, type ActionCtx } from "./_generated/server";
@@ -224,11 +223,12 @@ http.route({
       return new Response(null, { status: 403 });
     if (assemblyVotingPaused || process.env.ASSEMBLY_WRITES_ENABLED !== "true")
       return new Response(null, { status: 503 });
-    const { start, end, paused, revision } = await request.json();
+    const { on, start, end, paused, revision } = await request.json();
     return Response.json(
       await ctx.runMutation(internal.ratings.changeSchedule, {
         start,
         end,
+        on,
         paused,
         revision,
       }),
@@ -276,9 +276,7 @@ http.route({
     if (!input) return respond(origin, { status: "invalid" });
     if (
       input.operation === "write" &&
-      (assemblyVotingPaused ||
-        process.env.ASSEMBLY_WRITES_ENABLED !== "true" ||
-        (!process.env.ASSEMBLY_CONTROL_KEY && !votingOpen(Date.now())))
+      (assemblyVotingPaused || process.env.ASSEMBLY_WRITES_ENABLED !== "true")
     ) {
       return respond(origin, { status: "unavailable" });
     }

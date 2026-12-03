@@ -20,6 +20,7 @@ export default defineSchema({
     counterDay: v.optional(v.number()),
     control: v.optional(
       v.object({
+        on: v.optional(v.number()),
         start: v.number(),
         end: v.number(),
         paused: v.boolean(),

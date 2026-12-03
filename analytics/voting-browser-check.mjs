@@ -28,7 +28,13 @@ async function save(schedule, notice) {
   expect(response.ok).toBeTruthy();
 }
 const old = await read();
-const allDay = { start: 0, end: 1440, paused: false };
+const { votingDay } = await import("../src/lib/assembly-voting-week.ts");
+const allDay = {
+  on: votingDay(Date.now()).startsAt,
+  start: 0,
+  end: 1440,
+  paused: false,
+};
 try {
   await save(allDay, "Пробно обавештење");
   await page.goto("http://127.0.0.1:3006/institucije/skupstina#mapa-poslanika");

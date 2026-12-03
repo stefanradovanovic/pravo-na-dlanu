@@ -29,8 +29,8 @@ and live notices. Existing tabs need a reload.
 
 ## Voting
 
-The dashboard edits a repeating Belgrade window with minute precision.
-An end of 00:00 means the end of the same day. Pause persists until resumed.
+The dashboard edits a one-time window for today in Belgrade with minute precision.
+An end of 00:00 means the end of the same day. A pause can be resumed within that window. No window repeats.
 The modal and balcony share one generated status and optional announcement.
 Connected tabs receive changes immediately. Without the socket, the Assembly
 clock endpoint supplies updates on refresh and periodic synchronization.
@@ -38,7 +38,7 @@ clock endpoint supplies updates on refresh and periodic synchronization.
 Configure the same independent ASSEMBLY_CONTROL_KEY secret in Convex and
 the Worker. VOTING_ORIGIN must point at the production Convex HTTP service.
 Deploy the Convex schema and functions, then the Worker and Pages. On its
-first scheduled check the Worker initializes the previous 18–20 schedule.
+first scheduled check the Worker retires undated schedules and leaves voting closed.
 It persists pending edits, retries failed acknowledgements and broadcasts
 only acknowledged changes. A dashboard edit uses one HTTP action and one
 transaction. Analytics and notice-only edits make no Convex calls.
@@ -48,7 +48,7 @@ holds the schedule. The first migration carries over existing daily totals.
 The publication scheduler reserves at most 12 attempts per Belgrade day.
 Pausing an open window can use a slot for closing results. Rescheduling
 does not replenish the budget. After exhaustion results wait for the next
-day. Failed attempts consume a slot. Keep the control row on rollback to
+explicitly scheduled window on a later day. Failed attempts consume a slot. Keep the control row on rollback to
 preserve quotas. The existing writes kill switch remains an emergency stop.
 
 ## Data and limits

@@ -30,6 +30,22 @@ const legacyRating = {
 };
 
 function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
+  const daily = (tables.dailyVoting ??= []);
+  const schedule = {
+    on: votingDay(Date.now()).startsAt,
+    start: 1080,
+    end: 1200,
+    paused: false,
+  };
+  daily.push({
+    _id: "control",
+    key: "control",
+    expiresAt: Number.MAX_SAFE_INTEGER,
+    counterDay: midnight,
+    vote:
+      daily.find((r) => r.key === "all" && r.expiresAt === midnight)?.vote ?? 0,
+    control: schedule,
+  });
   const ctx = {
     db: {
       query(table: string) {
@@ -91,6 +107,9 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
     args: FunctionArgs<Rank>,
   ) => Promise<FunctionReturnType<Rank>>;
   return {
+    scheduleToday: () => {
+      schedule.on = votingDay(Date.now()).startsAt;
+    },
     submit: (
       memberId: string,
       score: number | "warning" | null,
@@ -208,7 +227,7 @@ test("existing votes and every recorded warning carry into the first weekly rank
 test("a second warning is accepted on the next Belgrade day and adds to the weekly total", async (t) => {
   let currentTime = now;
   t.mock.method(Date, "now", () => currentTime);
-  const { rank, read, warn } = ratingHandlers({
+  const { rank, read, warn, scheduleToday } = ratingHandlers({
     ratingGuests: [guest],
     deputyRatings: [
       {
@@ -241,6 +260,7 @@ test("a second warning is accepted on the next Belgrade day and adds to the week
   assert.deepEqual(await warn(), { status: "cooldown", nextVoteAt: midnight });
 
   currentTime = now + day - hour;
+  scheduleToday();
   assert.deepEqual(await warn(), {
     status: "ok",
     allowance: { vote: 10, warning: 4, full: false, resetsAt: midnight + day },
@@ -298,7 +318,12 @@ test("a write that reaches the mutation at closing is rejected after the schedul
           query: () => ({
             withIndex: () => ({
               unique: async () => ({
-                control: { start: 1080, end: 1200, paused: false },
+                control: {
+                  on: votingDay(now).startsAt,
+                  start: 1080,
+                  end: 1200,
+                  paused: false,
+                },
               }),
             }),
           }),
@@ -313,7 +338,7 @@ test("a write that reaches the mutation at closing is rejected after the schedul
 test("daily quotas follow both identities, remain separate and survive withdrawals", async (t) => {
   let clock = now;
   t.mock.method(Date, "now", () => clock);
-  const { submit } = ratingHandlers({
+  const { submit, scheduleToday } = ratingHandlers({
     ratingGuests: [guest, { _id: "other", credentialHash: "other" }],
   });
   const ids = directory.members.slice(0, 12).map((x) => x.id);
@@ -338,6 +363,7 @@ test("daily quotas follow both identities, remain separate and survive withdrawa
   );
   assert.equal((await submit(ids[0], 10, "other", "different")).status, "ok");
   clock += day;
+  scheduleToday();
   assert.equal((await submit(ids[0], 10)).status, "ok");
 });
 test("global ceiling applies across networks and resets with the local day", async (t) => {
@@ -348,7 +374,7 @@ test("global ceiling applies across networks and resets with the local day", asy
   process.env = { ...saved, ASSEMBLY_DAILY_LIMIT: "1" };
   let clock = now;
   t.mock.method(Date, "now", () => clock);
-  const { submit } = ratingHandlers({
+  const { submit, scheduleToday } = ratingHandlers({
     ratingGuests: [guest, { _id: "other", credentialHash: "other" }],
   });
   assert.equal((await submit(target.memberId, 5)).status, "ok");
@@ -357,6 +383,7 @@ test("global ceiling applies across networks and resets with the local day", asy
     "daily-limit",
   );
   clock += day;
+  scheduleToday();
   assert.equal(
     (await submit(target.memberId, "warning", "other", "other")).status,
     "ok",
@@ -388,7 +415,7 @@ test("a dated ceiling applies only on its Belgrade calendar day", async (t) => {
     full: false,
     resetsAt: midnight,
   });
-  assert.equal((await read({ now: midnight })).allowance.full, true);
+  assert.equal((await read({ now: midnight })).allowance.full, false);
   process.env.ASSEMBLY_DAILY_LIMIT = "0";
   assert.equal((await read()).allowance.full, true);
   process.env.ASSEMBLY_DAILY_LIMIT = "3000";

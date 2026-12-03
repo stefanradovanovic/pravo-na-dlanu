@@ -37,7 +37,7 @@ try {
   async function schedule(start, end) {
     await page.locator("#hours input").first().fill(start);
     await page.locator("#hours input").last().fill(end);
-    await page.getByText("Примени распоред").click();
+    await page.getByText("Закажи за данас").click();
     await page.waitForFunction(
       (start) => window.dashboardSettings.schedule.start === start,
       Number(start.slice(0, 2)) * 60 + Number(start.slice(3)),
@@ -53,6 +53,8 @@ try {
   await page.getByText("Настави по распореду").click();
   await page.getByText("Паузирај гласање").waitFor();
   await schedule("18:00", "20:00");
+  await page.getByText("Уклони термин").click();
+  await page.getByText("Нема термина").waitFor();
   await page.evaluate(() => window.socket.close());
   await page.setViewportSize({ width: 1280, height: 800 });
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 1280);

@@ -13,7 +13,12 @@ import { changeSchedule, publicationTick, saveRating } from "../convex/ratings";
 const minute = 60000;
 const midnight = Date.parse("2026-12-09T23:00Z");
 const at = (m: number) => midnight + m * minute;
-const three = { start: 14 * 60 + 15, end: 17 * 60 + 15, paused: false };
+const three = {
+  on: midnight,
+  start: 14 * 60 + 15,
+  end: 17 * 60 + 15,
+  paused: false,
+};
 
 test("Belgrade status follows the exact minute, pause and local midnight", () => {
   assert.equal(statusAt(three, at(855) - 1).open, false);
@@ -21,9 +26,11 @@ test("Belgrade status follows the exact minute, pause and local midnight", () =>
   assert.equal(statusAt(three, at(855)).open, true);
   assert.equal(statusAt(three, at(1035) - 1).open, true);
   assert.equal(statusAt(three, at(1035)).open, false);
-  assert.match(statusAt(three, at(1035)).message, /Сутра/);
+  assert.match(statusAt(three, at(1035)).message, /завршено/);
   assert.equal(statusAt({ ...three, paused: true }, at(900)).open, false);
-  assert.ok(validSchedule({ start: 0, end: 1440, paused: false }));
+  assert.ok(
+    validSchedule({ on: midnight, start: 0, end: 1440, paused: false }),
+  );
   assert.ok(!validSchedule({ ...three, end: three.start }));
   assert.ok(!validSchedule({ ...three, start: 1.5 }));
 });
@@ -37,13 +44,20 @@ test("spring skips missing minutes and autumn represents both occurrences", () =
 });
 test("two, three, four and six hours distribute twelve slots through closing", () => {
   for (const hours of [2, 3, 4, 6]) {
-    const s = { start: 600, end: 600 + 60 * hours, paused: false };
+    const s = {
+      on: midnight,
+      start: 600,
+      end: 600 + 60 * hours,
+      paused: false,
+    };
     let cursor = midnight;
     for (let i = 0; i < 12; i++) {
       cursor = nextSlot(s, cursor, i)!;
       assert.equal(cursor, at(600 + (i + 1) * hours * 5));
     }
-    assert.ok(nextSlot(s, cursor, 12)! > at(1440));
+    assert.equal(nextSlot(s, cursor, 12), null);
+    assert.equal(nextSlot(s, at(1440), 0), null);
+    assert.equal(statusAt(s, at(1440 + 601)).open, false);
   }
   assert.equal(nextSlot({ ...three, paused: true }, midnight, 0), null);
 });
@@ -85,7 +99,7 @@ test("transactional schedule edits retain counters, reject paused votes and neve
   const change = Reflect.get(changeSchedule, "_handler"),
     tick = Reflect.get(publicationTick, "_handler");
   await change(ctx, { ...defaultSchedule, revision: 0 });
-  const stale = jobs.get(row.control.job);
+  const stale = { revision: 0, slot: at(1090) };
   await change(ctx, { ...three, revision: 1 });
   assert.equal(row.control.next, at(870));
   now = at(870);
@@ -104,13 +118,18 @@ test("transactional schedule edits retain counters, reject paused votes and neve
   await change(ctx, { ...three, revision: 3 });
   await change(ctx, { ...three, revision: 3 });
   await assert.rejects(change(ctx, { ...three, revision: 1 }));
-  while (row.control.next < at(1440)) {
+  while (row.control.next !== null) {
     now = row.control.next;
     await tick(ctx, jobs.get(row.control.job));
   }
   assert.equal(publications, 12);
   await change(ctx, { ...three, end: 1380, revision: 4 });
-  assert.ok(row.control.next > at(1440));
+  assert.equal(row.control.next, null);
+  now = at(1440 + 900);
+  assert.deepEqual(await Reflect.get(saveRating, "_handler")(ctx, {}), {
+    status: "unavailable",
+  });
+  await change(ctx, { ...three, on: at(1440), revision: 5 });
   now = row.control.next;
   await tick(ctx, jobs.get(row.control.job));
   assert.equal(row.control.used, 1);

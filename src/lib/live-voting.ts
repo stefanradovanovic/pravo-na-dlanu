@@ -1,8 +1,14 @@
 import initial from "./initial-assembly-hours.json";
 import { belgradeTimeAsUtc, minuteMs, votingDay } from "./assembly-voting-week";
 
-export type Schedule = { start: number; end: number; paused: boolean };
+export type Schedule = {
+  on?: number;
+  start: number;
+  end: number;
+  paused: boolean;
+};
 export const defaultSchedule: Schedule = {
+  on: 0,
   start: initial.open * 60,
   end: initial.close * 60,
   paused: false,
@@ -12,6 +18,7 @@ export function validSchedule(s: unknown): s is Schedule {
   const v = s as Schedule;
   return (
     !!v &&
+    Number.isSafeInteger(v.on) &&
     Number.isInteger(v.start) &&
     Number.isInteger(v.end) &&
     v.start >= 0 &&
@@ -51,28 +58,35 @@ export function windows(s: Schedule, time: number) {
 }
 export function statusAt(s: Schedule, now: number) {
   const day = votingDay(now),
-    next = windows(s, now).find((w) => w.end > now);
+    next =
+      s.on === day.startsAt
+        ? windows(s, now).find((w) => w.end > now)
+        : undefined;
+  if (!next)
+    return {
+      open: false,
+      paused: false,
+      until: day.endsAt,
+      message:
+        s.on === day.startsAt
+          ? "Данашње гласање је завршено."
+          : "Данас нема заказаног гласања.",
+    };
   const open = !s.paused && !!next && next.start <= now;
-  const until = s.paused || !next ? day.endsAt : open ? next.end : next.start;
+  const until = s.paused ? next.end : open ? next.end : next.start;
   const local = (at: number) =>
     at === day.endsAt
       ? "24:00"
       : clock(Math.floor((belgradeTimeAsUtc(at) % 86400000) / minuteMs));
   const message = s.paused
     ? "Гласање је привремено паузирано."
-    : !next
-      ? "Данас више нема гласања. Сутра је предвиђено од " +
-        clock(s.start) +
+    : open
+      ? "Гласање је отворено до " + local(next.end) + "."
+      : "Данас можете гласати од " +
+        local(next.start) +
         " до " +
-        clock(s.end) +
-        "."
-      : open
-        ? "Гласање је отворено до " + local(next.end) + "."
-        : "Данас можете гласати од " +
-          local(next.start) +
-          " до " +
-          local(next.end) +
-          ".";
+        local(next.end) +
+        ".";
   return { open, until, message, paused: s.paused };
 }
 // Space the remaining slots across the remaining open minutes, including close.
@@ -82,29 +96,30 @@ export function nextSlot(
   after: number,
   used: number,
 ): number | null {
-  if (s.paused) return null;
-  let cursor = after,
-    remaining = publicationLimit - used;
-  for (let i = 0; i < 3; i++) {
-    const spans = windows(s, cursor)
-      .map((w) => ({
-        ...w,
-        start: Math.max(w.start, Math.ceil(cursor / minuteMs) * minuteMs),
-      }))
-      .filter((w) => w.end > w.start);
-    const duration = spans.reduce((n, w) => n + w.end - w.start, 0);
-    if (remaining > 0 && duration) {
-      let delay = Math.min(
-        duration,
-        Math.max(10, Math.ceil(duration / minuteMs / remaining)) * minuteMs,
-      );
-      for (const w of spans) {
-        if (delay <= w.end - w.start) return w.start + delay;
-        delay -= w.end - w.start;
-      }
+  if (
+    s.paused ||
+    s.on !== votingDay(after).startsAt ||
+    used >= publicationLimit
+  )
+    return null;
+  const remaining = publicationLimit - used,
+    cursor = after;
+  const spans = windows(s, cursor)
+    .map((w) => ({
+      ...w,
+      start: Math.max(w.start, Math.ceil(cursor / minuteMs) * minuteMs),
+    }))
+    .filter((w) => w.end > w.start);
+  const duration = spans.reduce((n, w) => n + w.end - w.start, 0);
+  if (remaining > 0 && duration) {
+    let delay = Math.min(
+      duration,
+      Math.max(10, Math.ceil(duration / minuteMs / remaining)) * minuteMs,
+    );
+    for (const w of spans) {
+      if (delay <= w.end - w.start) return w.start + delay;
+      delay -= w.end - w.start;
     }
-    cursor = votingDay(cursor).endsAt;
-    remaining = publicationLimit;
   }
-  throw Error("No publication window");
+  return null;
 }

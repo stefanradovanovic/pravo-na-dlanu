@@ -1,5 +1,17 @@
 import votingHours from "../../src/lib/initial-assembly-hours.json" with { type: "json" };
 const openAt = Date.UTC(2026, 11, 10, votingHours.open - 1);
+const schedule = {
+  on: Date.UTC(2026, 11, 9, 23),
+  start: votingHours.open * 60,
+  end: votingHours.close * 60,
+  paused: false,
+};
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/assembly-time", async (route) => {
+    const now = await page.evaluate(() => Date.now());
+    await route.fulfill({ json: { now, schedule } });
+  });
+});
 const outside = new Date(openAt - 3_600_000);
 import { expect, test } from "@playwright/test";
 import { assemblyVotingPaused } from "../../convex/ratingContract";
@@ -191,7 +203,7 @@ test("Cloudflare time switches the notice and MP controls together without reloa
   await page.clock.install({ time: new Date(openAt - 3 * 3600000 - 120000) });
   await page.route("**/api/assembly-time", async (route) => {
     const now = await page.evaluate(() => Date.now());
-    await route.fulfill({ json: { now: now + 3 * 3600000 } });
+    await route.fulfill({ json: { schedule, now: now + 3 * 3600000 } });
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
@@ -204,7 +216,7 @@ test("Cloudflare time switches the notice and MP controls together without reloa
   const warning = page.getByRole("button", { name: "Изреци опомену" });
   const ticker = page
     .locator(".assembly-seat-view .sr-only")
-    .filter({ hasText: /Данас|Гласање је отворено/ });
+    .filter({ hasText: /Дана|Гласање је отворено/ });
   await expect(vote).toBeInViewport();
   await expect(warning).toBeInViewport();
   await vote.click({ trial: true });
@@ -227,8 +239,7 @@ test("Cloudflare time switches the notice and MP controls together without reloa
   await page.clock.fastForward(
     (24 - votingHours.close + votingHours.open) * 3600000,
   );
-  await expect(vote).toBeVisible();
-  await expect(warning).toBeVisible();
-  await expect(hours).toHaveCount(0);
-  await expect(ticker).toContainText("Гласање је отворено");
+  await expect(vote).toHaveCount(0);
+  await expect(warning).toHaveCount(0);
+  await expect(notice).toContainText("Данас нема заказаног гласања.");
 });
