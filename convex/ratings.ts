@@ -23,6 +23,8 @@ import {
 const memberNames = new Map(directory.members.map(({ id, name }) => [id, name]));
 const target = { term: v.number(), memberId: v.string() };
 const votingWeek = { weekStart: v.optional(v.number()) };
+// Weekly voting went live midweek. The existing totals belong to that round.
+const rolloutWeekStart = assemblyVotingWeek(Date.UTC(2026, 11, 3)).startsAt;
 const publicationDelay = 5 * MINUTE;
 const minimumChangedGuests = 3;
 const ratingCooldownMs = ratingCooldownHours * 60 * MINUTE;
@@ -176,6 +178,26 @@ const rankingFields = {
   warnings: v.number(),
 };
 
+async function rankingTotals(ctx: QueryCtx, term: number, weekStart: number) {
+  // Each indexed round holds at most one total per deputy.
+  const weekly = await totalsForWeek(ctx, term, weekStart).collect();
+  if (weekStart !== rolloutWeekStart) return weekly;
+
+  const carriedOver = await totalsForWeek(ctx, term).collect();
+  const totals = new Map(carriedOver.map((row) => [row.memberId, row]));
+  for (const row of weekly) {
+    const previous = totals.get(row.memberId);
+    totals.set(row.memberId, {
+      ...row,
+      memberName: row.memberName ?? previous?.memberName,
+      count: row.count + (previous?.count ?? 0),
+      sum: row.sum + (previous?.sum ?? 0),
+      warnings: (row.warnings ?? 0) + (previous?.warnings ?? 0),
+    });
+  }
+  return [...totals.values()];
+}
+
 export const ranking = query({
   args: { term: v.number(), ...votingWeek },
   returns: v.array(v.object(rankingFields)),
@@ -184,8 +206,7 @@ export const ranking = query({
     { term, weekStart = assemblyVotingWeek(Date.now()).startsAt },
   ) => {
     if (term !== directory.term) return [];
-    // A week holds one totals row per deputy, including any replaced midweek.
-    const totals = await totalsForWeek(ctx, term, weekStart).collect();
+    const totals = await rankingTotals(ctx, term, weekStart);
     return totals.flatMap(({ memberId, count, sum, warnings = 0 }) =>
       (count > 0 || warnings > 0) && memberNames.has(memberId)
         ? [{ memberId, count, sum, warnings }]
@@ -205,7 +226,12 @@ export const firstVotingWeek = query({
         q.eq("term", term).gt("weekStart", undefined),
       )
       .first();
-    return firstWeek?.weekStart ?? null;
+    const firstWeekStart = firstWeek?.weekStart ?? null;
+    if (firstWeekStart !== null && firstWeekStart <= rolloutWeekStart) {
+      return firstWeekStart;
+    }
+    const carriedOver = await totalsForWeek(ctx, term).first();
+    return carriedOver ? rolloutWeekStart : firstWeekStart;
   },
 });
 
@@ -216,7 +242,7 @@ export const archivedRanking = query({
   ),
   handler: async (ctx, { term, weekStart }) => {
     if (term !== directory.term) return [];
-    const totals = await totalsForWeek(ctx, term, weekStart).collect();
+    const totals = await rankingTotals(ctx, term, weekStart);
     return totals.flatMap(({ memberId, memberName, count, sum, warnings = 0 }) =>
       count > 0 || warnings > 0
         ? [
