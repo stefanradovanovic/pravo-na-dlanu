@@ -124,6 +124,7 @@ test("a two-minute session loads its closing results without waiting ten minutes
 test("manual publication refreshes an open ranking with no automatic slot", async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date(instant));
   let published = false;
   const closed = { ...schedule, revision: 4, next: null, paused: true };
   await page.route("**/api/assembly-time", async (route) =>
