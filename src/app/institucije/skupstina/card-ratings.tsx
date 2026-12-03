@@ -7,7 +7,7 @@ import { ratingClient } from "./rating-client";
 import { useVotingWeek } from "./use-voting-week";
 import {
   rankDeputies,
-  type CardStandings,
+  type CardRatingSnapshot,
   type CardStats,
   type RankingMember,
   type TopDeputies,
@@ -15,10 +15,14 @@ import {
 
 type Props = { term: number; members: RankingMember[]; children: ReactNode };
 const Standings = createContext<
-  { cards: CardStandings; topDeputies: TopDeputies } | undefined
+  (CardRatingSnapshot & { topDeputies: TopDeputies }) | undefined
 >(undefined);
+export function useCardRatings() {
+  return useContext(Standings);
+}
+
 export function useCardStandings() {
-  return useContext(Standings)?.cards;
+  return useCardRatings()?.cards;
 }
 
 export function useTopDeputies(): TopDeputies {
@@ -33,7 +37,7 @@ function LiveStandings({ term, members, children }: Props) {
     weekStart === undefined ? "skip" : { term, weekStart },
   );
   const standings = useMemo(() => {
-    if (!totals) return undefined;
+    if (weekStart === undefined || !totals) return undefined;
     const ranked = rankDeputies(members, totals);
     const places = new Map(ranked.map((row) => [row.memberId, row.place]));
     const cards = new Map<string, CardStats>(
@@ -42,6 +46,7 @@ function LiveStandings({ term, members, children }: Props) {
         {
           place: places.get(row.memberId) ?? null,
           sum: row.sum,
+          count: row.count,
           warnings: row.warnings ?? 0,
         },
       ]),
@@ -50,8 +55,8 @@ function LiveStandings({ term, members, children }: Props) {
       ({ memberId, name, place, sum }) =>
         place === null ? [] : [{ memberId, name, place, sum }],
     );
-    return { cards, topDeputies };
-  }, [members, totals]);
+    return { cards, topDeputies, weekStart };
+  }, [members, totals, weekStart]);
   return <Standings value={standings}>{children}</Standings>;
 }
 

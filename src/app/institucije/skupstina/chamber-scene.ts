@@ -1,4 +1,10 @@
-import type { CardStandings, TopDeputies } from "./deputy-ranking";
+import {
+  mergeRatingIncreases,
+  ratingIncreases,
+  type CardRatingSnapshot,
+  type RatingIncrease,
+  type TopDeputies,
+} from "./deputy-ranking";
 import type { CardArtwork } from "./deputy-card";
 import * as THREE from "three";
 import {
@@ -15,6 +21,10 @@ import {
   type ChamberOccupant,
 } from "./chamber-interior";
 import { mountVotingTicker, tickerStepMs } from "./chamber-ticker";
+import {
+  mountChamberRatingActivity,
+  type SelectedRatingCard,
+} from "./chamber-rating-activity";
 export type {
   ChamberSeat,
   ChamberPlace,
@@ -30,6 +40,7 @@ export function mountChamber(
   rows: number[][],
   occupants: ChamberOccupant[],
   artwork: CardArtwork,
+  activityLayer: HTMLDivElement,
   showHint: (hint: CardHint | null) => void,
   showCountdown: (countdown: string) => void,
 ) {
@@ -64,6 +75,7 @@ export function mountChamber(
 
   const interior = buildInterior(scene, rows, requestDraw);
   const ticker = mountVotingTicker(scene);
+  const activity = mountChamberRatingActivity(activityLayer, requestDraw);
   const tickerStart = performance.now();
   let tickerTimer: number | undefined;
   let cards: ReturnType<typeof mountSeatCards> | undefined;
@@ -86,7 +98,10 @@ export function mountChamber(
     | undefined;
   let lastFrame = performance.now();
   let pendingSeat: ChamberPlace | undefined;
-  let standings: CardStandings;
+  let ratings: CardRatingSnapshot | undefined;
+  let deferredRating:
+    | { increase: RatingIncrease; layer: HTMLDivElement }
+    | undefined;
   const raycaster = new THREE.Raycaster();
   const cardTop = new THREE.Vector3();
 
@@ -102,11 +117,12 @@ export function mountChamber(
       artwork,
       requestDraw,
     );
-    cards.updateStandings(standings);
+    cards.updateStandings(ratings?.cards);
     pendingSeat = undefined;
   }
 
   function visit(seat: ChamberPlace, animate: boolean) {
+    deferredRating = undefined;
     const position =
       "bench" in seat
         ? presidingSeat(seat.bench)
@@ -183,10 +199,22 @@ export function mountChamber(
     camera.rotation.set(viewPitch, viewHeading, 0, "YXZ");
     const moving = cards.updateLift(
       Math.max(1 / 120, Math.min(delta / 1000, 1 / 30)),
+      activity.worldGlows,
     );
     const animateTicker = !reducedMotion.matches && !document.hidden;
     ticker.setElapsed(animateTicker ? now - tickerStart : null);
+    cards.updateRatingGlows(activity.worldGlows);
     renderer.render(scene, camera);
+    activity.position((memberId) => {
+      if (!cards?.cardTop(memberId, cardTop)) return null;
+      cardTop.project(camera);
+      const { x, y, z } = cardTop;
+      if (Math.abs(x) > 1 || Math.abs(y) > 1 || Math.abs(z) > 1) return null;
+      return {
+        x: Math.round(((x + 1) * viewportWidth) / 2),
+        y: Math.round(((1 - y) * viewportHeight) / 2),
+      };
+    });
     const hovered = !travel && cards.hoveredCardTop(cardTop);
     if (hovered) {
       cardTop.project(camera);
@@ -208,9 +236,13 @@ export function mountChamber(
     window.clearTimeout(tickerTimer);
     if (!frame) frame = requestAnimationFrame(draw);
   }
+  let viewportWidth = 0;
+  let viewportHeight = 0;
   function resize() {
     const { width, height } = canvas.getBoundingClientRect();
     if (!width || !height) return;
+    viewportWidth = width;
+    viewportHeight = height;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -245,11 +277,39 @@ export function mountChamber(
 
   return {
     visit,
-    updateStandings(next: CardStandings, topDeputies: TopDeputies) {
-      standings = next;
-      cards?.updateStandings(next);
+    updateStandings(
+      next: CardRatingSnapshot | undefined,
+      topDeputies: TopDeputies,
+      selected?: SelectedRatingCard,
+    ) {
+      if (ratings?.weekStart !== next?.weekStart) {
+        deferredRating = undefined;
+        activity.clear();
+      }
+      if (!document.hidden) {
+        for (const increase of ratingIncreases(ratings, next)) {
+          if (increase.memberId !== selected?.memberId) {
+            activity.show(increase);
+          } else if (selected.covered) {
+            deferredRating = {
+              layer: selected.layer,
+              increase: mergeRatingIncreases(deferredRating?.increase, increase),
+            };
+          } else {
+            activity.show(increase, selected.layer);
+          }
+        }
+      }
+      ratings = next;
+      cards?.updateStandings(next?.cards);
       interior.paintTopDeputies(topDeputies);
       requestDraw();
+    },
+    revealSelectedRating() {
+      const pending = deferredRating;
+      deferredRating = undefined;
+      if (pending?.layer.isConnected && !document.hidden)
+        activity.show(pending.increase, pending.layer);
     },
     hover(x?: number, y?: number) {
       const rect = canvas.getBoundingClientRect();
@@ -281,6 +341,7 @@ export function mountChamber(
       window.clearTimeout(clockTimer);
       window.clearTimeout(tickerTimer);
       cancelAnimationFrame(frame);
+      activity.clear();
       cards?.dispose();
       interior.dispose();
       ticker.dispose();

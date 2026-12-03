@@ -136,6 +136,74 @@
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
+.assembly-chamber-rating-activity,
+.assembly-selected-rating-activity {
+  position: absolute;
+  pointer-events: none;
+}
+.assembly-chamber-rating-activity {
+  inset: 0;
+}
+.assembly-selected-rating-activity {
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  z-index: 2;
+}
+.assembly-rating-activity-anchor {
+  position: absolute;
+  inset: 0 auto auto 0;
+  translate: -50% calc(-100% - var(--space-1));
+}
+.assembly-rating-activity-anchor[data-rating-glow] {
+  color: var(--assembly-rating-glow);
+}
+.assembly-rating-activity-anchor[data-rating-glow="vote"],
+.assembly-seat-artwork:has(.assembly-rating-activity-anchor[data-rating-glow="vote"]) {
+  --assembly-rating-glow: var(--chart-2);
+}
+.assembly-rating-activity-anchor[data-rating-glow="warning"],
+.assembly-seat-artwork:has(.assembly-rating-activity-anchor[data-rating-glow="warning"]) {
+  --assembly-rating-glow: var(--chart-1);
+}
+.assembly-rating-activity-motion {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+  font-size: var(--text-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-title);
+}
+.assembly-rating-activity-motion > span {
+  color: color-mix(in srgb, var(--chart-2) 78%, var(--foreground));
+  -webkit-text-stroke: 0.14em var(--card);
+  paint-order: stroke fill;
+}
+.assembly-rating-activity-motion > [data-warning] {
+  order: -1;
+  color: color-mix(in srgb, var(--chart-1) 78%, var(--foreground));
+}
+.assembly-rating-activity-motion[data-ending] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .assembly-rating-activity-motion,
+  .assembly-rating-activity-motion > span {
+    transition:
+      opacity var(--motion-duration-panel) var(--motion-ease-out),
+      transform var(--motion-duration-panel) var(--motion-ease-out);
+  }
+  .assembly-rating-activity-motion[data-ending] {
+    transform: translateY(calc(-1 * var(--space-2)));
+  }
+  @starting-style {
+    .assembly-rating-activity-motion > span:not([hidden]) {
+      opacity: 0.55;
+      transform: translateY(calc(100% + var(--space-2)));
+    }
+  }
+}
 .assembly-seat-status {
   display: grid;
   place-items: center;
@@ -301,6 +369,18 @@
     )
     drop-shadow(0 0 var(--space-2) var(--brand));
   opacity: 0.8;
+}
+.assembly-seat-artwork:has(.assembly-rating-activity-anchor[data-rating-glow])
+  > .assembly-seat-glow {
+  filter:
+    drop-shadow(
+      0 0 var(--space-1)
+      color-mix(in srgb, var(--assembly-rating-glow) 78%, var(--brand-foreground))
+    )
+    drop-shadow(0 0 var(--space-3) var(--assembly-rating-glow))
+    drop-shadow(0 0 var(--space-4) var(--assembly-rating-glow));
+  opacity: 1;
+  animation: none;
 }
 .assembly-seat-portrait {
   z-index: 1;

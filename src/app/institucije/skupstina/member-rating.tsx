@@ -509,10 +509,12 @@ function RatingDialog({
   member,
   term,
   action = "profile",
+  onDialogCoveredChange,
 }: {
   member: Pick<Member, "id" | "name">;
   term: number;
   action?: RatingAction;
+  onDialogCoveredChange?: (covered: boolean) => void;
 }) {
   const warning = action === "warning";
   const [open, setOpen] = useState(false);
@@ -545,8 +547,14 @@ function RatingDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (next) setFeedback(null);
+        if (next) {
+          setFeedback(null);
+          onDialogCoveredChange?.(true);
+        }
         setOpen(next);
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) onDialogCoveredChange?.(false);
       }}
     >
       <DialogTrigger
@@ -630,9 +638,11 @@ function RatingDialog({
 export function CardRatingActions({
   member,
   term,
+  onDialogCoveredChange,
 }: {
   member: Pick<Member, "id" | "name">;
   term: number;
+  onDialogCoveredChange?: (covered: boolean) => void;
 }) {
   return (
     <div
@@ -640,9 +650,19 @@ export function CardRatingActions({
       role="group"
       aria-label="Гласање о раду посланика"
     >
-      <RatingDialog member={member} term={term} action="vote" />
+      <RatingDialog
+        member={member}
+        term={term}
+        action="vote"
+        onDialogCoveredChange={onDialogCoveredChange}
+      />
       {!isPresidingOfficer(term, member.id) && (
-        <RatingDialog member={member} term={term} action="warning" />
+        <RatingDialog
+          member={member}
+          term={term}
+          action="warning"
+          onDialogCoveredChange={onDialogCoveredChange}
+        />
       )}
     </div>
   );
