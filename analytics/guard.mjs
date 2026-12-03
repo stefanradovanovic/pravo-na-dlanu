@@ -27,7 +27,7 @@ export function cloudflare(env) {
       "https://api.cloudflare.com/client/v4" + path,
       {
         method,
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(10000),
         headers: {
           Authorization: "Bearer " + env.USAGE_GUARD_TOKEN,
@@ -36,7 +36,15 @@ export function cloudflare(env) {
         body: body && JSON.stringify(body),
       },
     );
-    if (!response.ok) throw Error(path === "/graphql" ? "analytics" : "routes");
+    if (!response.ok) {
+      console.error(
+        "Usage API",
+        method,
+        path === "/graphql" ? "analytics" : "routes",
+        response.status,
+      );
+      throw Error(path === "/graphql" ? "analytics" : "routes");
+    }
     const result = await response.json();
     if (result.success === false) throw Error("routes");
     return result;
@@ -47,7 +55,17 @@ export function cloudflare(env) {
         workersInvocationsAdaptive(limit:1,filter:{date:"${day}"}){sum{requests}}
         pagesFunctionsInvocationsAdaptiveGroups(limit:1,filter:{date:"${day}"}){sum{requests}}
       }}}`;
-      return totalRequests(await request("/graphql", "POST", { query }));
+      const result = await request("/graphql", "POST", { query });
+      if (result.errors?.length)
+        console.error(
+          "Usage query",
+          result.errors.map((e) =>
+            String(e.message)
+              .replace(/[A-Za-z0-9_-]{24,}/g, "[redacted]")
+              .slice(0, 180),
+          ),
+        );
+      return totalRequests(result);
     },
     async route() {
       const matches = (await request(routes)).result.filter(
@@ -75,6 +93,7 @@ export async function reconcile(api, store, now) {
   const day = new Date(now).toISOString().slice(0, 10);
   const previous = store.get("guard") ?? {};
   let state = { ...previous, checked: now, error: null };
+  let step = "count";
   try {
     const requests = await api.count(day);
     const paused = requests >= cutoff || previous.stopDay === day;
@@ -86,12 +105,13 @@ export async function reconcile(api, store, now) {
       stopDay: paused ? day : previous.stopDay,
     };
     store.put("guard", state);
+    step = "read route";
     let route = await api.route();
-    if (!route.script && !previous.managed)
-      throw Error("routes");
+    if (!route.script && !previous.managed) throw Error("routes");
     if (Boolean(route.script) === paused) {
       state.managed = true;
       store.put("guard", state);
+      step = "update route";
       await api.set(route.id, paused);
       route = await api.route();
       if (Boolean(route.script) === paused) throw Error("routes");
@@ -104,6 +124,14 @@ export async function reconcile(api, store, now) {
       verified: now,
     };
   } catch (error) {
+    console.error(
+      "Usage guard failure",
+      step,
+      error.name,
+      String(error.message)
+        .replace(/[A-Za-z0-9_-]{24,}/g, "[redacted]")
+        .slice(0, 180),
+    );
     state.error = ["analytics", "routes", "missing"].includes(error.message)
       ? error.message
       : "unavailable";

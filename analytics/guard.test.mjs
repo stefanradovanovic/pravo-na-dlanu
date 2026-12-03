@@ -1,6 +1,25 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { reconcile, totalRequests } from "./guard.mjs";
+import { cloudflare, reconcile, totalRequests } from "./guard.mjs";
+
+test("use Workers-compatible manual redirects and change only the presence route", async (t) => {
+  const changes = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(init.redirect, "manual");
+    assert.equal(
+      url,
+      "https://api.cloudflare.com/client/v4/zones/site/workers/routes/presence",
+    );
+    assert.equal(init.method, "PUT");
+    changes.push(JSON.parse(init.body));
+    return Response.json({ success: true });
+  });
+  const api = cloudflare({ ZONE_ID: "site" });
+  await api.set("presence", true);
+  await api.set("presence", false);
+  const route = { id: "presence", pattern: "pravonadlanu.com/live-presence" };
+  assert.deepEqual(changes, [route, { ...route, script: "pravo-live" }]);
+});
 
 const before = Date.parse("2026-12-03T23:59:00Z"),
   after = before + 60000;
