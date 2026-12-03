@@ -5,11 +5,12 @@ import { gallery, seatingCenterZ } from "./chamber-layout";
 const radius = gallery.edge - 0.13;
 const elevation = 4.66;
 const sweep = THREE.MathUtils.degToRad(24);
-const displayHeight = 0.56;
+const displayHeight = 0.69;
 const rows = 16;
 const displayColumns = Math.round((radius * sweep * rows) / displayHeight);
 const padding = 12;
-const stepMs = 1_000 / 18;
+const drawIntervalMs = 1_000 / 30;
+const columnsPerMs = 40 / 1_000;
 
 function arc(radius: number, height: number, angle: number) {
   return new THREE.CylinderGeometry(
@@ -46,14 +47,15 @@ function noticeTexture(
   const family = getComputedStyle(document.documentElement)
     .getPropertyValue("--type-ui")
     .trim();
-  const font = `700 14.5px ${family}`;
+  const font = `600 12px ${family}`;
+  const text = message.toLocaleUpperCase("sr-Cyrl");
   mask.font = font;
   const {
     actualBoundingBoxLeft: left,
     actualBoundingBoxRight: right,
     actualBoundingBoxAscent: ascent,
     actualBoundingBoxDescent: descent,
-  } = mask.measureText(message);
+  } = mask.measureText(text);
   const ink = left + right;
   const columns = scroll
     ? Math.max(displayColumns, Math.ceil(ink) + 2 * padding)
@@ -71,11 +73,11 @@ function noticeTexture(
     (columns - ink * scale) / 2 + left * scale,
     0,
   );
-  mask.fillText(message, 0, Math.floor((rows + ascent - descent) / 2));
+  mask.fillText(text, 0, Math.floor((rows + ascent - descent) / 2));
   mask.resetTransform();
   if (scroll) {
     // The two half dots meet across the wrap between copies of the notice.
-    const dotRadius = 1.45;
+    const dotRadius = 2.25;
     mask.beginPath();
     for (const x of [0, columns]) {
       mask.moveTo(x + dotRadius, rows / 2);
@@ -90,17 +92,17 @@ function noticeTexture(
   screen.height = rows * pitch;
   const pixels = screen.getContext("2d")!;
   const unlit = ledTile(pitch, [
-    [0, "#32151b"],
-    [0.48, "#210f14"],
-    [1, "#11090b"],
+    [0, "#241116"],
+    [0.48, "#190b0e"],
+    [1, "#100609"],
   ]);
   const lit = ledTile(pitch, [
-    [0, "#fff6e6"],
-    [0.22, "#ffd4bf"],
-    [0.45, "#ff553d"],
-    [0.7, "#c12126"],
-    [0.9, "#51121a"],
-    [1, "#11090b"],
+    [0, "#fff0ef"],
+    [0.26, "#ff7a74"],
+    [0.53, "#ff342e"],
+    [0.76, "#cb1119"],
+    [0.93, "#560b17"],
+    [1, "#100609"],
   ]);
   const { data } = mask.getImageData(0, 0, columns, rows);
   for (let row = 0; row < rows; row++) {
@@ -134,7 +136,7 @@ export function mountVotingTicker(
   });
   const display = new THREE.Mesh(arc(radius, displayHeight, sweep), material);
   const bezel = new THREE.Mesh(
-    arc(radius + 0.027, 0.69, sweep + 0.006),
+    arc(radius + 0.027, 0.82, sweep + 0.006),
     new THREE.MeshStandardMaterial({
       color: 0x141316,
       roughness: 0.82,
@@ -147,7 +149,7 @@ export function mountVotingTicker(
   const viewProjection = new THREE.Matrix4();
   const view = new THREE.Frustum();
   let stillTexture: THREE.CanvasTexture | undefined;
-  let lastStep: number | undefined;
+  let lastDraw: number | undefined;
   let column = 0;
 
   return {
@@ -164,11 +166,11 @@ export function mountVotingTicker(
       ));
       material.map = texture;
       column = 0;
-      lastStep = undefined;
+      lastDraw = undefined;
     },
     setVisible(visible: boolean) {
       display.visible = bezel.visible = visible;
-      lastStep = undefined;
+      lastDraw = undefined;
     },
     update(
       now: number,
@@ -188,7 +190,7 @@ export function mountVotingTicker(
         material.map = texture;
       }
       if (!settled || reduce || document.hidden) {
-        lastStep = undefined;
+        lastDraw = undefined;
         return;
       }
       camera.updateMatrixWorld();
@@ -197,17 +199,14 @@ export function mountVotingTicker(
         camera.matrixWorldInverse,
       );
       if (!view.setFromProjectionMatrix(viewProjection).intersectsBox(bounds)) {
-        lastStep = undefined;
+        lastDraw = undefined;
         return;
       }
-      lastStep ??= now;
-      const steps = Math.floor((now - lastStep) / stepMs);
-      if (steps > 0) {
-        lastStep += steps * stepMs;
-        column = (column + steps) % columns;
-        texture.offset.x = (column + displayColumns) / columns;
-      }
-      return lastStep + stepMs - now;
+      const elapsed = now - (lastDraw ?? now);
+      lastDraw = now;
+      column = (column + elapsed * columnsPerMs) % columns;
+      texture.offset.x = (column + displayColumns) / columns;
+      return drawIntervalMs - (now % drawIntervalMs);
     },
     dispose() {
       scene.remove(display, bezel);

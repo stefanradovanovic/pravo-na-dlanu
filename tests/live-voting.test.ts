@@ -34,7 +34,7 @@ test("the shared cap closes the active window", () => {
   );
   assert.equal(
     statusAt(capped, at(1440)).message,
-    "Данас нема заказаног гласања.",
+    "Тренутно нема заказаног гласања.",
   );
   assert.equal(
     statusAt({ ...capped, on: at(1440) }, at(1440 + 900)).open,
