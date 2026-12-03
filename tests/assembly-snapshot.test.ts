@@ -8,6 +8,7 @@ import {
 } from "../src/lib/assembly-voting-hours";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { onRequestGet } from "../functions/api/assembly-time";
 import { onRequest } from "../functions/api/assembly-results";
 import { publishSnapshot, snapshotRows } from "../convex/ratings";
 import directory from "../content/assembly-directory.json" with { type: "json" };
@@ -239,4 +240,12 @@ test("a full Sunday needs 12 current reads, with no extra scan for the archive o
   assert.deepEqual(monday.totals, []);
   assert.equal(monday.firstWeek, week);
   assert.equal(monday.intervalMinutes, 10);
+});
+
+test("the voting clock returns fresh server time independently of standings", async () => {
+  const before = Date.now();
+  const response = onRequestGet();
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const { now } = await response.json();
+  assert.ok(before <= now && now <= Date.now());
 });
