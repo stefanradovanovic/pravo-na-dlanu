@@ -33,6 +33,7 @@ import {
   isRatingScore,
   minimumPublishedRatings,
   dailyLimits,
+  validLimits,
   type Allowance,
   type PrivateRating,
   type RatingCooldown,
@@ -232,6 +233,7 @@ async function firstVotingWeek(ctx: QueryCtx, term: number) {
 export const snapshotRows = internalQuery({
   args: { term: v.number(), weekStart: v.number(), archived: v.boolean() },
   returns: v.object({
+    asOf: v.number(),
     firstWeek: v.union(v.number(), v.null()),
     profiles: v.array(
       v.object({ memberId: v.string(), count: v.number(), sum: v.number() }),
@@ -259,6 +261,8 @@ export const snapshotRows = internalQuery({
     });
     const totals = await rankingTotals(ctx, term, weekStart);
     return {
+      // Capture the read transaction, which can start after the publishing action.
+      asOf: Date.now(),
       firstWeek,
       profiles,
       totals: totals.flatMap(
@@ -281,6 +285,7 @@ export const snapshotRows = internalQuery({
 
 export const publishSnapshot = internalAction({
   args: {
+    manual: v.optional(v.boolean()),
     force: v.optional(v.boolean()),
     planned: v.optional(
       v.object({
@@ -290,9 +295,13 @@ export const publishSnapshot = internalAction({
       }),
     ),
   },
-  returns: v.null(),
-  handler: async (ctx, { force, planned }): Promise<null> => {
+  returns: v.union(v.null(), v.number()),
+  handler: async (ctx, { force, planned, manual }): Promise<null | number> => {
     const updatedAt = Date.now();
+    if (manual) {
+      const current = await ctx.runQuery(internal.ratings.publicationPlan, {});
+      planned = { ...current, slot: updatedAt };
+    }
     const intervalMinutes =
       process.env.ASSEMBLY_REFRESH_MINUTES === "60"
         ? 60
@@ -361,8 +370,11 @@ export const publishSnapshot = internalAction({
       return nextArchive;
     }
     const slot = planned?.slot ?? Math.floor(updatedAt / 600000) * 600000;
-    const current = assemblyVotingWeek(force ? updatedAt : slot - 1).startsAt;
+    const current = assemblyVotingWeek(
+      force || manual ? updatedAt : slot - 1,
+    ).startsAt;
     const next = await publish(current, false);
+    if (manual) return updatedAt;
     if (next !== null && next < current) await publish(next, true);
     return null;
   },
@@ -398,6 +410,7 @@ export const backfillPublishedSums = internalMutation({
 });
 
 const allowanceValidator = v.object({
+  limits: v.optional(v.object({ vote: v.number(), warning: v.number() })),
   vote: v.number(),
   warning: v.number(),
   resetsAt: v.number(),
@@ -447,14 +460,18 @@ async function dailyUsage(
   if (!Number.isSafeInteger(limit) || limit < 0)
     throw Error("Invalid daily voting limit");
   const used = (global.row?.vote ?? 0) + (global.row?.warning ?? 0);
+  const limits = global.row?.limits;
   function remaining(kind: "vote" | "warning") {
     return Math.max(
       0,
-      dailyLimits[kind] -
+      (limits ?? dailyLimits)[kind] -
         Math.max(browser.row?.[kind] ?? 0, network.row?.[kind] ?? 0),
     );
   }
   const allowance = {
+    ...(limits
+      ? { limits: { vote: limits.vote, warning: limits.warning } }
+      : {}),
     vote: remaining("vote"),
     warning: remaining("warning"),
     resetsAt: expiresAt,
@@ -616,6 +633,7 @@ export const saveRating = internalMutation({
   returns: v.union(
     v.object({
       status: v.literal("ok"),
+      recordedAt: v.optional(v.number()),
       rating: privateRatingValidator,
       allowance: allowanceValidator,
     }),
@@ -815,7 +833,7 @@ export const saveRating = internalMutation({
         weekStart,
         ...update,
       });
-    return { status: "ok", rating, allowance };
+    return { status: "ok", rating, allowance, recordedAt: now };
   },
 });
 
@@ -871,6 +889,45 @@ function globalControl(ctx: QueryCtx) {
     .unique();
 }
 type Control = NonNullable<Doc<"dailyVoting">["control"]>;
+// Manual publications reuse the scheduled metadata without consuming or
+// replenishing an automatic slot, cancelling a job, or opening voting.
+export const publicationPlan = internalQuery({
+  args: {},
+  returns: v.object({
+    next: v.union(v.number(), v.null()),
+    revision: v.number(),
+  }),
+  handler: async (ctx) => {
+    const control = (await globalControl(ctx))?.control;
+    if (!control) throw Error("Missing voting schedule");
+    return { next: control.next, revision: control.revision };
+  },
+});
+export const changeLimits = internalMutation({
+  args: { vote: v.number(), warning: v.number(), revision: v.number() },
+  returns: v.null(),
+  handler: async (ctx, limits) => {
+    if (
+      !validLimits(limits) ||
+      !Number.isSafeInteger(limits.revision) ||
+      limits.revision < 0
+    )
+      throw Error("Invalid limits");
+    const row = await globalControl(ctx);
+    if (!row) throw Error("Missing voting schedule");
+    if (row.limits && row.limits.revision >= limits.revision) {
+      if (
+        row.limits.revision === limits.revision &&
+        row.limits.vote === limits.vote &&
+        row.limits.warning === limits.warning
+      )
+        return null;
+      throw Error("Outdated limits");
+    }
+    await ctx.db.patch(row._id, { limits });
+    return null;
+  },
+});
 const scheduleArgs = {
   on: v.number(),
   start: v.number(),

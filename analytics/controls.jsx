@@ -1,9 +1,74 @@
-import { votingDay } from "../src/lib/assembly-voting-week";
+import { assemblyVotingWeek, votingDay } from "../src/lib/assembly-voting-week";
+import { snapshotUrl } from "../src/lib/assembly-snapshot-url";
+import { term } from "../content/assembly-directory.json";
+import { dailyLimits, validLimits } from "../convex/ratingContract";
 import { createRoot } from "react-dom/client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../src/components/ui/button";
 import { Input } from "../src/components/ui/input";
-import { clock, period, statusAt, validSchedule } from "../src/lib/live-voting";
+import {
+  clock,
+  period,
+  publicationLimit,
+  statusAt,
+  validSchedule,
+} from "../src/lib/live-voting";
+
+const refreshTime = new Intl.DateTimeFormat("sr-Cyrl-RS", {
+  timeZone: "Europe/Belgrade",
+  dateStyle: "short",
+  timeStyle: "short",
+});
+
+// The acknowledged schedule contains the first slot. Each published results
+// snapshot carries the following one, including an explicit null after closing.
+function NextRefresh({ schedule, now }) {
+  const [next, setNext] = useState(schedule.next);
+  const today = votingDay(now).startsAt;
+  const active = schedule.on === today && !schedule.paused;
+  const due = active && Number.isSafeInteger(next) && next <= now;
+  const retryMinute = due ? Math.floor(now / 60000) : null;
+  const revision = schedule.revision;
+  useEffect(() => {
+    if (retryMinute === null) return;
+    const controller = new AbortController();
+    const week = assemblyVotingWeek(next - 1).startsAt;
+    fetch(snapshotUrl(term, week, false), {
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (
+          controller.signal.aborted ||
+          data?.scheduleRevision !== revision ||
+          data.updatedAt < next
+        )
+          return;
+        if (
+          data.nextAt === null ||
+          (Number.isSafeInteger(data.nextAt) && data.nextAt > next)
+        )
+          setNext(data.nextAt);
+      })
+      .catch(() => {
+        /* Retry on the next dashboard minute while the snapshot propagates. */
+      });
+    return () => controller.abort();
+  }, [next, retryMinute, revision]);
+
+  let label = "Није заказано";
+  if (schedule.day === today && schedule.used >= publicationLimit)
+    label = "Дневни лимит је достигнут";
+  else if (due) label = "Чека се потврда следећег термина";
+  else if (active && next > now)
+    label = refreshTime.format(next) + " · Београд";
+  return (
+    <p role="status">
+      Следеће ажурирање резултата · <strong>{label}</strong>
+    </p>
+  );
+}
 function minutes(value) {
   const [h, m] = value.split(":").map(Number);
   return h * 60 + m;
@@ -110,11 +175,71 @@ function Hours({ settings, busy, save }) {
           </Button>
         )}
       </form>
-      <p>
-        Измене важе одмах. Обавештење за посетиоце прати распоред и паузу.
-        Резултати се објављују највише 12 пута дневно. Измена термина не обнавља
-        дневни лимит.
-      </p>
+      <p>Измене важе одмах. Обавештење за посетиоце прати распоред и паузу.</p>
+    </section>
+  );
+}
+function Limits({ settings, busy, save }) {
+  const limits = settings.limits ?? dailyLimits;
+  const [draft, setDraft] = useState(null);
+  const form = draft ?? limits;
+  const value = { vote: Number(form.vote), warning: Number(form.warning) };
+  const valid = form.vote !== "" && form.warning !== "" && validLimits(value);
+  const changed =
+    value.vote !== limits.vote || value.warning !== limits.warning;
+  return (
+    <section id="limits">
+      <h2>Дневни лимити по кориснику</h2>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (
+            valid &&
+            changed &&
+            (await save({ ...settings, operation: "limits", limits: value }))
+          )
+            setDraft(null);
+        }}
+      >
+        <div className="line">
+          {["vote", "warning"].map((k) => (
+            <label key={k}>
+              {k === "vote" ? "Оцене" : "Опомене"}
+              <Input
+                type="number"
+                required
+                min="0"
+                step="1"
+                value={form[k]}
+                disabled={busy}
+                onChange={(e) => setDraft({ ...form, [k]: e.target.value })}
+              />
+            </label>
+          ))}
+        </div>
+        <p>
+          Нула искључује ту радњу. Измена важи одмах и остаје за наредне дане.
+          Већ искоришћене оцене и опомене се рачунају до поноћи по београдском
+          времену.
+        </p>
+        <p>
+          Исти посланик може да добије по једну оцену и опомену дневно. Лимити
+          важе и за заједничку мрежу.
+        </p>
+        <Button type="submit" disabled={busy || !valid || !changed}>
+          Сачувај лимите
+        </Button>
+        {draft && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => setDraft(null)}
+          >
+            Одустани
+          </Button>
+        )}
+      </form>
     </section>
   );
 }
@@ -146,11 +271,19 @@ function Controls({ settings }) {
       if (!r.ok) throw Error();
       window.dashboardSettings = { ...(await r.json()), now: Date.now() };
       window.dispatchEvent(new Event("dashboard-settings"));
-      if (value.notice !== settings.notice) setDraft(null);
-      setStatus("Измене су сачуване.");
+      if (!value.operation && value.notice !== settings.notice) setDraft(null);
+      setStatus(
+        value.operation === "publish"
+          ? "Резултати су објављени. Приказ на сајту може кратко да касни."
+          : "Измене су сачуване.",
+      );
       return true;
     } catch {
-      setStatus("Чување није успело. Проверите везу и пријаву.");
+      setStatus(
+        value.operation === "publish"
+          ? "Објава није потврђена. Проверите време последњег ажурирања на ранг-листи."
+          : "Чување није успело. Проверите везу и пријаву.",
+      );
     } finally {
       setBusy(false);
     }
@@ -158,7 +291,37 @@ function Controls({ settings }) {
   return (
     <>
       <Hours settings={settings} busy={busy} save={save} />
+      <section id="publish">
+        <h2>Резултати</h2>
+        {!settings.pending && (
+          <NextRefresh
+            key={settings.schedule.revision}
+            schedule={settings.schedule}
+            now={settings.now}
+          />
+        )}
+        <p>
+          Аутоматски се објављују највише 12 пута дневно. Ручна објава је
+          додатна и не мења распоред нити отвара гласање.
+        </p>
+        {settings.publishedAt && (
+          <p>
+            Последња ручна објава · {refreshTime.format(settings.publishedAt)} ·
+            Београд
+          </p>
+        )}
+        <Button
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            save({ operation: "publish", revision: settings.revision })
+          }
+        >
+          Објави резултате сада
+        </Button>
+      </section>
       <p role="status">{status}</p>
+      <Limits settings={settings} busy={busy} save={save} />
       <section id="message">
         <h2>Обавештење о гласању</h2>
         <p>

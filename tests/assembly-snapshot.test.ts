@@ -98,6 +98,41 @@ test("only authenticated, matching public snapshots replace the last good copy",
   assert.deepEqual(result.totals, rows.totals);
 });
 
+test("manual publication writes one signed current snapshot outside voting without changing the automatic plan", async (t) => {
+  const { serve, get } = fixture();
+  const saved = process.env;
+  t.after(() => {
+    process.env = saved;
+  });
+  process.env = {
+    ...saved,
+    ASSEMBLY_CONTROL_KEY: "fixture",
+    ASSEMBLY_PUBLISH_ORIGIN: origin,
+    ASSEMBLY_SIGNING_KEY: secret,
+  };
+  const time = now + 4 * 3600000;
+  t.mock.method(Date, "now", () => time);
+  let writes = 0;
+  t.mock.method(globalThis, "fetch", (url: URL, init: RequestInit) => {
+    writes++;
+    return serve(new Request(url, init));
+  });
+  const ctx = {
+    runQuery: async (_: unknown, args: { weekStart?: number }) =>
+      args.weekStart ? { ...rows, asOf: time } : { next: null, revision: 7 },
+  };
+  assert.equal(
+    await Reflect.get(publishSnapshot, "_handler")(ctx, { manual: true }),
+    time,
+  );
+  const data = await (await get()).json();
+  assert.equal(writes, 1);
+  assert.equal(data.nextAt, null);
+  assert.equal(data.scheduleRevision, 7);
+  assert.equal(data.asOf, time);
+  assert.deepEqual(data.totals, rows.totals);
+});
+
 test("hourly and half-hour updates, shared reads and one-time archive catch-up", async (t) => {
   const { serve, get } = fixture();
   const saved = process.env;

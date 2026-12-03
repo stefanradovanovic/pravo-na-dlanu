@@ -54,13 +54,125 @@ test("public rankings use the shared snapshot and display the local schedule", a
   });
   await page.goto("/institucije/skupstina/rang-lista");
   await expect(page.getByText(/Последње ажурирање/)).toBeVisible();
-  await expect(page.getByText(/Резултати се објављују/)).toContainText(
-    `Гласање је отворено до ${votingHours.close}:00.`,
-  );
+  await expect(
+    page.getByText(`Гласање је отворено до ${votingHours.close}:00.`, {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByText(/Резултати се објављују највише/)).toHaveCount(0);
   await expect(
     page.getByRole("row").filter({ hasText: deputy.name }),
   ).toContainText("87");
   expect(requests).toHaveLength(1);
+});
+
+test("a two-minute session loads its closing results without waiting ten minutes", async ({
+  page,
+}) => {
+  const close = openAt + 120000;
+  await page.clock.install({ time: new Date(openAt) });
+  await page.route("**/api/assembly-time", async (route) =>
+    route.fulfill({
+      json: {
+        now: await page.evaluate(() => Date.now()),
+        schedule: {
+          ...schedule,
+          end: schedule.start + 2,
+          revision: 2,
+          next: close,
+        },
+      },
+    }),
+  );
+  await page.route("**/api/assembly-results?*", async (route) => {
+    const closed = (await page.evaluate(() => Date.now())) >= close;
+    await route.fulfill({
+      json: {
+        term: directory.term,
+        weekStart,
+        firstWeek: weekStart,
+        archived: false,
+        intervalMinutes: 10,
+        updatedAt: closed ? close : openAt - 1,
+        scheduleRevision: closed ? 2 : 1,
+        nextAt: null,
+        profiles: [],
+        totals: [
+          {
+            memberId: deputy.id,
+            memberName: deputy.name,
+            count: 1,
+            sum: closed ? 9 : 4,
+            warnings: 0,
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/institucije/skupstina/rang-lista");
+  const points = page
+    .getByRole("row")
+    .filter({ hasText: deputy.name })
+    .getByRole("cell")
+    .nth(1);
+  await expect(points).toHaveText("4");
+  await expect(page.getByText(/Гласање је отворено до 18:02/)).toBeVisible();
+  await page.clock.fastForward(124000);
+  await expect(points).toHaveText("9");
+});
+
+test("manual publication refreshes an open ranking with no automatic slot", async ({
+  page,
+}) => {
+  let published = false;
+  const closed = { ...schedule, revision: 4, next: null, paused: true };
+  await page.route("**/api/assembly-time", async (route) =>
+    route.fulfill({ json: { now: instant, schedule: closed } }),
+  );
+  await page.route("**/api/assembly-results?*", (route) =>
+    route.fulfill({
+      json: {
+        term: directory.term,
+        weekStart,
+        firstWeek: weekStart,
+        archived: false,
+        intervalMinutes: 10,
+        updatedAt: published ? instant + 1000 : instant - 60000,
+        scheduleRevision: 4,
+        nextAt: null,
+        profiles: [],
+        totals: [
+          {
+            memberId: deputy.id,
+            memberName: deputy.name,
+            count: 2,
+            sum: 12,
+            warnings: published ? 54 : 53,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/institucije/skupstina/rang-lista");
+  const warnings = page
+    .getByRole("row")
+    .filter({ hasText: deputy.name })
+    .getByRole("cell")
+    .nth(3);
+  await expect(warnings).toHaveText("53");
+  published = true;
+  await page.evaluate(
+    ({ closed, instant }) => {
+      document.documentElement.dataset.assemblyState = JSON.stringify({
+        now: instant + 2000,
+        received: Date.now(),
+        schedule: { ...closed, publishedAt: instant + 1000 },
+      });
+      window.dispatchEvent(new Event("assembly-notice"));
+    },
+    { closed, instant },
+  );
+  await expect(warnings).toHaveText("54");
 });
 
 test("voting confirmations show the updated allowance and can be dismissed", async ({
@@ -75,9 +187,44 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
     localStorage.setItem("assembly-rating-guest", crypto.randomUUID()),
   );
   const operations: string[] = [];
+  let published = false;
+  await page.route("**/api/assembly-results?*", (route) =>
+    route.fulfill({
+      json: {
+        term: directory.term,
+        weekStart,
+        firstWeek: weekStart,
+        archived: false,
+        intervalMinutes: 10,
+        updatedAt: published ? instant + 1000 : instant - 60000,
+        asOf: published ? instant + 1000 : instant - 60000,
+        profiles: [],
+        totals: [
+          {
+            memberId: "1460",
+            memberName: "Бодирога Дејан",
+            count: published ? 2 : 1,
+            sum: published ? 12 : 4,
+            warnings: published ? 1 : 0,
+          },
+          {
+            memberId: deputy.id,
+            memberName: deputy.name,
+            count: 1,
+            sum: 7,
+            warnings: 0,
+          },
+        ],
+      },
+    }),
+  );
+  let rejectFirst!: () => void;
+  const firstResponse = new Promise<void>((resolve) => {
+    rejectFirst = resolve;
+  });
   let voteRemaining = 10;
   let warningRemaining = 5;
-  await page.route("**/assembly-ratings", (route) => {
+  await page.route("**/assembly-ratings", async (route) => {
     const request = route.request();
     const headers = {
       "Access-Control-Allow-Origin": "*",
@@ -89,6 +236,10 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
     const { operation, score } = request.postDataJSON();
     operations.push(operation);
     if (operation === "write") {
+      if (score === 9) {
+        await firstResponse;
+        return route.fulfill({ headers, json: { status: "unavailable" } });
+      }
       if (score === "warning") warningRemaining--;
       else voteRemaining--;
     }
@@ -96,6 +247,7 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
       headers,
       json: {
         status: "ok",
+        recordedAt: instant,
         rating: {
           registered: true,
           score: null,
@@ -121,6 +273,18 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
   await expect(page.getByText(/Оцене 10\/10/)).toBeVisible();
   await page.keyboard.press("Escape");
   await vote.click();
+  const card = page.locator(".assembly-seat-deputy canvas[role=img]");
+  await expect(card).toHaveAttribute("aria-label", /Ранг: 2\. Нето поени: 4\./);
+  await page.getByRole("button", { name: "9", exact: true }).click();
+  try {
+    await expect(card).toHaveAttribute(
+      "aria-label",
+      /Ранг: 1\. Нето поени: 13\./,
+    );
+  } finally {
+    rejectFirst();
+  }
+  await expect(card).toHaveAttribute("aria-label", /Ранг: 2\. Нето поени: 4\./);
   await page.getByRole("button", { name: "8", exact: true }).click();
   const confirmation = page.locator('[data-rating-feedback="saved"]');
   await expect(confirmation).toHaveText(
@@ -130,7 +294,11 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
     timeout: 5_000,
   });
   await expect(confirmation).toBeHidden();
-  expect(operations).toEqual(["read", "write"]);
+  expect(operations).toEqual(["read", "write", "write"]);
+  await expect(card).toHaveAttribute(
+    "aria-label",
+    /Ранг: 1\. Нето поени: 12\./,
+  );
 
   await page.getByRole("button", { name: "Изреци опомену" }).click();
   await page.getByRole("button", { name: "Потврди опомену" }).click();
@@ -140,6 +308,30 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
   await expect(confirmation).toHaveAccessibleDescription(
     "Бодирога Дејан (−1 поен)",
   );
+  await confirmation.getByRole("button", { name: "У реду" }).click();
+  await expect(card).toHaveAttribute(
+    "aria-label",
+    /Нето поени: 11\. Опомене: 1/,
+  );
+  await expect(confirmation).toBeHidden();
+  const rankingButton = page.getByRole("button", {
+    name: "Ранг-листа",
+    exact: true,
+  });
+  await rankingButton.press("Enter");
+  await expect(
+    page.getByRole("dialog", { name: "Ранг-листа", exact: true }),
+  ).toBeVisible();
+  const row = page.getByRole("row").filter({ hasText: "Бодирога Дејан" });
+  const expected = ["1", "11", "12", "1", "6", "2"];
+  await expect(row.getByRole("cell")).toHaveText(expected);
+  await page.goto("/institucije/skupstina/rang-lista");
+  await expect(row.getByRole("cell")).toHaveText(expected);
+  await expect(page.getByText(/Приказ укључује/)).toBeVisible();
+  published = true;
+  await page.reload();
+  await expect(row.getByRole("cell")).toHaveText(expected);
+  await expect(page.getByText(/Приказ укључује/)).toHaveCount(0);
 });
 
 test("saved standings survive an unavailable public endpoint only in their own week", async ({

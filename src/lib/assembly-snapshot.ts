@@ -11,6 +11,7 @@ export const snapshotSchema = z.object({
   weekStart: timestamp,
   firstWeek: timestamp.nullable(),
   updatedAt: timestamp,
+  asOf: timestamp.optional(),
   nextAt: timestamp.nullable().optional(),
   scheduleRevision: timestamp.optional(),
   closingWeek: z.boolean().optional(),
@@ -25,19 +26,4 @@ export const snapshotSchema = z.object({
   profiles: z.array(score),
 });
 export type AssemblySnapshot = z.infer<typeof snapshotSchema>;
-export const snapshotPath = "/api/assembly-results";
-export function snapshotUrl(
-  term: number,
-  weekStart: number,
-  archived: boolean,
-) {
-  return (
-    snapshotPath +
-    "?" +
-    new URLSearchParams({
-      term: String(term),
-      week: String(weekStart),
-      period: archived ? "archive" : "current",
-    })
-  );
-}
+export { snapshotPath, snapshotUrl } from "./assembly-snapshot-url";

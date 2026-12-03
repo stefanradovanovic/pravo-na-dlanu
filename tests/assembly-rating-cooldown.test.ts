@@ -8,6 +8,7 @@ import directory from "../content/assembly-directory.json" with { type: "json" }
 import type { internal } from "../convex/_generated/api";
 import {
   cleanDailyVoting,
+  changeLimits,
   privateRating,
   snapshotRows,
   saveRating,
@@ -110,6 +111,8 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
     scheduleToday: () => {
       schedule.on = votingDay(Date.now()).startsAt;
     },
+    setLimits: (vote: number, warning: number, revision: number) =>
+      Reflect.get(changeLimits, "_handler")(ctx, { vote, warning, revision }),
     submit: (
       memberId: string,
       score: number | "warning" | null,
@@ -263,6 +266,7 @@ test("a second warning is accepted on the next Belgrade day and adds to the week
   scheduleToday();
   assert.deepEqual(await warn(), {
     status: "ok",
+    recordedAt: currentTime,
     allowance: { vote: 10, warning: 4, full: false, resetsAt: midnight + day },
     rating: {
       registered: true,
@@ -333,6 +337,29 @@ test("a write that reaches the mutation at closing is rejected after the schedul
     ),
     { status: "unavailable" },
   );
+});
+
+test("dashboard limits retain spent votes, allow zero and reject stale edits", async (t) => {
+  t.mock.method(Date, "now", () => now);
+  const { submit, setLimits, read } = ratingHandlers({ ratingGuests: [guest] });
+  const [a, b] = directory.members;
+  assert.equal((await submit(a.id, 8)).status, "ok");
+  await setLimits(1, 0, 1);
+  assert.equal((await submit(b.id, 8)).status, "daily-limit");
+  assert.equal((await submit(b.id, "warning")).status, "daily-limit");
+  await setLimits(3, 1, 2);
+  await setLimits(3, 1, 2);
+  await assert.rejects(setLimits(1, 1, 1));
+  await assert.rejects(setLimits(-1, 1, 3));
+  await assert.rejects(setLimits(1, 0.5, 3));
+  assert.deepEqual((await read()).allowance, {
+    vote: 2,
+    warning: 1,
+    limits: { vote: 3, warning: 1 },
+    full: false,
+    resetsAt: midnight,
+  });
+  assert.equal((await submit(b.id, "warning")).status, "ok");
 });
 
 test("daily quotas follow both identities, remain separate and survive withdrawals", async (t) => {

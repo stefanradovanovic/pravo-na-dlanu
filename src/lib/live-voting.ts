@@ -104,7 +104,12 @@ export function nextSlot(
     return null;
   const remaining = publicationLimit - used,
     cursor = after;
-  const spans = windows(s, cursor)
+  const remainingWindows = windows(s, cursor).filter((w) => w.end > cursor);
+  const close = remainingWindows.at(-1)?.end;
+  // Always keep the closing publication, even if a session is opened or
+  // resumed with less than one full minute left.
+  if (close !== undefined && close - cursor <= 10 * minuteMs) return close;
+  const spans = remainingWindows
     .map((w) => ({
       ...w,
       start: Math.max(w.start, Math.ceil(cursor / minuteMs) * minuteMs),

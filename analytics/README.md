@@ -51,6 +51,27 @@ does not replenish the budget. After exhaustion results wait for the next
 explicitly scheduled window on a later day. Failed attempts consume a slot. Keep the control row on rollback to
 preserve quotas. The existing writes kill switch remains an emergency stop.
 
+The dashboard shows the first refresh confirmed by the scheduler in Belgrade
+time. Once due, it reads the existing public results snapshot for the next
+slot. It ignores older schedule revisions and retries once a minute while
+waiting for publication. This adds no Convex requests.
+
+The owner can publish one extra current snapshot even after the automatic
+budget is exhausted. This runs the signed publication once, leaves the next
+job intact and broadcasts the publication time to connected pages. Failed
+manual requests are never automatically retried. Check the ranking timestamp
+before repeating a request whose outcome is unclear.
+
+Daily vote and warning limits default to 10 and 5. The owner may set either
+to zero. Changes persist across days and reuse the existing allowance row.
+Browser and network counters, per-deputy cooldowns and the site-wide ceiling
+still apply. Only the counters reset at Belgrade midnight.
+
+Cards and current rankings preview the visitor's own submissions. A rejected
+request rolls back. The tab keeps accepted changes in session storage until
+the published read time covers them or the voting week changes. This does
+not change archived rankings, profile publication thresholds or the schedule.
+
 ## Data and limits
 
 Visible tabs send a random browser identifier and pathname, excluding queries

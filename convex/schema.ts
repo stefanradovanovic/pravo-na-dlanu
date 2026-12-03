@@ -18,6 +18,9 @@ export default defineSchema({
     warning: v.number(),
     // The persistent global allowance also carries the authoritative schedule.
     counterDay: v.optional(v.number()),
+    limits: v.optional(
+      v.object({ vote: v.number(), warning: v.number(), revision: v.number() }),
+    ),
     control: v.optional(
       v.object({
         on: v.optional(v.number()),

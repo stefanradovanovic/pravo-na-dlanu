@@ -1,6 +1,7 @@
 "use client";
 
 import { useAssemblySnapshot } from "./use-assembly-snapshot";
+import { useLocalStandings } from "./local-standings";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import { pausedRanking } from "./rating-client";
@@ -33,9 +34,14 @@ export function useTopDeputies(): TopDeputies {
 function LiveStandings({ term, members, children }: Props) {
   const weekStart = useVotingWeek();
   const { data } = useAssemblySnapshot(term, weekStart);
-  const totals = data?.totals;
+  const { totals, confirmed } = useLocalStandings(data);
   return (
-    <StandingsData members={members} totals={totals} weekStart={weekStart}>
+    <StandingsData
+      members={members}
+      totals={totals}
+      confirmed={confirmed}
+      weekStart={weekStart}
+    >
       {children}
     </StandingsData>
   );
@@ -44,10 +50,12 @@ function LiveStandings({ term, members, children }: Props) {
 function StandingsData({
   members,
   totals,
+  confirmed,
   weekStart,
   children,
 }: Omit<Props, "term"> & {
   totals: Parameters<typeof rankDeputies>[1] | undefined;
+  confirmed?: Parameters<typeof rankDeputies>[1];
   weekStart: number | undefined;
 }) {
   const standings = useMemo(() => {
@@ -64,8 +72,17 @@ function StandingsData({
       .flatMap(({ memberId, name, place, netPoints }) =>
         place === null ? [] : [{ memberId, name, place, netPoints }],
       );
-    return { cards, topDeputies, weekStart };
-  }, [members, totals, weekStart]);
+    // Animate only accepted changes. A rejected preview must never flash a success.
+    const activityCards =
+      confirmed && confirmed !== totals
+        ? new Map(
+            rankDeputies(members, confirmed).map(
+              (row) => [row.memberId, row] as const,
+            ),
+          )
+        : cards;
+    return { cards, activityCards, topDeputies, weekStart };
+  }, [members, totals, confirmed, weekStart]);
   return <Standings value={standings}>{children}</Standings>;
 }
 
