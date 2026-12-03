@@ -50,7 +50,6 @@ export function mountChamber(
     antialias: true,
     powerPreference: "low-power",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
@@ -83,6 +82,9 @@ export function mountChamber(
     level = 0,
     yaw = 0,
     pitch = 0,
+    targetYaw = 0,
+    targetPitch = 0,
+    turning = false,
     frame = 0;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let travel:
@@ -137,7 +139,8 @@ export function mountChamber(
       target.y + sightlineTargetHeight - eye.y,
       Math.hypot(eye.x - target.x, eye.z - target.z),
     );
-    yaw = pitch = 0;
+    yaw = pitch = targetYaw = targetPitch = 0;
+    turning = false;
     travel = undefined;
     if (animate && !reducedMotion.matches) {
       // The map enters from just above and behind the selected desk. In the
@@ -176,6 +179,22 @@ export function mountChamber(
     const now = performance.now();
     const delta = Math.max(0, now - lastFrame);
     lastFrame = now;
+    if (turning) {
+      // Keep yaw continuous across full turns. Bound the first step after idle
+      // so a long pause doesn't make the next drag snap to its target.
+      const seconds = Math.min(delta, 32) / 1000;
+      yaw = THREE.MathUtils.damp(yaw, targetYaw, 42, seconds);
+      pitch = THREE.MathUtils.damp(pitch, targetPitch, 42, seconds);
+      if (
+        reducedMotion.matches ||
+        Math.max(Math.abs(targetYaw - yaw), Math.abs(targetPitch - pitch)) <
+          0.0001
+      ) {
+        yaw = targetYaw;
+        pitch = targetPitch;
+        turning = false;
+      }
+    }
     camera.position.copy(eye);
     let viewHeading = heading + yaw;
     let viewPitch = level + pitch;
@@ -201,8 +220,20 @@ export function mountChamber(
     const moving = cards.updateLift(
       Math.max(1 / 120, Math.min(delta / 1000, 1 / 30)),
       activity.worldGlows,
+      camera.position,
     );
     cards.updateRatingGlows(activity.worldGlows);
+    // Limit fragment work during motion, then draw one sharp resting frame.
+    // Only resize the WebGL buffer when the resolution actually changes.
+    const fullRatio = Math.min(window.devicePixelRatio, 2);
+    const ratio =
+      travel || turning
+        ? Math.min(
+            fullRatio,
+            Math.sqrt(1_440_000 / (viewportWidth * viewportHeight)),
+          )
+        : fullRatio;
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     renderer.render(scene, camera);
     activity.position((memberId) => {
       if (!cards?.cardTop(memberId, cardTop)) return null;
@@ -226,7 +257,7 @@ export function mountChamber(
     } else {
       showHint(null);
     }
-    if (travel || moving) requestDraw();
+    if (travel || turning || moving) requestDraw();
   }
   function requestDraw() {
     if (!frame) frame = requestAnimationFrame(draw);
@@ -328,8 +359,9 @@ export function mountChamber(
     turn(horizontal: number, vertical: number) {
       cards?.hover(null);
       canvas.style.cursor = "";
-      yaw = (yaw + horizontal) % (2 * Math.PI);
-      pitch = THREE.MathUtils.clamp(pitch + vertical, -0.37, 0.46);
+      targetYaw += horizontal;
+      targetPitch = THREE.MathUtils.clamp(targetPitch + vertical, -0.37, 0.46);
+      turning = true;
       requestDraw();
     },
     dispose() {

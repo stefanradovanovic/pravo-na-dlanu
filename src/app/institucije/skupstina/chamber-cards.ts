@@ -167,6 +167,8 @@ export function addChamberCards(
       Math.hypot(b.x - viewer.x, b.z - viewer.z),
   );
   function density(card: CardPlacement) {
+    // Keep the desk portraits at the same detail across seat changes.
+    if ("bench" in card.seat) return 4;
     const distance = Math.hypot(card.x - viewer.x, card.z - viewer.z);
     if (distance < 1.5) return 6;
     if (distance < 2.8) return 4;
@@ -331,6 +333,8 @@ export function addChamberCards(
       toneMapped: false,
     });
     const mesh = new THREE.Mesh(geometry, material);
+    // A collapsed desk card can grow beyond the sheet's initial bounds.
+    if (batch.some((card) => "bench" in card.seat)) mesh.frustumCulled = false;
     scene.add(mesh);
     sheets.push(mesh);
   }
@@ -370,7 +374,7 @@ export function addChamberCards(
       let count = 0;
       for (const [memberId, color] of glows) {
         const item = byId.get(memberId);
-        if (!item) continue;
+        if (!item || !item.scale.x) continue;
         if (!ratingGlow) {
           ratingGlow = createRatingGlow(width, height, cards.length);
           scene.add(ratingGlow.mesh);
@@ -395,6 +399,7 @@ export function addChamberCards(
       let distance = Infinity;
       if (ray)
         for (const item of targets) {
+          if (!item.scale.x) continue;
           let d = hitDistance(ray, item.inverse, item.scale.x);
           if (item === selected && item.progress > 0)
             d = Math.min(d, hitDistance(ray, item.restInverse, item.scale.x));
@@ -406,23 +411,50 @@ export function addChamberCards(
       return selected?.card;
     },
     hoveredCardTop(position: THREE.Vector3) {
-      if (!selected) return;
+      if (!selected?.scale.x) return;
       positionCardTop(selected, position);
       return selected.card;
     },
     cardTop(memberId: string, position: THREE.Vector3) {
       const item = byId.get(memberId);
-      if (!item) return false;
+      if (!item?.scale.x) return false;
       positionCardTop(item, position);
       return true;
     },
-    updateLift(delta: number, activity: ReadonlyMap<string, string>) {
+    updateLift(
+      delta: number,
+      activity: ReadonlyMap<string, string>,
+      eye: THREE.Vector3,
+    ) {
       let moving = false;
       const reduce = reducedMotion.matches;
       for (const item of targets) {
         const goal =
           item === selected || (!reduce && activity.has(item.card.id)) ? 1 : 0;
-        if (item.progress === goal) continue;
+        let resized = false;
+        if ("bench" in item.card.seat) {
+          // The seated camera is 0.6 units in front of its own card. Reveal
+          // that card gradually on departure, keeping its base on the chair.
+          const distance = Math.hypot(
+            eye.x - item.center.x,
+            eye.z - item.center.z,
+          );
+          const size =
+            Math.min(1, distance / 1.5) *
+            THREE.MathUtils.smoothstep(distance, 0.61, 1.15);
+          if (size !== item.scale.x) {
+            item.center.y += (height * (size - item.scale.x)) / 2;
+            item.scale.setScalar(size);
+            item.restInverse
+              .compose(item.center, item.resting, item.scale)
+              .invert();
+            item.facing.setFromRotationMatrix(
+              matrix.lookAt(eye, item.center, up),
+            );
+            resized = true;
+          }
+        }
+        if (!resized && item.progress === goal) continue;
         const next =
           reduce || Math.abs(item.progress - goal) < 0.001
             ? goal

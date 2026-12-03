@@ -79,7 +79,7 @@ export function mountSeatCards(
   for (const member of occupants) {
     const { seat } = member;
     if ("bench" in seat) {
-      if ("bench" in viewer && seat.bench === viewer.bench) continue;
+      // Desk cards stay mounted and shrink out of sight at the viewer's seat.
       placements.push({ ...member, ...presidingSeat(seat.bench) });
     } else if (
       "bench" in viewer ||

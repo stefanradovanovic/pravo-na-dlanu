@@ -16,7 +16,7 @@ import {
 } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CardRatings } from "./card-ratings";
-import { MemberRating } from "./member-rating";
+import { MemberRating, VotingPauseNotice } from "./member-rating";
 import { DeputyCardArt } from "./deputy-card-art";
 import type { DeputyCard } from "./deputy-card";
 import { SeatView, type SeatViewSelection } from "./seat-view";
@@ -917,6 +917,7 @@ export function MemberMap({
           ))}
         </ul>
       </div>
+      {enableSeatView && !view && <VotingPauseNotice />}
       {view && (
         <SeatView
           onVisit={(card, animateEntry) => {

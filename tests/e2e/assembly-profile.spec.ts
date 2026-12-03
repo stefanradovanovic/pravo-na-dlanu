@@ -1,8 +1,22 @@
 import { assemblyVotingPaused } from "../../convex/ratingContract";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { dismissVotingNotice } from "./voting-notice";
 
 test.beforeEach(dismissVotingNotice);
+
+async function openMapForKeyboard(page: Page) {
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  if (!assemblyVotingPaused) return;
+  // Wait for the notice to mount before the locator handler dismisses it.
+  // Otherwise its focus change can swallow the first Enter key.
+  const notice = page.getByRole("dialog", {
+    name: "Гласање је привремено обустављено",
+  });
+  await page.waitForFunction(() =>
+    document.querySelector('[role="dialog"][data-open]'),
+  );
+  await expect(notice).toBeHidden();
+}
 
 const assembly = "#institucija-narodna-skupstina";
 const cupicCard = /Картица: Чупић Александар/;
@@ -76,11 +90,42 @@ test("enter the 3D chamber from the upper-left map button", async ({
   await expect(map.getByRole("radio", { name: "Бакић Јово" })).toBeChecked();
 });
 
+test.describe("chamber camera", () => {
+  test.use({ deviceScaleFactor: 2, viewport: { width: 900, height: 700 } });
+
+  test("renders intermediate turns and restores full detail at rest", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/institucije/skupstina#mapa-poslanika");
+    await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
+    const canvas = page.locator("canvas.assembly-seat-scene");
+    await expect(canvas).toHaveAttribute("tabindex", "0");
+    const width = page.viewportSize()!.width * 2;
+    await expect(canvas).toHaveJSProperty("width", width);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const frames = await canvas.evaluate(async (element: HTMLCanvasElement) => {
+      const widths = [];
+      element.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+      );
+      for (let i = 0; i < 60; i++) {
+        await new Promise(requestAnimationFrame);
+        widths.push(element.width);
+        if (element.width === element.clientWidth * 2) break;
+      }
+      return widths;
+    });
+    expect(frames.filter((value) => value < width).length).toBeGreaterThan(1);
+    expect(frames.at(-1)).toBe(width);
+  });
+});
+
 test("look around from a floor seat and return to the seating map", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await openMapForKeyboard(page);
   const map = page.getByRole("region", { name: "Распоред у Великој сали" });
   const seat = map.getByRole("radio", { name: "Бакић Јово" });
   await seat.press("Enter");
@@ -159,7 +204,7 @@ test("the rear-row sightline clears the cards in front of the speaker", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await openMapForKeyboard(page);
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const view = page.getByRole("dialog", { name: "Поглед са седишта" });
   await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
