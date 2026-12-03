@@ -38,6 +38,8 @@ const limiter = new RateLimiter(components.rateLimiter, {
   guestWrites: { kind: "token bucket", rate: 30, capacity: 10, period: MINUTE },
 });
 
+type VotingWeek = ReturnType<typeof assemblyVotingWeek>;
+
 export function isCurrentDeputy(term: number, memberId: string) {
   return term === directory.term && memberNames.has(memberId);
 }
@@ -54,7 +56,7 @@ function findRating(
   term: number,
   memberId: string,
   guestId: Id<"ratingGuests">,
-  weekStart: number,
+  weekStart?: number,
 ) {
   return ctx.db
     .query("deputyRatings")
@@ -68,7 +70,7 @@ function findRating(
     .unique();
 }
 
-function findNetworkCooldown(ctx: QueryCtx, key: string, weekStart: number) {
+function findNetworkCooldown(ctx: QueryCtx, key: string, weekStart?: number) {
   return ctx.db
     .query("ratingNetworkCooldowns")
     .withIndex("by_key_and_week", (q) =>
@@ -78,13 +80,70 @@ function findNetworkCooldown(ctx: QueryCtx, key: string, weekStart: number) {
 }
 
 function availableAt(
-  lastAction: number | null | undefined,
+  lastAction: number,
   now: number,
   weekEndsAt: number,
 ) {
-  if (lastAction == null) return null;
   const endsAt = Math.min(lastAction + ratingCooldownMs, weekEndsAt);
   return endsAt > now ? endsAt : null;
+}
+
+function legacyLastActions(rating: Doc<"deputyRatings"> | null) {
+  if (!rating || rating.lastWarningAt !== undefined) {
+    return { vote: rating?.lastVotedAt, warning: rating?.lastWarningAt };
+  }
+  // Early rows used one timestamp for both kinds of action.
+  const lastAction = rating.lastVotedAt ?? rating._creationTime;
+  const warned = (rating.warnings ?? 0) > 0;
+  return {
+    vote: rating.score !== null || !warned ? lastAction : undefined,
+    warning: warned ? lastAction : null,
+  };
+}
+
+async function guestRatingCooldowns(
+  ctx: QueryCtx,
+  { term, memberId }: { term: number; memberId: string },
+  guestId: Id<"ratingGuests"> | undefined,
+  week: VotingWeek,
+  now: number,
+) {
+  const [weekly, legacy] = guestId
+    ? await Promise.all([
+        findRating(ctx, term, memberId, guestId, week.startsAt),
+        week.startsAt === rolloutWeekStart
+          ? findRating(ctx, term, memberId, guestId)
+          : null,
+      ])
+    : [null, null];
+  const { vote, warning } = legacyLastActions(legacy);
+  return {
+    weekly,
+    nextVoteAt: availableAt(
+      Math.max(weekly?.lastVotedAt ?? -Infinity, vote ?? -Infinity),
+      now,
+      week.endsAt,
+    ),
+    nextWarningAt: availableAt(
+      Math.max(weekly?.lastWarningAt ?? -Infinity, warning ?? -Infinity),
+      now,
+      week.endsAt,
+    ),
+  };
+}
+
+async function networkCooldown(ctx: QueryCtx, key: string, week: VotingWeek) {
+  const [weekly, legacy] = await Promise.all([
+    findNetworkCooldown(ctx, key, week.startsAt),
+    week.startsAt === rolloutWeekStart ? findNetworkCooldown(ctx, key) : null,
+  ]);
+  return {
+    weekly,
+    expiresAt: Math.min(
+      Math.max(weekly?.expiresAt ?? 0, legacy?.expiresAt ?? 0),
+      week.endsAt,
+    ),
+  };
 }
 
 function findResult(
@@ -319,24 +378,22 @@ export const privateRating = internalQuery({
   ): Promise<{ rating: PrivateRating; cooldown: RatingCooldown | null }> => {
     const week = assemblyVotingWeek(now);
     const guest = await findGuest(ctx, credentialHash);
-    const rating = guest
-      ? await findRating(ctx, term, memberId, guest._id, week.startsAt)
-      : null;
+    const { weekly, ...deadlines } = await guestRatingCooldowns(
+      ctx, { term, memberId }, guest?._id, week, now,
+    );
     const state = {
       registered: !!guest,
-      score: rating?.score ?? null,
-      nextVoteAt: availableAt(rating?.lastVotedAt, now, week.endsAt),
-      nextWarningAt: availableAt(rating?.lastWarningAt, now, week.endsAt),
+      score: weekly?.score ?? null,
+      ...deadlines,
     };
     if (!cooldownFor) return { rating: state, cooldown: null };
 
     const browser =
       (cooldownFor === "warning" ? state.nextWarningAt : state.nextVoteAt) ??
       now;
-    const network = networkKey
-      ? await findNetworkCooldown(ctx, networkKey, week.startsAt)
-      : null;
-    const networkExpiresAt = network?.expiresAt ?? now;
+    const networkExpiresAt = networkKey
+      ? (await networkCooldown(ctx, networkKey, week)).expiresAt
+      : now;
     const later = Math.max(browser, networkExpiresAt);
     return {
       rating: state,
@@ -408,7 +465,8 @@ export const saveRating = internalMutation({
     },
   ): Promise<RatingResponse> => {
     const now = Date.now();
-    const { startsAt: weekStart, endsAt } = assemblyVotingWeek(now);
+    const week = assemblyVotingWeek(now);
+    const weekStart = week.startsAt;
     if (
       !isCurrentDeputy(term, memberId) ||
       (score === "warning" && isPresidingOfficer(term, memberId)) ||
@@ -439,26 +497,22 @@ export const saveRating = internalMutation({
         };
     }
 
-    const oldRating = guest
-      ? await findRating(ctx, term, memberId, guest._id, weekStart)
-      : null;
-    const cooldown = availableAt(
-      score === "warning" ? oldRating?.lastWarningAt : oldRating?.lastVotedAt,
-      now,
-      endsAt,
-    );
+    const { weekly: oldRating, nextVoteAt, nextWarningAt } =
+      await guestRatingCooldowns(ctx, { term, memberId }, guest?._id, week, now);
+    const cooldown = score === "warning" ? nextWarningAt : nextVoteAt;
     if (score !== null && cooldown !== null) {
       return { status: "cooldown", nextVoteAt: cooldown };
     }
 
+    const expiresAt = Math.min(now + ratingCooldownMs, week.endsAt);
     if (score !== null) {
       if (!networkKey) return { status: "unavailable" };
-      const network = await findNetworkCooldown(ctx, networkKey, weekStart);
-      if (network && network.expiresAt > now) {
-        return { status: "network-cooldown", nextVoteAt: network.expiresAt };
+      const { weekly: network, expiresAt: networkExpiresAt } = await networkCooldown(
+        ctx, networkKey, week,
+      );
+      if (networkExpiresAt > now) {
+        return { status: "network-cooldown", nextVoteAt: networkExpiresAt };
       }
-
-      const expiresAt = Math.min(now + ratingCooldownMs, endsAt);
       let cooldownId;
       if (network) {
         cooldownId = network._id;
@@ -497,8 +551,8 @@ export const saveRating = internalMutation({
     const rating = {
       registered: true,
       score: lastScore,
-      nextVoteAt: availableAt(lastVotedAt, now, endsAt),
-      nextWarningAt: availableAt(lastWarningAt, now, endsAt),
+      nextVoteAt: isVote ? expiresAt : nextVoteAt,
+      nextWarningAt: score === "warning" ? expiresAt : nextWarningAt,
     };
     if (score === null && previousCount === 0 && previousWarnings === 0)
       return { status: "ok", rating };
