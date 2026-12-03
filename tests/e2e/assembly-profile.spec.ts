@@ -6,11 +6,10 @@ test.beforeEach(dismissVotingNotice);
 
 async function openMapForKeyboard(page: Page) {
   await page.goto("/institucije/skupstina#mapa-poslanika");
-  if (!assemblyVotingPaused) return;
   // Wait for the notice to mount before the locator handler dismisses it.
   // Otherwise its focus change can swallow the first Enter key.
   const notice = page.getByRole("dialog", {
-    name: "Гласање је привремено обустављено",
+    name: assemblyVotingPaused ? "Гласање је привремено обустављено" : "Време гласања",
   });
   await page.waitForFunction(() =>
     document.querySelector('[role="dialog"][data-open]'),

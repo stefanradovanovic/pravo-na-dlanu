@@ -1,6 +1,10 @@
 "use client";
 
-import { useVotingOpen, votingHoursLabel } from "./use-voting-hours";
+import {
+  useVotingOpen,
+  votingHoursLabel,
+  votingPeriodLabel,
+} from "./use-voting-hours";
 import { savedRanking, useAssemblySnapshot } from "./use-assembly-snapshot";
 import { Check, Flag, LoaderCircle, Star, Vote } from "lucide-react";
 import {
@@ -676,44 +680,48 @@ function RatingDialog({
 
 const pauseTitle = "Гласање је привремено обустављено";
 
-let pauseDismissed = false;
+let noticeDismissed = false;
 
-export function VotingPauseNotice() {
+export function VotingNotice() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (!assemblyVotingPaused || pauseDismissed) return;
+    if (noticeDismissed) return;
     // Let the chamber enter the browser's top layer before opening its notice.
     const frame = requestAnimationFrame(() => setOpen(true));
     return () => cancelAnimationFrame(frame);
   }, []);
-  if (!assemblyVotingPaused) return null;
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) pauseDismissed = true;
+        if (!next) noticeDismissed = true;
         setOpen(next);
       }}
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{pauseTitle}</DialogTitle>
+          <DialogTitle>
+            {assemblyVotingPaused ? pauseTitle : "Време гласања"}
+          </DialogTitle>
           <DialogDescription>
-            Због превелике заинтересованости морали смо да привремено обуставимо
-            гласање. Оно ће убудуће бити лимитирано на неколико сати дневно.
-            <span className="mt-2 block">
-              За најновија обавештења запратите овај профил:{" "}
-              <a
-                className="text-link break-all"
-                style={{ display: "inline", font: "inherit" }}
-                href="https://www.instagram.com/iamklara_/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                https://www.instagram.com/iamklara_/
-              </a>
-              .
-            </span>
+            {assemblyVotingPaused
+              ? "Због велике посећености гласање је привремено обустављено."
+              : `Због велике посећености, гласање је лимитирано. Од сада можете гласати ${votingPeriodLabel}.`}{" "}
+            Пратите обавештења на профилу{" "}
+            <a
+              className="text-link"
+              style={{
+                display: "inline",
+                font: "inherit",
+                overflowWrap: "anywhere",
+              }}
+              href="https://www.instagram.com/iamklara_/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              https://www.instagram.com/iamklara_/
+            </a>
+            .
           </DialogDescription>
         </DialogHeader>
       </DialogContent>

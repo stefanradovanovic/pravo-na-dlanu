@@ -30,9 +30,5 @@ export function useVotingOpen() {
     () => false,
   );
 }
-export const votingHoursLabel =
-  "Гласање је отворено од " +
-  votingHours.open +
-  ":00 до " +
-  votingHours.close +
-  ":00.";
+export const votingPeriodLabel = `од ${votingHours.open}:00 до ${votingHours.close}:00`;
+export const votingHoursLabel = `Гласање је отворено ${votingPeriodLabel}.`;

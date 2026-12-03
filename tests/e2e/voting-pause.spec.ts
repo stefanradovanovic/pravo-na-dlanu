@@ -14,7 +14,7 @@ test("paused voting keeps the archived ranking without a reset or live connectio
   const notice = page.getByRole("dialog", {
     name: "Гласање је привремено обустављено",
   });
-  await expect(notice).toContainText("За најновија обавештења запратите овај профил");
+  await expect(notice).toContainText("Пратите обавештења на профилу");
   const profile = "https://www.instagram.com/iamklara_/";
   const link = notice.getByRole("link", { name: profile });
   await expect(link).toBeVisible();

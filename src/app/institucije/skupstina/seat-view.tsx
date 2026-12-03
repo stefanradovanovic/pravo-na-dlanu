@@ -13,7 +13,7 @@ import {
 import { useCardRatings, useTopDeputies } from "./card-ratings";
 import { DeputyCardArt } from "./deputy-card-art";
 import { assemblyVotingPaused } from "../../../../convex/ratingContract";
-import { CardRatingActions, VotingPauseNotice } from "./member-rating";
+import { CardRatingActions, VotingNotice } from "./member-rating";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
 import { topDeputiesMessage, type RankingMember } from "./deputy-ranking";
@@ -491,7 +491,7 @@ export function SeatView({
             </section>
           </div>
         )}
-        <VotingPauseNotice />
+        <VotingNotice />
       </DialogContent>
     </Dialog>
   );

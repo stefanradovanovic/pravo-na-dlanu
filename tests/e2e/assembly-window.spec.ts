@@ -91,6 +91,10 @@ test("a configured voting dialog reuses its read and shows the allowance returne
     });
   });
   await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page
+    .getByRole("dialog", { name: "Време гласања" })
+    .getByRole("button", { name: "Затвори" })
+    .click();
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
   await vote.click();
@@ -125,4 +129,23 @@ test("saved standings survive an unavailable public endpoint only in their own w
     page.getByText(/Резултати тренутно нису доступни/),
   ).toBeVisible();
   await expect(page.getByRole("row")).toHaveCount(0);
+});
+
+test("voting notice links to Instagram and stays dismissed in the chamber", async ({
+  page,
+}) => {
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  const notice = page.getByRole("dialog", { name: "Време гласања" });
+  await expect(notice).toContainText(
+    "Због велике посећености, гласање је лимитирано. Од сада можете гласати од 18:00 до 21:00.",
+  );
+  await expect(
+    notice.getByRole("link", { name: "https://www.instagram.com/iamklara_/" }),
+  ).toHaveAttribute("href", "https://www.instagram.com/iamklara_/");
+  await notice.getByRole("button", { name: "Затвори" }).click();
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Ранг-листа", exact: true }),
+  ).toBeVisible();
+  await expect(notice).toBeHidden();
 });
