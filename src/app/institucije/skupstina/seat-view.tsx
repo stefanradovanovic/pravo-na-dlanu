@@ -12,13 +12,11 @@ import {
 } from "react";
 import { useCardRatings, useTopDeputies } from "./card-ratings";
 import { DeputyCardArt } from "./deputy-card-art";
-import { CardRatingActions } from "./member-rating";
+import { assemblyVotingPaused } from "../../../../convex/ratingContract";
+import { CardRatingActions, VotingPauseNotice } from "./member-rating";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
-import {
-  topDeputiesMessage,
-  type RankingMember,
-} from "./deputy-ranking";
+import { topDeputiesMessage, type RankingMember } from "./deputy-ranking";
 import { ratingNumber } from "./rating-client";
 import {
   cardHeight,
@@ -285,7 +283,9 @@ export function SeatView({
           ref={canvas}
           tabIndex={state === "ready" ? 0 : -1}
           aria-label="Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
-          aria-describedby={state === "ready" ? countdownId : undefined}
+          aria-describedby={
+            !assemblyVotingPaused && state === "ready" ? countdownId : undefined
+          }
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               const rect = event.currentTarget.getBoundingClientRect();
@@ -362,16 +362,19 @@ export function SeatView({
           className="assembly-chamber-rating-activity"
           aria-hidden="true"
         />
-        <span id={countdownId} role="timer" className="sr-only">
-          Гласање се ресетује за: <span ref={countdown} />
-        </span>
+        {!assemblyVotingPaused && (
+          <span id={countdownId} role="timer" className="sr-only">
+            Гласање се ресетује за: <span ref={countdown} />
+          </span>
+        )}
         {state === "ready" && (
           <section aria-label="Топ 5" className="sr-only">
             {topDeputies?.length ? (
               <ul>
                 {topDeputies.map(({ memberId, name, place, netPoints }) => (
                   <li key={memberId}>
-                    {place}. {name} · Нето поени {ratingNumber.format(netPoints)}
+                    {place}. {name} · Нето поени{" "}
+                    {ratingNumber.format(netPoints)}
                   </li>
                 ))}
               </ul>
@@ -488,6 +491,7 @@ export function SeatView({
             </section>
           </div>
         )}
+        <VotingPauseNotice />
       </DialogContent>
     </Dialog>
   );

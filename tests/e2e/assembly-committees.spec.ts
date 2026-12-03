@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { dismissVotingNotice } from "./voting-notice";
+
+test.beforeEach(dismissVotingNotice);
 
 test("committee leadership is visible alongside the published roster", async ({
   page,

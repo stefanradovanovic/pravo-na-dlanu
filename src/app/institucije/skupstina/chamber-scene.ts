@@ -1,3 +1,4 @@
+import { assemblyVotingPaused } from "../../../../convex/ratingContract";
 import {
   mergeRatingIncreases,
   ratingIncreases,
@@ -98,8 +99,7 @@ export function mountChamber(
   let pendingSeat: ChamberPlace | undefined;
   let ratings: CardRatingSnapshot | undefined;
   let deferredRating:
-    | { increase: RatingIncrease; layer: HTMLDivElement }
-    | undefined;
+    { increase: RatingIncrease; layer: HTMLDivElement } | undefined;
   const raycaster = new THREE.Raycaster();
   const cardTop = new THREE.Vector3();
 
@@ -253,7 +253,8 @@ export function mountChamber(
     window.clearTimeout(clockTimer);
     if (document.hidden) return;
     const now = Date.now();
-    if (now < week.startsAt || now >= week.endsAt) week = assemblyVotingWeek(now);
+    if (now < week.startsAt || now >= week.endsAt)
+      week = assemblyVotingWeek(now);
     const countdown = formatVotingCountdown(week.endsAt, now);
     interior.paintVotingCountdown(countdown);
     ticker.paint(countdown);
@@ -263,8 +264,10 @@ export function mountChamber(
     requestDraw();
     clockTimer = window.setTimeout(updateClock, minuteMs - (now % minuteMs));
   }
-  updateClock();
-  document.addEventListener("visibilitychange", updateClock);
+  if (!assemblyVotingPaused) {
+    updateClock();
+    document.addEventListener("visibilitychange", updateClock);
+  }
   reducedMotion.addEventListener("change", requestDraw);
 
   return {
@@ -285,7 +288,10 @@ export function mountChamber(
           } else if (selected.covered) {
             deferredRating = {
               layer: selected.layer,
-              increase: mergeRatingIncreases(deferredRating?.increase, increase),
+              increase: mergeRatingIncreases(
+                deferredRating?.increase,
+                increase,
+              ),
             };
           } else {
             activity.show(increase, selected.layer);

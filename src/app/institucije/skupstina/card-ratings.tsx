@@ -3,7 +3,7 @@
 import { ConvexProvider, useQuery } from "convex/react";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { ratingClient } from "./rating-client";
+import { pausedRanking, ratingClient } from "./rating-client";
 import { useVotingWeek } from "./use-voting-week";
 import {
   rankDeputies,
@@ -27,7 +27,7 @@ export function useCardStandings() {
 
 export function useTopDeputies(): TopDeputies {
   const standings = useContext(Standings);
-  return ratingClient ? standings?.topDeputies : null;
+  return standings?.topDeputies ?? (ratingClient ? undefined : null);
 }
 
 function LiveStandings({ term, members, children }: Props) {
@@ -36,6 +36,22 @@ function LiveStandings({ term, members, children }: Props) {
     api.ratings.ranking,
     weekStart === undefined ? "skip" : { term, weekStart },
   );
+  return (
+    <StandingsData members={members} totals={totals} weekStart={weekStart}>
+      {children}
+    </StandingsData>
+  );
+}
+
+function StandingsData({
+  members,
+  totals,
+  weekStart,
+  children,
+}: Omit<Props, "term"> & {
+  totals: Parameters<typeof rankDeputies>[1] | undefined;
+  weekStart: number | undefined;
+}) {
   const standings = useMemo(() => {
     if (weekStart === undefined || !totals) return undefined;
     const ranked = rankDeputies(members, totals);
@@ -56,6 +72,16 @@ function LiveStandings({ term, members, children }: Props) {
 }
 
 export function CardRatings(props: Props) {
+  if (pausedRanking?.term === props.term)
+    return (
+      <StandingsData
+        members={props.members}
+        totals={pausedRanking.totals}
+        weekStart={pausedRanking.weekStart}
+      >
+        {props.children}
+      </StandingsData>
+    );
   if (!ratingClient) return props.children;
   return (
     <ConvexProvider client={ratingClient}>

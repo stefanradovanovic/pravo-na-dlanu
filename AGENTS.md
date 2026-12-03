@@ -1,5 +1,7 @@
 # Project conventions
 
+- The site is hosted on Cloudflare. Use Cloudflare exclusively for site hosting, deployment, and hosting diagnostics. Do not use Vercel services, tools, or deployment workflows for this project.
+
 - Before starting work in a worktree, inspect its Git status and pull the latest remote changes with `git pull --ff-only`. If the branch has no upstream, fetch the remote and fast-forward from the task's intended remote base branch before editing. Preserve local changes; if synchronization fails or requires resolving divergence, report the blocker before proceeding with task edits.
 - Reuse the shadcn/ui component facade in `src/components/ui/`, now backed by UI SDK, and its shared tokens. Do not introduce page-specific input, pill, select, or button styles unless explicitly requested. The approved direction and implementation contract are in `docs/design-system.md`.
 - Before using UI SDK, follow `.agents/skills/ui-sdk/SKILL.md` and the installed `node_modules/@ui-sdk/react/docs/llms.txt` index, then read the relevant component page. For a new primitive, also search `docs/core.md` by heading and read `docs/rendering.md` in that package. The AI for UI skill coverage and workflow are in `docs/design/skills.md`.

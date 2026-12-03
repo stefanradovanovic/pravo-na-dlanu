@@ -1,10 +1,17 @@
+import { assemblyVotingPaused } from "../../convex/ratingContract";
 import { expect, test } from "@playwright/test";
+import { dismissVotingNotice } from "./voting-notice";
+
+test.beforeEach(dismissVotingNotice);
 
 const assembly = "#institucija-narodna-skupstina";
 const cupicCard = /Картица: Чупић Александар/;
 const cupicOccupation = /доцент на Саобраћајном факултету/;
 
-test("the chamber countdown rolls over at Belgrade midnight", async ({ page }) => {
+test("the chamber countdown rolls over at Belgrade midnight", async ({
+  page,
+}) => {
+  test.skip(assemblyVotingPaused, "No reset during the pause.");
   await page.clock.install({ time: new Date("2026-03-29T21:59:58Z") });
   await page.clock.pauseAt(new Date("2026-03-29T21:59:59Z"));
   await page.goto("/institucije/skupstina#mapa-poslanika");
@@ -251,6 +258,10 @@ test("the selected deputy shields the portrait and the gaps around its buttons",
   page,
   hasTouch,
 }) => {
+  test.skip(
+    assemblyVotingPaused,
+    "Voting buttons are hidden during the pause.",
+  );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
@@ -491,12 +502,18 @@ test("visit neighboring officers directly from the chamber", async ({
     await expect(
       view.getByRole("button", { name: "Поглед са овог седишта" }),
     ).toHaveCount(0);
-    await expect(
-      deputy.getByRole("button", { name: "Оцени рад" }),
-    ).toBeInViewport({ ratio: 1 });
-    await expect(
-      deputy.getByRole("button", { name: "Изреци опомену" }),
-    ).toBeInViewport({ ratio: 1 });
+    if (assemblyVotingPaused) {
+      await expect(
+        deputy.getByText("Гласање је привремено обустављено."),
+      ).toBeVisible();
+    } else {
+      await expect(
+        deputy.getByRole("button", { name: "Оцени рад" }),
+      ).toBeInViewport({ ratio: 1 });
+      await expect(
+        deputy.getByRole("button", { name: "Изреци опомену" }),
+      ).toBeInViewport({ ratio: 1 });
+    }
     await view.getByRole("button", { name: "Назад на мапу" }).click();
     await expect(
       page.getByRole("radio", { name: new RegExp(name) }),

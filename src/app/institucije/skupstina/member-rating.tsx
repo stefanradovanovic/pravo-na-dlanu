@@ -14,12 +14,14 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Toolbar, ToolbarButton } from "@/components/ui/toolbar";
 import { api } from "../../../../convex/_generated/api";
 import {
+  assemblyVotingPaused,
   ratingCooldownHours,
   ratingScores,
   type PrivateRating,
@@ -32,6 +34,7 @@ import {
 import type { Member } from "./member-map";
 import { warningPointPenaltyLabel } from "./deputy-ranking";
 import {
+  pausedRanking,
   ratingConfiguration as configuration,
   ratingNumber,
 } from "./rating-client";
@@ -182,7 +185,12 @@ function PublishedRating({
     api.ratings.result,
     weekStart === undefined ? "skip" : { term, memberId, weekStart },
   );
-  if (published?.sum == null) return null;
+  return published?.sum == null ? null : (
+    <RatingSummary sum={published.sum} count={published.count} />
+  );
+}
+
+function RatingSummary(published: { sum: number; count: number }) {
   return (
     <p role="status" className="mt-1 text-muted-foreground">
       Укупно поена: {ratingNumber.format(published.sum)}{" "}
@@ -642,6 +650,41 @@ function RatingDialog({
   );
 }
 
+const pauseTitle = "Гласање је привремено обустављено";
+
+let pauseDismissed = false;
+
+export function VotingPauseNotice() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!assemblyVotingPaused || pauseDismissed) return;
+    // Let the chamber enter the browser's top layer before opening its notice.
+    const frame = requestAnimationFrame(() => setOpen(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  if (!assemblyVotingPaused) return null;
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) pauseDismissed = true;
+        setOpen(next);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{pauseTitle}</DialogTitle>
+          <DialogDescription>
+            Због превелике заинтересованости морали смо да привремено обуставимо
+            гласање. Оно ће убудуће бити лимитирано на неколико сати дневно.
+            Посетите нас ускоро и сазнајте најновије информације.
+          </DialogDescription>
+        </DialogHeader>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function CardRatingActions({
   member,
   term,
@@ -651,6 +694,8 @@ export function CardRatingActions({
   term: number;
   onDialogCoveredChange?: (covered: boolean) => void;
 }) {
+  if (assemblyVotingPaused)
+    return <p className="assembly-card-actions">{pauseTitle}.</p>;
   return (
     <div
       className="assembly-card-actions"
@@ -680,6 +725,17 @@ export function MemberRating({
   member: Member;
   term: number;
 }) {
+  if (assemblyVotingPaused) {
+    const total =
+      pausedRanking?.term === term &&
+      pausedRanking.totals.find((row) => row.memberId === member.id);
+    return (
+      <div className="assembly-rating-control">
+        <span>{pauseTitle}.</span>
+        {total && <RatingSummary sum={total.sum} count={total.count} />}
+      </div>
+    );
+  }
   if (!configuration) return null;
   return (
     <div className="assembly-rating-control">

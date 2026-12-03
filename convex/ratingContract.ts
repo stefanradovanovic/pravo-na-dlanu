@@ -1,4 +1,5 @@
 export const assemblyRatingPath = "/assembly-ratings";
+export const assemblyVotingPaused = true;
 export const assemblyRatingAction = "assembly_rating";
 export const minimumPublishedRatings = 10;
 export const ratingCooldownHours = 24;
