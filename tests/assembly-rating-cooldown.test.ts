@@ -9,6 +9,7 @@ import type { internal } from "../convex/_generated/api";
 import {
   cleanDailyVoting,
   changeLimits,
+  changeSiteLimit,
   privateRating,
   snapshotRows,
   saveRating,
@@ -34,6 +35,7 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
   const daily = (tables.dailyVoting ??= []);
   const schedule = {
     on: votingDay(Date.now()).startsAt,
+    windowId: 0,
     start: 1080,
     end: 1200,
     paused: false,
@@ -123,6 +125,15 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
     },
     setLimits: (vote: number, warning: number, revision: number) =>
       Reflect.get(changeLimits, "_handler")(ctx, { vote, warning, revision }),
+    setWindowLimit: (limit: number, revision: number) =>
+      Reflect.get(changeSiteLimit, "_handler")(ctx, {
+        limit,
+        revision,
+        windowId: schedule.windowId,
+      }),
+    startWindow: (windowId: number) => {
+      schedule.windowId = windowId;
+    },
     submit: (
       memberId: string,
       score: number | "warning" | null,
@@ -403,7 +414,7 @@ test("daily quotas follow both identities, remain separate and survive withdrawa
   scheduleToday();
   assert.equal((await submit(ids[0], 10)).status, "ok");
 });
-test("global ceiling applies across networks and resets with the local day", async (t) => {
+test("the shared ceiling applies across networks and a new Belgrade day can have a new window", async (t) => {
   const saved = process.env;
   t.after(() => {
     process.env = saved;
@@ -430,6 +441,32 @@ test("global ceiling applies across networks and resets with the local day", asy
     (await submit(target.memberId, "warning", "other", "other")).status,
     "ok",
   );
+});
+
+test("a new window resets only the shared allowance within the same day", async (t) => {
+  t.mock.method(Date, "now", () => now);
+  const { submit, setLimits, setWindowLimit, startWindow, read } =
+    ratingHandlers({
+      ratingGuests: [guest, { _id: "other", credentialHash: "other" }],
+    });
+  const [a, b, c] = directory.members;
+  await setLimits(1, 1, 1);
+  await setWindowLimit(1, 2);
+  assert.equal((await submit(a.id, 5)).status, "ok");
+  const exhausted = await submit(b.id, "warning", "other", "other");
+  assert.equal(exhausted.status, "daily-limit");
+  if (exhausted.status === "daily-limit")
+    assert.equal(exhausted.retryAt, Date.parse("2026-12-03T19:00:00Z"));
+  await setWindowLimit(2, 3);
+  assert.equal((await submit(b.id, "warning", "other", "other")).status, "ok");
+  assert.equal((await read()).allowance.full, true);
+  startWindow(4);
+  const { allowance } = await read();
+  assert.equal(allowance.full, false);
+  assert.equal(allowance.vote, 0);
+  assert.equal(allowance.siteLimitWindow, 4);
+  assert.equal((await submit(c.id, 5)).status, "daily-limit");
+  assert.equal((await submit(c.id, 5, "other", "other")).status, "ok");
 });
 
 test("a dated ceiling applies only on its Belgrade calendar day", async (t) => {

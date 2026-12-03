@@ -65,11 +65,11 @@ Cloudflare Pages serves the exported site. The exported `_routes.json` sends `/a
 
 Voting uses a random browser credential and a keyed hash of the network address supplied by Convex. Each browser and each shared IP gets ten ratings and five warnings per Belgrade calendar day, with one of each per deputy. The lower remaining allowance applies. People on the same network share its quota. This does not identify individual people.
 
-The save mutation checks and updates the browser, network and overall counters in the same transaction as the vote. Set `ASSEMBLY_DAILY_LIMIT` in Convex to change the combined ceiling (default 3,000, zero closes new submissions). Withdrawals do not restore slots. New counters start at rollout without reconstructing prior network activity. Existing weekly scores and events remain intact. Per-deputy browser timestamps still count on the transition day.
+The save mutation checks and updates the browser, network and site-wide counters in the same transaction as the vote. The site-wide cap applies separately to each voting window. Set `ASSEMBLY_DAILY_LIMIT` in Convex to change the default cap of 3,000, or use the private dashboard to change the current window's cap while preserving its counts. Zero closes new submissions. Withdrawals do not restore slots. Existing weekly scores, events and per-deputy cooldowns remain intact.
 
-Set `ASSEMBLY_DAILY_LIMIT_OVERRIDE` to `YYYY-MM-DD:limit` for a single Belgrade calendar date. The regular ceiling applies on other dates. A regular ceiling of zero closes submissions even on the override date.
+Set `ASSEMBLY_DAILY_LIMIT_OVERRIDE` to `YYYY-MM-DD:limit` to change the default cap on a single Belgrade calendar date. The regular cap applies on other dates. A configured regular cap of zero suppresses the dated default override.
 
-Counters expire logically at local midnight, including daylight saving transitions. A 00:10 UTC cleanup removes expired rows in batches of 256. Previously scheduled network cleanup jobs can finish. The dialog reuses its last private read for up to a minute and invalidates it after submission. The server checks every write and returns the updated allowance.
+Browser and network counters expire at local midnight, including daylight saving transitions. Site-wide counters reset with each new window, including a second window on the same date. A 00:10 UTC cleanup removes expired rows in batches of 256. Previously scheduled network cleanup jobs can finish. The dialog reuses its last private read for up to a minute and invalidates it after submission. The server checks every write and returns the updated allowance.
 
 The weekly ranking resets Monday at midnight in Belgrade. Profile totals retain the ten-rating threshold, three-changed-guest rule and delayed publication. Public results reflect the latest successful snapshot.
 

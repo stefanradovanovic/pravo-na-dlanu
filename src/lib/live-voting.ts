@@ -8,6 +8,21 @@ export type Schedule = {
   end: number;
   paused: boolean;
 };
+export function votingWindowId(
+  previous: Schedule & { windowId?: number },
+  next: Schedule,
+  now: number,
+  revision: number,
+) {
+  if (next.on !== previous.on) return revision;
+  if (
+    next.on &&
+    (next.start !== previous.start || next.end !== previous.end) &&
+    !windows(previous, now).some((window) => window.end > now)
+  )
+    return revision;
+  return previous.windowId ?? 0;
+}
 export const defaultSchedule: Schedule = {
   on: 0,
   start: initial.open * 60,
@@ -58,14 +73,6 @@ export function windows(s: Schedule, time: number) {
   return result;
 }
 export function statusAt(s: Schedule, now: number) {
-  if (s.fullUntil && now < s.fullUntil)
-    return {
-      open: false,
-      paused: false,
-      until: s.fullUntil,
-      message:
-        "Гласање је затворено. Достигнут је дневни лимит оцена и опомена за цео сајт. Лимит се обнавља у поноћ.",
-    };
   const day = votingDay(now),
     next =
       s.on === day.startsAt
@@ -82,6 +89,14 @@ export function statusAt(s: Schedule, now: number) {
           : "Данас нема заказаног гласања.",
     };
   const open = !s.paused && !!next && next.start <= now;
+  if (open && s.fullUntil && now < s.fullUntil)
+    return {
+      open: false,
+      paused: false,
+      until: Math.min(next.end, s.fullUntil),
+      message:
+        "Гласање је затворено. Достигнут је лимит оцена и опомена за овај термин.",
+    };
   const until = s.paused ? next.end : open ? next.end : next.start;
   const local = (at: number) =>
     at === day.endsAt

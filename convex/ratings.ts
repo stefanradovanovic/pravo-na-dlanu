@@ -5,9 +5,15 @@ import {
   publicationLimit,
   statusAt,
   validSchedule,
+  votingWindowId,
   type Schedule,
 } from "../src/lib/live-voting";
 import { publicationDue } from "../src/lib/assembly-voting-hours";
+import {
+  configuredSiteLimit,
+  validSiteLimit,
+  type SiteUsageSnapshot,
+} from "../src/lib/site-voting-usage";
 import { MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import {
   snapshotUrl,
@@ -283,29 +289,47 @@ export const snapshotRows = internalQuery({
   },
 });
 
+const siteUsageValidator = v.object({
+  windowId: v.number(),
+  windowOn: v.number(),
+  revision: v.number(),
+  limit: v.number(),
+  vote: v.number(),
+  warning: v.number(),
+  confirmedAt: v.number(),
+});
+
+async function sendSiteUsage(data: {
+  fullUntil?: number;
+  siteUsage?: SiteUsageSnapshot;
+}) {
+  const origin = process.env.ASSEMBLY_PUBLISH_ORIGIN;
+  const key = process.env.ASSEMBLY_CONTROL_KEY;
+  if (!origin || !key) throw Error("Missing voting notification configuration");
+  const response = await fetch(new URL("/api/assembly-time", origin), {
+    method: "POST",
+    redirect: "error",
+    headers: {
+      Authorization: "Bearer " + key,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
+  if (response.status !== 204) throw Error("Voting usage notification failed");
+}
+
 // Only the transaction accepting the final action queues this notification.
-// Enforcement stays transactional even while Cloudflare is unreachable.
 export const notifyDailyLimit = internalAction({
-  args: { fullUntil: v.number(), attempt: v.number() },
+  args: {
+    fullUntil: v.number(),
+    attempt: v.number(),
+    siteUsage: v.optional(siteUsageValidator),
+  },
   returns: v.null(),
-  handler: async (ctx, { fullUntil, attempt }): Promise<null> => {
+  handler: async (ctx, { fullUntil, attempt, siteUsage }): Promise<null> => {
     if (Date.now() >= fullUntil) return null;
-    const origin = process.env.ASSEMBLY_PUBLISH_ORIGIN;
-    const key = process.env.ASSEMBLY_CONTROL_KEY;
-    if (!origin || !key)
-      throw Error("Missing voting notification configuration");
     try {
-      const response = await fetch(new URL("/api/assembly-time", origin), {
-        method: "POST",
-        redirect: "error",
-        headers: {
-          Authorization: "Bearer " + key,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ fullUntil }),
-      });
-      if (response.status !== 204)
-        throw Error("Daily limit notification failed");
+      await sendSiteUsage({ fullUntil, siteUsage });
     } catch (error) {
       if (attempt >= 4) throw error;
       await ctx.scheduler.runAfter(
@@ -314,6 +338,7 @@ export const notifyDailyLimit = internalAction({
         {
           fullUntil,
           attempt: attempt + 1,
+          ...(siteUsage && { siteUsage }),
         },
       );
     }
@@ -325,6 +350,7 @@ export const publishSnapshot = internalAction({
   args: {
     manual: v.optional(v.boolean()),
     force: v.optional(v.boolean()),
+    siteUsage: v.optional(siteUsageValidator),
     planned: v.optional(
       v.object({
         slot: v.number(),
@@ -334,7 +360,10 @@ export const publishSnapshot = internalAction({
     ),
   },
   returns: v.union(v.null(), v.number()),
-  handler: async (ctx, { force, planned, manual }): Promise<null | number> => {
+  handler: async (
+    ctx,
+    { force, planned, manual, siteUsage },
+  ): Promise<null | number> => {
     const updatedAt = Date.now();
     if (manual) {
       const current = await ctx.runQuery(internal.ratings.publicationPlan, {});
@@ -411,7 +440,14 @@ export const publishSnapshot = internalAction({
     const current = assemblyVotingWeek(
       force || manual ? updatedAt : slot - 1,
     ).startsAt;
-    const next = await publish(current, false);
+    const [next] = await Promise.all([
+      publish(current, false),
+      siteUsage && process.env.ASSEMBLY_CONTROL_KEY
+        ? sendSiteUsage({ siteUsage }).catch(() => {
+            console.error("Voting usage synchronization failed");
+          })
+        : undefined,
+    ]);
     if (manual) return updatedAt;
     if (next !== null && next < current) await publish(next, true);
     return null;
@@ -448,12 +484,53 @@ export const backfillPublishedSums = internalMutation({
 });
 
 const allowanceValidator = v.object({
+  siteLimitRevision: v.optional(v.number()),
+  siteLimitWindow: v.optional(v.number()),
   limits: v.optional(v.object({ vote: v.number(), warning: v.number() })),
   vote: v.number(),
   warning: v.number(),
   resetsAt: v.number(),
   full: v.boolean(),
 });
+
+function siteUsageNow(
+  row: Pick<
+    Doc<"dailyVoting">,
+    | "counterDay"
+    | "counterWindow"
+    | "control"
+    | "siteLimit"
+    | "vote"
+    | "warning"
+  > | null,
+  now: number,
+  day: ReturnType<typeof votingDay>,
+  schedule: Pick<Control, "on" | "windowId"> | undefined = row?.control,
+): SiteUsageSnapshot {
+  const windowId = schedule?.windowId ?? 0;
+  const windowOn = schedule?.on ?? 0;
+  const current =
+    row?.counterDay === day.endsAt && (row.counterWindow ?? 0) === windowId;
+  const setting =
+    windowOn === day.startsAt && row?.siteLimit?.windowId === windowId
+      ? row.siteLimit
+      : undefined;
+  return {
+    windowId,
+    windowOn,
+    revision: setting?.revision ?? 0,
+    limit:
+      setting?.limit ??
+      configuredSiteLimit(
+        now,
+        process.env.ASSEMBLY_DAILY_LIMIT,
+        process.env.ASSEMBLY_DAILY_LIMIT_OVERRIDE,
+      ),
+    vote: current ? (row.vote ?? 0) : 0,
+    warning: current ? (row.warning ?? 0) : 0,
+    confirmedAt: now,
+  };
+}
 
 async function dailyUsage(
   ctx: QueryCtx,
@@ -462,7 +539,8 @@ async function dailyUsage(
   now: number,
   control?: Doc<"dailyVoting"> | null,
 ) {
-  const expiresAt = votingDay(now).endsAt;
+  const day = votingDay(now);
+  const expiresAt = day.endsAt;
   const read = async (key: string) => ({
     key,
     row: await ctx.db
@@ -478,26 +556,18 @@ async function dailyUsage(
     (async () => {
       const row = control === undefined ? await globalControl(ctx) : control;
       if (!row) return read("all");
-      return {
-        key: "control",
-        row:
-          row.counterDay === expiresAt ? row : { ...row, vote: 0, warning: 0 },
-      };
+      return { key: "control", row };
     })(),
   ]);
-  const defaultLimit = Number(process.env.ASSEMBLY_DAILY_LIMIT ?? 3000);
-  const override = process.env.ASSEMBLY_DAILY_LIMIT_OVERRIDE?.match(
-    /^(\d{4}-\d{2}-\d{2}):(\d+)$/,
+  const snapshot = siteUsageNow(
+    global.row && global.key === "all"
+      ? { ...global.row, counterDay: expiresAt }
+      : global.row,
+    now,
+    day,
   );
-  const limit =
-    override &&
-    defaultLimit > 0 &&
-    override[1] === new Date(belgradeTimeAsUtc(now)).toISOString().slice(0, 10)
-      ? Number(override[2])
-      : defaultLimit;
-  if (!Number.isSafeInteger(limit) || limit < 0)
-    throw Error("Invalid daily voting limit");
-  const used = (global.row?.vote ?? 0) + (global.row?.warning ?? 0);
+  const limit = snapshot.limit;
+  const used = snapshot.vote + snapshot.warning;
   const limits = global.row?.limits;
   function remaining(kind: "vote" | "warning") {
     return Math.max(
@@ -514,9 +584,12 @@ async function dailyUsage(
     warning: remaining("warning"),
     resetsAt: expiresAt,
     full: used >= limit,
+    ...(snapshot.revision && { siteLimitRevision: snapshot.revision }),
+    ...(snapshot.windowId && { siteLimitWindow: snapshot.windowId }),
   };
   return {
     allowance,
+    snapshot,
     alreadyOnNetwork(kind: "vote" | "warning", id: string) {
       return (
         network.row?.[kind === "vote" ? "voted" : "warned"]?.includes(id) ??
@@ -528,9 +601,11 @@ async function dailyUsage(
         const { key, row } = entry;
         const list = kind === "vote" ? "voted" : "warned";
         const update = {
-          ...(entry.key === "control" ? { counterDay: expiresAt } : {}),
-          vote: row?.vote ?? 0,
-          warning: row?.warning ?? 0,
+          ...(entry.key === "control"
+            ? { counterDay: expiresAt, counterWindow: snapshot.windowId }
+            : {}),
+          vote: entry === global ? snapshot.vote : (row?.vote ?? 0),
+          warning: entry === global ? snapshot.warning : (row?.warning ?? 0),
           ...(entry === network
             ? { [list]: [...(row?.[list] ?? []), id] }
             : {}),
@@ -678,6 +753,7 @@ export const saveRating = internalMutation({
     v.object({
       status: v.literal("daily-limit"),
       allowance: allowanceValidator,
+      retryAt: v.optional(v.number()),
     }),
     v.object({ status: v.literal("cooldown"), nextVoteAt: v.number() }),
     v.object({ status: v.literal("network-cooldown"), nextVoteAt: v.number() }),
@@ -696,8 +772,9 @@ export const saveRating = internalMutation({
   ): Promise<RatingResponse> => {
     const now = Date.now();
     const control = await globalControl(ctx);
-    if (!control?.control || !statusAt(control.control, now).open)
-      return { status: "unavailable" };
+    if (!control?.control) return { status: "unavailable" };
+    const window = statusAt(control.control, now);
+    if (!window.open) return { status: "unavailable" };
     const week = assemblyVotingWeek(now);
     const weekStart = week.startsAt;
     if (
@@ -759,12 +836,17 @@ export const saveRating = internalMutation({
       if (usage.alreadyOnNetwork(kind, memberId))
         return { status: "network-cooldown", nextVoteAt: expiresAt };
       if (allowance.full || !allowance[kind])
-        return { status: "daily-limit", allowance };
+        return {
+          status: "daily-limit",
+          allowance,
+          ...(allowance.full && { retryAt: window.until }),
+        };
       allowance = await usage.consume(ctx, kind, memberId);
       if (allowance.full && process.env.ASSEMBLY_CONTROL_KEY)
         await ctx.scheduler.runAfter(2000, internal.ratings.notifyDailyLimit, {
           fullUntil: allowance.resetsAt,
           attempt: 0,
+          siteUsage: { ...usage.snapshot, [kind]: usage.snapshot[kind] + 1 },
         });
     }
 
@@ -948,7 +1030,7 @@ export const publicationPlan = internalQuery({
 });
 export const changeLimits = internalMutation({
   args: { vote: v.number(), warning: v.number(), revision: v.number() },
-  returns: v.null(),
+  returns: siteUsageValidator,
   handler: async (ctx, limits) => {
     if (
       !validLimits(limits) ||
@@ -958,17 +1040,54 @@ export const changeLimits = internalMutation({
       throw Error("Invalid limits");
     const row = await globalControl(ctx);
     if (!row) throw Error("Missing voting schedule");
+    const now = Date.now();
     if (row.limits && row.limits.revision >= limits.revision) {
       if (
         row.limits.revision === limits.revision &&
         row.limits.vote === limits.vote &&
         row.limits.warning === limits.warning
       )
-        return null;
+        return siteUsageNow(row, now, votingDay(now));
       throw Error("Outdated limits");
     }
     await ctx.db.patch(row._id, { limits });
-    return null;
+    return siteUsageNow(row, now, votingDay(now));
+  },
+});
+export const changeSiteLimit = internalMutation({
+  args: { limit: v.number(), revision: v.number(), windowId: v.number() },
+  returns: v.object({
+    revision: v.number(),
+    applied: v.boolean(),
+    siteUsage: siteUsageValidator,
+  }),
+  handler: async (ctx, { limit, revision, windowId }) => {
+    if (
+      !validSiteLimit(limit) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 1 ||
+      !validSiteLimit(windowId)
+    )
+      throw Error("Invalid site-wide limit");
+    const row = await globalControl(ctx);
+    if (!row?.control) throw Error("Missing voting schedule");
+    const now = Date.now();
+    const day = votingDay(now);
+    const current = siteUsageNow(row, now, day);
+    if (windowId !== current.windowId || row.control.on !== day.startsAt)
+      return { revision, applied: false, siteUsage: current };
+    if (revision < current.revision) throw Error("Outdated site-wide limit");
+    if (revision === current.revision) {
+      if (current.limit !== limit) throw Error("Outdated site-wide limit");
+      return { revision, applied: true, siteUsage: current };
+    }
+    const siteLimit = { windowId, revision, limit };
+    await ctx.db.patch(row._id, { siteLimit });
+    return {
+      revision,
+      applied: true,
+      siteUsage: { ...current, revision, limit },
+    };
   },
 });
 const scheduleArgs = {
@@ -980,13 +1099,25 @@ const scheduleArgs = {
 };
 const resultValidator = v.object({
   ...scheduleArgs,
+  windowId: v.number(),
   next: v.union(v.number(), v.null()),
   used: v.number(),
   day: v.number(),
+  siteUsage: siteUsageValidator,
 });
 function summary(c: Control) {
   const { on, start, end, paused, revision, next, used, day } = c;
-  return { on: on ?? 0, start, end, paused, revision, next, used, day };
+  return {
+    on: on ?? 0,
+    windowId: c.windowId ?? 0,
+    start,
+    end,
+    paused,
+    revision,
+    next,
+    used,
+    day,
+  };
 }
 async function plan(
   ctx: MutationCtx,
@@ -994,9 +1125,10 @@ async function plan(
   schedule: Schedule,
   revision: number,
   used: number,
-  now: number,
+  siteUsage: SiteUsageSnapshot,
   publishSlot: number | null,
 ) {
+  const now = siteUsage.confirmedAt;
   const publish = publishSlot !== null && used < publicationLimit;
   if (publish) used++;
   const anchor =
@@ -1011,6 +1143,7 @@ async function plan(
         });
   const control: Control = {
     ...schedule,
+    windowId: siteUsage.windowId,
     revision,
     day: votingDay(now).startsAt,
     used,
@@ -1021,6 +1154,7 @@ async function plan(
   if (publish && publishSlot !== null)
     await ctx.scheduler.runAfter(0, internal.ratings.publishSnapshot, {
       planned: { slot: publishSlot, next, revision },
+      siteUsage,
     });
   return summary(control);
 }
@@ -1031,7 +1165,7 @@ export const changeSchedule = internalMutation({
   handler: async (
     ctx,
     { on, start, end, paused, revision },
-  ): Promise<ReturnType<typeof summary>> => {
+  ): Promise<ReturnType<typeof summary> & { siteUsage: SiteUsageSnapshot }> => {
     const schedule = { on, start, end, paused };
     if (
       !validSchedule(schedule) ||
@@ -1058,19 +1192,24 @@ export const changeSchedule = internalMutation({
           q.eq("expiresAt", day.endsAt).eq("key", "all"),
         )
         .unique();
-      const id = await ctx.db.insert("dailyVoting", {
+      const initial = {
         key: "control",
         expiresAt: permanent,
         counterDay: day.endsAt,
         vote: old?.vote ?? 0,
         warning: old?.warning ?? 0,
-      });
+      };
+      const id = await ctx.db.insert("dailyVoting", initial);
       const minute = (belgradeTimeAsUtc(now) % 86400000) / 60000;
       const used = Math.min(
         publicationLimit,
         Math.max(0, Math.floor((minute - defaultSchedule.start) / 10)),
       );
-      return plan(ctx, id, schedule, revision, used, now, null);
+      const siteUsage = siteUsageNow(initial, now, day, schedule);
+      return {
+        ...(await plan(ctx, id, schedule, revision, used, siteUsage, null)),
+        siteUsage,
+      };
     }
     const old = row.control!;
     if (
@@ -1080,7 +1219,7 @@ export const changeSchedule = internalMutation({
       end === old.end &&
       paused === old.paused
     )
-      return summary(old);
+      return { ...summary(old), siteUsage: siteUsageNow(row, now, day) };
     if (revision <= old.revision) throw Error("Outdated schedule");
     if (old.job) {
       const job = await ctx.db.system.get(old.job);
@@ -1089,15 +1228,18 @@ export const changeSchedule = internalMutation({
     const used = old.day === day.startsAt ? old.used : 0;
     const closing = statusAt(old, now).open && !statusAt(schedule, now).open;
     const overdue = old.next !== null && old.next <= now ? old.next : null;
-    return plan(
+    const windowId = votingWindowId(old, schedule, now, revision);
+    const siteUsage = siteUsageNow(row, now, day, { on, windowId });
+    const result = await plan(
       ctx,
       row._id,
       schedule,
       revision,
       used,
-      now,
+      siteUsage,
       overdue ?? (closing ? now : null),
     );
+    return { ...result, siteUsage };
   },
 });
 
@@ -1110,14 +1252,15 @@ export const publicationTick = internalMutation({
     if (!row || !c || !c.on || c.revision !== revision || c.next !== slot)
       return null;
     const now = Date.now(),
-      used = c.day === votingDay(now).startsAt ? c.used : 0;
+      day = votingDay(now),
+      used = c.day === day.startsAt ? c.used : 0;
     await plan(
       ctx,
       row._id,
       { on: c.on, start: c.start, end: c.end, paused: c.paused },
       revision,
       used,
-      now,
+      siteUsageNow(row, now, day),
       slot,
     );
     return null;

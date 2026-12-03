@@ -15,6 +15,8 @@ export function validLimits(value: unknown): value is DailyLimits {
 }
 export type Allowance = {
   limits?: DailyLimits;
+  siteLimitRevision?: number;
+  siteLimitWindow?: number;
   vote: number;
   warning: number;
   resetsAt: number;
@@ -67,6 +69,6 @@ export type RatingResponse =
       nextVoteAt: number;
       remainingMs?: number;
     }
-  | { status: "daily-limit"; allowance: Allowance }
+  | { status: "daily-limit"; allowance: Allowance; retryAt?: number }
   | { status: "limited"; retryAfter: number }
   | { status: "challenge" | "invalid" | "unavailable" };

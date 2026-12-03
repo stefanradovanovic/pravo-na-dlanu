@@ -67,6 +67,19 @@ to zero. Changes persist across days and reuse the existing allowance row.
 Browser and network counters, per-deputy cooldowns and the site-wide ceiling
 still apply. Only the counters reset at Belgrade midnight.
 
+The site-wide cap covers accepted ratings and warnings together in one window.
+Pauses and edits to an active window keep both counters and the window's cap.
+A new window starts with zero accepted actions and the configured default.
+The dated Convex override supplies that default on its Belgrade date. A raised
+cap can resume voting during the active, unpaused window.
+
+The dashboard reads cached totals from the Worker and shows their confirmation
+time. Schedule and limit acknowledgements carry the counts from the existing
+control-row read. Each scheduled publication sends a small confirmation to the
+Worker using the same row it already reads. The existing cap-exhaustion notice
+also carries the final counts. Dashboard refreshes make no Convex requests.
+If there is no confirmation yet, the dashboard waits for one of these events.
+
 Cards and current rankings preview the visitor's own submissions. A rejected
 request rolls back. The tab keeps accepted changes in session storage until
 the published read time covers them or the voting week changes. This does

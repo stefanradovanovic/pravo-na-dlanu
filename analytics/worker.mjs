@@ -7,7 +7,18 @@ import tokens from "../src/app/design-tokens.css";
 import components from "../src/app/components.css";
 import controls from "./controls.generated.mjs";
 import { update, summarize } from "./stats.mjs";
-import { defaultSchedule, validSchedule } from "../src/lib/live-voting.ts";
+import {
+  defaultSchedule,
+  validSchedule,
+  votingWindowId,
+} from "../src/lib/live-voting.ts";
+import {
+  defaultSiteLimit,
+  newerSiteUsage,
+  siteUsageAt,
+  validSiteLimit,
+  validSiteUsage,
+} from "../src/lib/site-voting-usage.ts";
 import { cloudflare, reconcile, cutoff } from "./guard.mjs";
 
 const base = "/admin/analitika";
@@ -56,6 +67,13 @@ export async function route(request, env, authorize = allowed) {
     )
       return deny();
     const data = await request.json().catch(() => null);
+    if (
+      validSiteUsage(data?.siteUsage) &&
+      data.siteUsage.confirmedAt <= Date.now() + 60000
+    ) {
+      await env.ROOM.getByName("site").confirmSiteUsage(data.siteUsage);
+      return new Response(null, { status: 204 });
+    }
     if (data?.fullUntil !== votingDay(Date.now()).endsAt)
       return new Response(null, { status: 400 });
     await env.ROOM.getByName("site").closeForDay(data.fullUntil);
@@ -117,8 +135,25 @@ const worker = {
 
 export class Presence extends DurableObject {
   closeForDay(fullUntil) {
+    // Older scheduled notifications do not carry a cap revision.
+    const { windowId, siteLimitRevision } = this.settings().schedule;
+    if (windowId > 0 || siteLimitRevision > 0) return;
     this.ctx.storage.kv.put("fullUntil", fullUntil);
     this.broadcast();
+  }
+  cacheSiteUsage(snapshot) {
+    if (newerSiteUsage(snapshot, this.ctx.storage.kv.get("siteUsage")))
+      this.ctx.storage.kv.put("siteUsage", snapshot);
+  }
+  confirmSiteUsage(snapshot) {
+    const before = this.settings().schedule;
+    this.cacheSiteUsage(snapshot);
+    const after = this.settings().schedule;
+    if (
+      before.fullUntil !== after.fullUntil ||
+      before.siteLimitRevision !== after.siteLimitRevision
+    )
+      this.broadcast();
   }
   async checkUsage() {
     // Retire undated schedules and cancel any recurring publication job.
@@ -152,19 +187,36 @@ export class Presence extends DurableObject {
       "CREATE TABLE IF NOT EXISTS recent (at INTEGER, visitor TEXT, minutes TEXT)",
     );
   }
-  settings() {
+  settings(now = Date.now()) {
     const saved = this.ctx.storage.kv.get("settings");
-    const fullUntil = this.ctx.storage.kv.get("fullUntil");
+    const cached = this.ctx.storage.kv.get("siteUsage");
+    const schedule = validSchedule(saved?.schedule)
+      ? saved.schedule
+      : { ...defaultSchedule, revision: 0 };
+    const windowId = schedule.windowId ?? 0;
+    const confirmation =
+      cached?.windowId === windowId && cached.windowOn === schedule.on
+        ? cached
+        : undefined;
+    const siteUsage = siteUsageAt(confirmation, now, windowId, schedule.on);
+    const legacyFullUntil = this.ctx.storage.kv.get("fullUntil");
+    const fullUntil =
+      siteUsage?.remaining === 0
+        ? votingDay(now).endsAt
+        : !windowId && !confirmation?.revision && legacyFullUntil > now
+          ? legacyFullUntil
+          : undefined;
     return {
       notice: saved?.notice ?? "",
       limits: saved?.limits ?? dailyLimits,
       publishedAt: this.ctx.storage.kv.get("publishedAt") ?? null,
       revision: saved?.revision ?? 0,
+      siteUsage,
       schedule: {
-        ...(validSchedule(saved?.schedule)
-          ? saved.schedule
-          : { ...defaultSchedule, revision: 0 }),
-        fullUntil: fullUntil > Date.now() ? fullUntil : undefined,
+        ...schedule,
+        windowId,
+        fullUntil,
+        siteLimitRevision: confirmation?.revision,
       },
     };
   }
@@ -207,7 +259,37 @@ export class Presence extends DurableObject {
     const pending = this.ctx.storage.kv.get("pending");
     if (!pending) return;
     let schedule = pending.schedule;
-    if (this.env.LOCAL_PREVIEW !== "1") {
+    let siteUsage;
+    let applied = true;
+    if (this.env.LOCAL_PREVIEW === "1") {
+      const now = Date.now();
+      const current = this.settings(now).schedule;
+      const windowId =
+        pending.operation === "site-limit" || pending.operation === "limits"
+          ? current.windowId
+          : votingWindowId(current, schedule, now, pending.revision);
+      schedule = { ...schedule, windowId };
+      const old = this.ctx.storage.kv.get("siteUsage");
+      const usage = siteUsageAt(old, now, windowId, schedule.on);
+      siteUsage = {
+        windowId,
+        windowOn: schedule.on,
+        revision: usage ? old.revision : 0,
+        limit: usage?.limit ?? defaultSiteLimit,
+        vote: usage?.vote ?? 0,
+        warning: usage?.warning ?? 0,
+        confirmedAt: now,
+      };
+      if (pending.operation === "site-limit") {
+        applied =
+          pending.windowId === current.windowId &&
+          current.on === votingDay(now).startsAt;
+        if (applied) {
+          siteUsage.revision = pending.revision;
+          siteUsage.limit = pending.limit;
+        }
+      }
+    } else {
       if (pending.operation === "limits") {
         const ack = await this.control({
           operation: "limits",
@@ -216,17 +298,40 @@ export class Presence extends DurableObject {
         });
         if (ack.revision !== pending.revision)
           throw Error("Invalid acknowledgement");
+        siteUsage = ack.siteUsage;
+      } else if (pending.operation === "site-limit") {
+        const ack = await this.control({
+          operation: "site-limit",
+          limit: pending.limit,
+          windowId: pending.windowId,
+          revision: pending.revision,
+        });
+        if (
+          ack.revision !== pending.revision ||
+          typeof ack.applied !== "boolean" ||
+          !validSiteUsage(ack.siteUsage) ||
+          (ack.applied &&
+            (ack.siteUsage.revision !== pending.revision ||
+              ack.siteUsage.windowId !== pending.windowId))
+        )
+          throw Error("Invalid acknowledgement");
+        siteUsage = ack.siteUsage;
+        applied = ack.applied;
       } else {
-        schedule = await this.control(schedule);
+        const ack = await this.control({ ...schedule, operation: "schedule" });
+        ({ siteUsage, ...schedule } = ack);
         if (!validSchedule(schedule) || schedule.revision !== pending.revision)
           throw Error("Invalid acknowledgement");
       }
     }
     if (this.ctx.storage.kv.get("pending")?.revision !== pending.revision)
-      return;
-    this.ctx.storage.kv.put("settings", { ...pending, schedule });
+      return applied;
+    if (validSiteUsage(siteUsage)) this.cacheSiteUsage(siteUsage);
+    const { revision, notice, limits } = pending;
+    this.ctx.storage.kv.put("settings", { revision, notice, limits, schedule });
     this.ctx.storage.kv.delete("pending");
     this.broadcast();
+    return applied;
   }
   async fetch(request) {
     const settings = this.settings();
@@ -278,7 +383,8 @@ export class Presence extends DurableObject {
       const current = this.settings();
       if (
         data.revision !== current.revision ||
-        (this.env.ASSEMBLY_CONTROL_KEY &&
+        (this.env.LOCAL_PREVIEW !== "1" &&
+          this.env.ASSEMBLY_CONTROL_KEY &&
           !validSchedule(this.ctx.storage.kv.get("settings")?.schedule)) ||
         this.ctx.storage.kv.get("pending")
       )
@@ -299,7 +405,29 @@ export class Presence extends DurableObject {
         limits: current.limits,
         schedule: current.schedule,
       };
-      if (data.operation === "limits") {
+      if (data.operation === "site-limit") {
+        if (!validSiteLimit(data.limit))
+          return new Response(null, { status: 400 });
+        const day = votingDay(Date.now()).startsAt;
+        if (
+          current.schedule.on !== day ||
+          current.schedule.windowId !== data.siteLimitWindow
+        )
+          return new Response(null, { status: 409 });
+        this.ctx.storage.kv.put("pending", {
+          ...saved,
+          notice: current.notice,
+          operation: "site-limit",
+          windowId: current.schedule.windowId,
+          limit: data.limit,
+        });
+        try {
+          if (!(await this.syncSchedule()))
+            return new Response(null, { status: 409 });
+        } catch {
+          return new Response(null, { status: 503 });
+        }
+      } else if (data.operation === "limits") {
         if (!validLimits(data.limits))
           return new Response(null, { status: 400 });
         const { vote, warning } = data.limits;
