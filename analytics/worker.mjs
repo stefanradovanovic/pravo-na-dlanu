@@ -6,6 +6,7 @@ import components from "../src/app/components.css";
 import controls from "./controls.generated.mjs";
 import { update, summarize } from "./stats.mjs";
 import { validHours } from "./hours.mjs";
+import { cloudflare, reconcile, cutoff } from "./guard.mjs";
 
 const base = "/admin/analitika";
 let keys;
@@ -87,12 +88,25 @@ export async function route(request, env, authorize = allowed) {
   );
 }
 const worker = {
+  async scheduled(_event, env) {
+    const result = await env.ROOM.getByName("site").checkUsage();
+    if (result.error) throw Error("Usage guard: " + result.error);
+    console.log("Usage guard", result.day, result.requests, result.paused);
+  },
   fetch(request, env) {
     return route(request, env);
   },
 };
 
 export class Presence extends DurableObject {
+  async checkUsage() {
+    if (!this.env.USAGE_GUARD_TOKEN) {
+      const state = { ...this.ctx.storage.kv.get("guard"), error: "missing" };
+      this.ctx.storage.kv.put("guard", state);
+      return state;
+    }
+    return reconcile(cloudflare(this.env), this.ctx.storage.kv, Date.now());
+  }
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
@@ -156,7 +170,12 @@ export class Presence extends DurableObject {
         minutes: JSON.parse(r.minutes),
       }));
     return Response.json(
-      { ...summarize(open, closed, now), settings },
+      {
+        ...summarize(open, closed, now),
+        settings,
+        guard: this.ctx.storage.kv.get("guard"),
+        cutoff,
+      },
       {
         headers: {
           "Cache-Control": "private, no-store",

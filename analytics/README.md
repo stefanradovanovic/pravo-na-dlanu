@@ -61,3 +61,20 @@ requests plus existing Pages Functions and other account usage. Reconnects,
 bots and multiple dashboards can raise this. Check Worker requests, Durable
 Object requests, duration and SQLite reads/writes in Cloudflare. Stay on
 Workers Free. Exhausting a shared quota can interrupt other functions too.
+
+## Daily cutoff
+
+A Cloudflare Cron Trigger checks account-wide Worker and Pages Function request
+estimates every minute. At 70,000 it removes the script association from the
+exact public presence route. New connections then fall through to static
+Pages. Existing sockets, dashboard requests, Assembly APIs and other traffic
+can still use resources. The count is sampled and delayed. The 30,000 buffer
+is not a guaranteed reservation. Durable Object quotas are separate.
+
+Set USAGE_GUARD_TOKEN as an encrypted Worker secret. Scope it to account
+analytics read and Workers Routes edit on pravonadlanu.com. Never commit it.
+The dashboard warns if checks fail or go stale. A failed check preserves the
+last route state. On the first successful check after UTC midnight the guard
+restores its paused route if the new day is below threshold. A Worker deploy
+can reattach the route until the next check. If the guard is unavailable,
+manually unbind only /live-presence and restore it after reset.
