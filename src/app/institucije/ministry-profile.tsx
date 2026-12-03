@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import type { ReactNode } from "react";
 import type { MinistryDetails } from "@/lib/ministry-directory";
 import { InstitutionSources } from "./institution-sources";
@@ -51,13 +52,13 @@ export function MinistryOverview({
           <>
             <strong>{minister.name}</strong>
             <p>{minister.title}</p>
-            <a
+            <SourceLink
               className="text-link"
               href={minister.biography}
               aria-label={`Званична биографија — ${minister.name}`}
             >
               Званична биографија
-            </a>
+            </SourceLink>
           </>
         )}
       </div>
@@ -108,9 +109,9 @@ export function MinistryContacts({
         ) : (
           <p>Именик Владе наводи кабинет без контакт података.</p>
         )}
-        <a className="text-link" href={source.href}>
+        <SourceLink className="text-link" href={source.href}>
           {source.title}
-        </a>
+        </SourceLink>
       </div>
       {(website || service) && (
         <div>
@@ -118,18 +119,18 @@ export function MinistryContacts({
           <ul>
             {website && (
               <li>
-                <a className="text-link" href={website}>
+                <SourceLink className="text-link" href={website}>
                   {office
                     ? "Званични сајт кабинета"
                     : "Званични сајт министарства"}
-                </a>
+                </SourceLink>
               </li>
             )}
             {service && (
               <li>
-                <a className="text-link" href={service.href}>
+                <SourceLink className="text-link" href={service.href}>
                   {service.title}
-                </a>
+                </SourceLink>
                 {service.description && <p>{service.description}</p>}
               </li>
             )}
@@ -171,13 +172,13 @@ export function MinistrySources({
         />
         {portrait && (
           <p>
-            <a className="text-link" href={portrait.source}>
+            <SourceLink className="text-link" href={portrait.source}>
               Фотографија
-            </a>
+            </SourceLink>
             {` · ${portrait.credit} · `}
-            <a className="text-link" href={portrait.license.href}>
+            <SourceLink className="text-link" href={portrait.license.href}>
               {portrait.license.title}
-            </a>
+            </SourceLink>
             {portrait.changes && ` · ${portrait.changes}`}
           </p>
         )}

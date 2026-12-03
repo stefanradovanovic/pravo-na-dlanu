@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import { authorityMaps, type AuthorityMap } from "@/lib/authority-maps";
 import { getLocalGovernmentPlaces } from "@/lib/local-government-places";
 import { buildPlaceHierarchy, provincialStatute } from "@/lib/place-hierarchy";
@@ -85,9 +86,9 @@ export function AuthorityPage({ scope }: { scope: AuthorityMap }) {
           {local && (
             <p className="my-3">
               Адресе и службени контакти преузети су из{" "}
-              <a className="text-link" href={localDirectorySource}>
+              <SourceLink className="text-link" href={localDirectorySource}>
                 адресара Министарства државне управе и локалне самоуправе
-              </a>
+              </SourceLink>
               . Адресар обухвата 145 од 174 града и општине на мапи. Извори
               података о руководству и фотографијама наведени су у приказу
               сваког места.

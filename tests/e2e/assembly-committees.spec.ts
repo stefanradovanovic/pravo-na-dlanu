@@ -16,9 +16,21 @@ test("committee leadership is visible alongside the published roster", async ({
     "href",
     "/institucije/skupstina#poslanik-1625",
   );
-  await expect(
-    culture.getByRole("link", { name: "Извештај са прве седнице" }),
-  ).toHaveAttribute("href", /54157\.43\.html$/);
+  await expect(deputy.getByRole("link")).not.toHaveAttribute("target");
+  const report = culture.getByRole("link", { name: "Извештај са прве седнице" });
+  await expect(report).toHaveAttribute("href", /54157\.43\.html$/);
+  await expect(report).toHaveAttribute("rel", "noopener noreferrer");
+  const address = (await report.getAttribute("href"))!;
+  await page.context().route(address, (route) =>
+    route.fulfill({ contentType: "text/plain", body: "Извештај" }),
+  );
+  const [sourceTab] = await Promise.all([
+    page.waitForEvent("popup"),
+    report.click(),
+  ]);
+  await expect(sourceTab).toHaveURL(address);
+  await expect(page).toHaveURL(/\/institucije\/skupstina\/odbori$/);
+  await sourceTab.close();
   await culture.locator("summary").click();
   await expect(
     culture.locator("details li").filter({ hasText: "Мехмети Висар" }),

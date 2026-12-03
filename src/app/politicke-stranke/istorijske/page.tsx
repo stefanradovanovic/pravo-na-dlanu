@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageIndex, PageIndexDrawer } from "@/components/page-index";
@@ -62,7 +63,7 @@ export default function HistoricalPartiesPage() {
                   <div className="party-fact">
                     <strong>Занимљивост</strong>
                     <p>{p.fact}</p>
-                    <a href={historicalSource}>Историјски архив Београда</a>
+                    <SourceLink href={historicalSource}>Историјски архив Београда</SourceLink>
                   </div>
                   <Link href={`/izbori#${p.election}`}>
                     {p.electionLabel} →

@@ -315,7 +315,6 @@ http.route({
       const result = await ctx.runMutation(internal.ratings.saveRating, {
         ...target,
         score: input.score,
-        now: Date.now(),
         verifiedChallenge,
         networkKey,
       });

@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -29,9 +30,9 @@ export function UpcomingTerritorialChange({
         </time>
       </strong>{" "}
       {description}{" "}
-      <a className="text-link" href={source.href}>
+      <SourceLink className="text-link" href={source.href}>
         {source.title}
-      </a>
+      </SourceLink>
     </p>
   );
 }

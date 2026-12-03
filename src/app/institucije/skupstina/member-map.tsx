@@ -477,6 +477,7 @@ export function MemberMap({
   const [hoveredId, setHoveredId] = useState("");
   const [focusedId, setFocusedId] = useState("");
   const [zoom, setZoom] = useState(minZoom);
+  const zoomed = zoom > minZoom;
   const mapNote = enableSeatView
     ? seatingNote + " Изаберите седиште за поглед из првог лица."
     : seatingNote;
@@ -496,23 +497,26 @@ export function MemberMap({
   } | null>(null);
   const dragged = useRef(false);
 
-  function positionViewport() {
+  useLayoutEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
-    viewport.dataset.pannable = "";
+    if (zoom === minZoom) {
+      drag.current = null;
+      dragged.current = false;
+      viewport.removeAttribute("data-dragging");
+      return;
+    }
     const { x, y } = zoomCenter.current;
     viewport.scrollTo({
       left: x * viewport.scrollWidth - viewport.clientWidth / 2,
       top: y * viewport.scrollHeight - viewport.clientHeight / 2,
       behavior: "instant",
     });
-  }
-
-  useLayoutEffect(positionViewport, [zoom]);
+  }, [zoom]);
 
   useEffect(() => {
     const viewport = viewportRef.current;
-    if (!viewport) return;
+    if (!zoomed || !viewport) return;
     // A native fling can consume the next tap after a pointer-driven pan.
     function preventNativePan(event: TouchEvent) {
       if (dragged.current && event.touches.length === 1 && event.cancelable)
@@ -520,12 +524,11 @@ export function MemberMap({
     }
     viewport.addEventListener("touchmove", preventNativePan, { passive: false });
     return () => viewport.removeEventListener("touchmove", preventNativePan);
-  }, []);
+  }, [zoomed]);
 
   function resetView() {
     zoomCenter.current = { x: 0.5, y: 0.5 };
-    if (zoom === minZoom) positionViewport();
-    else setZoom(minZoom);
+    setZoom(minZoom);
   }
 
   function finishDrag() {
@@ -550,7 +553,7 @@ export function MemberMap({
   function changeZoom(step: number) {
     const nextZoom = Math.max(minZoom, Math.min(maxZoom, zoom + step));
     if (nextZoom === minZoom) zoomCenter.current = { x: 0.5, y: 0.5 };
-    else rememberZoomCenter();
+    else if (zoomed) rememberZoomCenter();
     setZoom(nextZoom);
   }
 
@@ -756,7 +759,7 @@ export function MemberMap({
     <div className="member-map-body" ref={mapBodyRef}>
       <div
         className="member-map-chamber"
-        data-zoomed={zoom > minZoom || undefined}
+        data-zoomed={zoomed || undefined}
         style={
           {
             "--chamber-aspect-ratio": chamber.width / chamber.height,
@@ -766,9 +769,10 @@ export function MemberMap({
       >
         <div
           className="member-map-viewport"
+          data-pannable={zoomed ? "" : undefined}
           ref={viewportRef}
           onPointerDownCapture={(event) => {
-            if (!event.isPrimary || event.button !== 0) return;
+            if (!zoomed || !event.isPrimary || event.button !== 0) return;
             dragged.current = false;
             const viewport = event.currentTarget;
             (event.target as Element).setPointerCapture(event.pointerId);

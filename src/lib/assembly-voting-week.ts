@@ -1,0 +1,47 @@
+const dayMs = 86_400_000;
+export const minuteMs = 60_000;
+const belgradeTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Belgrade",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+  hourCycle: "h23",
+});
+
+function belgradeTimeAsUtc(timestamp: number) {
+  const { year, month, day, hour, minute } = Object.fromEntries(
+    belgradeTime
+      .formatToParts(timestamp)
+      .map(({ type, value }) => [type, Number(value)]),
+  );
+  return Date.UTC(year, month - 1, day, hour, minute);
+}
+
+function belgradeMidnight(utcMidnight: number) {
+  // Monday midnight and UTC midnight have the same offset in Belgrade.
+  return utcMidnight - (belgradeTimeAsUtc(utcMidnight) - utcMidnight);
+}
+
+export function assemblyVotingWeek(timestamp: number) {
+  const localDate = Math.floor(belgradeTimeAsUtc(timestamp) / dayMs) * dayMs;
+  const daysSinceMonday = (new Date(localDate).getUTCDay() + 6) % 7;
+  const monday = localDate - daysSinceMonday * dayMs;
+  return {
+    startsAt: belgradeMidnight(monday),
+    endsAt: belgradeMidnight(monday + 7 * dayMs),
+  };
+}
+
+export function formatVotingCountdown(endsAt: number, now: number) {
+  const remaining = Math.max(0, Math.ceil((endsAt - now) / minuteMs));
+  return [
+    { label: "дана", value: String(Math.floor(remaining / 1_440)) },
+    {
+      label: "сати",
+      value: String(Math.floor(remaining / 60) % 24).padStart(2, "0"),
+    },
+    { label: "минута", value: String(remaining % 60).padStart(2, "0") },
+  ];
+}

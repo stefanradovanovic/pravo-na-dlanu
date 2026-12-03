@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/components/source-link";
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -104,14 +105,14 @@ function ProfileCard({
           <h4>{profile.leadership.heading}</h4>
           <p>{profile.leadership.description}</p>
           {profile.leadership.links.map((link) => (
-            <a
+            <SourceLink
               key={link.href}
               className="text-link"
               href={link.href}
               onClick={link.href.startsWith("#") ? onNavigate : undefined}
             >
               {link.title}
-            </a>
+            </SourceLink>
           ))}
           <InstitutionSources sources={profile.leadership.sources} />
           <small>
@@ -131,9 +132,9 @@ function ProfileCard({
             name={contact.title ?? profile.name}
           />
           {contact.directory && (
-            <a className="text-link" href={contact.directory.href}>
+            <SourceLink className="text-link" href={contact.directory.href}>
               {contact.directory.title}
-            </a>
+            </SourceLink>
           )}
         </section>
       )}
@@ -297,9 +298,9 @@ export function InstitutionDirectory({
                   <div className="institution-group-note">
                     <p>{group.note.text}</p>
                     <p>
-                      <a className="text-link" href={group.note.source.href}>
+                      <SourceLink className="text-link" href={group.note.source.href}>
                         {group.note.source.title}
-                      </a>
+                      </SourceLink>
                       {" · "}
                       <SourceAccessDate accessedAt={group.note.accessedAt} />
                     </p>

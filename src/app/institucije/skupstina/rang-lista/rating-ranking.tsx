@@ -2,14 +2,34 @@
 
 import { ConvexProvider, useQuery } from "convex/react";
 import { MoveHorizontal } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
 import { api } from "../../../../../convex/_generated/api";
 import { ratingClient, ratingNumber } from "../rating-client";
 import { rankDeputies, type RankingMember } from "../deputy-ranking";
+import { useVotingWeek } from "../use-voting-week";
 import "./rating-ranking.css";
 
 const averageRatingFormat = new Intl.NumberFormat("sr-Cyrl-RS", {
   maximumFractionDigits: 1,
+});
+const weekDate = new Intl.DateTimeFormat("sr-Cyrl-RS", {
+  timeZone: "Europe/Belgrade",
+  dateStyle: "medium",
 });
 
 type RankingProps = {
@@ -18,47 +38,48 @@ type RankingProps = {
   renderName?: (memberId: string, name: string) => ReactNode;
 };
 
-function RankingTable({ term, members, renderName }: RankingProps) {
-  const totals = useQuery(api.ratings.ranking, { term });
+function RankingTable({
+  ranked,
+  renderName,
+}: {
+  ranked: ReturnType<typeof rankDeputies>;
+  renderName: NonNullable<RankingProps["renderName"]>;
+}) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const scrollHintId = useId();
-  const [canScroll, setCanScroll] = useState(false);
-  const hasTable = totals !== undefined && members.length > 0;
+  const [overflow, setOverflow] = useState({ horizontal: false, vertical: false });
 
   useEffect(() => {
     const scroller = scrollRef.current;
     const table = tableRef.current;
-    if (!hasTable || !scroller || !table) return;
+    if (!scroller || !table) return;
     const observer = new ResizeObserver(() => {
-      setCanScroll(scroller.scrollWidth > scroller.clientWidth);
+      setOverflow({
+        horizontal: scroller.scrollWidth > scroller.clientWidth,
+        vertical: scroller.scrollHeight > scroller.clientHeight,
+      });
     });
     observer.observe(scroller);
     observer.observe(table);
     return () => observer.disconnect();
-  }, [hasTable]);
-
-  if (totals === undefined) return <p role="status">Учитавање…</p>;
-  const ranked = rankDeputies(members, totals);
-  if (ranked.length === 0) {
-    return <p role="status">Нема посланика за приказ.</p>;
-  }
+  }, []);
 
   return (
     <div className="assembly-ranking-wrap">
-      {canScroll && (
+      {overflow.horizontal && (
         <p id={scrollHintId} className="assembly-ranking-scroll-hint">
           <MoveHorizontal aria-hidden="true" className="size-4 shrink-0" />
           Померите табелу водоравно.
         </p>
       )}
       <div
-        aria-describedby={canScroll ? scrollHintId : undefined}
+        aria-describedby={overflow.horizontal ? scrollHintId : undefined}
         aria-label="Табела ранг-листе"
         className="assembly-ranking-scroll"
         ref={scrollRef}
         role="region"
-        tabIndex={canScroll ? 0 : undefined}
+        tabIndex={overflow.horizontal || overflow.vertical ? 0 : undefined}
       >
         <table
           aria-label="Ранг-листа по укупном броју поена"
@@ -83,18 +104,7 @@ function RankingTable({ term, members, renderName }: RankingProps) {
             {ranked.map(({ memberId, name, count, sum, place, warnings }) => (
               <tr key={memberId}>
                 <td>{place === null ? "—" : ratingNumber.format(place)}</td>
-                <th scope="row">
-                  {renderName ? (
-                    renderName(memberId, name)
-                  ) : (
-                    <a
-                      className="text-link"
-                      href={`/institucije/skupstina#poslanik-${memberId}`}
-                    >
-                      {name}
-                    </a>
-                  )}
-                </th>
+                <th scope="row">{renderName(memberId, name)}</th>
                 <td>
                   <strong>{ratingNumber.format(sum)}</strong>
                 </td>
@@ -112,11 +122,118 @@ function RankingTable({ term, members, renderName }: RankingProps) {
   );
 }
 
+function RankingContent({ term, members, renderName }: RankingProps) {
+  const currentWeek = useVotingWeek();
+  const [period, setPeriod] = useState("current");
+  const labelId = useId();
+  const firstVotingWeek = useQuery(api.ratings.firstVotingWeek, { term });
+  const options = useMemo(() => {
+    const choices = [{ value: "current", label: "Текућа недеља" }];
+    if (currentWeek !== undefined && firstVotingWeek != null) {
+      let end = currentWeek;
+      while (end > firstVotingWeek) {
+        const { startsAt } = assemblyVotingWeek(end - 1);
+        choices.push({
+          value: String(startsAt),
+          label: weekDate.formatRange(startsAt, end - 1),
+        });
+        end = startsAt;
+      }
+    }
+    return choices;
+  }, [firstVotingWeek, currentWeek]);
+
+  const historical = period !== "current";
+  const liveTotals = useQuery(
+    api.ratings.ranking,
+    historical || currentWeek === undefined
+      ? "skip"
+      : { term, weekStart: currentWeek },
+  );
+  const archivedTotals = useQuery(
+    api.ratings.archivedRanking,
+    historical ? { term, weekStart: Number(period) } : "skip",
+  );
+  const totals = historical ? archivedTotals : liveTotals;
+  const ranked =
+    totals &&
+    rankDeputies(
+      historical && archivedTotals
+        ? archivedTotals.map(({ memberId, memberName }) => ({
+            id: memberId,
+            name: memberName ?? `Посланик бр. ${memberId}`,
+          }))
+        : members,
+      totals,
+    );
+  const currentMemberIds = useMemo(
+    () => new Set(members.map(({ id }) => id)),
+    [members],
+  );
+
+  return (
+    <div className="assembly-ranking-content">
+      {options.length > 1 && (
+        <div className="mb-4 grid w-fit max-w-full shrink-0 gap-1">
+          <span id={labelId} className="text-sm font-medium">
+            Период гласања
+          </span>
+          <Select
+            items={options}
+            value={period}
+            onValueChange={(value) => {
+              if (value !== null) setPeriod(value);
+            }}
+          >
+            <SelectTrigger aria-labelledby={labelId}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {options.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+      {ranked === undefined ? (
+        <p role="status">Учитавање…</p>
+      ) : ranked.length === 0 ? (
+        <p role="status">
+          {historical
+            ? "У овом периоду нема гласова ни опомена."
+            : "Нема посланика за приказ."}
+        </p>
+      ) : (
+        <RankingTable
+          key={period}
+          ranked={ranked}
+          renderName={(memberId, name) => {
+            if (!currentMemberIds.has(memberId)) return name;
+            return renderName ? (
+              renderName(memberId, name)
+            ) : (
+              <a
+                className="text-link"
+                href={`/institucije/skupstina#poslanik-${memberId}`}
+              >
+                {name}
+              </a>
+            );
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 export function RatingRanking(props: RankingProps) {
   if (!ratingClient) return <p role="status">Оцене тренутно нису доступне.</p>;
   return (
     <ConvexProvider client={ratingClient}>
-      <RankingTable {...props} />
+      <RankingContent {...props} />
     </ConvexProvider>
   );
 }

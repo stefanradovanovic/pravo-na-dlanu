@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import Image from "next/image";
 import { useState } from "react";
 import type { HierarchyEntry } from "@/lib/institution-hierarchy";
@@ -40,16 +41,16 @@ function PhotoImage({ photo }: { photo: LocalPhoto }) {
 function PhotoCredit({ photo }: { photo: LocalPhoto }) {
   return (
     <>
-      <a className="text-link" href={photo.source}>
+      <SourceLink className="text-link" href={photo.source}>
         Фотографија · {photo.credit}
-      </a>
+      </SourceLink>
       {photo.licenseUrl && (
         <>
           {" "}
           ·{" "}
-          <a className="text-link" href={photo.licenseUrl}>
+          <SourceLink className="text-link" href={photo.licenseUrl}>
             {photo.license}
-          </a>
+          </SourceLink>
         </>
       )}
     </>
@@ -117,9 +118,9 @@ export function LocalPlaceDetails({
               <p>
                 {leader.civicGroup ? "Група грађана" : "Странка"} ·{" "}
                 {affiliation ? (
-                  <a className="text-link" href={affiliation.source}>
+                  <SourceLink className="text-link" href={affiliation.source}>
                     {affiliation.name}
-                  </a>
+                  </SourceLink>
                 ) : (
                   "Нема потврђеног податка"
                 )}
@@ -127,11 +128,11 @@ export function LocalPlaceDetails({
             </div>
             <div className="local-leader-sources grid gap-1 prosecution-caption">
               <p>
-                <a className="text-link" href={leader.source}>
+                <SourceLink className="text-link" href={leader.source}>
                   {leader.source === localDirectorySource
                     ? "Према адресару министарства"
                     : "Извор податка о функцији"}
-                </a>{" "}
+                </SourceLink>{" "}
                 · приступљено{" "}
                 <time dateTime={localProfilesAccessDate}>
                   {accessDateLabel}

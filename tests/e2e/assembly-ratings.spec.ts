@@ -8,6 +8,7 @@ import {
 import { randomUUID } from "node:crypto";
 import directory from "../../content/assembly-directory.json" with { type: "json" };
 import type { RatingRequest } from "../../convex/ratingContract";
+import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week";
 import {
   isPresidingOfficer,
   presidingIds,
@@ -69,7 +70,7 @@ type AgentTestWindow = Window & { ratingTestTools?: Map<string, AgentTool> };
 
 async function selectDeputy(page: Page, deputy = defaultDeputy) {
   const map = page.getByRole("region", { name: "Распоред у Великој сали" });
-  await expect(map.locator("[data-pannable]")).toBeAttached();
+  await expect(map.locator(".member-map-viewport")).toBeVisible();
   const seat = map.locator(`input[type="radio"][value="${deputy.id}"]`);
   await seat.locator("..").click();
   const seatView = page.getByRole("dialog", { name: "Поглед са седишта" });
@@ -88,7 +89,94 @@ async function openRating(page: Page, deputy = defaultDeputy) {
   return dialog;
 }
 
-test("ratings and warnings start separate 24-hour cooldowns for the same deputy and IP", async ({
+test("the ranking switches between archived results and the live week", async ({
+  baseURL,
+  page,
+  request,
+}) => {
+  const endpoint = new URL("/assembly-ratings", localBackend);
+  const origin = new URL(baseURL!).origin;
+  const { startsAt, endsAt } = assemblyVotingWeek(Date.now());
+  await page.goto(assemblyPath + "/rang-lista");
+  const table = page.getByRole("table");
+  await expect(table).toBeVisible();
+  const activeDeputies = await deputiesWithActivity(table);
+  const deputy = directory.members.find(({ id }) => !activeDeputies.has(id))!;
+  const target = {
+    term: directory.term,
+    memberId: deputy.id,
+    credential: randomUUID(),
+    operation: "write",
+  } as const;
+
+  try {
+    const result = await sendRating(request, endpoint, origin, {
+      ...target,
+      score: 7,
+      challenge: dummyChallenge,
+    });
+    expect(result.ok()).toBe(true);
+    await page.clock.setFixedTime(new Date(endsAt));
+    await page.reload();
+    const period = page.getByRole("combobox", { name: "Период гласања" });
+    const row = table.getByRole("row").filter({
+      has: page.getByRole("link", { name: deputy.name, exact: true }),
+    });
+    await expect(period).toHaveText("Текућа недеља");
+    await expect(row.getByRole("cell").last()).toHaveText("0");
+
+    await period.click();
+    await expect(
+      page.getByRole("option", { name: "Пре недељних ресетовања" }),
+    ).toHaveCount(0);
+    const weekLabel = new Intl.DateTimeFormat("sr-Cyrl-RS", {
+      timeZone: "Europe/Belgrade",
+      dateStyle: "medium",
+    }).formatRange(startsAt, endsAt - 1);
+    await page.getByRole("option", { name: weekLabel, exact: true }).click();
+    await expect(row.getByRole("cell").last()).toHaveText("1");
+    await expect(row.getByRole("cell").nth(1)).toHaveText("7");
+
+    await period.click();
+    await page.getByRole("option", { name: "Текућа недеља" }).click();
+    await expect(row.getByRole("cell").last()).toHaveText("0");
+  } finally {
+    await sendRating(request, endpoint, origin, { ...target, score: null });
+  }
+});
+
+test("the ranking column headings stay visible while rows scroll", async ({
+  page,
+}) => {
+  async function checkHeader(scroller: Locator) {
+    await expect(scroller).toHaveAttribute("tabindex", "0");
+    const position = await scroller.evaluate((element) => {
+      element.scrollTop = 240;
+      const top = element.getBoundingClientRect().top;
+      return {
+        offset: element.scrollTop,
+        headers: [...element.querySelectorAll("thead th")].map(
+          (heading) => heading.getBoundingClientRect().top - top,
+        ),
+      };
+    });
+    expect(position.offset).toBeGreaterThan(0);
+    expect(position.headers).toHaveLength(6);
+    for (const top of position.headers) expect(top).toBeCloseTo(0, 0);
+  }
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(assemblyPath + "/rang-lista");
+  await checkHeader(page.getByRole("region", { name: "Табела ранг-листе" }));
+
+  await page.goto(assemblyPath + "#mapa-poslanika");
+  await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
+  await page.getByRole("button", { name: "Ранг-листа", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Ранг-листа", exact: true });
+  await checkHeader(panel.getByRole("region", { name: "Табела ранг-листе" }));
+});
+
+test("ratings and warnings have separate cooldowns capped at the weekly reset", async ({
   baseURL,
   page,
   request,
@@ -130,8 +218,10 @@ test("ratings and warnings start separate 24-hour cooldowns for the same deputy 
     expect(first.status()).toBe(200);
     const { rating } = await first.json();
     const dayMs = 24 * 60 * 60 * 1_000;
-    expect(rating.nextVoteAt).toBeGreaterThanOrEqual(startedAt + dayMs);
-    expect(rating.nextVoteAt).toBeLessThanOrEqual(Date.now() + dayMs);
+    const { endsAt } = assemblyVotingWeek(startedAt);
+    const expiry = (time: number) => Math.min(time + dayMs, endsAt);
+    expect(rating.nextVoteAt).toBeGreaterThanOrEqual(expiry(startedAt));
+    expect(rating.nextVoteAt).toBeLessThanOrEqual(expiry(Date.now()));
 
     const sameBrowser = await write(
       firstGuest,
@@ -152,9 +242,9 @@ test("ratings and warnings start separate 24-hour cooldowns for the same deputy 
     expect(warned.score).toBe(7);
     expect(warned.nextVoteAt).toBe(rating.nextVoteAt);
     expect(warned.nextWarningAt).toBeGreaterThanOrEqual(
-      warningStartedAt + dayMs,
+      expiry(warningStartedAt),
     );
-    expect(warned.nextWarningAt).toBeLessThanOrEqual(Date.now() + dayMs);
+    expect(warned.nextWarningAt).toBeLessThanOrEqual(expiry(Date.now()));
 
     const repeatWarning = await write(
       firstGuest,
@@ -198,7 +288,7 @@ test("ratings and warnings start separate 24-hour cooldowns for the same deputy 
     );
     expect(sameNetwork.status()).toBe(429);
     expect(Number(sameNetwork.headers()["retry-after"])).toBeGreaterThan(
-      86_370,
+      (rating.nextVoteAt - Date.now()) / 1_000 - 1,
     );
     expect(await sameNetwork.json()).toMatchObject({
       status: "network-cooldown",
@@ -213,7 +303,7 @@ test("ratings and warnings start separate 24-hour cooldowns for the same deputy 
     );
     expect(sameWarningNetwork.status()).toBe(429);
     expect(Number(sameWarningNetwork.headers()["retry-after"])).toBeGreaterThan(
-      86_370,
+      (warned.nextWarningAt - Date.now()) / 1_000 - 1,
     );
     expect(await sameWarningNetwork.json()).toMatchObject({
       status: "network-cooldown",
@@ -234,7 +324,6 @@ test("ratings and warnings start separate 24-hour cooldowns for the same deputy 
     await expect(dialog.getByRole("alert")).toContainText(
       "Са ове мреже је већ забележен глас.",
     );
-    await expect(dialog.getByRole("alert")).toContainText("за 24 сата");
     await expect(dialog.getByRole("toolbar")).toHaveCount(0);
     await page.goto(assemblyPath);
     await page
@@ -258,7 +347,6 @@ test("ratings and warnings start separate 24-hour cooldowns for the same deputy 
     await expect(warningDialog.getByRole("alert")).toContainText(
       "Са ове мреже је већ забележена опомена.",
     );
-    await expect(warningDialog.getByRole("alert")).toContainText("за 24 сата");
     await expect(
       warningDialog.getByRole("button", { name: "Потврди опомену" }),
     ).toHaveCount(0);
@@ -541,7 +629,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
       popup.getByRole("heading", { name: "Ваш глас је забележен." }),
     ).toBeVisible();
     const cooldownNotice =
-      "За 24 сата можете поново да оцените рад овог посланика.";
+      "Можете поново да оцените рад овог посланика за 24 сата, а најкасније у понедељак у 00.00.";
     await expect(popup.getByText(cooldownNotice)).toBeVisible();
     await expect(popup.getByText(deputy.name, { exact: true })).toBeVisible();
     await expect(popup.getByRole("button")).toHaveCount(0);

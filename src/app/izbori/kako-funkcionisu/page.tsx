@@ -1,3 +1,4 @@
+import { SourceLink } from "@/components/source-link";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ChevronDown } from "lucide-react";
@@ -81,9 +82,9 @@ export default function ElectionsGuidePage() {
                   </Link>
                 </li>
                 <li>
-                  <a href="https://skupstinavojvodine.gov.rs/Strana.aspx?s=aktapv9">
+                  <SourceLink href="https://skupstinavojvodine.gov.rs/Strana.aspx?s=aktapv9">
                     Покрајинска одлука о избору посланика
-                  </a>
+                  </SourceLink>
                 </li>
               </ul>
             </section>
@@ -132,9 +133,9 @@ export default function ElectionsGuidePage() {
                   </p>
                   <ul className="elections-sources elections-guide-references">
                     <li>
-                      <a href="https://upit.birackispisak.gov.rs/">
+                      <SourceLink href="https://upit.birackispisak.gov.rs/">
                         Провери упис у бирачки списак
-                      </a>
+                      </SourceLink>
                     </li>
                     <li>
                       <Link href={`${electionLawPaths.voterRoll}#clan-7`}>

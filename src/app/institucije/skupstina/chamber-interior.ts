@@ -1,8 +1,14 @@
 import * as THREE from "three";
+import type { formatVotingCountdown } from "@/lib/assembly-voting-week";
 import { addChamberCards, type CardPlacement } from "./chamber-cards";
 import type { DeputyCard, CardArtwork } from "./deputy-card";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { breccia, timber, marble, wool } from "./chamber-textures";
+import {
+  topDeputiesMessage,
+  type TopDeputies,
+} from "./deputy-ranking";
+import { ratingNumber } from "./rating-client";
 import {
   floorPassages,
   floorRadius,
@@ -662,6 +668,13 @@ export function buildInterior(
     side: THREE.DoubleSide,
     roughness: 0.87,
   });
+  const styles = getComputedStyle(document.documentElement);
+  const labelFont = styles.getPropertyValue("--type-ui").trim();
+  const digitsFont = styles.getPropertyValue("--type-code").trim();
+  const lcdWidth = 768;
+  const lcdHeight = 320;
+  const lcdLabel = "#c8d8d9";
+  const lcdText = "#eef9f8";
   const decorations: THREE.Mesh[] = [];
   function decoration(
     geometry: THREE.BufferGeometry,
@@ -676,10 +689,42 @@ export function buildInterior(
     decorations.push(mesh);
     return mesh;
   }
+  function addLcd(x: number) {
+    const canvas = document.createElement("canvas");
+    canvas.width = lcdWidth;
+    canvas.height = lcdHeight;
+    const ctx = canvas.getContext("2d");
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.generateMipmaps = false;
+    map.minFilter = THREE.LinearFilter;
+    const material = new THREE.MeshBasicMaterial({ map, toneMapped: false });
+    block("black", x, 6.11, -8.85, 3.38, 1.51, 0.18);
+    decoration(new THREE.PlaneGeometry(3.24, 1.35), material, x, 6.11, -8.754);
+    return {
+      paint(content: (ctx: CanvasRenderingContext2D) => void) {
+        if (!ctx) return;
+        ctx.fillStyle = "#101820";
+        ctx.fillRect(0, 0, lcdWidth, lcdHeight);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = lcdLabel;
+        content(ctx);
+        map.needsUpdate = true;
+      },
+      dispose() {
+        material.dispose();
+        map.dispose();
+      },
+    };
+  }
+
   block("molding", 0, 5.02, -8.68, 2.41, 3.36, 0.22);
   block("darkWood", 0, 5.02, -8.54, 2.31, 3.26, 0.09);
   block("crestPanel", 0, 5.02, -8.47, 2.19, 3.14, 0.08);
   decoration(new THREE.PlaneGeometry(1.39, 1.67), emblem, 0, 5.05, -8.416);
+  const votingLcd = addLcd(-4.15);
+  const rankingLcd = addLcd(4.15);
   for (const side of [-1, 1]) {
     const x = side * 2.09;
     shape(cylinder, "brass", x, 2.7, -7.78, 0.05, 3.58, 0.05);
@@ -807,6 +852,43 @@ export function buildInterior(
     }
   }
   return {
+    paintVotingCountdown(countdown: ReturnType<typeof formatVotingCountdown>) {
+      votingLcd.paint((ctx) => {
+        ctx.font = `600 52px ${labelFont}`;
+        ctx.fillText("Ресет гласања", lcdWidth / 2, 60);
+        countdown.forEach(({ label, value }, index) => {
+          const x = lcdWidth / 2 + (index - 1) * 210;
+          ctx.fillStyle = lcdLabel;
+          ctx.font = `600 36px ${labelFont}`;
+          ctx.fillText(label, x, 149);
+          ctx.fillStyle = lcdText;
+          ctx.font = `bold 112px ${digitsFont}`;
+          ctx.fillText(value, x, 240);
+        });
+      });
+    },
+    paintTopDeputies(deputies: TopDeputies) {
+      rankingLcd.paint((ctx) => {
+        if (!deputies?.length) {
+          ctx.font = `500 36px ${labelFont}`;
+          ctx.fillText(topDeputiesMessage(deputies)!, lcdWidth / 2, lcdHeight / 2);
+          return;
+        }
+
+        const firstRow = (lcdHeight - (deputies.length - 1) * 50) / 2;
+        ctx.fillStyle = lcdText;
+        deputies.forEach(({ place, name, sum }, index) => {
+          const y = firstRow + index * 50;
+          ctx.textAlign = "left";
+          ctx.font = `600 36px ${labelFont}`;
+          ctx.fillText(`${place}.`, 43, y);
+          ctx.fillText(name, 106, y, 482);
+          ctx.textAlign = "right";
+          ctx.font = `bold 37px ${digitsFont}`;
+          ctx.fillText(ratingNumber.format(sum), 728, y, 120);
+        });
+      });
+    },
     dispose() {
       active = false;
       scene.traverse((object) => {
@@ -818,6 +900,8 @@ export function buildInterior(
       for (const asset of [
         emblem,
         silk,
+        votingLcd,
+        rankingLcd,
         texture,
         marbleTexture,
         redStoneTexture,
