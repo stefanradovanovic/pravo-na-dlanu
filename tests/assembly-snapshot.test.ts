@@ -1,0 +1,238 @@
+import { generateKeyPairSync } from "node:crypto";
+import { signSnapshot } from "../src/lib/assembly-signature";
+import {
+  nextPublication,
+  publicationCronHours,
+  publicationDue,
+  votingOpen,
+} from "../src/lib/assembly-voting-hours";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { onRequest } from "../functions/api/assembly-results";
+import { publishSnapshot, snapshotRows } from "../convex/ratings";
+import directory from "../content/assembly-directory.json" with { type: "json" };
+import { assemblyVotingWeek } from "../src/lib/assembly-voting-week";
+import { snapshotUrl } from "../src/lib/assembly-snapshot";
+
+const now = Date.parse("2026-12-10T18:00:00Z");
+const week = assemblyVotingWeek(now).startsAt;
+const previous = assemblyVotingWeek(week - 1).startsAt;
+const term = directory.term;
+const origin = "https://example.org";
+const pair = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+const secret = pair.privateKey
+  .export({ format: "der", type: "pkcs8" })
+  .toString("base64");
+const publicKey = pair.publicKey
+  .export({ format: "der", type: "spki" })
+  .toString("base64");
+const row = { memberId: directory.members[0].id, count: 12, sum: 73 };
+const rows = {
+  firstWeek: previous,
+  totals: [{ ...row, memberName: "Име", warnings: 1 }],
+  profiles: [{ ...row, count: 10, sum: 60 }],
+};
+function fixture() {
+  const values = new Map<string, string>();
+  const env = {
+    ASSEMBLY_PUBLIC_KEY: publicKey,
+    ASSEMBLY_RESULTS: {
+      async get(key: string) {
+        return values.get(key) ?? null;
+      },
+      async put(key: string, value: string) {
+        values.set(key, value);
+      },
+    },
+  };
+  const serve = (request: Request) => onRequest({ request, env });
+  const get = (archived = false) =>
+    serve(
+      new Request(
+        origin + snapshotUrl(term, archived ? previous : week, archived),
+      ),
+    );
+  return { serve, get };
+}
+
+test("only authenticated, matching public snapshots replace the last good copy", async () => {
+  const { serve, get } = fixture();
+  const data = {
+    ...rows,
+    term,
+    weekStart: week,
+    updatedAt: Date.now(),
+    intervalMinutes: 60,
+    archived: false,
+    privateField: "omit",
+  };
+  const put = async (body: unknown, token?: string) =>
+    serve(
+      new Request(origin + snapshotUrl(term, week, false), {
+        method: "PUT",
+        headers: {
+          "X-Assembly-Signature":
+            token ?? (await signSnapshot(JSON.stringify(body), secret)),
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+  assert.equal((await get()).status, 404);
+  assert.equal((await put(data, "incorrect")).status, 403);
+  assert.equal((await put(data)).status, 200);
+  assert.equal((await put({ ...data, weekStart: previous })).status, 400);
+  assert.equal((await put({ ...data, totals: null })).status, 400);
+  const response = await get();
+  assert.match(response.headers.get("cache-control")!, /max-age=60/);
+  const result = await response.json();
+  assert.equal(result.privateField, undefined);
+  assert.deepEqual(result.profiles, rows.profiles);
+  assert.deepEqual(result.totals, rows.totals);
+});
+
+test("hourly and half-hour updates, shared reads and one-time archive catch-up", async (t) => {
+  const { serve, get } = fixture();
+  const saved = process.env;
+  t.after(() => {
+    process.env = saved;
+  });
+  process.env = {
+    ...saved,
+    ASSEMBLY_PUBLISH_ORIGIN: origin,
+    ASSEMBLY_SIGNING_KEY: secret,
+  };
+  process.env.ASSEMBLY_REFRESH_MINUTES = "60";
+  let time = now + 1800000;
+  t.mock.method(Date, "now", () => time);
+  t.mock.method(globalThis, "fetch", (url: URL, init: RequestInit) =>
+    serve(new Request(url, init)),
+  );
+  const calls: number[] = [];
+  const ctx = {
+    async runQuery(_: unknown, args: { weekStart: number; archived: boolean }) {
+      calls.push(args.weekStart);
+      return { ...rows, profiles: args.archived ? [] : rows.profiles };
+    },
+  };
+  const run = () => Reflect.get(publishSnapshot, "_handler")(ctx, {});
+  await run();
+  assert.deepEqual(calls, []);
+  time = now + 3600000;
+  await run();
+  assert.deepEqual(calls, [week, previous]);
+  assert.equal((await (await get(true)).json()).weekStart, previous);
+  for (let i = 0; i < 100; i++)
+    assert.equal((await (await get()).json()).intervalMinutes, 60);
+  assert.deepEqual(calls, [week, previous]);
+  process.env.ASSEMBLY_REFRESH_MINUTES = "30";
+  time += 1800000;
+  await run();
+  assert.deepEqual(calls, [week, previous, week]);
+  assert.equal((await (await get()).json()).intervalMinutes, 30);
+});
+
+test("snapshot reads published profile scores separately and excludes guest records", async () => {
+  const tables: Record<string, object[]> = {
+    deputyRatingTotals: [{ ...row, changedGuests: ["private"], warnings: 1 }],
+    deputyRatingResults: [{ ...rows.profiles[0], average: 6 }],
+  };
+  const ctx = {
+    db: {
+      query: (table: string) => ({
+        withIndex: () => ({
+          first: async () => ({ weekStart: week }),
+          collect: async () => tables[table],
+        }),
+      }),
+    },
+  };
+  const result = await Reflect.get(snapshotRows, "_handler")(ctx, {
+    term,
+    weekStart: week,
+    archived: false,
+  });
+  assert.deepEqual(result.profiles, rows.profiles);
+  assert.equal(result.totals[0].sum, 73);
+  assert.equal(JSON.stringify(result).includes("private"), false);
+});
+
+test("Belgrade voting accepts 18:00–21:00 and publishes at the end of each interval in winter and summer", () => {
+  for (const start of [
+    Date.parse("2026-12-10T17:00Z"),
+    Date.parse("2026-07-10T16:00Z"),
+  ]) {
+    const end = start + 3 * 3600000;
+    assert.equal(votingOpen(start - 1), false);
+    assert.equal(votingOpen(start), true);
+    assert.equal(votingOpen(end - 1), true);
+    assert.equal(votingOpen(end), false);
+    for (const interval of [10, 30, 60] as const) {
+      const slots = Array.from(
+        { length: 144 },
+        (_, i) => start + i * 600000,
+      ).filter((time) => publicationDue(time, interval));
+      assert.equal(slots.length, 180 / interval);
+      assert.equal(slots[0], start + interval * 60000);
+      assert.equal(slots.at(-1), end);
+      assert.equal(
+        nextPublication(end, interval),
+        start + 86400000 + interval * 60000,
+      );
+      for (const slot of slots)
+        assert.ok(
+          publicationCronHours()
+            .split(",")
+            .includes(String(new Date(slot).getUTCHours())),
+        );
+    }
+  }
+  assert.equal(
+    nextPublication(Date.parse("2026-03-28T20:00Z"), 10),
+    Date.parse("2026-03-29T16:10Z"),
+  );
+  assert.equal(
+    nextPublication(Date.parse("2026-10-24T19:00Z"), 10),
+    Date.parse("2026-10-25T17:10Z"),
+  );
+});
+
+test("a full Sunday needs 18 current reads, with no extra scan for the archive or Monday reset", async (t) => {
+  const { serve } = fixture();
+  const saved = process.env;
+  t.after(() => {
+    process.env = saved;
+  });
+  process.env = {
+    ...saved,
+    ASSEMBLY_PUBLISH_ORIGIN: origin,
+    ASSEMBLY_SIGNING_KEY: secret,
+  };
+  delete process.env.ASSEMBLY_REFRESH_MINUTES;
+  const sunday = Date.parse("2026-12-13T00:00Z");
+  let time = sunday;
+  t.mock.method(Date, "now", () => time);
+  t.mock.method(globalThis, "fetch", (url: URL, init: RequestInit) =>
+    serve(new Request(url, init)),
+  );
+  let reads = 0;
+  const ctx = {
+    async runQuery() {
+      reads++;
+      return { ...rows, firstWeek: week };
+    },
+  };
+  for (; time < sunday + 86400000; time += 600000)
+    await Reflect.get(publishSnapshot, "_handler")(ctx, {});
+  assert.equal(reads, 18);
+  const get = async (start: number, archived: boolean) =>
+    (
+      await serve(new Request(origin + snapshotUrl(term, start, archived)))
+    ).json();
+  const archive = await get(week, true);
+  assert.deepEqual(archive.totals, rows.totals);
+  assert.equal(archive.updatedAt, Date.parse("2026-12-13T20:00Z"));
+  const monday = await get(assemblyVotingWeek(week).endsAt, false);
+  assert.deepEqual(monday.totals, []);
+  assert.equal(monday.firstWeek, week);
+  assert.equal(monday.intervalMinutes, 10);
+});

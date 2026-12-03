@@ -1,9 +1,9 @@
 "use client";
 
-import { ConvexProvider, useQuery } from "convex/react";
+import { useAssemblySnapshot } from "./use-assembly-snapshot";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { api } from "../../../../convex/_generated/api";
-import { pausedRanking, ratingClient } from "./rating-client";
+
+import { pausedRanking } from "./rating-client";
 import { useVotingWeek } from "./use-voting-week";
 import {
   rankDeputies,
@@ -27,15 +27,13 @@ export function useCardStandings() {
 
 export function useTopDeputies(): TopDeputies {
   const standings = useContext(Standings);
-  return standings?.topDeputies ?? (ratingClient ? undefined : null);
+  return standings?.topDeputies ?? (pausedRanking ? null : undefined);
 }
 
 function LiveStandings({ term, members, children }: Props) {
   const weekStart = useVotingWeek();
-  const totals = useQuery(
-    api.ratings.ranking,
-    weekStart === undefined ? "skip" : { term, weekStart },
-  );
+  const { data } = useAssemblySnapshot(term, weekStart);
+  const totals = data?.totals;
   return (
     <StandingsData members={members} totals={totals} weekStart={weekStart}>
       {children}
@@ -82,10 +80,6 @@ export function CardRatings(props: Props) {
         {props.children}
       </StandingsData>
     );
-  if (!ratingClient) return props.children;
-  return (
-    <ConvexProvider client={ratingClient}>
-      <LiveStandings {...props} />
-    </ConvexProvider>
-  );
+  if (pausedRanking) return props.children;
+  return <LiveStandings {...props} />;
 }

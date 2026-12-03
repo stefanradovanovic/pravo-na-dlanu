@@ -1,3 +1,4 @@
+import { votingOpen } from "../src/lib/assembly-voting-hours";
 import { httpRouter } from "convex/server";
 import { internal } from "./_generated/api";
 import { httpAction, type ActionCtx } from "./_generated/server";
@@ -6,7 +7,6 @@ import {
   assemblyRatingPath,
   assemblyVotingPaused,
   isRatingScore,
-  type RatingKind,
   type RatingRequest,
   type RatingResponse,
 } from "./ratingContract";
@@ -41,6 +41,7 @@ function respond(origin: string, response: RatingResponse) {
     cooldown: 429,
     "network-cooldown": 429,
     limited: 429,
+    "daily-limit": 429,
     challenge: 403,
     invalid: 400,
     unavailable: 503,
@@ -59,6 +60,14 @@ function respond(origin: string, response: RatingResponse) {
     headers: {
       ...cors(origin),
       "Content-Type": "application/json",
+      ...(response.status === "daily-limit" && {
+        "Retry-After": String(
+          Math.max(
+            1,
+            Math.ceil((response.allowance.resetsAt - Date.now()) / 1000),
+          ),
+        ),
+      }),
       ...(response.status === "limited" && {
         "Retry-After": String(response.retryAfter),
       }),
@@ -129,8 +138,6 @@ async function ratingNetworkKey(
   ctx: ActionCtx,
   request: Request,
   origin: string,
-  { term, memberId }: Pick<RatingRequest, "term" | "memberId">,
-  kind: RatingKind,
   secret: string | undefined,
 ) {
   if (!secret) return undefined;
@@ -144,8 +151,6 @@ async function ratingNetworkKey(
       : ip;
   if (!network) return undefined;
 
-  const namespace =
-    kind === "warning" ? "assembly-warning-network" : "assembly-vote-network";
   const encoder = new TextEncoder();
   const signingKey = await crypto.subtle.importKey(
     "raw",
@@ -157,7 +162,7 @@ async function ratingNetworkKey(
   const signature = await crypto.subtle.sign(
     "HMAC",
     signingKey,
-    encoder.encode(JSON.stringify([namespace, term, memberId, network])),
+    encoder.encode(JSON.stringify(["assembly-daily-network", network])),
   );
   return hex(signature);
 }
@@ -247,7 +252,12 @@ http.route({
     }
     const input = parseRequest(await request.json().catch(() => null));
     if (!input) return respond(origin, { status: "invalid" });
-    if (assemblyVotingPaused && input.operation === "write") {
+    if (
+      input.operation === "write" &&
+      (assemblyVotingPaused ||
+        process.env.ASSEMBLY_WRITES_ENABLED !== "true" ||
+        !votingOpen(Date.now()))
+    ) {
       return respond(origin, { status: "unavailable" });
     }
 
@@ -258,18 +268,10 @@ http.route({
         memberId: input.memberId,
         credentialHash: await hash(input.credential),
       };
+      const networkKey = await ratingNetworkKey(ctx, request, origin, secret);
+      if (!networkKey) return respond(origin, { status: "unavailable" });
       if (input.operation === "read") {
-        const networkKey =
-          input.cooldownFor &&
-          (await ratingNetworkKey(
-            ctx,
-            request,
-            origin,
-            target,
-            input.cooldownFor,
-            secret,
-          ));
-        const { rating, cooldown } = await ctx.runQuery(
+        const { rating, cooldown, allowance } = await ctx.runQuery(
           internal.ratings.privateRating,
           {
             ...target,
@@ -281,6 +283,7 @@ http.route({
         return respond(origin, {
           status: "ok",
           rating,
+          allowance,
           ...(input.cooldownFor && { cooldown }),
         });
       }
@@ -305,17 +308,6 @@ http.route({
         if (!verifiedChallenge) return respond(origin, { status: "challenge" });
       }
 
-      const networkKey =
-        input.score === null
-          ? undefined
-          : await ratingNetworkKey(
-              ctx,
-              request,
-              origin,
-              target,
-              input.score === "warning" ? "warning" : "vote",
-              secret,
-            );
       const result = await ctx.runMutation(internal.ratings.saveRating, {
         ...target,
         score: input.score,

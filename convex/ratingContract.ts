@@ -1,8 +1,14 @@
 export const assemblyRatingPath = "/assembly-ratings";
-export const assemblyVotingPaused = true;
+export const assemblyVotingPaused = false;
 export const assemblyRatingAction = "assembly_rating";
 export const minimumPublishedRatings = 10;
-export const ratingCooldownHours = 24;
+export const dailyLimits = { vote: 10, warning: 5 } as const;
+export type Allowance = {
+  vote: number;
+  warning: number;
+  resetsAt: number;
+  full: boolean;
+};
 export const ratingScores = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 export function isRatingScore(value: unknown): value is number {
@@ -38,11 +44,17 @@ export type RatingRequest = RatingTarget &
   );
 
 export type RatingResponse =
-  | { status: "ok"; rating: PrivateRating; cooldown?: RatingCooldown | null }
+  | {
+      status: "ok";
+      rating: PrivateRating;
+      allowance: Allowance;
+      cooldown?: RatingCooldown | null;
+    }
   | {
       status: "cooldown" | "network-cooldown";
       nextVoteAt: number;
       remainingMs?: number;
     }
+  | { status: "daily-limit"; allowance: Allowance }
   | { status: "limited"; retryAfter: number }
   | { status: "challenge" | "invalid" | "unavailable" };

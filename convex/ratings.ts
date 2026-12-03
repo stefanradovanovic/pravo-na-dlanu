@@ -1,32 +1,42 @@
+import { signSnapshot } from "../src/lib/assembly-signature";
+import { publicationDue, votingOpen } from "../src/lib/assembly-voting-hours";
 import { MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
+import {
+  snapshotUrl,
+  type AssemblySnapshot,
+} from "../src/lib/assembly-snapshot";
 import { v } from "convex/values";
 import directory from "../content/assembly-directory.json";
-import { assemblyVotingWeek } from "../src/lib/assembly-voting-week";
+import { assemblyVotingWeek, votingDay } from "../src/lib/assembly-voting-week";
 import { components, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
   internalMutation,
   internalQuery,
-  query,
+  internalAction,
   type QueryCtx,
+  type MutationCtx,
 } from "./_generated/server";
 import {
   isRatingScore,
   minimumPublishedRatings,
-  ratingCooldownHours,
+  dailyLimits,
+  type Allowance,
   type PrivateRating,
   type RatingCooldown,
   type RatingResponse,
 } from "./ratingContract";
 
-const memberNames = new Map(directory.members.map(({ id, name }) => [id, name]));
+const memberNames = new Map(
+  directory.members.map(({ id, name }) => [id, name]),
+);
 const target = { term: v.number(), memberId: v.string() };
 const votingWeek = { weekStart: v.optional(v.number()) };
 // Weekly voting went live midweek. The existing totals belong to that round.
 const rolloutWeekStart = assemblyVotingWeek(Date.UTC(2026, 11, 3)).startsAt;
 const publicationDelay = 5 * MINUTE;
 const minimumChangedGuests = 3;
-const ratingCooldownMs = ratingCooldownHours * 60 * MINUTE;
+
 const limiter = new RateLimiter(components.rateLimiter, {
   guestChecks: {
     kind: "token bucket",
@@ -69,24 +79,6 @@ function findRating(
     .unique();
 }
 
-function findNetworkCooldown(ctx: QueryCtx, key: string, weekStart?: number) {
-  return ctx.db
-    .query("ratingNetworkCooldowns")
-    .withIndex("by_key_and_week", (q) =>
-      q.eq("key", key).eq("weekStart", weekStart),
-    )
-    .unique();
-}
-
-function availableAt(
-  lastAction: number,
-  now: number,
-  weekEndsAt: number,
-) {
-  const endsAt = Math.min(lastAction + ratingCooldownMs, weekEndsAt);
-  return endsAt > now ? endsAt : null;
-}
-
 function legacyLastActions(rating: Doc<"deputyRatings"> | null) {
   if (!rating || rating.lastWarningAt !== undefined) {
     return { vote: rating?.lastVotedAt, warning: rating?.lastWarningAt };
@@ -116,32 +108,15 @@ async function guestRatingCooldowns(
       ])
     : [null, null];
   const { vote, warning } = legacyLastActions(legacy);
+  const day = votingDay(now);
+  const available = (...times: (number | null | undefined)[]) =>
+    times.some((time) => time != null && time >= day.startsAt)
+      ? day.endsAt
+      : null;
   return {
     weekly,
-    nextVoteAt: availableAt(
-      Math.max(weekly?.lastVotedAt ?? -Infinity, vote ?? -Infinity),
-      now,
-      week.endsAt,
-    ),
-    nextWarningAt: availableAt(
-      Math.max(weekly?.lastWarningAt ?? -Infinity, warning ?? -Infinity),
-      now,
-      week.endsAt,
-    ),
-  };
-}
-
-async function networkCooldown(ctx: QueryCtx, key: string, week: VotingWeek) {
-  const [weekly, legacy] = await Promise.all([
-    findNetworkCooldown(ctx, key, week.startsAt),
-    week.startsAt === rolloutWeekStart ? findNetworkCooldown(ctx, key) : null,
-  ]);
-  return {
-    weekly,
-    expiresAt: Math.min(
-      Math.max(weekly?.expiresAt ?? 0, legacy?.expiresAt ?? 0),
-      week.endsAt,
-    ),
+    nextVoteAt: available(weekly?.lastVotedAt, vote),
+    nextWarningAt: available(weekly?.lastWarningAt, warning),
   };
 }
 
@@ -200,35 +175,6 @@ function publishedSum({ count, average, sum }: Doc<"deputyRatingResults">) {
     : null;
 }
 
-export const result = query({
-  args: { ...target, ...votingWeek },
-  returns: v.union(
-    v.null(),
-    v.object({
-      count: v.number(),
-      average: v.number(),
-      sum: v.union(v.number(), v.null()),
-    }),
-  ),
-  handler: async (ctx, { term, memberId, weekStart }) => {
-    if (!isCurrentDeputy(term, memberId)) return null;
-    // Older static builds omit the week. Current clients supply it at rollover.
-    const result = await findResult(
-      ctx,
-      term,
-      memberId,
-      weekStart ?? assemblyVotingWeek(Date.now()).startsAt,
-    );
-    return (
-      result && {
-        count: result.count,
-        average: result.average,
-        sum: publishedSum(result),
-      }
-    );
-  },
-});
-
 const rankingFields = {
   memberId: v.string(),
   count: v.number(),
@@ -256,66 +202,132 @@ async function rankingTotals(ctx: QueryCtx, term: number, weekStart: number) {
   return [...totals.values()];
 }
 
-export const ranking = query({
-  args: { term: v.number(), ...votingWeek },
-  returns: v.array(v.object(rankingFields)),
-  handler: async (
-    ctx,
-    { term, weekStart = assemblyVotingWeek(Date.now()).startsAt },
-  ) => {
-    if (term !== directory.term) return [];
+async function firstVotingWeek(ctx: QueryCtx, term: number) {
+  const firstWeek = await ctx.db
+    .query("deputyRatingTotals")
+    .withIndex("by_term_week_and_deputy", (q) =>
+      q.eq("term", term).gt("weekStart", undefined),
+    )
+    .first();
+  const firstWeekStart = firstWeek?.weekStart ?? null;
+  if (firstWeekStart !== null && firstWeekStart <= rolloutWeekStart) {
+    return firstWeekStart;
+  }
+  const carriedOver = await totalsForWeek(ctx, term).first();
+  return carriedOver ? rolloutWeekStart : firstWeekStart;
+}
+
+export const snapshotRows = internalQuery({
+  args: { term: v.number(), weekStart: v.number(), archived: v.boolean() },
+  returns: v.object({
+    firstWeek: v.union(v.number(), v.null()),
+    profiles: v.array(
+      v.object({ memberId: v.string(), count: v.number(), sum: v.number() }),
+    ),
+    totals: v.array(
+      v.object({ ...rankingFields, memberName: v.union(v.string(), v.null()) }),
+    ),
+  }),
+  handler: async (ctx, { term, weekStart, archived }) => {
+    const firstWeek = await firstVotingWeek(ctx, term);
+    // Keep the existing profile thresholds and publication delay.
+    const results = archived
+      ? []
+      : await ctx.db
+          .query("deputyRatingResults")
+          .withIndex("by_term_week_and_deputy", (q) =>
+            q.eq("term", term).eq("weekStart", weekStart),
+          )
+          .collect();
+    const profiles = results.flatMap((row) => {
+      const sum = publishedSum(row);
+      return sum === null || !memberNames.has(row.memberId)
+        ? []
+        : [{ memberId: row.memberId, count: row.count, sum }];
+    });
     const totals = await rankingTotals(ctx, term, weekStart);
-    return totals.flatMap(
-      ({ memberId, count, sum, warnings = 0 }) =>
-        (count > 0 || warnings > 0) && memberNames.has(memberId)
-          ? [{ memberId, count, sum, warnings }]
-          : [],
-    );
+    return {
+      firstWeek,
+      profiles,
+      totals: totals.flatMap(
+        ({ memberId, memberName, count, sum, warnings = 0 }) =>
+          count > 0 || warnings > 0
+            ? [
+                {
+                  memberId,
+                  memberName: memberName ?? memberNames.get(memberId) ?? null,
+                  count,
+                  sum,
+                  warnings,
+                },
+              ]
+            : [],
+      ),
+    };
   },
 });
 
-export const firstVotingWeek = query({
-  args: { term: v.number() },
-  returns: v.union(v.number(), v.null()),
-  handler: async (ctx, { term }) => {
-    if (term !== directory.term) return null;
-    const firstWeek = await ctx.db
-      .query("deputyRatingTotals")
-      .withIndex("by_term_week_and_deputy", (q) =>
-        q.eq("term", term).gt("weekStart", undefined),
-      )
-      .first();
-    const firstWeekStart = firstWeek?.weekStart ?? null;
-    if (firstWeekStart !== null && firstWeekStart <= rolloutWeekStart) {
-      return firstWeekStart;
+export const publishSnapshot = internalAction({
+  args: { force: v.optional(v.boolean()) },
+  returns: v.null(),
+  handler: async (ctx, { force }): Promise<null> => {
+    const updatedAt = Date.now();
+    const intervalMinutes =
+      process.env.ASSEMBLY_REFRESH_MINUTES === "60"
+        ? 60
+        : process.env.ASSEMBLY_REFRESH_MINUTES === "30"
+          ? 30
+          : 10;
+    if (!force && !publicationDue(updatedAt, intervalMinutes)) return null;
+    const origin = process.env.ASSEMBLY_PUBLISH_ORIGIN;
+    const signingKey = process.env.ASSEMBLY_SIGNING_KEY ?? "";
+    if (!origin || !signingKey)
+      throw Error("Assembly snapshot publishing is not configured");
+    const term = directory.term;
+    async function publish(
+      weekStart: number,
+      archived: boolean,
+    ): Promise<number | null> {
+      const rows = await ctx.runQuery(internal.ratings.snapshotRows, {
+        term,
+        weekStart,
+        archived,
+      });
+      const snapshot: AssemblySnapshot = {
+        ...rows,
+        term,
+        weekStart,
+        archived,
+        updatedAt,
+        intervalMinutes,
+      };
+      const body = JSON.stringify(snapshot);
+      const response = await fetch(
+        new URL(snapshotUrl(term, weekStart, archived), origin),
+        {
+          method: "PUT",
+          redirect: "error",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Assembly-Signature": await signSnapshot(body, signingKey),
+          },
+          body,
+        },
+      );
+      if (!response.ok)
+        throw Error(
+          "Assembly snapshot publication failed (" + response.status + ")",
+        );
+      const { nextArchive } = await response.json();
+      if (nextArchive !== null && !Number.isSafeInteger(nextArchive))
+        throw Error("Invalid archive cursor");
+      return nextArchive;
     }
-    const carriedOver = await totalsForWeek(ctx, term).first();
-    return carriedOver ? rolloutWeekStart : firstWeekStart;
-  },
-});
-
-export const archivedRanking = query({
-  args: { term: v.number(), weekStart: v.number() },
-  returns: v.array(
-    v.object({ ...rankingFields, memberName: v.union(v.string(), v.null()) }),
-  ),
-  handler: async (ctx, { term, weekStart }) => {
-    if (term !== directory.term) return [];
-    const totals = await rankingTotals(ctx, term, weekStart);
-    return totals.flatMap(
-      ({ memberId, memberName, count, sum, warnings = 0 }) =>
-        count > 0 || warnings > 0
-          ? [
-              {
-                memberId,
-                memberName: memberName ?? memberNames.get(memberId) ?? null,
-                count,
-                sum,
-                warnings,
-              },
-            ]
-          : [],
-    );
+    const slot = Math.floor(updatedAt / 600000) * 600000;
+    const current = assemblyVotingWeek(force ? updatedAt : slot - 1).startsAt;
+    const next = await publish(current, false);
+    if (next !== null && next < current) await publish(next, true);
+    return null;
   },
 });
 
@@ -348,6 +360,99 @@ export const backfillPublishedSums = internalMutation({
   },
 });
 
+const allowanceValidator = v.object({
+  vote: v.number(),
+  warning: v.number(),
+  resetsAt: v.number(),
+  full: v.boolean(),
+});
+
+async function dailyUsage(
+  ctx: QueryCtx,
+  credentialHash: string,
+  networkKey: string,
+  now: number,
+) {
+  const expiresAt = votingDay(now).endsAt;
+  const read = async (key: string) => ({
+    key,
+    row: await ctx.db
+      .query("dailyVoting")
+      .withIndex("by_expiry_key", (q) =>
+        q.eq("expiresAt", expiresAt).eq("key", key),
+      )
+      .unique(),
+  });
+  const [browser, network, global] = await Promise.all([
+    read("browser:" + credentialHash),
+    read("network:" + networkKey),
+    read("all"),
+  ]);
+  const limit = Number(process.env.ASSEMBLY_DAILY_LIMIT ?? 3000);
+  if (!Number.isSafeInteger(limit) || limit < 0)
+    throw Error("Invalid daily voting limit");
+  const used = (global.row?.vote ?? 0) + (global.row?.warning ?? 0);
+  function remaining(kind: "vote" | "warning") {
+    return Math.max(
+      0,
+      dailyLimits[kind] -
+        Math.max(browser.row?.[kind] ?? 0, network.row?.[kind] ?? 0),
+    );
+  }
+  const allowance = {
+    vote: remaining("vote"),
+    warning: remaining("warning"),
+    resetsAt: expiresAt,
+    full: used >= limit,
+  };
+  return {
+    allowance,
+    alreadyOnNetwork(kind: "vote" | "warning", id: string) {
+      return (
+        network.row?.[kind === "vote" ? "voted" : "warned"]?.includes(id) ??
+        false
+      );
+    },
+    async consume(writer: MutationCtx, kind: "vote" | "warning", id: string) {
+      for (const entry of [browser, network, global]) {
+        const { key, row } = entry;
+        const list = kind === "vote" ? "voted" : "warned";
+        const update = {
+          vote: row?.vote ?? 0,
+          warning: row?.warning ?? 0,
+          ...(entry === network
+            ? { [list]: [...(row?.[list] ?? []), id] }
+            : {}),
+        };
+        update[kind]++;
+        if (row) await writer.db.patch(row._id, update);
+        else
+          await writer.db.insert("dailyVoting", { key, expiresAt, ...update });
+      }
+      return {
+        ...allowance,
+        [kind]: allowance[kind] - 1,
+        full: used + 1 >= limit,
+      };
+    },
+  };
+}
+
+export const cleanDailyVoting = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const rows = await ctx.db
+      .query("dailyVoting")
+      .withIndex("by_expiry_key", (q) => q.lte("expiresAt", Date.now()))
+      .take(256);
+    for (const row of rows) await ctx.db.delete(row._id);
+    if (rows.length === 256)
+      await ctx.scheduler.runAfter(0, internal.ratings.cleanDailyVoting, {});
+    return null;
+  },
+});
+
 const privateRatingValidator = v.object({
   registered: v.boolean(),
   score: v.union(v.number(), v.null()),
@@ -361,10 +466,11 @@ export const privateRating = internalQuery({
     credentialHash: v.string(),
     now: v.number(),
     cooldownFor: v.optional(v.union(v.literal("vote"), v.literal("warning"))),
-    networkKey: v.optional(v.string()),
+    networkKey: v.string(),
   },
   returns: v.object({
     rating: privateRatingValidator,
+    allowance: allowanceValidator,
     cooldown: v.union(
       v.null(),
       v.object({
@@ -376,7 +482,11 @@ export const privateRating = internalQuery({
   handler: async (
     ctx,
     { term, memberId, credentialHash, now, cooldownFor, networkKey },
-  ): Promise<{ rating: PrivateRating; cooldown: RatingCooldown | null }> => {
+  ): Promise<{
+    rating: PrivateRating;
+    allowance: Allowance;
+    cooldown: RatingCooldown | null;
+  }> => {
     const week = assemblyVotingWeek(now);
     const guest = await findGuest(ctx, credentialHash);
     const { weekly, nextVoteAt, nextWarningAt } = await guestRatingCooldowns(
@@ -392,17 +502,20 @@ export const privateRating = internalQuery({
       nextVoteAt,
       nextWarningAt,
     };
-    if (!cooldownFor) return { rating: state, cooldown: null };
+    const usage = await dailyUsage(ctx, credentialHash, networkKey, now);
+    const { allowance } = usage;
+    if (!cooldownFor) return { rating: state, allowance, cooldown: null };
 
     const browser =
       (cooldownFor === "warning" ? state.nextWarningAt : state.nextVoteAt) ??
       now;
-    const networkExpiresAt = networkKey
-      ? (await networkCooldown(ctx, networkKey, week)).expiresAt
+    const networkExpiresAt = usage.alreadyOnNetwork(cooldownFor, memberId)
+      ? allowance.resetsAt
       : now;
     const later = Math.max(browser, networkExpiresAt);
     return {
       rating: state,
+      allowance,
       cooldown:
         later > now
           ? {
@@ -423,6 +536,7 @@ export const allowGuestCheck = internalMutation({
   handler: (ctx) => limiter.limit(ctx, "guestChecks"),
 });
 
+// Keep the handler for jobs queued before daily quotas replaced per-vote cleanup.
 export const expireNetworkCooldown = internalMutation({
   args: { cooldownId: v.id("ratingNetworkCooldowns") },
   returns: v.null(),
@@ -441,12 +555,17 @@ export const saveRating = internalMutation({
     credentialHash: v.string(),
     score: v.union(v.number(), v.literal("warning"), v.null()),
     verifiedChallenge: v.optional(v.object({ hash: v.optional(v.string()) })),
-    networkKey: v.optional(v.string()),
+    networkKey: v.string(),
   },
   returns: v.union(
     v.object({
       status: v.literal("ok"),
       rating: privateRatingValidator,
+      allowance: allowanceValidator,
+    }),
+    v.object({
+      status: v.literal("daily-limit"),
+      allowance: allowanceValidator,
     }),
     v.object({ status: v.literal("cooldown"), nextVoteAt: v.number() }),
     v.object({ status: v.literal("network-cooldown"), nextVoteAt: v.number() }),
@@ -461,16 +580,10 @@ export const saveRating = internalMutation({
   ),
   handler: async (
     ctx,
-    {
-      term,
-      memberId,
-      credentialHash,
-      score,
-      verifiedChallenge,
-      networkKey,
-    },
+    { term, memberId, credentialHash, score, verifiedChallenge, networkKey },
   ): Promise<RatingResponse> => {
     const now = Date.now();
+    if (!votingOpen(now)) return { status: "unavailable" };
     const week = assemblyVotingWeek(now);
     const weekStart = week.startsAt;
     if (
@@ -502,38 +615,32 @@ export const saveRating = internalMutation({
         };
     }
 
-    const { weekly: oldRating, nextVoteAt, nextWarningAt } =
-      await guestRatingCooldowns(ctx, { term, memberId }, guest?._id, week, now);
+    const {
+      weekly: oldRating,
+      nextVoteAt,
+      nextWarningAt,
+    } = await guestRatingCooldowns(
+      ctx,
+      { term, memberId },
+      guest?._id,
+      week,
+      now,
+    );
     const cooldown = score === "warning" ? nextWarningAt : nextVoteAt;
     if (score !== null && cooldown !== null) {
       return { status: "cooldown", nextVoteAt: cooldown };
     }
 
-    const expiresAt = Math.min(now + ratingCooldownMs, week.endsAt);
+    const usage = await dailyUsage(ctx, credentialHash, networkKey, now);
+    let allowance = usage.allowance;
+    const expiresAt = allowance.resetsAt;
     if (score !== null) {
-      if (!networkKey) return { status: "unavailable" };
-      const { weekly: network, expiresAt: networkExpiresAt } = await networkCooldown(
-        ctx, networkKey, week,
-      );
-      if (networkExpiresAt > now) {
-        return { status: "network-cooldown", nextVoteAt: networkExpiresAt };
-      }
-      let cooldownId;
-      if (network) {
-        cooldownId = network._id;
-        await ctx.db.patch(cooldownId, { expiresAt });
-      } else {
-        cooldownId = await ctx.db.insert("ratingNetworkCooldowns", {
-          key: networkKey,
-          weekStart,
-          expiresAt,
-        });
-      }
-      await ctx.scheduler.runAt(
-        expiresAt,
-        internal.ratings.expireNetworkCooldown,
-        { cooldownId },
-      );
+      const kind = score === "warning" ? "warning" : "vote";
+      if (usage.alreadyOnNetwork(kind, memberId))
+        return { status: "network-cooldown", nextVoteAt: expiresAt };
+      if (allowance.full || !allowance[kind])
+        return { status: "daily-limit", allowance };
+      allowance = await usage.consume(ctx, kind, memberId);
     }
 
     const guestId =
@@ -560,7 +667,7 @@ export const saveRating = internalMutation({
       nextWarningAt: score === "warning" ? expiresAt : nextWarningAt,
     };
     if (score === null && previousCount === 0 && previousWarnings === 0)
-      return { status: "ok", rating };
+      return { status: "ok", rating, allowance };
 
     const points = isVote ? score : 0;
     const countChange = score === null ? -previousCount : Number(isVote);
@@ -644,7 +751,7 @@ export const saveRating = internalMutation({
         weekStart,
         ...update,
       });
-    return { status: "ok", rating };
+    return { status: "ok", rating, allowance };
   },
 });
 

@@ -10,7 +10,7 @@ const belgradeTime = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 
-function belgradeTimeAsUtc(timestamp: number) {
+export function belgradeTimeAsUtc(timestamp: number) {
   const { year, month, day, hour, minute } = Object.fromEntries(
     belgradeTime
       .formatToParts(timestamp)
@@ -20,8 +20,16 @@ function belgradeTimeAsUtc(timestamp: number) {
 }
 
 function belgradeMidnight(utcMidnight: number) {
-  // Monday midnight and UTC midnight have the same offset in Belgrade.
+  // Belgrade changes its clocks after midnight, so UTC midnight still has the right offset.
   return utcMidnight - (belgradeTimeAsUtc(utcMidnight) - utcMidnight);
+}
+
+export function votingDay(timestamp: number) {
+  const local = Math.floor(belgradeTimeAsUtc(timestamp) / dayMs) * dayMs;
+  return {
+    startsAt: belgradeMidnight(local),
+    endsAt: belgradeMidnight(local + dayMs),
+  };
 }
 
 export function assemblyVotingWeek(timestamp: number) {

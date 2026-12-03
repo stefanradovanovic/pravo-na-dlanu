@@ -1,6 +1,7 @@
 "use client";
 
-import { ConvexProvider, useQuery } from "convex/react";
+import { votingHoursLabel } from "../use-voting-hours";
+import { useAssemblySnapshot } from "../use-assembly-snapshot";
 import { MoveHorizontal } from "lucide-react";
 import {
   useEffect,
@@ -18,8 +19,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
-import { api } from "../../../../../convex/_generated/api";
-import { pausedRanking, ratingClient, ratingNumber } from "../rating-client";
+
+import { pausedRanking, ratingNumber } from "../rating-client";
 import {
   rankDeputies,
   warningPointPenaltyLabel,
@@ -154,7 +155,8 @@ function RankingContent({ term, members, renderName }: RankingProps) {
   const currentWeek = useVotingWeek();
   const [period, setPeriod] = useState("current");
   const labelId = useId();
-  const firstVotingWeek = useQuery(api.ratings.firstVotingWeek, { term });
+  const current = useAssemblySnapshot(term, currentWeek);
+  const firstVotingWeek = current.data?.firstWeek;
   const options = useMemo(() => {
     const choices = [{ value: "current", label: "Текућа недеља" }];
     if (currentWeek !== undefined && firstVotingWeek != null) {
@@ -172,17 +174,14 @@ function RankingContent({ term, members, renderName }: RankingProps) {
   }, [firstVotingWeek, currentWeek]);
 
   const historical = period !== "current";
-  const liveTotals = useQuery(
-    api.ratings.ranking,
-    historical || currentWeek === undefined
-      ? "skip"
-      : { term, weekStart: currentWeek },
+  const archive = useAssemblySnapshot(
+    term,
+    historical ? Number(period) : undefined,
+    true,
   );
-  const archivedTotals = useQuery(
-    api.ratings.archivedRanking,
-    historical ? { term, weekStart: Number(period) } : "skip",
-  );
-  const totals = historical ? archivedTotals : liveTotals;
+  const selected = historical ? archive : current;
+  const archivedTotals = archive.data?.totals;
+  const totals = selected.data?.totals;
   const ranked =
     totals &&
     rankDeputies(
@@ -229,7 +228,26 @@ function RankingContent({ term, members, renderName }: RankingProps) {
       <p className="mb-2 text-sm text-muted-foreground">
         Свака опомена одузима {warningPointPenaltyLabel}.
       </p>
-      {ranked === undefined ? (
+      {!historical && current.data && (
+        <p className="mb-2 text-sm text-muted-foreground">
+          Последње ажурирање:{" "}
+          {new Intl.DateTimeFormat("sr-Cyrl-RS", {
+            timeZone: "Europe/Belgrade",
+            dateStyle: "short",
+            timeStyle: "short",
+          }).format(current.data.updatedAt)}
+          . {votingHoursLabel} Резултати се током гласања ажурирају на сваких{" "}
+          {current.data.intervalMinutes} минута.
+        </p>
+      )}
+      {selected.failed && (
+        <p role="status">
+          {selected.data
+            ? "Приказани су последњи доступни резултати."
+            : "Резултати тренутно нису доступни. Покушаћемо поново."}
+        </p>
+      )}
+      {ranked === undefined && selected.failed ? null : ranked === undefined ? (
         <p role="status">Учитавање…</p>
       ) : ranked.length === 0 ? (
         <p role="status">
@@ -276,10 +294,6 @@ export function RatingRanking(props: RankingProps) {
       </div>
     );
   }
-  if (!ratingClient) return <p role="status">Оцене тренутно нису доступне.</p>;
-  return (
-    <ConvexProvider client={ratingClient}>
-      <RankingContent {...props} />
-    </ConvexProvider>
-  );
+  if (pausedRanking) return <p role="status">Оцене тренутно нису доступне.</p>;
+  return <RankingContent {...props} />;
 }

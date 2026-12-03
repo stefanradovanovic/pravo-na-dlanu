@@ -1,6 +1,7 @@
 "use client";
 
-import { ConvexProvider, useQuery } from "convex/react";
+import { useVotingOpen, votingHoursLabel } from "./use-voting-hours";
+import { useAssemblySnapshot } from "./use-assembly-snapshot";
 import { Check, Flag, LoaderCircle, Star, Vote } from "lucide-react";
 import {
   startTransition,
@@ -19,10 +20,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Toolbar, ToolbarButton } from "@/components/ui/toolbar";
-import { api } from "../../../../convex/_generated/api";
+
 import {
   assemblyVotingPaused,
-  ratingCooldownHours,
+  dailyLimits,
+  type Allowance,
   ratingScores,
   type PrivateRating,
   type RatingChoice,
@@ -44,28 +46,20 @@ import "./member-rating.css";
 
 const storageKey = "assembly-rating-guest";
 const confirmationDuration = 3_000;
-const minuteMs = 60_000;
+
 const newGuest: PrivateRating = {
   registered: false,
   score: null,
   nextVoteAt: null,
   nextWarningAt: null,
 };
-const durationPlural = new Intl.PluralRules("sr-Cyrl-RS");
-
-type Countdown = {
-  source: RatingCooldown["source"];
-  endsAt: number;
-  minutesLeft: number;
-};
-
-function startCountdown(cooldown: RatingCooldown | null): Countdown | null {
-  if (!cooldown || cooldown.remainingMs <= 0) return null;
-  return {
-    source: cooldown.source,
-    endsAt: performance.now() + cooldown.remainingMs,
-    minutesLeft: Math.ceil(cooldown.remainingMs / minuteMs),
-  };
+function Remaining({ allowance }: { allowance: Allowance }) {
+  return (
+    <p className="text-sm text-muted-foreground" aria-live="polite">
+      Преостало данас · Оцене {allowance.vote}/{dailyLimits.vote} · Опомене{" "}
+      {allowance.warning}/{dailyLimits.warning}
+    </p>
+  );
 }
 
 function cooldownFromRead(
@@ -82,27 +76,11 @@ function cooldownFromRead(
     : { source: "browser" as const, remainingMs: next - Date.now() };
 }
 
-function remainingTime(minutesLeft: number) {
-  const hours = Math.floor(minutesLeft / 60);
-  const minutes = minutesLeft % 60;
-  const hoursForm = durationPlural.select(hours);
-  const hourUnit =
-    hoursForm === "one" ? "сат" : hoursForm === "few" ? "сата" : "сати";
-  const minuteUnit =
-    durationPlural.select(minutes) === "one" ? "минут" : "минута";
-  return [
-    hours ? `${hours} ${hourUnit}` : "",
-    minutes ? `${minutes} ${minuteUnit}` : "",
-  ]
-    .filter(Boolean)
-    .join(" и ");
-}
-
 function CooldownMessage({
   countdown,
   warning,
 }: {
-  countdown: Countdown;
+  countdown: RatingCooldown;
   warning: boolean;
 }) {
   const browserTitle = warning
@@ -118,12 +96,7 @@ function CooldownMessage({
       className="rounded-md bg-destructive/10 px-3 py-2 text-destructive"
     >
       <p className="font-semibold">{title}</p>
-      <p>
-        {warning
-          ? "Овом посланику можете поново изрећи опомену за "
-          : "За овог посланика можете поново гласати за "}
-        <strong>{remainingTime(countdown.minutesLeft)}</strong>.
-      </p>
+      <p>Следеће гласање је сутра од 18.00.</p>
     </div>
   );
 }
@@ -147,6 +120,48 @@ async function guestCredential() {
   return navigator.locks
     ? navigator.locks.request(storageKey, remember)
     : remember();
+}
+
+// Keep only the latest dialog read, in memory. Every submission is checked by Convex.
+let lastRead:
+  { key: string; until: number; response: Promise<RatingResponse> } | undefined;
+function dialogRead(
+  endpoint: URL,
+  term: number,
+  memberId: string,
+  credential: string | null,
+  cooldownFor: RatingKind,
+) {
+  const key = JSON.stringify([
+    endpoint.href,
+    term,
+    memberId,
+    credential,
+    cooldownFor,
+  ]);
+  if (lastRead?.key === key && lastRead.until > Date.now())
+    return lastRead.response;
+  // A second dialog can join a pending read. Each caller ignores results after unmount.
+  const response = ratingRequest(endpoint, {
+    operation: "read",
+    term,
+    memberId,
+    credential: credential ?? crypto.randomUUID(),
+    cooldownFor,
+  });
+  const entry = { key, until: Date.now() + 60000, response };
+  lastRead = entry;
+  void response.then(
+    (value) => {
+      if (value.status === "ok")
+        entry.until = Math.min(entry.until, value.allowance.resetsAt);
+      else entry.until = 0;
+    },
+    () => {
+      entry.until = 0;
+    },
+  );
+  return response;
 }
 
 async function ratingRequest(
@@ -181,10 +196,8 @@ function PublishedRating({
   memberId: string;
 }) {
   const weekStart = useVotingWeek();
-  const published = useQuery(
-    api.ratings.result,
-    weekStart === undefined ? "skip" : { term, memberId, weekStart },
-  );
+  const { data } = useAssemblySnapshot(term, weekStart);
+  const published = data?.profiles.find((row) => row.memberId === memberId);
   return published?.sum == null ? null : (
     <RatingSummary sum={published.sum} count={published.count} />
   );
@@ -218,13 +231,14 @@ function RatingChoices({
   warning: boolean;
   showChoices: boolean;
   onVote: (record: () => Promise<void>) => void;
-  onRecorded: (ripple: boolean) => void;
+  onRecorded: (ripple: boolean, allowance: Allowance) => void;
 }) {
   const memberId = member.id;
   const cooldownFor = warning ? "warning" : "vote";
   const [initialCredential] = useState(readCredential);
   const [current, setCurrent] = useState<PrivateRating | null>(null);
-  const [cooldown, setCooldown] = useState<Countdown | null>(null);
+  const [cooldown, setCooldown] = useState<RatingCooldown | null>(null);
+  const [allowance, setAllowance] = useState<Allowance | null>(null);
   const [readFailed, setReadFailed] = useState(false);
   const [completeVerification, setCompleteVerification] = useState<
     ((token: string | null) => void) | null
@@ -235,23 +249,14 @@ function RatingChoices({
 
   useEffect(() => {
     const controller = new AbortController();
-    void ratingRequest(
-      endpoint,
-      {
-        operation: "read",
-        term,
-        memberId,
-        credential: initialCredential ?? crypto.randomUUID(),
-        cooldownFor,
-      },
-      controller.signal,
-    )
+    void dialogRead(endpoint, term, memberId, initialCredential, cooldownFor)
       .then((response) => {
         if (controller.signal.aborted) return;
         if (response.status !== "ok") setReadFailed(true);
         else {
           setCurrent(response.rating);
-          setCooldown(startCountdown(cooldownFromRead(response, cooldownFor)));
+          setAllowance(response.allowance);
+          setCooldown(cooldownFromRead(response, cooldownFor));
         }
       })
       .catch(() => {
@@ -259,30 +264,6 @@ function RatingChoices({
       });
     return () => controller.abort();
   }, [cooldownFor, endpoint, initialCredential, memberId, term]);
-
-  useEffect(() => {
-    if (!cooldown) return;
-    const delay =
-      cooldown.endsAt -
-      performance.now() -
-      (cooldown.minutesLeft - 1) * minuteMs;
-    const timer = window.setTimeout(
-      () => {
-        const minutesLeft = Math.ceil(
-          (cooldown.endsAt - performance.now()) / minuteMs,
-        );
-        setCooldown((current) =>
-          current !== cooldown
-            ? current
-            : minutesLeft > 0
-              ? { ...cooldown, minutesLeft }
-              : null,
-        );
-      },
-      Math.max(1, Math.ceil(delay)),
-    );
-    return () => window.clearTimeout(timer);
-  }, [cooldown]);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
@@ -305,18 +286,20 @@ function RatingChoices({
       request.signal,
     ).catch(() => null);
     if (request.signal.aborted) return;
-    if (response?.status === "ok") return true;
+    lastRead = undefined;
+    if (response?.status === "ok") return response.allowance;
+    if (response?.status === "daily-limit") {
+      setAllowance(response.allowance);
+      return;
+    }
     if (
       response?.status === "cooldown" ||
       response?.status === "network-cooldown"
     ) {
-      setCooldown(
-        startCountdown({
-          source:
-            response.status === "network-cooldown" ? "network" : "browser",
-          remainingMs: response.remainingMs ?? response.nextVoteAt - Date.now(),
-        }),
-      );
+      setCooldown({
+        source: response.status === "network-cooldown" ? "network" : "browser",
+        remainingMs: response.remainingMs ?? response.nextVoteAt - Date.now(),
+      });
       return;
     }
     if (!response) {
@@ -344,7 +327,7 @@ function RatingChoices({
       try {
         const recorded = await record(request, score);
         if (recorded && !request.signal.aborted) {
-          startTransition(() => onRecorded(ripple));
+          startTransition(() => onRecorded(ripple, recorded));
         }
       } finally {
         activeRequest.current = null;
@@ -363,7 +346,10 @@ function RatingChoices({
     }
 
     let previous = current;
-    if (!previous || credential !== initialCredential) {
+    if (
+      !previous ||
+      (initialCredential !== null && credential !== initialCredential)
+    ) {
       try {
         const response = await ratingRequest(
           endpoint,
@@ -375,9 +361,8 @@ function RatingChoices({
           previous = response.rating;
           setCurrent(previous);
           setReadFailed(false);
-          const countdown = startCountdown(
-            cooldownFromRead(response, cooldownFor),
-          );
+          setAllowance(response.allowance);
+          const countdown = cooldownFromRead(response, cooldownFor);
           if (countdown) {
             setCooldown(countdown);
             return;
@@ -438,7 +423,17 @@ function RatingChoices({
         {warning ? "Опомена за посланика" : "Оцена рада"}
       </DialogTitle>
       <DialogDescription>{member.name}</DialogDescription>
-      {cooldown ? (
+      {allowance && <Remaining allowance={allowance} />}
+      {allowance?.full ? (
+        <p role="alert">
+          Достигнут је укупан дневни лимит гласања. Гласање се наставља сутра.
+        </p>
+      ) : allowance?.[cooldownFor] === 0 ? (
+        <p role="alert">
+          Дневни лимит за овај прегледач или мрежу је достигнут. Покушајте
+          поново сутра.
+        </p>
+      ) : cooldown ? (
         <CooldownMessage countdown={cooldown} warning={warning} />
       ) : loading ? (
         <p role="status" className="text-muted-foreground">
@@ -485,7 +480,7 @@ function RatingChoices({
 }
 
 type RatingAction = "profile" | "vote" | "warning";
-type SavedRating = { status: "saved"; ripple: boolean };
+type SavedRating = { status: "saved"; ripple: boolean; allowance?: Allowance };
 type RatingNotice = SavedRating | { status: "saving" };
 
 function SavingRating({ name }: { name: string }) {
@@ -515,8 +510,8 @@ function ratingNotice(action: RatingAction) {
   return {
     title: warning ? "Ваша опомена је забележена." : "Ваш глас је забележен.",
     description: warning
-      ? `Ова опомена одузима ${warningPointPenaltyLabel} на ранг-листи. Можете поново да опоменете овог посланика за ${ratingCooldownHours} сата, а најкасније у понедељак у 00.00.`
-      : `Можете поново да оцените рад овог посланика за ${ratingCooldownHours} сата, а најкасније у понедељак у 00.00.`,
+      ? `Ова опомена одузима ${warningPointPenaltyLabel} на ранг-листи. Можете поново да опоменете овог посланика сутра током гласања.`
+      : `Можете поново да оцените рад овог посланика сутра током гласања.`,
   };
 }
 
@@ -625,6 +620,9 @@ function RatingDialog({
               <strong className="block">{member.name}</strong>
               {notice.description}
             </DialogDescription>
+            {feedback?.allowance && (
+              <Remaining allowance={feedback.allowance} />
+            )}
           </div>
         )}
         {!configuration && (
@@ -642,7 +640,9 @@ function RatingDialog({
             siteKey={configuration.siteKey}
             showChoices={!displayedFeedback}
             onVote={showVoteConfirmation}
-            onRecorded={(ripple) => setFeedback({ status: "saved", ripple })}
+            onRecorded={(ripple, allowance) =>
+              setFeedback({ status: "saved", ripple, allowance })
+            }
           />
         )}
       </DialogContent>
@@ -706,8 +706,14 @@ export function CardRatingActions({
   term: number;
   onDialogCoveredChange?: (covered: boolean) => void;
 }) {
-  if (assemblyVotingPaused)
-    return <p className="text-center">{pauseTitle}.</p>;
+  const open = useVotingOpen();
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current && !open) onDialogCoveredChange?.(false);
+    wasOpen.current = open;
+  }, [open, onDialogCoveredChange]);
+  if (assemblyVotingPaused) return <p className="text-center">{pauseTitle}.</p>;
+  if (!open) return <p className="text-center">{votingHoursLabel}</p>;
   return (
     <div
       className="assembly-card-actions"
@@ -737,6 +743,7 @@ export function MemberRating({
   member: Member;
   term: number;
 }) {
+  const open = useVotingOpen();
   if (assemblyVotingPaused) {
     const total =
       pausedRanking?.term === term &&
@@ -748,13 +755,16 @@ export function MemberRating({
       </div>
     );
   }
-  if (!configuration) return null;
+
   return (
     <div className="assembly-rating-control">
-      <RatingDialog member={member} term={term} />
-      <ConvexProvider client={configuration.client}>
-        <PublishedRating term={term} memberId={member.id} />
-      </ConvexProvider>
+      {open ? (
+        <RatingDialog member={member} term={term} />
+      ) : (
+        <span>{votingHoursLabel}</span>
+      )}
+
+      <PublishedRating term={term} memberId={member.id} />
     </div>
   );
 }
