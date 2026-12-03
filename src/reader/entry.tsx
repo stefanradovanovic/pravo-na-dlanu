@@ -2,6 +2,7 @@ import { inject } from "@vercel/analytics";
 import { hydrateRoot } from "react-dom/client";
 import { ReaderControl, type ReaderControlProps } from "./controls";
 import { BackToTop } from "@/components/back-to-top";
+import { supportControls } from "@/reader/support-controls";
 import { HeaderSearch } from "@/components/header-search";
 import { SiteNavigationGroup } from "@/components/site-navigation-group";
 import { siteNavigation } from "@/components/site-navigation";
@@ -17,6 +18,11 @@ if (process.env.VERCEL === "1") {
 
 const topControl = document.getElementById("site-top-control");
 if (topControl) hydrateRoot(topControl, <BackToTop />);
+
+for (const [id, content] of Object.entries(supportControls)) {
+  const shell = document.getElementById(id);
+  if (shell) hydrateRoot(shell, content, { identifierPrefix: id });
+}
 
 const headerSearch = document.getElementById("site-header-search");
 if (headerSearch) {

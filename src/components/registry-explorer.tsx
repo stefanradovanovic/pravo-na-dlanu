@@ -255,6 +255,7 @@ export function RegistryExplorer({
         <div className="catalog-intro-copy">
           <div className="eyebrow">БИБЛИОТЕКА ПРОПИСА</div>
           <h1>Упознајте своја права.</h1>
+          {headerAction}
           <p className="heading-description">
             Пронађите пропис, прочитајте цео текст и проверите извор.
           </p>
@@ -415,7 +416,6 @@ export function RegistryExplorer({
                 </TabsTrigger>
               </TabsList>
             </div>
-            {headerAction && <div>{headerAction}</div>}
             <TabsContent value={showingMap ? "map" : "list"}>
               <div className="collection-bar">
                 <div className="collection-summary">

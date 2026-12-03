@@ -78,7 +78,7 @@ export function HeaderSearch() {
       <Button
         type="button"
         ref={trigger}
-        size="icon"
+        size="icon-sm"
         variant="ghost"
         className="header-search-trigger"
         aria-label="Претражи прописе"
@@ -101,7 +101,7 @@ export function HeaderSearch() {
           <summary
             aria-label="Претражи прописе"
             aria-controls={searchFormId}
-            className={buttonVariants({ variant: "ghost", size: "icon" })}
+            className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
           >
             <Search size={21} aria-hidden="true" />
           </summary>

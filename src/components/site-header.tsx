@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Scale } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { ProjectSupport } from "./project-support";
 import { HeaderSearch } from "./header-search";
 import { SiteNavigationGroup } from "./site-navigation-group";
 import { ThemeToggle } from "./theme-toggle";
@@ -78,6 +79,9 @@ export function SiteHeader() {
         })}
       </nav>
       <div className="site-header-actions">
+        <div id="site-support" className="contents">
+          <ProjectSupport />
+        </div>
         <div id="site-header-search" className="contents">
           <HeaderSearch />
         </div>
@@ -90,7 +94,7 @@ export function SiteHeader() {
           aria-label="Мени"
           className={buttonVariants({
             variant: "ghost",
-            size: "icon",
+            size: "icon-sm",
             className: "mobile-navigation-trigger",
           })}
         >

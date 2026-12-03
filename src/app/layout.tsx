@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { SupportBanner } from "@/components/support-banner";
+import "@/components/support-banner.css";
 import { SiteHeader } from "@/components/site-header";
 import { BackToTop } from "@/components/back-to-top";
 import { MobileNavigation } from "@/components/mobile-navigation";
@@ -44,7 +46,12 @@ export default function RootLayout({
           Пређи на садржај
         </a>
         <div id="page-top" aria-hidden="true" />
-        <SiteHeader />
+        <div className="site-masthead">
+          <div id="site-support-banner">
+            <SupportBanner />
+          </div>
+          <SiteHeader />
+        </div>
         {children}
         <footer className="site-footer">
           <span>© 2026 Право на длану</span>
