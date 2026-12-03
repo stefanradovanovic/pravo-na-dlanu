@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import type { formatVotingCountdown } from "@/lib/assembly-voting-week";
-import { addChamberCards, type CardPlacement } from "./chamber-cards";
+import {
+  addChamberCards,
+  type CardPlacement,
+  type CardTile,
+} from "./chamber-cards";
 import type { DeputyCard, CardArtwork } from "./deputy-card";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { breccia, timber, marble, wool } from "./chamber-textures";
@@ -69,6 +73,7 @@ export function mountSeatCards(
   viewerEye: THREE.Vector3,
   artwork: CardArtwork,
   redraw: () => void,
+  previousTiles?: ReadonlyMap<string, CardTile>,
 ) {
   const placements: CardPlacement[] = [];
   for (const member of occupants) {
@@ -87,7 +92,14 @@ export function mountSeatCards(
       placements.push({ ...member, ...spot, yaw: spot.yaw + Math.PI });
     }
   }
-  return addChamberCards(scene, placements, viewerEye, artwork, redraw);
+  return addChamberCards(
+    scene,
+    placements,
+    viewerEye,
+    artwork,
+    redraw,
+    previousTiles,
+  );
 }
 
 export function buildInterior(

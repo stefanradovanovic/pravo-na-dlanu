@@ -378,12 +378,28 @@ test("travel across the chamber lands at the selected deputy's seat", async ({
   await page.clock.pauseAt(new Date("2026-12-01T12:01:00Z"));
   // The departing cards stay visible during flight. Repainting offscreen
   // card sheets here competes with camera frames, particularly on phones.
-  const flightPaints = await page.evaluateHandle(() => {
-    const counter = { count: 0 };
+  const cardSheetWork = await page.evaluateHandle(() => {
+    const counter = { paints: 0, copies: 0 };
     const clear = CanvasRenderingContext2D.prototype.clearRect;
     CanvasRenderingContext2D.prototype.clearRect = function (x, y, w, h) {
-      if (!this.canvas.isConnected && w === 192 && h === 270) counter.count++;
+      if (!this.canvas.isConnected && w === 192 && h === 270) counter.paints++;
       clear.call(this, x, y, w, h);
+    };
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (
+      image: CanvasImageSource,
+      ...coordinates: number[]
+    ) {
+      if (
+        !this.canvas.isConnected &&
+        image instanceof HTMLCanvasElement &&
+        coordinates.length === 8 &&
+        coordinates[6] === 192 &&
+        coordinates[7] === 270
+      ) {
+        counter.copies++;
+      }
+      Reflect.apply(draw, this, [image, ...coordinates]);
     };
     return counter;
   });
@@ -393,13 +409,15 @@ test("travel across the chamber lands at the selected deputy's seat", async ({
     view.getByRole("region", { name: "Чупић Александар" }),
   ).toBeVisible();
   await page.clock.runFor(240);
-  expect(await flightPaints.evaluate((counter) => counter.count)).toBe(0);
+  expect(await cardSheetWork.jsonValue()).toEqual({ paints: 0, copies: 0 });
   const departure = await image();
   await page.clock.runFor(240);
   const crossing = await image();
   expect(departure.equals(origin)).toBe(false);
   expect(crossing.equals(departure)).toBe(false);
   await page.clock.runFor(650);
+  const landingWork = await cardSheetWork.jsonValue();
+  expect(landingWork.copies).toBeGreaterThan(landingWork.paints);
   const landed = await image();
   expect(landed.equals(crossing)).toBe(false);
   // Compare the landing with an instant visit in the same rendered chamber.
