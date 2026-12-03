@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { formatVotingCountdown } from "@/lib/assembly-voting-week";
-import { type CardPlacement } from "./chamber-cards";
-import type { DeputyCard } from "./deputy-card";
+import { addChamberCards, type CardPlacement } from "./chamber-cards";
+import type { DeputyCard, CardArtwork } from "./deputy-card";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { breccia, timber, marble, wool } from "./chamber-textures";
 import {
@@ -61,13 +61,33 @@ export function presidingSeat(bench: number) {
   };
 }
 
-export function placeChamberCards(rows: number[][], occupants: ChamberOccupant[]): CardPlacement[] {
-  return occupants.map((member) => {
+export function mountSeatCards(
+  scene: THREE.Scene,
+  rows: number[][],
+  occupants: ChamberOccupant[],
+  viewer: ChamberPlace,
+  viewerEye: THREE.Vector3,
+  artwork: CardArtwork,
+  redraw: () => void,
+) {
+  const placements: CardPlacement[] = [];
+  for (const member of occupants) {
     const { seat } = member;
-    if ("bench" in seat) return { ...member, ...presidingSeat(seat.bench) };
-    const spot = seatPlacement(seat, rows[seat.sector][seat.row]);
-    return { ...member, ...spot, yaw: spot.yaw + Math.PI };
-  });
+    if ("bench" in seat) {
+      if ("bench" in viewer && seat.bench === viewer.bench) continue;
+      placements.push({ ...member, ...presidingSeat(seat.bench) });
+    } else if (
+      "bench" in viewer ||
+      seat.sector !== viewer.sector ||
+      seat.row !== viewer.row ||
+      seat.index !== viewer.index
+    ) {
+      const count = rows[seat.sector][seat.row];
+      const spot = seatPlacement(seat, count);
+      placements.push({ ...member, ...spot, yaw: spot.yaw + Math.PI });
+    }
+  }
+  return addChamberCards(scene, placements, viewerEye, artwork, redraw);
 }
 
 export function buildInterior(

@@ -376,12 +376,24 @@ test("travel across the chamber lands at the selected deputy's seat", async ({
   for (let step = 0; step < 3; step++) await scene.press("ArrowDown");
   const origin = await image();
   await page.clock.pauseAt(new Date("2026-12-01T12:01:00Z"));
+  // The departing cards stay visible during flight. Repainting offscreen
+  // card sheets here competes with camera frames, particularly on phones.
+  const flightPaints = await page.evaluateHandle(() => {
+    const counter = { count: 0 };
+    const clear = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function (x, y, w, h) {
+      if (!this.canvas.isConnected && w === 192 && h === 270) counter.count++;
+      clear.call(this, x, y, w, h);
+    };
+    return counter;
+  });
   if (hasTouch) await page.touchscreen.tap(width / 2, height * 0.285);
   else await page.mouse.click(width / 2, height * 0.285);
   await expect(
     view.getByRole("region", { name: "Чупић Александар" }),
   ).toBeVisible();
   await page.clock.runFor(240);
+  expect(await flightPaints.evaluate((counter) => counter.count)).toBe(0);
   const departure = await image();
   await page.clock.runFor(240);
   const crossing = await image();
