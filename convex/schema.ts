@@ -26,12 +26,19 @@ export default defineSchema({
     voteCount: v.optional(v.number()),
     warnings: v.optional(v.number()),
     voteSum: v.optional(v.number()),
-  }).index("by_deputy_guest_and_week", [
-    "term",
-    "memberId",
-    "guestId",
-    "weekStart",
-  ]),
+  })
+    .index("by_deputy_guest_and_week", [
+      "term",
+      "memberId",
+      "guestId",
+      "weekStart",
+    ])
+    .index("by_deputy_week_and_warnings", [
+      "term",
+      "memberId",
+      "weekStart",
+      "warnings",
+    ]),
   deputyRatingEvents: defineTable({
     ...deputy,
     weekStart: v.number(),
@@ -46,6 +53,7 @@ export default defineSchema({
     count: v.number(),
     sum: v.number(),
     warnings: v.optional(v.number()),
+    rankingWarnings: v.optional(v.number()),
     changedGuests: v.array(v.id("ratingGuests")),
     publicationScheduled: v.boolean(),
   }).index("by_term_week_and_deputy", ["term", "weekStart", "memberId"]),

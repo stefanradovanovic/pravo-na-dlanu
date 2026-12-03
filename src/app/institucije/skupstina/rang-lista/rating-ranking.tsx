@@ -17,11 +17,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { isPresidingOfficer } from "@/lib/assembly-presidium";
 import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
 import { api } from "../../../../../convex/_generated/api";
 import { ratingClient, ratingNumber } from "../rating-client";
-import { rankDeputies, type RankingMember } from "../deputy-ranking";
+import {
+  rankDeputies,
+  warningPointPenaltyLabel,
+  type RankingMember,
+} from "../deputy-ranking";
 import { useVotingWeek } from "../use-voting-week";
 import "./rating-ranking.css";
 
@@ -40,11 +43,9 @@ type RankingProps = {
 };
 
 function RankingTable({
-  term,
   ranked,
   renderName,
 }: {
-  term: number;
   ranked: ReturnType<typeof rankDeputies>;
   renderName: NonNullable<RankingProps["renderName"]>;
 }) {
@@ -85,7 +86,7 @@ function RankingTable({
         tabIndex={overflow.horizontal || overflow.vertical ? 0 : undefined}
       >
         <table
-          aria-label="Ранг-листа по укупном броју поена"
+          aria-label="Ранг-листа по нето поенима"
           className="assembly-ranking"
           ref={tableRef}
         >
@@ -93,9 +94,14 @@ function RankingTable({
             <tr>
               <th scope="col">Место</th>
               <th scope="col">Посланик</th>
-              <th scope="col" aria-sort="descending">
-                Поени
+              <th
+                scope="col"
+                aria-sort="descending"
+                className="whitespace-nowrap"
+              >
+                Нето поени
               </th>
+              <th scope="col">Поени</th>
               <th scope="col">Опомене</th>
               <th scope="col">Просек</th>
               <th scope="col" className="whitespace-nowrap">
@@ -104,24 +110,25 @@ function RankingTable({
             </tr>
           </thead>
           <tbody>
-            {ranked.map(({ memberId, name, count, sum, place, warnings }) => (
-              <tr key={memberId}>
-                <td>{place === null ? "—" : ratingNumber.format(place)}</td>
-                <th scope="row">{renderName(memberId, name)}</th>
-                <td>
-                  <strong>{ratingNumber.format(sum)}</strong>
-                </td>
-                <td>
-                  {warnings === 0 && isPresidingOfficer(term, memberId)
-                    ? "-"
-                    : ratingNumber.format(warnings)}
-                </td>
-                <td>
-                  {count > 0 ? averageRatingFormat.format(sum / count) : "—"}
-                </td>
-                <td>{ratingNumber.format(count)}</td>
-              </tr>
-            ))}
+            {ranked.map(
+              ({ memberId, name, count, sum, place, warnings, netPoints }) => (
+                <tr key={memberId}>
+                  <td>{place === null ? "—" : ratingNumber.format(place)}</td>
+                  <th scope="row">{renderName(memberId, name)}</th>
+                  <td>
+                    <strong>
+                      {place === null ? "—" : ratingNumber.format(netPoints)}
+                    </strong>
+                  </td>
+                  <td>{ratingNumber.format(sum)}</td>
+                  <td>{ratingNumber.format(warnings)}</td>
+                  <td>
+                    {count > 0 ? averageRatingFormat.format(sum / count) : "—"}
+                  </td>
+                  <td>{ratingNumber.format(count)}</td>
+                </tr>
+              ),
+            )}
           </tbody>
         </table>
       </div>
@@ -205,6 +212,10 @@ function RankingContent({ term, members, renderName }: RankingProps) {
           </Select>
         </div>
       )}
+      <p className="mb-2 text-sm text-muted-foreground">
+        Свака опомена одузима {warningPointPenaltyLabel}. По посланику се
+        рачуна једна опомена истог посетиоца недељно.
+      </p>
       {ranked === undefined ? (
         <p role="status">Учитавање…</p>
       ) : ranked.length === 0 ? (
@@ -216,7 +227,6 @@ function RankingContent({ term, members, renderName }: RankingProps) {
       ) : (
         <RankingTable
           key={period}
-          term={term}
           ranked={ranked}
           renderName={(memberId, name) => {
             if (!currentMemberIds.has(memberId)) return name;

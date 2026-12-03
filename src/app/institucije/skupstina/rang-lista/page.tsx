@@ -7,7 +7,7 @@ export const metadata = {
   ...siteMetadata("/institucije/skupstina/rang-lista"),
   title: "Ранг-листа",
   description:
-    "Недељна ранг-листа народних посланика по укупном броју поена, са просечном оценом и бројем оцена и опомена посетилаца.",
+    "Недељна ранг-листа народних посланика по нето поенима, са укупним поенима, просечном оценом и бројем гласова и опомена посетилаца.",
 };
 
 export default function AssemblyRankingPage() {
@@ -15,7 +15,7 @@ export default function AssemblyRankingPage() {
     <AssemblyShell
       title={metadata.title}
       backHref="/institucije/skupstina#mapa-poslanika"
-      description="Посланици по укупном броју поена"
+      description="Посланици по нето поенима"
       accessedAt={directory.accessedAt}
     >
       <RatingRanking

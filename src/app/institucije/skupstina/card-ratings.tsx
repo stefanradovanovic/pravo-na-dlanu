@@ -39,22 +39,17 @@ function LiveStandings({ term, members, children }: Props) {
   const standings = useMemo(() => {
     if (weekStart === undefined || !totals) return undefined;
     const ranked = rankDeputies(members, totals);
-    const places = new Map(ranked.map((row) => [row.memberId, row.place]));
     const cards = new Map<string, CardStats>(
-      totals.map((row) => [
-        row.memberId,
-        {
-          place: places.get(row.memberId) ?? null,
-          sum: row.sum,
-          count: row.count,
-          warnings: row.warnings ?? 0,
-        },
+      ranked.map(({ memberId, place, sum, count, warnings }) => [
+        memberId,
+        { place, sum, count, warnings },
       ]),
     );
-    const topDeputies = ranked.slice(0, 5).flatMap(
-      ({ memberId, name, place, sum }) =>
-        place === null ? [] : [{ memberId, name, place, sum }],
-    );
+    const topDeputies = ranked
+      .slice(0, 5)
+      .flatMap(({ memberId, name, place, netPoints }) =>
+        place === null ? [] : [{ memberId, name, place, netPoints }],
+      );
     return { cards, topDeputies, weekStart };
   }, [members, totals, weekStart]);
   return <Standings value={standings}>{children}</Standings>;

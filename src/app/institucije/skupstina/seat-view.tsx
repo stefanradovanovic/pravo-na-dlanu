@@ -369,9 +369,9 @@ export function SeatView({
           <section aria-label="Топ 5" className="sr-only">
             {topDeputies?.length ? (
               <ul>
-                {topDeputies.map(({ memberId, name, place, sum }) => (
+                {topDeputies.map(({ memberId, name, place, netPoints }) => (
                   <li key={memberId}>
-                    {place}. {name} · Поени {ratingNumber.format(sum)}
+                    {place}. {name} · Нето поени {ratingNumber.format(netPoints)}
                   </li>
                 ))}
               </ul>
