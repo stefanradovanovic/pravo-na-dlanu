@@ -35,6 +35,7 @@
   }
   .ui-button:focus-visible,
   .ui-input:focus-visible,
+  .ui-time-input:focus-within,
   .ui-select-trigger:focus-visible,
   .ui-tab:focus-visible,
   .ui-accordion-trigger:focus-visible {
@@ -113,7 +114,8 @@
     color: var(--muted-foreground);
     opacity: 1;
   }
-  .ui-input:disabled {
+  .ui-input:disabled,
+  .ui-time-input[data-disabled] {
     opacity: 0.5;
     cursor: not-allowed;
     background: var(--muted);
@@ -121,6 +123,25 @@
   .ui-input[aria-invalid="true"],
   .ui-select-trigger[aria-invalid="true"] {
     border-color: var(--destructive);
+  }
+  .ui-time-input {
+    display: flex;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .ui-time-input input[data-slot="time-input-segment"] {
+    width: calc(2ch + 2 * var(--space-1));
+    border: 0;
+    padding: 0 var(--space-1);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: inherit;
+    text-align: center;
+  }
+  .ui-time-input [data-slot="time-input-segment"]:focus {
+    outline: 1px solid var(--ring);
+    outline-offset: -1px;
   }
   .ui-tabs {
     display: flex;

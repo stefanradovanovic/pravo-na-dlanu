@@ -3,7 +3,10 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 375, height: 810 } });
+  const page = await browser.newPage({
+    locale: "en-US",
+    viewport: { width: 320, height: 810 },
+  });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const origin = `http://127.0.0.1:${process.env.ASSEMBLY_DASHBOARD_PORT || 8788}`;
@@ -17,7 +20,23 @@ try {
   const original = await page.evaluate(() => window.dashboardSettings);
   assert.equal(original.notice, "");
   assert.equal(original.schedule.paused, false);
-  assert.equal(await page.evaluate(() => document.body.scrollWidth), 375);
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 320);
+  const startTime = page.getByRole("group", { name: "Почетак" });
+  const endTime = page.getByRole("group", { name: "Крај" });
+  async function assertTimeLayout() {
+    const start = await startTime.boundingBox();
+    const end = await endTime.boundingBox();
+    assert.equal(start.y, end.y);
+    assert.ok(end.x >= start.x + start.width);
+    assert.ok(end.x - start.x - start.width <= 16);
+  }
+  await assertTimeLayout();
+  for (const field of [startTime, endTime]) {
+    const segments = field.getByRole("spinbutton");
+    assert.equal(await segments.count(), 2);
+    assert.equal(await segments.first().getAttribute("aria-valuemax"), "23");
+    assert.equal(await segments.last().getAttribute("aria-valuemax"), "59");
+  }
   await page.evaluate(
     async (socketUrl) => {
       window.notices = [];
@@ -40,10 +59,15 @@ try {
     () => window.notices.length >= 3 && window.notices.at(-1) === "",
   );
 
+  const saveTime = page.getByRole("button", { name: "Закажи за данас" });
+  async function enterTime(field, time) {
+    await field.getByRole("spinbutton", { name: "сат", exact: true }).focus();
+    for (const digit of time.replace(":", "")) await page.keyboard.press(digit);
+  }
   async function schedule(start, end) {
-    await page.locator("#hours input").first().fill(start);
-    await page.locator("#hours input").last().fill(end);
-    await page.getByText("Закажи за данас").click();
+    await enterTime(startTime, start);
+    await enterTime(endTime, end);
+    await saveTime.click();
     await page.waitForFunction(
       (start) => window.dashboardSettings.schedule.start === start,
       Number(start.slice(0, 2)) * 60 + Number(start.slice(3)),
@@ -57,6 +81,9 @@ try {
   assert.equal(confirmed.schedule.end, 1035);
   assert.ok(Number.isSafeInteger(confirmed.now));
   assert.ok(Number.isSafeInteger(confirmed.received));
+  await enterTime(endTime, "13:30");
+  assert.ok(await saveTime.isDisabled());
+  await page.locator("#hours").getByText("Одустани").click();
   await page.getByText("Паузирај гласање").click();
   await page.getByText("Настави по распореду").waitFor();
   const d = await (await page.request.get(url + "/data")).json();
@@ -65,7 +92,8 @@ try {
   assert.deepEqual(Object.keys(d).sort(), ["now", "settings"]);
   await page.getByText("Настави по распореду").click();
   await page.getByText("Паузирај гласање").waitFor();
-  await schedule("18:00", "20:00");
+  await schedule("18:00", "00:00");
+  assert.equal(await page.evaluate(() => window.dashboardSettings.schedule.end), 1440);
   await page.getByText("Уклони термин").click();
   await page.locator("#hours").getByText("Нема термина").waitFor();
   async function setLimits(vote, warning) {
@@ -146,6 +174,7 @@ try {
   assert.equal(reads, 3);
   await page.setViewportSize({ width: 1280, height: 800 });
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 1280);
+  await assertTimeLayout();
   assert.deepEqual(errors, []);
   console.log(
     "Verified mobile and desktop layout, LCD publish/clear and live schedule, pause and resume.",

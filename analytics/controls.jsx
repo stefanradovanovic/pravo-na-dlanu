@@ -4,8 +4,10 @@ import { term } from "../content/assembly-directory.json";
 import { dailyLimits, validLimits } from "../convex/ratingContract";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
+import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Button } from "../src/components/ui/button";
 import { Input } from "../src/components/ui/input";
+import { TimeInput } from "../src/components/ui/time-input";
 import { validSiteLimit } from "../src/lib/site-voting-usage";
 import {
   clock,
@@ -72,6 +74,7 @@ function NextRefresh({ schedule, now }) {
   );
 }
 function minutes(value) {
+  if (value === null) return NaN;
   const [h, m] = value.split(":").map(Number);
   return h * 60 + m;
 }
@@ -149,24 +152,28 @@ function Hours({ settings, busy, save }) {
             setEdit(null);
         }}
       >
-        <div className="line">
+        <div className="voting-time-fields">
           {["start", "end"].map((k) => (
-            <label key={k}>
-              {k === "start" ? "Почетак" : "Крај"}
-              <Input
-                type="time"
+            <Field key={k}>
+              <FieldLabel>{k === "start" ? "Почетак" : "Крај"}</FieldLabel>
+              <TimeInput
+                hourCycle={24}
+                locale="sr-Cyrl-RS"
                 required
                 value={form[k]}
                 disabled={busy}
-                onChange={(e) => setEdit({ ...form, [k]: e.target.value })}
+                aria-describedby="voting-time-help"
+                onValueChange={(value) => setEdit({ ...form, [k]: value })}
               />
-            </label>
+            </Field>
           ))}
         </div>
-        <p>
-          {valid
-            ? "Крај у 00:00 означава поноћ на крају дана."
-            : "Крај мора бити после почетка истог дана или у поноћ."}
+        <p id="voting-time-help">
+          {form.start === null || form.end === null
+            ? "Унесите почетак и крај термина."
+            : valid
+              ? "Крај у 00:00 означава поноћ на крају дана."
+              : "Крај мора бити после почетка истог дана или у поноћ."}
         </p>
         <Button type="submit" disabled={busy || !valid || !changed}>
           Закажи за данас
