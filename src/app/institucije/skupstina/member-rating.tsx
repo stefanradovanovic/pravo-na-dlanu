@@ -782,7 +782,7 @@ const pauseTitle = "Гласање је привремено обуставље�
 
 let dismissedUntil: string | undefined;
 
-export function VotingNotice() {
+export function PausedVotingNotice() {
   const voting = useVotingWindow();
   if (!voting || voting.open || voting.checking) return null;
   const key = voting.until + voting.message;
@@ -815,9 +815,7 @@ function VotingDialog({ until, message }: { until: string; message: string }) {
     >
       <DialogContent initialFocus="content">
         <DialogHeader className="assembly-voting-notice-header">
-          <DialogTitle>
-            {assemblyVotingPaused ? pauseTitle : "Време гласања"}
-          </DialogTitle>
+          <DialogTitle>{pauseTitle}</DialogTitle>
           <DialogDescription>
             <span>{message}</span> За термине будућих гласања пратите профил:{" "}
             <a

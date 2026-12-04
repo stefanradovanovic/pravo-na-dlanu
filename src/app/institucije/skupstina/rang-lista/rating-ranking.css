@@ -6,32 +6,88 @@
   min-inline-size: 0;
 }
 
-.assembly-seat-ranking .ui-dialog-header {
-  margin-block-end: 0;
-  flex-shrink: 0;
-}
-
 .assembly-ranking-content {
   gap: var(--space-4);
 }
 
-.assembly-ranking-views,
+.assembly-ranking-views {
+  gap: var(--space-2);
+}
+
 .assembly-ranking-tabs {
   gap: var(--space-3);
 }
 
-.assembly-ranking-tabs {
+.assembly-ranking-views .ui-tabs-list.assembly-ranking-tabs {
   flex-shrink: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
 
 .assembly-ranking-tabs .ui-tab {
+  flex-shrink: 0;
   padding: var(--space-1) 0;
 }
 
-.assembly-ranking-details {
+.assembly-ranking-heading,
+.assembly-ranking-meta {
   display: grid;
-  gap: var(--space-2);
-  line-height: 1.5;
+  gap: var(--space-1);
+}
+
+.assembly-ranking-heading {
+  flex-shrink: 0;
+}
+
+.assembly-ranking-period {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  min-block-size: 1lh;
+}
+
+.assembly-ranking-period > * {
+  grid-area: 1 / 1;
+}
+
+.assembly-ranking-archive-picker {
+  position: relative;
+  justify-self: start;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 1lh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+}
+
+.assembly-ranking-archive-picker svg {
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+/* Use the space around the line of text for the pointer target. */
+.assembly-ranking-archive-picker::before {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(-1 * var(--space-2));
+  block-size: var(--control-height);
+  content: "";
+}
+
+@media (hover: hover) {
+  .assembly-ranking-archive-picker:hover {
+    text-decoration: underline;
+  }
+}
+
+.assembly-ranking-meta [inert] {
+  visibility: hidden;
 }
 
 .assembly-ranking-wrap {
@@ -49,16 +105,6 @@
   overscroll-behavior-block: contain;
 }
 
-.assembly-ranking-scroll-hint {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-2);
-  margin-block-end: var(--space-2);
-  color: var(--muted-foreground);
-  font-size: var(--text-caption);
-}
-
 .assembly-ranking {
   inline-size: 100%;
   border-collapse: separate;
@@ -70,6 +116,11 @@
   padding: var(--space-2);
   border-block-end: 1px solid var(--border);
   text-align: start;
+}
+
+.assembly-ranking :is(th, td):first-child {
+  inline-size: 1%;
+  white-space: nowrap;
 }
 
 .assembly-ranking :is(th, td):nth-child(n + 3) {
@@ -95,6 +146,72 @@
   white-space: nowrap;
 }
 
+.assembly-ranking-winner-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.assembly-ranking-trophy {
+  flex-shrink: 0;
+  inline-size: 1em;
+  block-size: 1em;
+  color: var(--warning-foreground);
+}
+
+.assembly-ranking tr[data-ranking-winner] {
+  background: var(--warning);
+}
+
+.assembly-session-results {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  inline-size: min(48rem, calc(100% - var(--space-6)));
+  max-block-size: 65dvh;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 var(--space-3) var(--space-8) rgb(0 0 0 / 24%);
+  white-space: nowrap;
+}
+
+.assembly-session-results-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.assembly-session-results-header h2 {
+  min-inline-size: 0;
+  white-space: normal;
+  font: 600 clamp(var(--text-reading), 4vw, var(--text-title)) /
+    var(--leading-title) var(--type-editorial);
+}
+
+.assembly-session-results-note {
+  margin-block-start: var(--space-1);
+  white-space: normal;
+}
+
+.assembly-session-results .assembly-ranking-scroll {
+  max-block-size: none;
+  overscroll-behavior: contain;
+}
+
+.assembly-session-results .assembly-ranking thead th {
+  background: var(--popover);
+}
+
 @media (any-pointer: fine) {
   .assembly-seat-ranking .assembly-ranking-wrap {
     max-inline-size: none;
@@ -106,6 +223,14 @@
 }
 
 @media (max-width: 480px) {
+  .assembly-session-results {
+    padding: var(--space-3);
+  }
+
+  .assembly-session-results .assembly-ranking :is(th, td):nth-child(n + 4) {
+    display: none;
+  }
+
   .assembly-ranking :is(th, td) {
     padding-inline: var(--space-1);
   }
