@@ -35,6 +35,13 @@ test("reports consented page views across navigation and standalone laws", async
 
   await page.goto(`${site}/?q=private#main`);
   const choices = page.getByRole("complementary", { name: banner });
+  const settings = page.getByRole("button", { name: "Подешавања аналитике" });
+  await expect(settings).toHaveAttribute("aria-expanded", "false");
+  await expect(choices).toHaveCount(0);
+  expect(await pageViews()).toEqual([]);
+  expect(tagLoads).toBe(0);
+
+  await settings.click();
   await expect(choices).toBeVisible();
   await choices.getByRole("button", { name: "Одбиј" }).click();
   await page.reload();
@@ -42,7 +49,6 @@ test("reports consented page views across navigation and standalone laws", async
   expect(await pageViews()).toEqual([]);
   expect(tagLoads).toBe(0);
 
-  const settings = page.getByRole("button", { name: "Подешавања аналитике" });
   await settings.press("Enter");
   await expect(choices.getByRole("heading", { name: banner })).toBeFocused();
   await choices.getByRole("button", { name: "Дозволи" }).press("Space");

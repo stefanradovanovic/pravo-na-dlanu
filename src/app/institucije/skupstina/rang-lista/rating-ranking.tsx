@@ -226,11 +226,6 @@ function RankingContent({ term, members, renderName }: RankingProps) {
       {!historical && current.data && (
         <div className="assembly-ranking-details text-sm text-muted-foreground">
           {voting && <p>{voting.message}</p>}
-          {totals !== current.data.totals && (
-            <p>
-              Приказ укључује и ваше гласове и опомене од последњег ажурирања.
-            </p>
-          )}
           <p>
             Последње ажурирање:{" "}
             {new Intl.DateTimeFormat("sr-Cyrl-RS", {

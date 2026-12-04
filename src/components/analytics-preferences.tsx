@@ -15,10 +15,9 @@ export function AnalyticsPreferences({ pathname }: { pathname?: string }) {
     getAnalyticsChoice,
     () => undefined,
   );
-  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
   const settings = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const open = editing || choice === null;
 
   useEffect(() => {
     if (choice !== "granted") return;
@@ -48,14 +47,14 @@ export function AnalyticsPreferences({ pathname }: { pathname?: string }) {
   }, [choice, pathname]);
 
   useEffect(() => {
-    if (editing) heading.current?.focus();
-  }, [editing]);
+    if (open) heading.current?.focus();
+  }, [open]);
 
   if (choice === undefined) return null;
 
   function close() {
     settings.current?.focus({ preventScroll: true });
-    setEditing(false);
+    setOpen(false);
   }
 
   return (
@@ -66,7 +65,7 @@ export function AnalyticsPreferences({ pathname }: { pathname?: string }) {
         variant="link"
         aria-expanded={open}
         aria-controls={open ? "analytics-preferences" : undefined}
-        onClick={() => (editing ? close() : setEditing(true))}
+        onClick={() => (open ? close() : setOpen(true))}
       >
         Подешавања аналитике
       </Button>
@@ -76,7 +75,7 @@ export function AnalyticsPreferences({ pathname }: { pathname?: string }) {
           className="analytics-preferences"
           aria-labelledby="analytics-preferences-title"
           onKeyDown={(event) => {
-            if (event.key === "Escape" && editing) close();
+            if (event.key === "Escape") close();
           }}
         >
           <h2 id="analytics-preferences-title" ref={heading} tabIndex={-1}>

@@ -327,13 +327,13 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
   const row = page.getByRole("row").filter({ hasText: "Бодирога Дејан" });
   const expected = ["1", "11", "12", "1", "6", "2"];
   await expect(row.getByRole("cell")).toHaveText(expected);
+  await expect(page.getByText(/Приказ укључује/)).toHaveCount(0);
   await page.goto("/institucije/skupstina/rang-lista");
   await expect(row.getByRole("cell")).toHaveText(expected);
-  await expect(page.getByText(/Приказ укључује/)).toBeVisible();
+  await expect(page.getByText(/Приказ укључује/)).toHaveCount(0);
   published = true;
   await page.reload();
   await expect(row.getByRole("cell")).toHaveText(expected);
-  await expect(page.getByText(/Приказ укључује/)).toHaveCount(0);
 });
 
 test("saved standings survive an unavailable public endpoint only in their own week", async ({

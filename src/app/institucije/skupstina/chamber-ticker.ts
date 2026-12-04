@@ -5,12 +5,12 @@ import { gallery, seatingCenterZ } from "./chamber-layout";
 const radius = gallery.edge - 0.13;
 const elevation = 4.66;
 const sweep = THREE.MathUtils.degToRad(24);
-const displayHeight = 0.69;
-const rows = 16;
+const displayHeight = 0.57;
+const rows = 15;
 const displayColumns = Math.round((radius * sweep * rows) / displayHeight);
 const padding = 12;
 const drawIntervalMs = 1_000 / 30;
-const columnsPerMs = 40 / 1_000;
+const columnsPerMs = displayColumns / 4_500;
 
 function arc(radius: number, height: number, angle: number) {
   return new THREE.CylinderGeometry(
@@ -47,7 +47,7 @@ function noticeTexture(
   const family = getComputedStyle(document.documentElement)
     .getPropertyValue("--type-ui")
     .trim();
-  const font = `600 12px ${family}`;
+  const font = `650 14px ${family}`;
   const text = message.toLocaleUpperCase("sr-Cyrl");
   mask.font = font;
   const {
@@ -136,7 +136,7 @@ export function mountVotingTicker(
   });
   const display = new THREE.Mesh(arc(radius, displayHeight, sweep), material);
   const bezel = new THREE.Mesh(
-    arc(radius + 0.027, 0.82, sweep + 0.006),
+    arc(radius + 0.027, displayHeight + 0.1, sweep + 0.006),
     new THREE.MeshStandardMaterial({
       color: 0x141316,
       roughness: 0.82,
