@@ -501,8 +501,11 @@ export function buildInterior(
     angle: number,
     threshold: number,
     scale: number,
+    depthScale = 1,
   ) {
     faceAisle(radius, angle, threshold, scale);
+    base.scale.z *= depthScale;
+    base.updateMatrix();
     block("darkWood", 0, 1.49, 0.12, 2.18, 3, 0.22);
     for (const side of [-1, 1]) {
       block("walnut", side * 1.09, 1.49, 0.17, 0.13, 3, 0.27);
@@ -523,7 +526,9 @@ export function buildInterior(
     const angle = (start + end) / 2;
     const archWidth = 2 * arcade * Math.sin(bayAngle / 2);
     if (doorway) {
-      doubleDoors(lowerWall, angle, landingHeight, 0.72);
+      // Keep the cap below the stone trim and the door face ahead of the
+      // curved skirting, where the overlapping surfaces can flicker.
+      doubleDoors(lowerWall, angle, landingHeight, 0.69, 1.55);
       doubleDoors(gallery.wall, angle, balconyDeck(2), 0.88);
     }
     faceAisle(lowerWall, angle);
