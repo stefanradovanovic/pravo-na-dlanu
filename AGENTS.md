@@ -32,6 +32,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - For a new task branch based on `master`, use `git worktree add --no-track -b codex/<task> <path> origin/master`. Verify that the new worktree's `HEAD` matches the intended base commit.
 - For `gh` operations in that worktree, capture the selected account's token from `gh auth token --hostname github.com --user <login>` directly into the command process's `GH_TOKEN` environment variable. Keep the token out of output and files. Verify the login in that process with `gh api --hostname github.com user --jq .login` before using it. If verification fails or the login differs from the selected account, ask the user to sign in or choose another account before running the operation.
 - After confirming a pull request into `master` was merged, find the checkout on `master` with `git worktree list` and run `git pull --ff-only origin master` there. Verify that `master` and `origin/master` point to the same commit. If the update is blocked or the commits still differ, report the cause and preserve local changes and commits.
+- At the end of a turn that merges a pull request, ask whether to delete its local and remote branches whose current tips were included in the merge. Combine this with the preview question when both apply. Honor any branch cleanup decision the user already gave.
 
 ## Local previews
 
