@@ -117,6 +117,9 @@ const assets = await build({
   minify: true,
   define: {
     "process.env.NODE_ENV": '"production"',
+    "process.env.NEXT_PUBLIC_ASSEMBLY_PREVIEW_PORT": JSON.stringify(
+      process.env.NEXT_PUBLIC_ASSEMBLY_PREVIEW_PORT || "",
+    ),
   },
   outdir: path.join(root, "reader-assets"),
   entryNames: "[name]-[hash]",

@@ -8,6 +8,13 @@ test("reports page views by default and respects the footer opt-out", async ({
   context,
   baseURL,
 }) => {
+  let presenceConnections = 0;
+  await page.routeWebSocket(
+    `${site.replace("https:", "wss:")}/api/assembly-live`,
+    () => {
+      presenceConnections++;
+    },
+  );
   let tagLoads = 0;
   await context.route("https://www.googletagmanager.com/**", (route) => {
     tagLoads++;
@@ -42,6 +49,7 @@ test("reports page views by default and respects the footer opt-out", async ({
     .poll(pageViews)
     .toEqual([expect.objectContaining({ page_location: `${site}/` })]);
   await expect.poll(() => tagLoads).toBe(1);
+  await expect.poll(() => presenceConnections).toBe(1);
 
   await settings.press("Enter");
   await expect(choices.getByRole("heading", { name: banner })).toBeFocused();
@@ -55,6 +63,7 @@ test("reports page views by default and respects the footer opt-out", async ({
   await expect(choices).toHaveCount(0);
   expect(await pageViews()).toEqual([]);
   expect(tagLoads).toBe(1);
+  await expect.poll(() => presenceConnections).toBe(2);
 
   await settings.press("Enter");
   await choices.getByRole("button", { name: "Укључи" }).press("Space");
@@ -75,17 +84,15 @@ test("reports page views by default and respects the footer opt-out", async ({
     }),
   ]);
   expect(tagLoads).toBe(2);
+  expect(presenceConnections).toBe(2);
 
-  await page.routeWebSocket(
-    `${site.replace("https:", "wss:")}/api/assembly-live`,
-    () => {},
-  );
   const assembly = "/institucije/skupstina";
   await page.goto(`${site}${assembly}#mapa-poslanika`);
   await expect
     .poll(pageViews)
     .toEqual([expect.objectContaining({ page_location: site + assembly })]);
   await expect.poll(() => tagLoads).toBe(3);
+  await expect.poll(() => presenceConnections).toBe(3);
 
   const law = "/propisi/ustav-republike-srbije";
   await page.goto(`${site}${law}?returnTo=%2Fpretraga%3Fq%3Dprivate#clan-2`);
@@ -93,6 +100,7 @@ test("reports page views by default and respects the footer opt-out", async ({
     .poll(pageViews)
     .toEqual([expect.objectContaining({ page_location: site + law })]);
   await expect.poll(() => tagLoads).toBe(4);
+  await expect.poll(() => presenceConnections).toBe(4);
 
   await settings.click();
   await choices.getByRole("button", { name: "Искључи" }).click();
