@@ -6,26 +6,34 @@ export const frontChord = frontWallZ - seatingCenterZ;
 
 export const gallery = {
   edge: 18.75,
-  rows: [19.18, 19.93, 20.68],
-  wall: 21.35,
+  rows: [20.65, 21.95, 23.25],
+  wall: 24.7,
 };
 
 // The circular gallery returns to the flat architectural screen at the dais.
 export const galleryHalfAngle = Math.acos(frontChord / gallery.edge);
 export const radians = Math.PI / 180;
+const sideAisleExpansion = 3;
 
 // Signed angles follow the index order on both sides of the central aisle.
 export function floorSector(sector: number) {
   const side = sector < 4 ? 1 : -1;
-  const start = 63 - Math.min(sector, 7 - sector) * 20;
-  const sweep = sector === 0 || sector === 7 ? 26 : 17;
-  return { start: side * start, sweep: side * sweep };
+  const section = Math.min(sector, 7 - sector);
+  const start = 63 - section * 20;
+  const end = start + (section === 0 ? 26 : 17);
+  const inner = start + (section === 3 ? 0 : sideAisleExpansion / 2);
+  const outer = end - (section === 0 ? 0 : sideAisleExpansion / 2);
+  return { start: side * inner, sweep: side * (outer - inner) };
 }
 
 export function floorRadius(row: number) {
   return 7.6 + row * 1.65;
 }
 export const rowRise = 0.23;
+
+export function floorDeskTop(radius: number, sectorSweep: number) {
+  return { inner: radius - 0.8, outer: radius - 0.23, sweep: sectorSweep + 0.2 };
+}
 
 const sectors = Array.from({ length: 8 }, (_, index) => {
   const { start, sweep } = floorSector(index);
@@ -64,6 +72,11 @@ export function galleryBays(passageAngles: number[]) {
   fillTo(galleryHalfAngle);
   return bays;
 }
+
+// The middle chair in the first bay to the viewer's left of the central door.
+export const balconySeatAngle = floorPassages[4].angle / 2;
+export const balconyChairHeight = 1.065;
+export const balconyDeck = (row: number) => 4.63 + row * 0.39;
 
 export function radialPoint(radius: number, angle: number) {
   return { x: radius * Math.sin(angle), depth: radius * Math.cos(angle) };

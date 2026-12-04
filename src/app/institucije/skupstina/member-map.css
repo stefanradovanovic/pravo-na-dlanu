@@ -132,6 +132,9 @@
 .assembly-seat-scene:active {
   cursor: grabbing;
 }
+.assembly-seat-scene[data-walking] {
+  cursor: none;
+}
 .assembly-seat-scene:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
@@ -279,7 +282,7 @@
 }
 .assembly-seat-nav:has(.assembly-seat-search) {
   grid-auto-flow: row;
-  grid-template-columns: repeat(4, auto);
+  grid-template-columns: repeat(5, auto);
 }
 .assembly-seat-ranking {
   inline-size: min(max(28rem, 60%), calc(100% - var(--space-4)));
@@ -308,13 +311,55 @@
     inset-inline-end: max(var(--space-3), env(safe-area-inset-right));
   }
 }
+.assembly-walk-controls,
 .assembly-seat-view-footer {
   inset-block-end: 0;
+  padding-block-end: max(var(--space-3), env(safe-area-inset-bottom));
+  background: linear-gradient(to top, #000c, transparent);
+}
+.assembly-walk-controls {
+  position: absolute;
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  color: var(--brand-foreground);
+  text-align: center;
+  font-size: var(--text-caption);
+  pointer-events: none;
+}
+.assembly-walk-keys {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.assembly-walk-directions {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: var(--space-1);
+}
+.assembly-walk-directions > :first-child {
+  grid-column: 2 / -1;
+}
+.assembly-walk-directions > .ui-button {
+  touch-action: none;
+}
+.assembly-walk-touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .assembly-walk-keyboard {
+    display: none;
+  }
+  .assembly-walk-touch {
+    display: inline;
+  }
+}
+.assembly-seat-view-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-content: stretch;
-  padding-block-end: max(var(--space-3), env(safe-area-inset-bottom));
-  background: linear-gradient(to top, #000c, transparent);
 }
 @media (hover: hover) and (pointer: fine) {
   .assembly-seat-view-footer {
@@ -326,6 +371,9 @@
   justify-self: center;
   pointer-events: auto;
   inline-size: min(100%, clamp(14rem, calc(34dvh - 4.5rem), 16rem));
+}
+.assembly-seat-deputy[data-balcony-guest] {
+  inline-size: min(100%, clamp(4rem, 16dvh, 7rem));
 }
 .member-map-trading-card canvas,
 .assembly-seat-portrait {
@@ -518,6 +566,11 @@
   .assembly-seat-search {
     flex: 0 0 100%;
     min-inline-size: 0;
+  }
+}
+@media (max-width: 22rem) {
+  .assembly-seat-nav > .ui-button:not([data-support-trigger], :has(.assembly-nav-label)) > svg {
+    display: none;
   }
 }
 .assembly-seat-view .ui-button {

@@ -8,16 +8,17 @@ import {
   cardEdge,
   cardHeight,
   cardWidth,
+  isDeputyCard,
   loadDetailPortrait,
   paintDeputyCard,
   paintCardStats,
   paintCardBack,
   traceCardShield,
-  type DeputyCard,
+  type ChamberCard,
   type CardArtwork,
 } from "./deputy-card";
 
-export type CardPlacement = DeputyCard & {
+export type CardPlacement = ChamberCard & {
   x: number;
   y: number;
   z: number;
@@ -127,6 +128,7 @@ export function addChamberCards(
   viewer: THREE.Vector3,
   artwork: CardArtwork,
   redraw: () => void,
+  walking: boolean,
   previousTiles?: ReadonlyMap<string, CardTile>,
 ) {
   let active = true;
@@ -182,7 +184,7 @@ export function addChamberCards(
     [1, 1],
   ];
   const targets: {
-    card: DeputyCard;
+    card: ChamberCard;
     updateStats: (stats?: CardStats) => void;
     geometry: THREE.BufferGeometry;
     vertex: number;
@@ -252,7 +254,7 @@ export function addChamberCards(
       } else {
         paint();
       }
-      if (scale >= 4 && !tile.portrait) {
+      if (isDeputyCard(card) && scale >= 4 && !tile.portrait) {
         void loadDetailPortrait(card.id).then((portrait) => {
           if (!active || !portrait) return;
           tile.portrait = portrait;
@@ -264,7 +266,11 @@ export function addChamberCards(
       const resting = new THREE.Quaternion().setFromAxisAngle(up, card.yaw);
       // Inside 1.5 scene units, cap the apparent size of the neighboring card.
       const cardScale = new THREE.Vector3().setScalar(
-        Math.min(1, Math.hypot(card.x - viewer.x, card.z - viewer.z) / 1.5),
+        Math.min(1, Math.hypot(
+          card.x - viewer.x,
+          card.z - viewer.z,
+          "balcony" in card.seat ? card.y + card.chairHeight - viewer.y : 0,
+        ) / 1.5),
       );
       const center = new THREE.Vector3(
         card.x,
@@ -284,6 +290,7 @@ export function addChamberCards(
       targets.push({
         card,
         updateStats(next) {
+          if (!isDeputyCard(card)) return;
           if (
             tile.stats?.place === next?.place &&
             tile.stats?.sum === next?.sum &&
@@ -334,7 +341,8 @@ export function addChamberCards(
     });
     const mesh = new THREE.Mesh(geometry, material);
     // A collapsed desk card can grow beyond the sheet's initial bounds.
-    if (batch.some((card) => "bench" in card.seat)) mesh.frustumCulled = false;
+    if (walking || batch.some((card) => "bench" in card.seat))
+      mesh.frustumCulled = false;
     scene.add(mesh);
     sheets.push(mesh);
   }
@@ -432,27 +440,29 @@ export function addChamberCards(
         const goal =
           item === selected || (!reduce && activity.has(item.card.id)) ? 1 : 0;
         let resized = false;
-        if ("bench" in item.card.seat) {
+        const atBench = "bench" in item.card.seat;
+        if (walking || atBench) {
           // The seated camera is 0.6 units in front of its own card. Reveal
           // that card gradually on departure, keeping its base on the chair.
           const distance = Math.hypot(
             eye.x - item.center.x,
             eye.z - item.center.z,
+            "balcony" in item.card.seat ? eye.y - item.center.y : 0,
           );
           const size =
             Math.min(1, distance / 1.5) *
-            THREE.MathUtils.smoothstep(distance, 0.61, 1.15);
+            (atBench ? THREE.MathUtils.smoothstep(distance, 0.61, 1.15) : 1);
           if (size !== item.scale.x) {
             item.center.y += (height * (size - item.scale.x)) / 2;
             item.scale.setScalar(size);
             item.restInverse
               .compose(item.center, item.resting, item.scale)
               .invert();
-            item.facing.setFromRotationMatrix(
-              matrix.lookAt(eye, item.center, up),
-            );
             resized = true;
           }
+        }
+        if ((goal && walking) || resized) {
+          item.facing.setFromRotationMatrix(matrix.lookAt(eye, item.center, up));
         }
         if (!resized && item.progress === goal) continue;
         const next =
