@@ -856,17 +856,16 @@ test("card votes and warnings have independent cooldowns and update the live lea
     });
     await expect(voteHeader).toHaveCSS("white-space", "nowrap");
     await expect(row.getByRole("rowheader")).toHaveCSS("white-space", "nowrap");
-    const scrollHint = ranking.getByText("Померите табелу водоравно.");
+    await expect(ranking.getByText("Померите табелу водоравно.")).toHaveCount(
+      0,
+    );
     if (hasTouch) {
-      await expect(scrollHint).toBeVisible();
       await expect(
         ranking.getByRole("region", { name: "Табела ранг-листе" }),
-      ).toHaveAccessibleDescription("Померите табелу водоравно.");
+      ).toHaveAttribute("tabindex", "0");
       expect(
         await ranking.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(320);
-    } else {
-      await expect(scrollHint).toHaveCount(0);
     }
     await voteHeader.scrollIntoViewIfNeeded();
     await expect(voteHeader).toBeInViewport({ ratio: 0.99 });

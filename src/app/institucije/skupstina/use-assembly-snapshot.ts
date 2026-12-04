@@ -1,5 +1,6 @@
 "use client";
 import { nextPublication, votingOpen } from "@/lib/assembly-voting-hours";
+import { windows } from "@/lib/live-voting";
 import { currentVoting, subscribeVoting, votingNow } from "./use-voting-hours";
 import { siteOrigin } from "@/lib/social-metadata";
 import { useCallback, useSyncExternalStore } from "react";
@@ -94,7 +95,12 @@ function createFeed(
   }
   function refreshDelay(slot: number, now: number) {
     const schedule = currentVoting()?.schedule;
-    if (schedule && schedule.end - schedule.start <= 10) {
+    if (
+      schedule &&
+      (schedule.end - schedule.start <= 10 ||
+        (schedule.on &&
+          windows(schedule, schedule.on).some(({ end }) => end === slot)))
+    ) {
       // Read just after closing. If the previous snapshot is still cached,
       // give Cloudflare a cache lifetime before trying again.
       const first = slot + 2000 - now;

@@ -70,7 +70,9 @@ test("public rankings use the shared snapshot and display the local schedule", a
   });
   await page.goto("/institucije/skupstina/rang-lista");
   const round = page.getByRole("tabpanel", { name: "Тренутно" });
-  await expect(round).toContainText("Текући термин");
+  await expect(page.getByText(/^Текући термин · /)).toBeVisible();
+  await expect(page.getByText(/^Ажурирано:/)).toBeVisible();
+  await expect(round.getByText(/^Ажурирано:/)).toHaveCount(0);
   await expect(
     round
       .getByRole("row", { name: new RegExp(deputy.name) })
@@ -78,7 +80,8 @@ test("public rankings use the shared snapshot and display the local schedule", a
       .nth(2),
   ).toHaveText("13");
   await page.getByRole("tab", { name: "Ова недеља" }).click();
-  await expect(page.getByText(/Последње ажурирање/)).toBeVisible();
+  await expect(page.getByText(/^Текући термин · /)).toBeHidden();
+  await expect(page.getByText(/^Ажурирано:/)).toBeVisible();
   await expect(
     page.getByText(`Гласање је отворено до ${votingHours.close}:00.`, {
       exact: true,
@@ -139,9 +142,7 @@ test("a two-minute session loads its closing results without waiting ten minutes
     "aria-selected",
     "true",
   );
-  await expect(page.getByRole("tabpanel", { name: "Тренутно" })).toContainText(
-    "Текући термин",
-  );
+  await expect(page.getByText(/^Текући термин · /)).toBeVisible();
   const weekly = page.getByRole("tabpanel", { name: "Ова недеља" });
   const points = weekly
     .getByRole("row")
@@ -150,16 +151,163 @@ test("a two-minute session loads its closing results without waiting ten minutes
     .nth(1);
   const timer = page.getByRole("timer");
   await expect(timer).toHaveText(/Следеће освежавање за \d+:\d{2}/);
+  const refreshBox = (await timer.boundingBox())!;
+  const tabsTop = (await page.getByRole("tablist").boundingBox())!.y;
+  expect(refreshBox.y + refreshBox.height).toBeLessThanOrEqual(tabsTop);
   const before = await timer.innerText();
   await page.clock.fastForward(2000);
   await expect(timer).not.toHaveText(before);
   await page.clock.fastForward(124000);
+  await expect(
+    page.getByRole("tab", { name: "Последња сесија" }),
+  ).toBeVisible();
   await expect(page.getByRole("tab", { name: "Ова недеља" })).toHaveAttribute(
     "aria-selected",
     "true",
   );
   await expect(points).toHaveText("9");
   await expect(timer).toHaveCount(0);
+});
+
+test("the chamber centers final session results for three minutes", async ({
+  page,
+  hasTouch,
+}) => {
+  if (hasTouch) await page.setViewportSize({ width: 320, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.routeWebSocket("**/api/assembly-live", () => {});
+  const close = openAt + (votingHours.close - votingHours.open) * 3600000;
+  await page.clock.install({ time: new Date(close - 60000) });
+  async function advanceTo(time: number) {
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.fastForward(Math.max(0, time - now));
+  }
+  await page.route("**/api/assembly-time", async (route) =>
+    route.fulfill({
+      json: {
+        now: await page.evaluate(() => Date.now()),
+        schedule: { ...schedule, windowId: 1, revision: 1, next: close },
+      },
+    }),
+  );
+  const votes = directory.members.slice(0, 29).map(({ id, name }, index) => ({
+    memberId: id,
+    memberName: name,
+    count: 2,
+    sum: [20, 18, 19][index] ?? 1,
+    warnings: [2, 0, 2][index] ?? 0,
+  }));
+  const warningOnly = directory.members[29];
+  votes.push({
+    memberId: warningOnly.id,
+    memberName: warningOnly.name,
+    count: 0,
+    sum: 0,
+    warnings: 2,
+  });
+  let finishPublication!: () => void;
+  const published = new Promise<void>((resolve) => {
+    finishPublication = resolve;
+  });
+  await page.route("**/api/assembly-results?*", async (route) => {
+    const final = (await page.evaluate(() => Date.now())) >= close;
+    if (final) await published;
+    const asOf = final ? close : close - 600000;
+    await route.fulfill({
+      json: {
+        term: directory.term,
+        weekStart,
+        firstWeek: weekStart,
+        archived: false,
+        intervalMinutes: 10,
+        updatedAt: asOf,
+        asOf,
+        scheduleRevision: 1,
+        nextAt: final ? null : close,
+        profiles: [],
+        totals: votes,
+        votingWindow: {
+          startsAt: openAt,
+          endsAt: close,
+          windowId: 1,
+          totals: final ? votes : votes.slice(2),
+        },
+      },
+    });
+  });
+
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Поглед са седишта" }),
+  ).toBeVisible();
+  const results = page.getByRole("region", {
+    name: "Резултати последње сесије",
+  });
+  await expect(results).toHaveCount(0);
+
+  await advanceTo(close + 200);
+  await expect(results.getByRole("status")).toHaveText(
+    "Резултати се објављују…",
+  );
+  await expect(page.getByRole("dialog", { name: "Време гласања" })).toHaveCount(
+    0,
+  );
+  await expect(results.getByRole("table")).toHaveCount(0);
+  finishPublication();
+  await advanceTo(close + 3000);
+  await expect(results.getByRole("table")).toBeVisible();
+  await expect(
+    results.getByRole("columnheader", { name: "Бр. гласова" }),
+  ).toHaveCount(0);
+  await expect(results.getByRole("heading")).toHaveCSS("white-space", "normal");
+  await expect(results.getByRole("rowheader").first()).toHaveCSS(
+    "white-space",
+    "nowrap",
+  );
+  const warningOnlyCells = results
+    .getByRole("row")
+    .filter({ hasText: warningOnly.name })
+    .getByRole("cell");
+  await expect(warningOnlyCells.first()).toHaveText("30");
+  await expect(warningOnlyCells.nth(1)).toHaveText("-2");
+
+  const trophy = { name: "Прво место", exact: true };
+  await expect(results.getByRole("img", trophy)).toHaveCount(2);
+  for (const vote of votes.slice(0, 2)) {
+    await expect(
+      results
+        .getByRole("row")
+        .filter({ hasText: vote.memberName })
+        .getByRole("img", trophy),
+    ).toBeVisible();
+  }
+  const { x, y, width, height } = (await results.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(x + width / 2).toBeCloseTo(viewport.width / 2, 0);
+  expect(y + height / 2).toBeCloseTo(viewport.height / 2, 0);
+
+  const closeButton = results.getByRole("button", {
+    name: "Затвори резултате",
+  });
+  const closeBeforeScroll = (await closeButton.boundingBox())!;
+  expect(closeBeforeScroll.y - y).toBeLessThan(20);
+  expect(
+    x + width - closeBeforeScroll.x - closeBeforeScroll.width,
+  ).toBeLessThan(20);
+  const scroller = results.getByRole("region", { name: "Табела ранг-листе" });
+  await scroller.evaluate((element) => {
+    element.scrollTop = 200;
+  });
+  expect(
+    await scroller.evaluate((element) => element.scrollTop),
+  ).toBeGreaterThan(0);
+  expect(await closeButton.boundingBox()).toEqual(closeBeforeScroll);
+
+  await advanceTo(close + 175000);
+  await expect(results).toBeVisible();
+  await advanceTo(close + 181000);
+  await expect(results).toHaveCount(0);
 });
 
 test("manual publication refreshes an open ranking with no automatic slot", async ({
@@ -307,6 +455,8 @@ test("published standings update silently on reload and on schedule", async ({
   await page.goto(path);
   await openSeat();
   await expectPoints(netPoints + 1);
+  await page.getByRole("button", { name: "Назад на мапу" }).click();
+  await expect(page).toHaveURL(/#mapa-poslanika$/);
   reloading = true;
   await page.reload();
   try {
@@ -537,7 +687,7 @@ test("saved standings survive an unavailable public endpoint only in their own w
   await expect(
     page.getByText("Приказани су последњи доступни резултати."),
   ).toHaveCount(0);
-  await expect(page.getByText(/Последње ажурирање/)).toBeVisible();
+  await expect(page.getByText(/^Ажурирано:/)).toHaveCount(0);
   await expect(
     page.getByRole("row").filter({ hasText: saved.totals[0].memberName }),
   ).toContainText(String(saved.totals[0].sum));
@@ -552,56 +702,82 @@ test("saved standings survive an unavailable public endpoint only in their own w
   await expect(page.getByRole("row")).toHaveCount(0);
 });
 
-test("voting notice opens only in the 3D chamber and stays dismissed", async ({
+test("the 3D entry results expire in seven seconds unless the visitor interacts", async ({
   page,
 }) => {
-  await page.clock.install({ time: outside });
+  const lastEnd = outside.valueOf() - 3600000;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: new Date(outside.valueOf() - 1000) });
+  await page.clock.pauseAt(outside);
+  await page.route("**/api/assembly-results?*", (route) =>
+    route.fulfill({
+      json: {
+        term: directory.term,
+        weekStart,
+        firstWeek: weekStart,
+        archived: false,
+        intervalMinutes: 10,
+        updatedAt: lastEnd,
+        nextAt: null,
+        totals: [],
+        profiles: [],
+        votingWindow: {
+          startsAt: lastEnd - 3600000,
+          endsAt: lastEnd,
+          totals: directory.members.slice(0, 30).map(({ id, name }) => ({
+            memberId: id,
+            memberName: name,
+            count: 1,
+            sum: 9,
+            warnings: 0,
+          })),
+        },
+      },
+    }),
+  );
   await page.goto("/institucije/skupstina#mapa-poslanika");
-  const notice = page.getByRole("dialog", { name: "Време гласања" });
+  const results = page.getByRole("region", {
+    name: "Резултати последње сесије",
+  });
   const enter = page.getByRole("button", { name: "Скупштина у 3Д" });
   const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
-  await expect(notice).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Време гласања" })).toHaveCount(
+  await expect(results).toHaveCount(0);
+  await enter.click();
+  await expect(results.getByRole("table")).toBeVisible();
+  await expect(results).toContainText(
+    "За информације о терминима гласања запратите профил",
+  );
+  const profile = results.getByRole("link", { name: "@iamklara_" });
+  await expect(profile).toHaveAttribute(
+    "href",
+    "https://www.instagram.com/iamklara_/",
+  );
+  await expect(page.getByRole("dialog", { name: "Време гласања" })).toHaveCount(
     0,
   );
-  await enter.click();
-  await expect(notice).toBeFocused();
-  await expect(notice).toContainText(
-    `Гласање је заказано за данас од ${votingHours.open}:00 до ${votingHours.close}:00 по српском времену.`,
-  );
-  await expect(notice.getByRole("heading")).toHaveCSS("text-align", "center");
-  await expect(notice.locator(".ui-dialog-description")).toHaveCSS(
-    "text-align",
-    "center",
-  );
-  expect(
-    await notice.locator(".ui-dialog-header").evaluate((header) => {
-      const { paddingLeft, paddingRight } = getComputedStyle(header);
-      return paddingLeft === paddingRight;
-    }),
-  ).toBe(true);
-  await expect(notice).toContainText(
-    "За термине будућих гласања пратите профил:",
-  );
-  await expect(notice).not.toContainText("Време је приказано");
-  await expect(
-    notice.getByRole("link", { name: "https://www.instagram.com/iamklara_/" }),
-  ).toHaveAttribute("href", "https://www.instagram.com/iamklara_/");
-  await page.clock.runFor(5000);
-  await expect(
-    page.getByRole("button", { name: "Ранг-листа", exact: true }),
-  ).toBeVisible();
-  await expect(notice).toBeHidden();
+  await page.clock.fastForward(5000);
+  await expect(results).toBeVisible();
+  await page.clock.fastForward(2000);
+  await expect(results).toBeHidden();
+  await page.clock.resume();
   await page.keyboard.press("Escape");
   await expect(chamber).toBeHidden();
-  await expect(notice).toHaveCount(0);
   await enter.click();
-  await expect(notice).toHaveCount(0);
-  await expect(
-    chamber.getByText(
-      `Гласање је заказано за данас од ${votingHours.open}:00 до ${votingHours.close}:00 по српском времену.`,
-    ),
-  ).toBeAttached();
+  await expect(results).toHaveCount(0);
+  await page.reload();
+  const scroller = results.getByRole("region", { name: "Табела ранг-листе" });
+  await scroller.evaluate(async (element) => {
+    const scrolled = new Promise<void>((resolve) =>
+      element.addEventListener("scroll", () => resolve(), { once: true }),
+    );
+    element.scrollTop = 120;
+    await scrolled;
+  });
+  await page.clock.fastForward(8000);
+  await expect(results).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(results).toBeHidden();
+  await expect(chamber).toBeVisible();
 });
 
 test("the ranking drawer separates the last window, current week and archive", async ({
@@ -638,11 +814,12 @@ test("the ranking drawer separates the last window, current week and archive", a
         nextAt: newWindowPublished ? null : closed.valueOf() - 60000,
         intervalMinutes: 10,
         profiles: [],
-        totals: [
-          archived
-            ? { ...results, count: 7, sum: 35 }
-            : { ...results, count: 12, sum: 87 },
-        ],
+        totals: archived
+          ? [
+              { ...results, count: 7, sum: 35 },
+              { ...otherResults[0], count: 4, sum: 35 },
+            ]
+          : [{ ...results, count: 12, sum: 87 }],
         votingWindow: {
           startsAt: newWindowPublished ? closed.valueOf() : openAt,
           endsAt: closed.valueOf() + (newWindowPublished ? 600000 : -60000),
@@ -659,12 +836,13 @@ test("the ranking drawer separates the last window, current week and archive", a
   });
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
-  const notice = page.getByRole("dialog", { name: "Време гласања" });
-  const closeNotice = notice.getByRole("button", { name: "Затвори" });
-  if (hasTouch) await closeNotice.tap();
-  else await closeNotice.click();
-  await expect(notice).toBeHidden();
-  await expect(page.locator(".assembly-voting-notice-header")).toHaveCount(0);
+  const sessionResults = page.getByRole("region", {
+    name: "Резултати последње сесије",
+  });
+  await sessionResults
+    .getByRole("button", { name: "Затвори резултате" })
+    .click();
+  await expect(sessionResults).toHaveCount(0);
   const ranking = page.getByRole("button", { name: "Ранг-листа", exact: true });
   if (hasTouch) await ranking.tap();
   else await ranking.press("Enter");
@@ -673,57 +851,141 @@ test("the ranking drawer separates the last window, current week and archive", a
     "true",
   );
   const weekly = page.getByRole("tabpanel", { name: "Ова недеља" });
-  await expect(
-    weekly.getByRole("row", { name: new RegExp(deputy.name) }),
-  ).toContainText("87");
+  const trophy = { name: "Прво место", exact: true };
+  const weeklyWinner = weekly.getByRole("row", {
+    name: new RegExp(deputy.name),
+  });
+  await expect(weeklyWinner).toContainText("87");
+  await expect(weeklyWinner.getByRole("img", trophy)).toBeVisible();
   await expect(weekly.getByRole("timer")).toHaveCount(0);
-  await page.getByRole("tab", { name: "Тренутно" }).click();
-  const window = page.getByRole("tabpanel", { name: "Тренутно" });
-  await expect(window).toContainText("Последњи термин");
+  await expect(weekly.getByText(/^Ажурирано:/)).toHaveCount(0);
+  await expect(weekly.getByText("Данашње гласање је завршено.")).toHaveCount(0);
+  const rankHeader = weekly.getByRole("columnheader", { name: "Место" });
+  await expect(rankHeader.getByText("Место", { exact: true })).toHaveClass(
+    "sr-only",
+  );
+  const drawer = page.getByRole("dialog", {
+    name: "Ранг-листа",
+    exact: true,
+  });
+  const tabList = drawer.getByRole("tablist");
+  async function headerPositions() {
+    const column = drawer.getByRole("columnheader", { name: "Посланик" });
+    await expect(column).toBeVisible();
+    return {
+      tabs: (await tabList.boundingBox())!.y,
+      columns: (await column.boundingBox())!.y,
+    };
+  }
+  const closedHeaderPositions = await headerPositions();
+  const lastSessionTab = page.getByRole("tab", { name: "Последња сесија" });
+  await lastSessionTab.click();
+  const window = page.getByRole("tabpanel", {
+    name: /^(Последња сесија|Тренутно)$/,
+  });
+  expect(await headerPositions()).toEqual(closedHeaderPositions);
+  const periodLabel = drawer.getByText(/^Термин · /);
+  await expect(periodLabel).toBeVisible();
+  await expect(periodLabel).not.toContainText("српско време");
+  const title = (await drawer
+    .getByRole("heading", { name: "Ранг-листа" })
+    .boundingBox())!;
+  const time = (await periodLabel.boundingBox())!;
+  expect(time.y).toBeGreaterThanOrEqual(title.y + title.height);
+  expect(time.y - title.y - title.height).toBeLessThanOrEqual(8);
+  expect(time.y + time.height).toBeLessThanOrEqual(closedHeaderPositions.tabs);
+  await expect(drawer.getByText(/^Ажурирано:/)).toHaveCount(0);
   const cells = window
     .getByRole("row", { name: new RegExp(deputy.name) })
     .getByRole("cell");
   await expect(cells.nth(2)).toHaveText("7");
   await expect(cells.last()).toHaveText("2");
-  await expect(window.getByRole("timer")).toHaveCount(0);
+  await expect(window.getByRole("img", trophy)).toHaveCount(1);
+  await expect(drawer.getByRole("timer")).toHaveCount(0);
   if (hasTouch) {
-    const drawer = page.getByRole("dialog", {
-      name: "Ранг-листа",
-      exact: true,
-    });
+    await expect(tabList).toHaveCSS("scrollbar-width", "none");
+    await expect(tabList).toHaveCSS("overflow-x", "auto");
+    await expect(tabList).toHaveCSS("overflow-y", "hidden");
     const tabs = drawer.getByRole("tab");
     const tabTop = (await tabs.first().boundingBox())!.y;
     for (const tab of await tabs.all()) {
       expect((await tab.boundingBox())!.y).toBeCloseTo(tabTop, 0);
     }
-    const titleLeft = (await drawer
-      .getByRole("heading", { name: "Ранг-листа" })
-      .boundingBox())!.x;
     const firstLabelLeft = await tabs.first().evaluate((element) => {
       const range = document.createRange();
       range.selectNodeContents(element);
       return range.getBoundingClientRect().left;
     });
-    expect(firstLabelLeft).toBeCloseTo(titleLeft, 0);
+    expect(firstLabelLeft).toBeCloseTo(title.x, 0);
+    const firstTab = (await tabs.first().boundingBox())!;
+    const secondTab = (await tabs.nth(1).boundingBox())!;
+    expect(secondTab.x - firstTab.x - firstTab.width).toBeGreaterThanOrEqual(8);
+    const list = (await tabList.boundingBox())!;
+    await tabList.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth;
+    });
+    expect(
+      await tabList.evaluate((element) => element.scrollLeft),
+    ).toBeGreaterThan(0);
+    const lastTab = (await tabs.last().boundingBox())!;
+    expect(lastTab.x + lastTab.width).toBeLessThanOrEqual(
+      list.x + list.width + 1,
+    );
+    await tabList.evaluate((element) => {
+      element.scrollLeft = 0;
+    });
     const scroller = window.getByRole("region", { name: "Табела ранг-листе" });
+    const columnHeader = scroller.getByRole("columnheader", {
+      name: "Посланик",
+    });
+    await expect(scroller.getByText("Померите табелу водоравно.")).toHaveCount(
+      0,
+    );
+    const viewportTop = await scroller.evaluate(
+      (el) => el.getBoundingClientRect().top,
+    );
     await scroller.evaluate((element) => {
       element.scrollTop = 200;
     });
     expect(
       await scroller.evaluate((element) => element.scrollTop),
     ).toBeGreaterThan(0);
+    expect(
+      await periodLabel.evaluate((el) => el.getBoundingClientRect().top),
+    ).toBeCloseTo(time.y, 0);
+    expect(
+      await columnHeader.evaluate((el) => el.getBoundingClientRect().top),
+    ).toBeCloseTo(viewportTop, 0);
     expect((await tabs.first().boundingBox())!.y).toBeCloseTo(tabTop, 0);
   }
   await page.getByRole("tab", { name: "Архива" }).click();
   await expect(window).toBeHidden();
+  await expect(periodLabel).toBeHidden();
   const archive = page.getByRole("tabpanel", { name: "Архива" });
-  await expect(
-    archive.getByRole("combobox", { name: "Недеља гласања" }),
-  ).toBeVisible();
+  const archivePicker = drawer.getByRole("combobox", {
+    name: "Недеља гласања",
+  });
+  await expect(archivePicker).toBeVisible();
+  const picker = (await archivePicker.boundingBox())!;
+  expect(picker.x).toBeCloseTo(time.x, 0);
+  expect(picker.y).toBeCloseTo(time.y, 0);
+  await archivePicker.press("Enter");
+  await page.getByRole("option").first().click();
+  await expect(archivePicker).toHaveAttribute("aria-expanded", "false");
   await expect(
     archive.getByRole("row", { name: new RegExp(deputy.name) }),
   ).toContainText("35");
-  await page.getByRole("tab", { name: "Тренутно" }).click();
+  expect(await headerPositions()).toEqual(closedHeaderPositions);
+  await expect(archive.getByRole("img", trophy)).toHaveCount(2);
+  for (const name of [deputy.name, otherResults[0].memberName]) {
+    await expect(
+      archive
+        .getByRole("row")
+        .filter({ hasText: name })
+        .getByRole("img", trophy),
+    ).toBeVisible();
+  }
+  await lastSessionTab.click();
   async function updateSchedule(published: boolean) {
     await page.evaluate(
       ({ schedule, published }) => {
@@ -748,18 +1010,28 @@ test("the ranking drawer separates the last window, current week and archive", a
     );
   }
   await updateSchedule(false);
+  await expect(window).toHaveAccessibleName("Тренутно");
   await expect(window).toContainText(
     "Резултати овог термина још нису објављени.",
   );
-  await expect(window.getByRole("timer")).toBeVisible();
+  await expect(drawer.getByRole("timer")).toBeVisible();
+  await expect(window.getByRole("timer")).toHaveCount(0);
   await expect(cells.nth(2)).toHaveCount(0);
   newWindowPublished = true;
   await updateSchedule(true);
-  await expect(window).toContainText("Текући термин");
+  await expect(drawer.getByText(/^Текући термин · /)).toBeVisible();
   await expect(cells.nth(2)).toHaveText("5");
+  await expect(window.getByRole("img", trophy)).toHaveCount(0);
+  const liveHeaderPositions = await headerPositions();
+  await page.getByRole("tab", { name: "Ова недеља" }).click();
+  await expect(drawer.getByText(/^Гласање је отворено до /)).toBeVisible();
+  expect(await headerPositions()).toEqual(liveHeaderPositions);
+  await page.getByRole("tab", { name: "Архива" }).click();
+  await expect(drawer.getByRole("timer")).toHaveCount(0);
+  expect(await headerPositions()).toEqual(liveHeaderPositions);
 });
 
-test("a newly scheduled window reaches the balcony LCD and dialog without reloading", async ({
+test("a newly scheduled window reaches the balcony LCD without reloading", async ({
   page,
 }) => {
   await page.clock.setFixedTime(outside);
@@ -772,9 +1044,11 @@ test("a newly scheduled window reaches the balcony LCD and dialog without reload
     };
   });
   await page.goto("/institucije/skupstina#mapa-poslanika");
-  const modal = page.getByRole("dialog", { name: "Време гласања" });
+  const results = page.getByRole("region", {
+    name: "Резултати последње сесије",
+  });
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
-  await modal.getByRole("button", { name: "Затвори" }).click();
+  await results.getByRole("button", { name: "Затвори резултате" }).click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-last-caption",
     /ЗАКАЗАНО/,
@@ -791,7 +1065,7 @@ test("a newly scheduled window reaches the balcony LCD and dialog without reload
   }, schedule);
   const message =
     "Гласање је заказано за данас од 20:00 до 21:15 по српском времену. · Нова рунда";
-  await expect(modal).toContainText(message);
+  await expect(results).toHaveCount(0);
   await expect(page.locator(".assembly-seat-view p.sr-only")).toContainText(
     message,
   );
@@ -865,7 +1139,7 @@ test("personal limits name the round and leave the other action available", asyn
   await expect(page.getByRole("button", { name: "У реду" })).toBeVisible();
 });
 
-test("a shared limit broadcast closes both controls and explains why on the balcony and in the modal", async ({
+test("a shared limit broadcast closes both controls and explains why on the balcony", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date(instant));
@@ -887,9 +1161,6 @@ test("a shared limit broadcast closes both controls and explains why on the balc
     },
     { schedule, instant },
   );
-  const modal = page.getByRole("dialog", { name: "Време гласања" });
-  await expect(modal).toContainText("лимит оцена и опомена за овај термин");
-  await modal.getByRole("button", { name: "Затвори" }).click();
   await expect(vote).toHaveCount(0);
   await expect(warning).toHaveCount(0);
   await expect(
@@ -899,7 +1170,7 @@ test("a shared limit broadcast closes both controls and explains why on the balc
   ).toBeAttached();
 });
 
-test("a dashboard save opens voting and dismisses the chamber notice without a socket or reload", async ({
+test("a dashboard save opens voting and dismisses the entry results without a socket or reload", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date(instant));
@@ -910,8 +1181,10 @@ test("a dashboard save opens voting and dismisses the chamber notice without a s
   );
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
-  const modal = page.getByRole("dialog", { name: "Време гласања" });
-  await expect(modal).toContainText("паузирано");
+  const results = page.getByRole("region", {
+    name: "Резултати последње сесије",
+  });
+  await expect(results).toBeVisible();
   const other = await page.context().newPage();
   await other.goto(new URL("/robots.txt", page.url()).href);
   await other.evaluate(
@@ -923,7 +1196,7 @@ test("a dashboard save opens voting and dismisses the chamber notice without a s
     { schedule, instant },
   );
   await other.close();
-  await expect(modal).toHaveCount(0);
+  await expect(results).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Време гласања" })).toHaveCount(
     0,
   );
@@ -938,10 +1211,10 @@ test("a dashboard save opens voting and dismisses the chamber notice without a s
       .locator(".assembly-seat-view .sr-only")
       .filter({ hasText: /Гласање је отворено до/ }),
   ).toBeAttached();
-  await expect(modal).toHaveCount(0);
+  await expect(results).toHaveCount(0);
 });
 
-test("Cloudflare time switches the notice and MP controls together without reloading", async ({
+test("Cloudflare time switches the results panel and MP controls without reloading", async ({
   page,
 }) => {
   // The device is three hours slow throughout the voting window.
@@ -953,10 +1226,12 @@ test("Cloudflare time switches the notice and MP controls together without reloa
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
-  const notice = page.getByRole("dialog", { name: "Време гласања" });
-  await expect(notice).toBeVisible();
+  const results = page.getByRole("region", {
+    name: "Резултати последње сесије",
+  });
+  await results.getByRole("link", { name: "@iamklara_" }).focus();
   await page.clock.fastForward(121000);
-  await expect(notice).toBeHidden();
+  await expect(results).toBeHidden();
   const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
   const warning = page.getByRole("button", { name: "Изреци опомену" });
   const ticker = page
@@ -975,8 +1250,8 @@ test("Cloudflare time switches the notice and MP controls together without reloa
   await page.clock.fastForward(
     (votingHours.close - votingHours.open) * 3600000,
   );
-  await expect(notice).toBeVisible();
-  await notice.getByRole("button", { name: "Затвори" }).click();
+  await expect(results).toBeVisible();
+  await results.getByRole("button", { name: "Затвори резултате" }).click();
   await expect(vote).toHaveCount(0);
   await expect(warning).toHaveCount(0);
   await expect(hours).toHaveCount(0);
@@ -986,5 +1261,6 @@ test("Cloudflare time switches the notice and MP controls together without reloa
   );
   await expect(vote).toHaveCount(0);
   await expect(warning).toHaveCount(0);
-  await expect(notice).toContainText("Тренутно нема заказаног гласања.");
+  await expect(ticker).toContainText("Тренутно нема заказаног гласања.");
+  await expect(results).toHaveCount(0);
 });

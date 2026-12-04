@@ -1,3 +1,5 @@
+import type { AssemblySnapshot } from "@/lib/assembly-snapshot";
+
 export type RankingMember = { id: string; name: string };
 type RatingTotal = {
   memberId: string;
@@ -72,36 +74,44 @@ export function rankDeputies(members: RankingMember[], totals: RatingTotal[]) {
   );
   const entries = members.map(({ id, name }) => {
     const total = totalsByMember.get(id);
+    const count = total?.count ?? 0;
     const sum = total?.sum ?? 0;
     const warnings = total?.warnings ?? 0;
     return {
       memberId: id,
       name,
-      count: total?.count ?? 0,
+      count,
       sum,
       warnings,
       netPoints: deputyNetPoints(sum, warnings),
+      hasActivity: count > 0 || warnings > 0,
     };
   });
   entries.sort((left, right) => {
-    const ratedFirst = Number(right.count > 0) - Number(left.count > 0);
-    const warnedFirst =
-      left.count === 0 && right.count === 0
-        ? Number(right.warnings > 0) - Number(left.warnings > 0)
-        : 0;
+    const activityOrder = Number(right.hasActivity) - Number(left.hasActivity);
     return (
-      ratedFirst ||
-      warnedFirst ||
-      (left.count > 0 && right.count > 0
-        ? right.netPoints - left.netPoints
-        : 0) ||
+      activityOrder ||
+      (left.hasActivity ? right.netPoints - left.netPoints : 0) ||
       byName.compare(left.name, right.name)
     );
   });
   let place = 0;
-  return entries.map((entry, index) => {
-    if (entry.count === 0) return { ...entry, place: null };
+  return entries.map(({ hasActivity, ...entry }, index) => {
+    if (!hasActivity) return { ...entry, place: null };
     if (entries[index - 1]?.netPoints !== entry.netPoints) place = index + 1;
     return { ...entry, place };
   });
+}
+
+export function rankSessionDeputies(
+  totals: AssemblySnapshot["totals"],
+  names: ReadonlyMap<string, string>,
+) {
+  return rankDeputies(
+    totals.map(({ memberId, memberName }) => ({
+      id: memberId,
+      name: memberName ?? names.get(memberId) ?? `Посланик бр. ${memberId}`,
+    })),
+    totals,
+  );
 }

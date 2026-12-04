@@ -13,8 +13,12 @@ import {
 import { useCardRatings, useTopDeputies } from "./card-ratings";
 import { DeputyCardArt } from "./deputy-card-art";
 import { ChamberTouchControls } from "./chamber-touch-controls";
+import {
+  ChamberSessionResults,
+  useChamberSessionResults,
+} from "./chamber-session-results";
 import { assemblyVotingPaused } from "../../../../convex/ratingContract";
-import { CardRatingActions, VotingNotice } from "./member-rating";
+import { CardRatingActions, PausedVotingNotice } from "./member-rating";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
 import { SeatSearch } from "./seat-search";
@@ -35,7 +39,6 @@ import {
   Sheet,
   SheetClose,
   SheetContent,
-  SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
@@ -176,6 +179,11 @@ export function SeatView({
   const countdownId = useId();
   const tickerNoticeId = useId();
   const voting = useVotingWindow();
+  const sessionResults = useChamberSessionResults(
+    term,
+    assemblyVotingPaused ? null : voting,
+    canvas,
+  );
   const notice = voting?.message ?? "";
   const showTicker = !!voting && !assemblyVotingPaused;
   const engine = useRef<ReturnType<typeof mountChamber> | null>(null);
@@ -405,10 +413,17 @@ export function SeatView({
     <Dialog
       open
       onOpenChange={(open, details) => {
-        if (!open && walking && details.reason === "escape-key") {
-          details.cancel();
-          returnToSeat(false);
-          return;
+        if (!open && details.reason === "escape-key") {
+          if (sessionResults.visible) {
+            details.cancel();
+            sessionResults.dismiss();
+            return;
+          }
+          if (walking) {
+            details.cancel();
+            returnToSeat(false);
+            return;
+          }
         }
         if (!open) onClose();
       }}
@@ -421,7 +436,10 @@ export function SeatView({
         onClickCapture={(event) => {
           const target = event.target;
           if (!expanded || !(target instanceof Element)) return;
-          if (target.closest(".assembly-seat-size-toggle")) return;
+          if (
+            target.closest(".assembly-seat-size-toggle, [data-session-results]")
+          )
+            return;
           if (target === canvas.current) {
             if (!pendingCardClick.current) return;
             // This tap dismisses the artwork before the scene can pick a seat.
@@ -449,7 +467,7 @@ export function SeatView({
               : undefined
           }
           onKeyDown={(event) => {
-            if (walking && event.key === "Escape") {
+            if (walking && event.key === "Escape" && !sessionResults.visible) {
               event.preventDefault();
               event.stopPropagation();
               returnToSeat(false);
@@ -579,6 +597,10 @@ export function SeatView({
         />
         {!assemblyVotingPaused && (
           <>
+            <ChamberSessionResults
+              members={members}
+              session={sessionResults}
+            />
             <span id={countdownId} role="timer" className="sr-only">
               Ресет табеле за: <span ref={countdown} />
             </span>
@@ -658,12 +680,10 @@ export function SeatView({
                 className="assembly-seat-ranking"
                 initialFocus="content"
               >
-                <SheetHeader>
-                  <SheetTitle>Ранг-листа</SheetTitle>
-                </SheetHeader>
                 <RatingRanking
                   term={term}
                   members={members}
+                  heading={<SheetTitle>Ранг-листа</SheetTitle>}
                   renderName={(id, name) => {
                     const occupant = occupants.find((card) => card.id === id);
                     if (!occupant || state !== "ready") return name;
@@ -814,7 +834,7 @@ export function SeatView({
             </section>
           </div>
         )}
-        <VotingNotice />
+        {assemblyVotingPaused && <PausedVotingNotice />}
       </DialogContent>
     </Dialog>
   );
