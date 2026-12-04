@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 });
 const outside = new Date(openAt - 3_600_000);
 import { assemblyVotingPaused } from "../../convex/ratingContract";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { dismissVotingNotice } from "./voting-notice";
 
 test.beforeEach(dismissVotingNotice);
@@ -23,10 +23,32 @@ const assembly = "#institucija-narodna-skupstina";
 const cupicCard = /Картица: Чупић Александар/;
 const cupicOccupation = /доцент на Саобраћајном факултету/;
 
+async function turnChamber(
+  scene: Locator,
+  key: "ArrowLeft" | "ArrowRight" | "ArrowDown",
+  count: number,
+) {
+  await scene.evaluate(
+    (canvas, { key, count }) => {
+      // Send repeats together so the renderer can draw the final view once.
+      for (let step = 0; step < count; step++) {
+        canvas.dispatchEvent(
+          new KeyboardEvent("keydown", { key, bubbles: true }),
+        );
+      }
+      return new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve()),
+      );
+    },
+    { key, count },
+  );
+}
+
 test("the chamber countdown rolls over at Belgrade midnight", async ({
   page,
 }) => {
   test.skip(assemblyVotingPaused, "No reset during the pause.");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install({ time: new Date("2026-03-29T21:59:58Z") });
   await page.clock.pauseAt(new Date("2026-03-29T21:59:59Z"));
   await page.goto("/institucije/skupstina#mapa-poslanika");
@@ -35,7 +57,7 @@ test("the chamber countdown rolls over at Belgrade midnight", async ({
   await expect(countdown).toHaveText(
     "Ресет табеле за: 0 дана, 00 сати, 01 минута",
   );
-  await page.clock.runFor(1_000);
+  await page.clock.fastForward(1_000);
   await expect(countdown).toContainText("7 дана, 00 сати, 00 минута");
   await page.clock.fastForward(60_000);
   await expect(countdown).toContainText("6 дана, 23 сати, 59 минута");
@@ -163,12 +185,12 @@ test("look around from a floor seat and return to the seating map", async ({
       },
     });
   const initial = await chamberImage();
-  await scene.focus();
-  for (let step = 0; step < 36; step++) await page.keyboard.press("ArrowRight");
+  await scene.press("ArrowRight");
+  await turnChamber(scene, "ArrowRight", 35);
   await expect
     .poll(async () => (await chamberImage()).equals(initial))
     .toBe(false);
-  for (let step = 0; step < 36; step++) await page.keyboard.press("ArrowRight");
+  await turnChamber(scene, "ArrowRight", 36);
   await expect
     .poll(async () => (await chamberImage()).equals(initial))
     .toBe(true);
@@ -299,7 +321,7 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   await expect(sheet).toBeHidden();
   await expect(ranking).toBeFocused();
   await expect(view).toHaveAccessibleDescription(/Бодирога Дејан · Сектор/);
-  expect((await sightline()).equals(initial)).toBe(true);
+  await expect.poll(async () => (await sightline()).equals(initial)).toBe(true);
 });
 
 test("the selected deputy shields the portrait and the gaps around its buttons", async ({
@@ -414,8 +436,9 @@ test("travel across the chamber lands at the selected deputy's seat", async ({
   page,
   hasTouch,
 }) => {
+  if (!hasTouch) await page.setViewportSize({ width: 960, height: 540 });
   await page.clock.install({ time: new Date("2026-12-01T12:00:00Z") });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
   const view = page.getByRole("dialog", { name: "Поглед са седишта" });
   const { width, height } = page.viewportSize()!;
@@ -425,17 +448,26 @@ test("travel across the chamber lands at the selected deputy's seat", async ({
       clip: {
         x: Math.floor(width * 0.31),
         y: Math.floor(height * 0.24),
-        width: 100,
-        height: 80,
+        width: 80,
+        height: 48,
       },
     });
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
   // Put the speaker above the foreground portrait, where the card can be picked.
   const scene = view.locator(".assembly-seat-scene");
-  for (let step = 0; step < 3; step++) await scene.press("ArrowDown");
+  await turnChamber(scene, "ArrowDown", 3);
   const origin = await image();
   await page.clock.pauseAt(new Date("2026-12-01T12:01:00Z"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const advanceFlight = async (duration: number) => {
+    // Sample individual frames on software WebGL. The camera caps a frame's
+    // contribution to travel at 64 ms, so keep each jump within that limit.
+    const interval = 64;
+    for (let elapsed = 0; elapsed < duration; elapsed += interval) {
+      await page.clock.fastForward(Math.min(interval, duration - elapsed));
+    }
+  };
   // The departing cards stay visible during flight. Repainting offscreen
   // card sheets here competes with camera frames, particularly on phones.
   const cardSheetWork = await page.evaluateHandle(() => {
@@ -468,14 +500,14 @@ test("travel across the chamber lands at the selected deputy's seat", async ({
   await expect(
     view.getByRole("region", { name: "Чупић Александар" }),
   ).toBeVisible();
-  await page.clock.runFor(240);
+  await advanceFlight(240);
   expect(await cardSheetWork.jsonValue()).toEqual({ paints: 0, copies: 0 });
   const departure = await image();
-  await page.clock.runFor(240);
+  await advanceFlight(240);
   const crossing = await image();
   expect(departure.equals(origin)).toBe(false);
   expect(crossing.equals(departure)).toBe(false);
-  await page.clock.runFor(650);
+  await advanceFlight(480);
   const landingWork = await cardSheetWork.jsonValue();
   expect(landingWork.copies).toBeGreaterThan(landingWork.paints);
   const landed = await image();
@@ -509,18 +541,13 @@ test("visit neighboring officers directly from the chamber", async ({
   for (const [direction, name] of [
     ["ArrowLeft", "Лазар Тибор"],
     ["ArrowRight", "Димитријевић Лидија"],
-  ]) {
+  ] as const) {
     await speaker.press("Enter");
     await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
     const original = await scene.elementHandle();
     const pointer = hasTouch || direction === "ArrowLeft";
-    for (let step = 0; step < (pointer ? 22 : 24); step++)
-      await scene.press(direction);
-    for (let step = 0; step < 4; step++) await scene.press("ArrowDown");
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
-    );
+    await turnChamber(scene, direction, pointer ? 22 : 24);
+    await turnChamber(scene, "ArrowDown", 4);
     // The neighboring officer is visible beside the selected deputy's portrait.
     const x = width / 2 + (direction === "ArrowLeft" ? -1 : 1) * height * 0.18;
     if (hasTouch) await page.touchscreen.tap(x, height / 2);
@@ -706,6 +733,8 @@ test("switch institution profiles by keyboard and retrace them", async ({
 test("show an official portrait and profile at a filtered Assembly seat", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime(outside);
   const hydrationErrors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error" && /hydrat/i.test(message.text())) {
@@ -812,51 +841,74 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
   await seat.press("Escape");
   await expect(profile).toHaveCount(0);
   await expect(seat).toBeFocused();
+  expect(hydrationErrors).toEqual([]);
+});
+
+test("reopen a filtered seat with the keyboard and clear the selection", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime(outside);
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  const map = page.locator("#mapa-poslanika");
+  const search = page.getByPlaceholder("Претражите посланике");
+  await search.fill("aleksandar cupic");
+  const seat = map.getByRole("radio", { name: /Чупић Александар/ });
+  const profile = map.getByRole("region", { name: "Чупић Александар" });
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
   await seat.press("Space");
-  await expect(
-    page
-      .getByRole("dialog", { name: "Поглед са седишта" })
-      .getByRole("button", { name: "Претрага" }),
-  ).toBeVisible();
+  await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(profile).toBeVisible();
   await map.getByRole("heading").click();
   await expect(seat).not.toBeChecked();
   await expect(profile).toHaveCount(0);
-  await chair.click();
-  await page.getByRole("button", { name: "Назад на мапу" }).click();
-  await page.getByPlaceholder("Претражите посланике").click();
+  await seat.locator("..").click();
+  await view.getByRole("button", { name: "Назад на мапу" }).click();
+  await search.click();
   await expect(seat).not.toBeChecked();
+});
 
-  await page.getByPlaceholder("Претражите посланике").fill("dejan bodiroga");
+test("show another deputy's profile and keep nearby seat labels above the card", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime(outside);
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  const map = page.locator("#mapa-poslanika");
+  const search = page.getByPlaceholder("Претражите посланике");
+  const back = page
+    .getByRole("dialog", { name: "Поглед са седишта" })
+    .getByRole("button", { name: "Назад на мапу" });
+  await search.fill("dejan bodiroga");
   await map
     .getByRole("radio", { name: "Бодирога Дејан" })
     .locator("..")
     .click();
   const observedProfile = map.getByRole("region", { name: "Бодирога Дејан" });
-  await page.getByRole("button", { name: "Назад на мапу" }).click();
+  await back.click();
   await expect(observedProfile).toContainText("спортиста · Београд");
   await expect(observedProfile).not.toContainText("Стари град");
   await expect(observedProfile.getByRole("link")).toHaveCount(0);
 
+  const floor = (await map.locator(".member-map-floor").boundingBox())!;
   if (floor.width >= 768) {
-    await page.getByPlaceholder("Претражите посланике").clear();
+    await search.clear();
     await map.getByRole("radio", { name: "Бакић Јово" }).locator("..").click();
-    await page.getByRole("button", { name: "Назад на мапу" }).click();
+    await back.click();
     const nearbySeat = map
       .getByRole("radio", { name: "Гашић Југослав" })
       .locator("..");
     await nearbySeat.hover();
     await expect(nearbySeat.locator("small")).toHaveText("Гашић Југослав");
-    const cardLayer = await selection.evaluate((panel) =>
-      Number(getComputedStyle(panel).zIndex),
-    );
+    const cardLayer = await map
+      .locator(".member-map-selection")
+      .evaluate((panel) => Number(getComputedStyle(panel).zIndex));
     const labelLayer = await nearbySeat.evaluate((label) =>
       Number(getComputedStyle(label).zIndex),
     );
     expect(labelLayer).toBeGreaterThan(cardLayer);
   }
-  expect(hydrationErrors).toEqual([]);
 });
 
 test("group the Assembly roster and open portraits from its links", async ({

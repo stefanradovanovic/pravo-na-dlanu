@@ -319,13 +319,29 @@ test("follows the reading year and opens its period as the timeline scrolls in e
   if (desktop) await page.setViewportSize({ width: 1050, height: 580 });
   await page.goto("/izbori#godina-2023");
   const trigger = page.getByRole("button", { name: "Периоди", exact: true });
-  if (!desktop) await trigger.click();
   const nav = page.getByRole("navigation", { name: "Историјски периоди" });
   const current = nav.locator('a[aria-current="location"]');
+  if (!desktop) {
+    // The drawer captures the reading position when it opens. Let the
+    // fragment reach the sticky controls before opening it.
+    await expect
+      .poll(() =>
+        page.locator("#godina-2023").evaluate((row) => {
+          const { top, bottom } = row.getBoundingClientRect();
+          const bar = document.getElementById("vrsta-izbora")!;
+          const edge = bar.getBoundingClientRect().bottom + 1;
+          return top <= edge && edge < bottom;
+        }),
+      )
+      .toBe(true);
+    await trigger.click();
+  }
   await expect(current).toHaveText("2023.");
   for (const year of [2007, 1963, 2004, 1858]) {
-    if (!desktop)
+    if (!desktop) {
       await page.getByRole("button", { name: "Затвори", exact: true }).click();
+      await expect(nav).toBeHidden();
+    }
     await page.locator(`#godina-${year}`).evaluate((row) => {
       const edge = document
         .getElementById("vrsta-izbora")!
