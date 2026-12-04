@@ -455,6 +455,8 @@ test("published standings update silently on reload and on schedule", async ({
   await page.goto(path);
   await openSeat();
   await expectPoints(netPoints + 1);
+  await page.getByRole("button", { name: "Назад на мапу" }).click();
+  await expect(page).toHaveURL(/#mapa-poslanika$/);
   reloading = true;
   await page.reload();
   try {
