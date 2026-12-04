@@ -38,6 +38,10 @@ let localFull:
 let socket: WebSocket | undefined;
 let reconnect: number | undefined;
 let retry = 0;
+const chamberListeners = new Set<() => void>();
+let chamberViewers: number | null = null;
+// Wait for the Worker to advertise support before sending presence messages.
+let reportedChamberViewing: boolean | undefined;
 const localPreview = () =>
   process.env.NODE_ENV === "development" && location.hostname === "127.0.0.1";
 const localWorker = `127.0.0.1:${process.env.NEXT_PUBLIC_ASSEMBLY_PREVIEW_PORT || 8788}`;
@@ -138,6 +142,42 @@ function accept(
   offset = data.now - received;
   update();
 }
+function updateChamberViewers(count: number | null) {
+  if (count === chamberViewers) return;
+  chamberViewers = count;
+  for (const notify of chamberListeners) notify();
+}
+function reportChamberViewing() {
+  const viewing = chamberListeners.size > 0;
+  if (!viewing) updateChamberViewers(null);
+  if (
+    reportedChamberViewing === undefined ||
+    reportedChamberViewing === viewing ||
+    socket?.readyState !== WebSocket.OPEN
+  )
+    return;
+  socket.send(viewing ? "chamber:enter" : "chamber:leave");
+  reportedChamberViewing = viewing;
+}
+function resetChamberPresence() {
+  reportedChamberViewing = undefined;
+  updateChamberViewers(null);
+}
+function subscribeChamberViewers(notify: () => void) {
+  chamberListeners.add(notify);
+  reportChamberViewing();
+  return () => {
+    chamberListeners.delete(notify);
+    reportChamberViewing();
+  };
+}
+export function useChamberViewers() {
+  return useSyncExternalStore(
+    subscribeChamberViewers,
+    () => chamberViewers,
+    () => null,
+  );
+}
 function connect() {
   if (document.hidden || socket || reconnect !== undefined) return;
   const origin = localPreview()
@@ -148,14 +188,24 @@ function connect() {
   if (!origin) return;
   const connection = new WebSocket(origin + "/api/assembly-live");
   socket = connection;
-  connection.onmessage = ({ data }) => {
+  connection.onmessage = (event) => {
     if (socket !== connection) return;
     retry = 0;
-    accept(JSON.parse(data), Date.now());
+    const data = JSON.parse(event.data);
+    if (data.chamberPresence === true && reportedChamberViewing === undefined) {
+      reportedChamberViewing = false;
+      reportChamberViewing();
+    }
+    if (Number.isSafeInteger(data.chamberViewers) && data.chamberViewers >= 0) {
+      if (reportedChamberViewing) updateChamberViewers(data.chamberViewers);
+      return;
+    }
+    accept(data, Date.now());
   };
   connection.onclose = () => {
     if (socket !== connection) return;
     socket = undefined;
+    resetChamberPresence();
     reconnect = window.setTimeout(
       () => {
         reconnect = undefined;
@@ -170,6 +220,7 @@ function disconnect() {
   reconnect = undefined;
   const connection = socket;
   socket = undefined;
+  resetChamberPresence();
   connection?.close();
 }
 function sync() {

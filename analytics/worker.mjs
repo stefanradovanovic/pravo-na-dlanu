@@ -210,15 +210,25 @@ export class Presence extends DurableObject {
       pending: !!this.ctx.storage.kv.get("pending"),
     };
   }
-  broadcast() {
-    const message = JSON.stringify(this.publicState());
-    for (const socket of this.ctx.getWebSockets()) {
+  broadcast(state = this.publicState(), sockets = this.ctx.getWebSockets()) {
+    const message = JSON.stringify(state);
+    for (const socket of sockets) {
       try {
         socket.send(message);
       } catch {
         /* Closing tab. */
       }
     }
+  }
+  broadcastChamberViewers(closingSocket) {
+    const sockets = this.ctx.getWebSockets();
+    const viewers = sockets.filter(
+      (socket) =>
+        socket !== closingSocket &&
+        socket.readyState === WebSocket.OPEN &&
+        socket.deserializeAttachment() === true,
+    );
+    this.broadcast({ chamberViewers: viewers.length }, viewers);
   }
   async control(body, timeout = 8000) {
     if (!this.env.ASSEMBLY_CONTROL_KEY)
@@ -452,7 +462,9 @@ export class Presence extends DurableObject {
     if (new URL(request.url).pathname === "/api/assembly-live") {
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
-      server.send(JSON.stringify(this.publicState()));
+      server.send(
+        JSON.stringify({ ...this.publicState(), chamberPresence: true }),
+      );
       return new Response(null, { status: 101, webSocket: client });
     }
     const now = Date.now();
@@ -473,8 +485,22 @@ export class Presence extends DurableObject {
       },
     );
   }
-  webSocketMessage(socket) {
-    socket.close(1008, "This connection only broadcasts voting updates");
+  webSocketMessage(socket, message) {
+    if (message !== "chamber:enter" && message !== "chamber:leave") {
+      socket.close(1008, "Unsupported Assembly message");
+      return;
+    }
+    const viewing = message === "chamber:enter";
+    if ((socket.deserializeAttachment() === true) === viewing) return;
+    socket.serializeAttachment(viewing);
+    this.broadcastChamberViewers();
+  }
+  webSocketClose(socket) {
+    if (socket.deserializeAttachment() === true)
+      this.broadcastChamberViewers(socket);
+  }
+  webSocketError(socket) {
+    this.webSocketClose(socket);
   }
   async alarm() {
     // Let previously collected visitor reports expire on their original schedule.
