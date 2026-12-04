@@ -290,6 +290,41 @@ test("the chamber centers final session results for three minutes", async ({
   const closeButton = results.getByRole("button", {
     name: "Затвори резултате",
   });
+  const headerLayout = await results.evaluate(async (panel) => {
+    await document.fonts.ready;
+    const title = panel.querySelector("h2")!;
+    const note = panel.querySelector("p")!;
+    const close = panel.querySelector("button")!;
+    const panelBox = panel.getBoundingClientRect();
+    const titleBox = title.getBoundingClientRect();
+    const closeBox = close.getBoundingClientRect();
+    const icon = close.querySelector("svg")!.getBoundingClientRect();
+    const lineHeight = Number.parseFloat(getComputedStyle(title).lineHeight);
+    const textFits = [title, note].every((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return Array.from(range.getClientRects()).every(
+        (line) =>
+          line.left >= panelBox.left &&
+          line.right <= closeBox.left &&
+          line.top >= panelBox.top &&
+          line.bottom <= panelBox.bottom,
+      );
+    });
+    return {
+      titleCenter: titleBox.top + lineHeight / 2,
+      iconCenter: icon.top + icon.height / 2,
+      titleInset: titleBox.left - panelBox.left,
+      iconInset: panelBox.right - icon.right,
+      textFits,
+    };
+  });
+  expect(headerLayout.iconCenter).toBeCloseTo(headerLayout.titleCenter, 0);
+  // The SVG viewport extends a few pixels beyond the visible X.
+  expect(
+    Math.abs(headerLayout.iconInset - headerLayout.titleInset),
+  ).toBeLessThanOrEqual(4);
+  expect(headerLayout.textFits).toBe(true);
   const closeBeforeScroll = (await closeButton.boundingBox())!;
   expect(closeBeforeScroll.y - y).toBeLessThan(20);
   expect(

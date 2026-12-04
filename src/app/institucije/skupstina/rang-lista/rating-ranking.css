@@ -164,6 +164,7 @@
 }
 
 .assembly-session-results {
+  --session-results-padding: var(--space-4);
   position: absolute;
   z-index: 4;
   inset-block-start: 50%;
@@ -174,13 +175,13 @@
   gap: var(--space-3);
   inline-size: min(48rem, calc(100% - var(--space-6)));
   max-block-size: 65dvh;
-  padding: var(--space-4);
+  padding: var(--session-results-padding);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: 0 var(--space-3) var(--space-8) rgb(0 0 0 / 24%);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .assembly-session-results-header {
@@ -191,21 +192,26 @@
   gap: var(--space-2);
 }
 
-.assembly-session-results-header h2 {
-  min-inline-size: 0;
-  white-space: normal;
-  font: 600 clamp(var(--text-reading), 4vw, var(--text-title)) /
-    var(--leading-title) var(--type-editorial);
+.assembly-session-results-header > [data-slot="button"] {
+  margin-block-start: calc(
+    var(--text-reading) * var(--leading-title) / 2 - var(--control-height) / 2
+  );
+  margin-inline-end: calc(-1 * var(--session-results-padding));
+  justify-content: end;
+  padding-inline-end: calc(var(--session-results-padding) - var(--space-1));
 }
 
 .assembly-session-results-note {
   margin-block-start: var(--space-1);
-  white-space: normal;
 }
 
 .assembly-session-results .assembly-ranking-scroll {
   max-block-size: none;
   overscroll-behavior: contain;
+}
+
+.assembly-session-results .assembly-ranking {
+  white-space: nowrap;
 }
 
 .assembly-session-results .assembly-ranking thead th {
@@ -224,7 +230,7 @@
 
 @media (max-width: 480px) {
   .assembly-session-results {
-    padding: var(--space-3);
+    --session-results-padding: var(--space-3);
   }
 
   .assembly-session-results .assembly-ranking :is(th, td):nth-child(n + 4) {
