@@ -4,8 +4,9 @@ import { assemblyVotingWeek } from "../src/lib/assembly-voting-week";
 import {
   localTotals,
   localWindowTotals,
+  previewRating,
+  subscribeRecordedRatings,
 } from "../src/app/institucije/skupstina/local-standings";
-import { ratingIncreases } from "../src/app/institucije/skupstina/deputy-ranking";
 
 const at = Date.parse("2026-12-03T17:05Z");
 const weekStart = assemblyVotingWeek(at).startsAt;
@@ -83,19 +84,24 @@ test("window standings preview only the local votes and warnings from their own 
     [voted],
   );
 });
-test("a pending or rolled-back score never triggers a success animation", () => {
-  const before = {
-    weekStart,
-    cards: new Map([["a", { place: 1, count: 1, sum: 4, warnings: 0 }]]),
-  };
-  const after = {
-    weekStart,
-    cards: new Map([["a", { place: 1, count: 2, sum: 12, warnings: 0 }]]),
-  };
-  const pending = { ...after, activityCards: before.cards };
-  assert.deepEqual(ratingIncreases(before, pending), []);
-  assert.deepEqual(ratingIncreases(pending, before), []);
-  assert.deepEqual(ratingIncreases(pending, after), [
-    { memberId: "a", points: 8, warnings: 0 },
+test("only confirmed local votes and warnings emit rating activity, once each", (t) => {
+  const recorded: unknown[] = [];
+  t.after(
+    subscribeRecordedRatings(({ term, memberId, score, at }) =>
+      recorded.push({ term, memberId, score, at }),
+    ),
+  );
+  const reject = previewRating(14, "a", 8);
+  const acceptVote = previewRating(14, "a", 0);
+  const acceptWarning = previewRating(14, "b", "warning");
+  assert.deepEqual(recorded, []);
+  reject();
+  assert.deepEqual(recorded, []);
+  acceptVote(at + 1);
+  acceptWarning(at + 2);
+  acceptVote(at + 3);
+  assert.deepEqual(recorded, [
+    { term: 14, memberId: "a", score: 0, at: at + 1 },
+    { term: 14, memberId: "b", score: "warning", at: at + 2 },
   ]);
 });
