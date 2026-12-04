@@ -258,6 +258,27 @@
   justify-content: center;
   gap: var(--space-2) var(--space-1);
 }
+.assembly-chamber-viewers {
+  align-self: flex-end;
+}
+@media (min-width: 56rem) and (height > 30rem) {
+  .assembly-seat-view-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+  }
+  .assembly-seat-view-header > :not(.assembly-seat-nav, .assembly-chamber-viewers) {
+    grid-column: 1 / -1;
+  }
+  .assembly-seat-nav {
+    grid-column: 2;
+  }
+  .assembly-chamber-viewers {
+    grid-column: 3;
+    align-self: start;
+    justify-self: end;
+  }
+}
 .assembly-seat-nav > .ui-button-primary {
   --seat-hover-background: var(--card);
   --seat-hover-foreground: var(--brand);
