@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { BackToTop } from "@/components/back-to-top";
 import { MobileNavigation } from "@/components/mobile-navigation";
 import { SiteAnalytics } from "@/components/site-analytics";
+import { SitePresence } from "@/components/site-presence";
 import { UIAgentBridge } from "@/components/ui/agent-bridge";
 import { siteName, siteMetadata } from "@/lib/social-metadata";
 import { initializeTheme } from "@/lib/theme";
@@ -42,6 +43,7 @@ export default function RootLayout({
       </head>
       <body>
         {process.env.NODE_ENV === "development" && <UIAgentBridge />}
+        <SitePresence />
         <a className="skip-link" href="#main">
           Пређи на садржај
         </a>

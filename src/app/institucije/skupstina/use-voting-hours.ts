@@ -7,6 +7,11 @@ import {
   type Schedule,
 } from "@/lib/live-voting";
 import {
+  localAssemblyPreview,
+  localAssemblyWorker,
+  subscribeAssemblyLive,
+} from "@/lib/site-presence";
+import {
   assemblyVotingPaused,
   type DailyLimits,
 } from "../../../../convex/ratingContract";
@@ -35,16 +40,6 @@ let current: State | null = null,
   loading = false;
 let localFull:
   { until: number; revision: number; windowId: number } | undefined;
-let socket: WebSocket | undefined;
-let reconnect: number | undefined;
-let retry = 0;
-const chamberListeners = new Set<() => void>();
-let chamberViewers: number | null = null;
-// Wait for the Worker to advertise support before sending presence messages.
-let reportedChamberViewing: boolean | undefined;
-const localPreview = () =>
-  process.env.NODE_ENV === "development" && location.hostname === "127.0.0.1";
-const localWorker = `127.0.0.1:${process.env.NEXT_PUBLIC_ASSEMBLY_PREVIEW_PORT || 8788}`;
 function productionClock() {
   return (
     location.hostname === "pravonadlanu.com" ||
@@ -142,101 +137,13 @@ function accept(
   offset = data.now - received;
   update();
 }
-function updateChamberViewers(count: number | null) {
-  if (count === chamberViewers) return;
-  chamberViewers = count;
-  for (const notify of chamberListeners) notify();
-}
-function reportChamberViewing() {
-  const viewing = chamberListeners.size > 0;
-  if (!viewing) updateChamberViewers(null);
-  if (
-    reportedChamberViewing === undefined ||
-    reportedChamberViewing === viewing ||
-    socket?.readyState !== WebSocket.OPEN
-  )
-    return;
-  socket.send(viewing ? "chamber:enter" : "chamber:leave");
-  reportedChamberViewing = viewing;
-}
-function resetChamberPresence() {
-  reportedChamberViewing = undefined;
-  updateChamberViewers(null);
-}
-function subscribeChamberViewers(notify: () => void) {
-  chamberListeners.add(notify);
-  reportChamberViewing();
-  return () => {
-    chamberListeners.delete(notify);
-    reportChamberViewing();
-  };
-}
-export function useChamberViewers() {
-  return useSyncExternalStore(
-    subscribeChamberViewers,
-    () => chamberViewers,
-    () => null,
-  );
-}
-function connect() {
-  if (document.hidden || socket || reconnect !== undefined) return;
-  const origin = localPreview()
-    ? `ws://${localWorker}`
-    : location.hostname === "pravonadlanu.com"
-      ? "wss://pravonadlanu.com"
-      : "";
-  if (!origin) return;
-  const connection = new WebSocket(origin + "/api/assembly-live");
-  socket = connection;
-  connection.onmessage = (event) => {
-    if (socket !== connection) return;
-    retry = 0;
-    const data = JSON.parse(event.data);
-    if (data.chamberPresence === true && reportedChamberViewing === undefined) {
-      reportedChamberViewing = false;
-      reportChamberViewing();
-    }
-    if (Number.isSafeInteger(data.chamberViewers) && data.chamberViewers >= 0) {
-      if (reportedChamberViewing) updateChamberViewers(data.chamberViewers);
-      return;
-    }
-    accept(data, Date.now());
-  };
-  connection.onclose = () => {
-    if (socket !== connection) return;
-    socket = undefined;
-    resetChamberPresence();
-    reconnect = window.setTimeout(
-      () => {
-        reconnect = undefined;
-        connect();
-      },
-      Math.min(300000, 30000 * 2 ** retry++),
-    );
-  };
-}
-function disconnect() {
-  window.clearTimeout(reconnect);
-  reconnect = undefined;
-  const connection = socket;
-  socket = undefined;
-  resetChamberPresence();
-  connection?.close();
-}
-function sync() {
-  if (document.hidden) disconnect();
-  else {
-    connect();
-    refresh();
-  }
-}
 function refresh() {
   if (current) update();
   if (document.hidden || loading) return;
   loading = true;
   const start = Date.now();
-  const origin = localPreview()
-    ? `http://${localWorker}`
+  const origin = localAssemblyPreview()
+    ? `http://${localAssemblyWorker}`
     : productionClock()
       ? "https://pravonadlanu.com"
       : "";
@@ -254,6 +161,7 @@ function refresh() {
     });
 }
 let dashboard: BroadcastChannel | undefined;
+let unsubscribeAssemblyLive: (() => void) | undefined;
 export function subscribeVoting(notify: () => void) {
   listeners.add(notify);
   if (listeners.size === 1) {
@@ -265,11 +173,14 @@ export function subscribeVoting(notify: () => void) {
         if (Number.isFinite(data?.received)) accept(data, data.received);
       };
     }
-    document.addEventListener("visibilitychange", sync);
-    window.addEventListener("pageshow", sync);
-    window.addEventListener("pagehide", disconnect);
-    window.addEventListener("online", sync);
-    sync();
+    unsubscribeAssemblyLive = subscribeAssemblyLive((data, received) => {
+      if (typeof data.now === "number")
+        accept({ ...data, now: data.now }, received);
+    });
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("online", refresh);
+    refresh();
   }
   return () => {
     listeners.delete(notify);
@@ -277,11 +188,11 @@ export function subscribeVoting(notify: () => void) {
     dashboard?.close();
     dashboard = undefined;
     clearTimeout(timer);
-    disconnect();
-    document.removeEventListener("visibilitychange", sync);
-    window.removeEventListener("pageshow", sync);
-    window.removeEventListener("pagehide", disconnect);
-    window.removeEventListener("online", sync);
+    unsubscribeAssemblyLive?.();
+    unsubscribeAssemblyLive = undefined;
+    document.removeEventListener("visibilitychange", refresh);
+    window.removeEventListener("pageshow", refresh);
+    window.removeEventListener("online", refresh);
   };
 }
 export function useVotingWindow() {

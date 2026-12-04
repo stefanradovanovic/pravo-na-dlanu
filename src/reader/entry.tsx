@@ -7,7 +7,9 @@ import { SiteNavigationGroup } from "@/components/site-navigation-group";
 import { siteNavigation } from "@/components/site-navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AnalyticsPreferences } from "@/components/analytics-preferences";
+import { startSitePresence } from "@/lib/site-presence";
 
+startSitePresence();
 const analytics = document.getElementById("site-analytics");
 if (analytics) hydrateRoot(analytics, <AnalyticsPreferences />);
 

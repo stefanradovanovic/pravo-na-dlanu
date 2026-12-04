@@ -4,8 +4,11 @@ Cloudflare Access protects `pravonadlanu.com/admin/analitika` and its descendant
 The Worker also verifies the signed Access assertion, team, application audience,
 expiry and exact owner email on every private request. Keep the Access allow
 policy and the Worker OWNER_EMAIL variable in sync. There is no public dashboard
-asset or Pages fallback. Assembly pages subscribe to the public schedule, clock
-and balcony notice at `/api/assembly-live`.
+asset or Pages fallback. Visible public tabs, including standalone law readers,
+use one connection at `/api/assembly-live`. Assembly pages also use that
+connection for voting updates. The authenticated dashboard
+receives the site total at `/admin/analitika/live`. The total represents active
+connections and disappears when the dashboard disconnects.
 
 ## Local checks
 

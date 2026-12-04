@@ -20,7 +20,7 @@ import {
 import { assemblyVotingPaused } from "../../../../convex/ratingContract";
 import { CardRatingActions, PausedVotingNotice } from "./member-rating";
 import { subscribeRecordedRatings } from "./local-standings";
-import { useChamberViewers, useVotingWindow } from "./use-voting-hours";
+import { useVotingWindow } from "./use-voting-hours";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
 import { topDeputiesMessage, type RankingMember } from "./deputy-ranking";
@@ -140,22 +140,6 @@ function SelectedCardArtwork({
         onClick={(event) => onToggle(event.detail > 0)}
       />
     </div>
-  );
-}
-
-function ChamberViewerCount() {
-  const count = useChamberViewers();
-  if (count === null) return null;
-  return (
-    <p className="assembly-chamber-viewers flex items-center gap-2 rounded-md bg-card px-2 py-1 text-(length:--text-caption) text-card-foreground tabular-nums">
-      <span
-        aria-hidden="true"
-        className="relative size-2 shrink-0 rounded-full bg-chart-2 saturate-200"
-      >
-        <span className="absolute inset-0 hidden rounded-full bg-inherit motion-safe:block motion-safe:animate-ping" />
-      </span>
-      <span>Посетиоци: {count.toLocaleString("sr-Cyrl-RS")}</span>
-    </p>
   );
 }
 
@@ -749,7 +733,6 @@ export function SeatView({
             )}
             <ProjectSupport labeled />
           </nav>
-          {state === "ready" && <ChamberViewerCount />}
           <div className={member ? "sr-only" : undefined}>
             <DialogTitle>Поглед са седишта</DialogTitle>
             <DialogDescription>

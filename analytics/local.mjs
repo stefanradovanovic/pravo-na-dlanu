@@ -11,7 +11,9 @@ const worker = {
       headers.set("Origin", new URL(request.url).origin);
       request = new Request(request, { headers });
     }
-    return route(request, env, (r) => new URL(r.url).hostname === "127.0.0.1");
+    return route(request, env, (r) =>
+      new URL(r.url).hostname === "127.0.0.1" ? Date.now() + 86400000 : false,
+    );
   },
 };
 export default worker;

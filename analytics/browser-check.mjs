@@ -13,7 +13,14 @@ try {
   const url = origin + "/admin/analitika";
   await page.goto(url);
   await page.locator("#notice").waitFor();
-  assert.equal(await page.getByText("Посете уживо").count(), 0);
+  function expectSiteViewers(count) {
+    return page.waitForFunction(
+      (expected) =>
+        document.querySelector("#site-viewers").textContent === expected,
+      String(count),
+    );
+  }
+  await expectSiteViewers(0);
   assert.ok(
     !(await page.context().cookies()).some(({ name }) => name === "pnd_ignore"),
   );
@@ -51,6 +58,7 @@ try {
     },
     origin.replace("http:", "ws:") + "/api/assembly-live",
   );
+  await expectSiteViewers(1);
   await page.fill("#notice", "Пробна порука");
   await page.getByText("Објави поруку", { exact: true }).click();
   await page.waitForFunction(() => window.notices.includes("Пробна порука"));
@@ -113,6 +121,7 @@ try {
   await page.getByText(/Резултати су објављени/).waitFor();
   await page.getByText(/Последња ручна објава/).waitFor();
   await page.evaluate(() => window.socket.close());
+  await expectSiteViewers(0);
   // Exercise publication rollover with a simulated server clock, without
   // scheduling a real vote or touching the production results endpoint.
   await page.route("**/admin/analitika/data", (route) => route.abort());

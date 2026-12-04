@@ -36,7 +36,7 @@ async function allowed(request, env) {
         requiredClaims: ["exp"],
       },
     );
-    return payload.email === env.OWNER_EMAIL;
+    return payload.email === env.OWNER_EMAIL ? payload.exp * 1000 : false;
   } catch {
     return false;
   }
@@ -80,13 +80,20 @@ export async function route(request, env, authorize = allowed) {
   if (request.method !== "GET") return deny();
   if (pathname === "/api/assembly-time")
     return env.ROOM.getByName("site").fetch(request);
+  const socketUpgrade =
+    request.headers.get("Origin") === origin &&
+    request.headers.get("Upgrade")?.toLowerCase() === "websocket";
   if (pathname === "/api/assembly-live") {
-    if (
-      request.headers.get("Origin") !== origin ||
-      request.headers.get("Upgrade")?.toLowerCase() !== "websocket"
-    )
-      return deny();
+    if (!socketUpgrade) return deny();
     return env.ROOM.getByName("site").fetch(request);
+  }
+  if (pathname === base + "/live") {
+    if (!socketUpgrade) return deny();
+    const expiresAt = await authorize(request, env);
+    if (!expiresAt) return deny();
+    const headers = new Headers(request.headers);
+    headers.set("X-Visitor-Stream-Expires", String(expiresAt));
+    return env.ROOM.getByName("site").fetch(new Request(request, { headers }));
   }
   if (
     ![base, base + "/", base + "/data", base + "/controls.js"].includes(
@@ -112,8 +119,7 @@ export async function route(request, env, authorize = allowed) {
         "Cache-Control": "private, no-store",
         "X-Robots-Tag": "noindex, nofollow",
         "Referrer-Policy": "no-referrer",
-        "Content-Security-Policy":
-          "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+        "Content-Security-Policy": `default-src 'none'; connect-src 'self' ${origin.replace(/^http/, "ws")}; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'`,
       },
     },
   );
@@ -210,7 +216,12 @@ export class Presence extends DurableObject {
       pending: !!this.ctx.storage.kv.get("pending"),
     };
   }
-  broadcast(state = this.publicState(), sockets = this.ctx.getWebSockets()) {
+  broadcast(
+    state = this.publicState(),
+    sockets = this.ctx
+      .getWebSockets()
+      .filter((socket) => socket.deserializeAttachment()?.assembly !== false),
+  ) {
     const message = JSON.stringify(state);
     for (const socket of sockets) {
       try {
@@ -220,15 +231,24 @@ export class Presence extends DurableObject {
       }
     }
   }
-  broadcastChamberViewers(closingSocket) {
-    const sockets = this.ctx.getWebSockets();
-    const viewers = sockets.filter(
-      (socket) =>
-        socket !== closingSocket &&
-        socket.readyState === WebSocket.OPEN &&
-        socket.deserializeAttachment() === true,
-    );
-    this.broadcast({ chamberViewers: viewers.length }, viewers);
+  broadcastSiteViewers(closingSocket) {
+    const now = Date.now();
+    const dashboards = this.ctx.getWebSockets("dashboard").filter((socket) => {
+      if (socket.readyState !== WebSocket.OPEN) return false;
+      if (socket.deserializeAttachment()?.expiresAt > now) return true;
+      socket.close(1008, "Dashboard session expired");
+      return false;
+    });
+    if (!dashboards.length) return;
+    const siteViewers = this.ctx
+      .getWebSockets()
+      .filter(
+        (socket) =>
+          socket !== closingSocket &&
+          socket.readyState === WebSocket.OPEN &&
+          !this.ctx.getTags(socket).includes("dashboard"),
+      ).length;
+    this.broadcast({ siteViewers }, dashboards);
   }
   async control(body, timeout = 8000) {
     if (!this.env.ASSEMBLY_CONTROL_KEY)
@@ -325,8 +345,30 @@ export class Presence extends DurableObject {
     return applied;
   }
   async fetch(request) {
+    const { pathname } = new URL(request.url);
+    if (pathname === "/api/assembly-live" || pathname === base + "/live") {
+      const dashboard = pathname === base + "/live";
+      const expiresAt = Number(request.headers.get("X-Visitor-Stream-Expires"));
+      if (
+        dashboard &&
+        (!Number.isSafeInteger(expiresAt) || expiresAt <= Date.now())
+      )
+        return new Response(null, { status: 403 });
+      const [client, server] = Object.values(new WebSocketPair());
+      this.ctx.acceptWebSocket(server, dashboard ? ["dashboard"] : []);
+      if (dashboard) server.serializeAttachment({ assembly: false, expiresAt });
+      else
+        server.send(
+          JSON.stringify({
+            ...this.publicState(),
+            sitePresence: true,
+          }),
+        );
+      this.broadcastSiteViewers();
+      return new Response(null, { status: 101, webSocket: client });
+    }
     const settings = this.settings();
-    if (new URL(request.url).pathname === "/api/assembly-time") {
+    if (pathname === "/api/assembly-time") {
       return Response.json(this.publicState(), {
         headers: {
           "Cache-Control": "no-store",
@@ -459,14 +501,6 @@ export class Presence extends DurableObject {
         },
       );
     }
-    if (new URL(request.url).pathname === "/api/assembly-live") {
-      const [client, server] = Object.values(new WebSocketPair());
-      this.ctx.acceptWebSocket(server);
-      server.send(
-        JSON.stringify({ ...this.publicState(), chamberPresence: true }),
-      );
-      return new Response(null, { status: 101, webSocket: client });
-    }
     const now = Date.now();
     return Response.json(
       {
@@ -486,18 +520,28 @@ export class Presence extends DurableObject {
     );
   }
   webSocketMessage(socket, message) {
-    if (message !== "chamber:enter" && message !== "chamber:leave") {
+    if (this.ctx.getTags(socket).includes("dashboard")) {
       socket.close(1008, "Unsupported Assembly message");
       return;
     }
-    const viewing = message === "chamber:enter";
-    if ((socket.deserializeAttachment() === true) === viewing) return;
-    socket.serializeAttachment(viewing);
-    this.broadcastChamberViewers();
+    // Older tabs may still send these messages during release.
+    if (message === "chamber:enter" || message === "chamber:leave") return;
+    const assembly = socket.deserializeAttachment()?.assembly !== false;
+    if (
+      message === "assembly:subscribe" ||
+      message === "assembly:unsubscribe"
+    ) {
+      const subscribed = message === "assembly:subscribe";
+      if (assembly === subscribed) return;
+      socket.serializeAttachment({ assembly: subscribed });
+      if (subscribed) this.broadcast(this.publicState(), [socket]);
+    } else {
+      socket.close(1008, "Unsupported Assembly message");
+    }
   }
   webSocketClose(socket) {
-    if (socket.deserializeAttachment() === true)
-      this.broadcastChamberViewers(socket);
+    if (this.ctx.getTags(socket).includes("dashboard")) return;
+    this.broadcastSiteViewers(socket);
   }
   webSocketError(socket) {
     this.webSocketClose(socket);
