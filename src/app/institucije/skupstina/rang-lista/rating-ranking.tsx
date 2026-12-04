@@ -167,7 +167,9 @@ export function RankingTable({
                     </th>
                     <td>
                       <strong>
-                        {place === null ? "—" : ratingNumber.format(netPoints)}
+                        {count > 0 || warnings > 0
+                          ? ratingNumber.format(netPoints)
+                          : "—"}
                       </strong>
                     </td>
                     <td>{ratingNumber.format(sum)}</td>

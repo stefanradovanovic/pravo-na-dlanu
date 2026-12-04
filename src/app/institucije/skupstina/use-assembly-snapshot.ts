@@ -36,7 +36,8 @@ function createFeed(
   archived: boolean,
 ) {
   const listeners = new Set<() => void>();
-  const controller = new AbortController();
+  let request: AbortController | undefined;
+  let stopped = false;
   let timer: number;
   const backup = archived ? undefined : savedRanking(term, week);
   let state: State = backup
@@ -55,34 +56,43 @@ function createFeed(
       }
     : empty;
   async function read(source: string): Promise<State> {
-    const response = await fetch(source, {
-      signal: controller.signal,
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-    });
-    if (
-      !archived &&
-      response.status === 404 &&
-      response.headers.get("content-type")?.includes("application/json")
-    ) {
-      const lastWindow = lastWindowSchema.parse(await response.json());
-      return { failed: true, lastWindow };
+    const controller = new AbortController();
+    request = controller;
+    const deadline = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(source, {
+        cache: archived ? "default" : "no-store",
+        signal: controller.signal,
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      });
+      if (
+        !archived &&
+        response.status === 404 &&
+        response.headers.get("content-type")?.includes("application/json")
+      ) {
+        const lastWindow = lastWindowSchema.parse(await response.json());
+        return { failed: true, lastWindow };
+      }
+      if (!response.ok) throw Error("Snapshot unavailable");
+      const data = snapshotSchema.parse(await response.json());
+      if (
+        data.term !== term ||
+        data.weekStart !== week ||
+        data.archived !== archived
+      )
+        throw Error("Wrong voting period");
+      return { data };
+    } finally {
+      clearTimeout(deadline);
     }
-    if (!response.ok) throw Error("Snapshot unavailable");
-    const data = snapshotSchema.parse(await response.json());
-    if (
-      data.term !== term ||
-      data.weekStart !== week ||
-      data.archived !== archived
-    )
-      throw Error("Wrong voting period");
-    return { data };
   }
 
   let attempted = false;
   let unsubscribe: (() => void) | undefined;
   let revision: number | undefined;
   let publishedAt = 0;
+  let retryUntil: number | undefined;
   function publication(data: AssemblySnapshot | undefined) {
     const schedule = currentVoting()?.schedule;
     if (
@@ -95,28 +105,28 @@ function createFeed(
   }
   function refreshDelay(slot: number, now: number) {
     const schedule = currentVoting()?.schedule;
-    if (
+    const closing =
       schedule &&
       (schedule.end - schedule.start <= 10 ||
         (schedule.on &&
-          windows(schedule, schedule.on).some(({ end }) => end === slot)))
-    ) {
-      // Read just after closing. If the previous snapshot is still cached,
-      // give Cloudflare a cache lifetime before trying again.
-      const first = slot + 2000 - now;
-      return first > 0 ? first : Math.max(65000, Math.min(120000, now - slot));
-    }
-    return Math.max(120000, slot + 90000 - now);
+          windows(schedule, schedule.on).some(({ end }) => end === slot)));
+    const settleTime = closing ? 2000 : 90000;
+    return Math.max(0, slot + settleTime - now);
   }
-  function scheduleRefresh(delay: number | null) {
+  function scheduleRefresh(delay: number | null, waiting = false) {
     window.clearTimeout(timer);
     const wait =
-      delay === null || controller.signal.aborted
+      delay === null || stopped
         ? undefined
         : Math.min(2147483647, Math.max(0, delay));
     if (wait !== undefined) timer = window.setTimeout(refresh, wait);
+    const now = Date.now();
     const nextRefreshAt =
-      !archived && wait !== undefined ? Date.now() + wait : undefined;
+      !archived && wait !== undefined
+        ? waiting
+          ? Math.min(state.nextRefreshAt ?? now, now)
+          : now + wait
+        : undefined;
     if (state.nextRefreshAt !== nextRefreshAt)
       state = { ...state, nextRefreshAt };
     for (const notify of listeners) notify();
@@ -142,55 +152,61 @@ function createFeed(
     );
   }
   async function refresh() {
+    if (request || stopped) return;
+    window.clearTimeout(timer);
     const retrying = attempted && state.failed;
     attempted = true;
     let delay = 120000;
     try {
       const result = await read(url).catch((error) => {
         // Some resolvers still serve the static site without the Pages Function.
-        if (
-          controller.signal.aborted ||
-          window.location.origin !== siteOrigin.origin
-        )
+        if (stopped || window.location.origin !== siteOrigin.origin)
           throw error;
         return read("https://pravo-na-dlanu.pages.dev" + url);
       });
+      if (stopped) return;
       const { data, lastWindow } = result;
-      if (!data) {
-        state = { ...state, lastWindow };
-        throw Error("Weekly snapshot unavailable");
-      }
-      state = { data };
+      state = data
+        ? { data, nextRefreshAt: state.nextRefreshAt }
+        : { ...state, lastWindow, failed: true };
+    } catch {
+      if (stopped) return;
+      state = { ...state, failed: true };
+    } finally {
+      request = undefined;
+    }
+    const now = votingNow();
+    const planned = publication(state.data);
+    const manualPending =
+      publishedAt > (state.data?.updatedAt ?? 0) && now - publishedAt < 300000;
+    if (
+      !archived &&
+      (manualPending || (typeof planned === "number" && planned <= now))
+    ) {
+      // Keep the countdown at its deadline while KV catches up, then back off.
+      retryUntil ??= now + 60000;
+      const waiting = now < retryUntil;
+      scheduleRefresh(waiting ? 5000 : 60000, waiting);
+      return;
+    }
+    retryUntil = undefined;
+    if (!state.failed && state.data) {
       // Wait for the next voting slot, including overnight, plus KV propagation.
-      const now = votingNow();
-      const planned = publication(data);
-      if (
-        !archived &&
-        publishedAt > data.updatedAt &&
-        now - publishedAt < 300000 &&
-        !controller.signal.aborted
-      ) {
-        scheduleRefresh(65000);
-        return;
-      }
       if (!archived && planned !== undefined) {
         scheduleRefresh(planned === null ? null : refreshDelay(planned, now));
         return;
       }
       const next =
-        nextPublication(data.updatedAt, data.intervalMinutes) + 90000;
+        nextPublication(state.data.updatedAt, state.data.intervalMinutes) +
+        90000;
       delay = Math.max(120000, next - now);
-      if (!archived && now > next) state = { data, failed: true };
-    } catch {
-      state = { ...state, failed: true };
+      if (!archived && now > next) state = { ...state, failed: true };
     }
-    if (controller.signal.aborted) return;
-    const now = votingNow();
     // Give the closing snapshot a short retry window, then sleep until voting resumes.
     if (
       retrying &&
       state.failed &&
-      publication(state.data) === undefined &&
+      planned === undefined &&
       !votingOpen(now) &&
       !votingOpen(now - 10 * 60000)
     ) {
@@ -199,8 +215,17 @@ function createFeed(
     }
     scheduleRefresh(!archived || !state.data ? delay : null);
   }
+  function refreshWhenVisible() {
+    if (
+      !document.hidden &&
+      state.nextRefreshAt !== undefined &&
+      state.nextRefreshAt <= Date.now()
+    )
+      void refresh();
+  }
   if (!archived) {
     unsubscribe = subscribeVoting(changed);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
     changed();
   }
   void refresh();
@@ -211,8 +236,10 @@ function createFeed(
       return () => {
         listeners.delete(notify);
         if (!listeners.size) {
-          controller.abort();
+          stopped = true;
+          request?.abort();
           unsubscribe?.();
+          document.removeEventListener("visibilitychange", refreshWhenVisible);
           window.clearTimeout(timer);
           feeds.delete(url);
         }

@@ -1006,8 +1006,8 @@ test("card votes and warnings have independent cooldowns and update the live lea
       has: ranking.getByRole("link", { name: warned.name, exact: true }),
     });
     await expect(warnedRow.getByRole("cell")).toHaveText([
-      "—",
-      "—",
+      /^\d+$/,
+      String(-(previousWarnings + 1)),
       "0",
       String(previousWarnings + 1),
       "—",
