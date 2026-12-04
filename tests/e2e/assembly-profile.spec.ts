@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 });
 const outside = new Date(openAt - 3_600_000);
 import { assemblyVotingPaused } from "../../convex/ratingContract";
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { dismissVotingNotice } from "./voting-notice";
 
 test.beforeEach(dismissVotingNotice);
@@ -24,6 +24,13 @@ const chamberUrl = "/institucije/skupstina#sala-3d";
 const mapUrl = "/institucije/skupstina#mapa-poslanika";
 const cupicCard = /Картица: Чупић Александар/;
 const cupicOccupation = /доцент на Саобраћајном факултету/;
+
+function simulateUnavailablePointerLock(page: Page) {
+  return page.addInitScript(() => {
+    HTMLCanvasElement.prototype.requestPointerLock = () =>
+      Promise.reject(new DOMException("Pointer lock unavailable", "NotAllowedError"));
+  });
+}
 
 async function turnChamber(
   scene: Locator,
@@ -438,12 +445,149 @@ test("an outside tap reverses the moving mobile card from its visible position",
   expect(await card.boundingBox()).toEqual(compact);
 });
 
+test("walk around the chamber and select a card to sit down", async ({
+  page,
+  hasTouch,
+}) => {
+  if (!hasTouch) await page.setViewportSize({ width: 960, height: 540 });
+  await simulateUnavailablePointerLock(page);
+  await page.clock.setFixedTime(outside);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(mapUrl);
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  const scene = view.locator(".assembly-seat-scene");
+  const walk = view.getByRole("button", { name: "Шетња по сали" });
+  await walk.press("Enter");
+  await expect(walk).toHaveAttribute("aria-pressed", "true");
+  await expect(scene).toBeFocused();
+  await expect(
+    view.getByRole("region", { name: "Бодирога Дејан" }),
+  ).toBeHidden();
+  await turnChamber(scene, "ArrowDown", 3);
+
+  const { width, height } = page.viewportSize()!;
+  const image = () =>
+    page.screenshot({
+      clip: {
+        x: Math.floor(width * 0.31),
+        y: Math.floor(height * 0.24),
+        width: 80,
+        height: 48,
+      },
+    });
+  const origin = await image();
+  if (hasTouch) await view.getByRole("button", { name: "Удесно" }).tap();
+  else await scene.press("d");
+  await expect.poll(async () => (await image()).equals(origin)).toBe(false);
+
+  if (hasTouch) await view.getByRole("button", { name: "Улево" }).tap();
+  else await scene.press("a");
+  if (hasTouch) await page.touchscreen.tap(width / 2, height * 0.285);
+  else await page.mouse.click(width / 2, height * 0.285);
+  await expect(
+    view.getByRole("region", { name: "Чупић Александар" }),
+  ).toBeVisible();
+  await expect(walk).toHaveAttribute("aria-pressed", "false");
+  await expect(
+    view.getByRole("group", { name: "Кретање по сали" }),
+  ).toBeHidden();
+  await expect(page).toHaveURL(chamberUrl);
+});
+
+test("the Student balcony card opens a seat with walking controls", async ({
+  page,
+  hasTouch,
+}) => {
+  await simulateUnavailablePointerLock(page);
+  await page.addInitScript(() => {
+    const context = WebGL2RenderingContext.prototype;
+    const viewMatrices = new WeakSet<WebGLUniformLocation>();
+    const getUniformLocation = context.getUniformLocation;
+    const uniformMatrix4fv = context.uniformMatrix4fv;
+    context.getUniformLocation = function (program, name) {
+      const location = getUniformLocation.call(this, program, name);
+      if (location && name === "viewMatrix") viewMatrices.add(location);
+      return location;
+    };
+    context.uniformMatrix4fv = function (location, transpose, matrix, ...offset) {
+      if (location && viewMatrices.has(location)) {
+        const values = Array.from(matrix);
+        const eye = [0, 4, 8].map(
+          (i) => -(values[i] * values[12] + values[i + 1] * values[13] + values[i + 2] * values[14]),
+        );
+        Object.assign(window, { chamberEye: eye });
+      }
+      uniformMatrix4fv.call(this, location, transpose, matrix, ...offset);
+    };
+  });
+  const eye = () =>
+    page.evaluate(
+      () => (window as typeof window & { chamberEye?: number[] }).chamberEye ?? [],
+    );
+
+  await page.clock.setFixedTime(new Date(openAt + 10 * 60_000));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(chamberUrl);
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await view.getByRole("button", { name: "Претрага" }).click();
+  const input = view.getByRole("combobox");
+  await input.fill("student");
+  await view.getByRole("option", { name: "Студент", exact: true }).click();
+  await expect(view).toHaveAccessibleDescription(/Студент · Балкон · први ред/);
+  const card = view.getByRole("img", { name: "Картица: Студент · 3" });
+  await expect(card).toBeVisible();
+  expect((await card.boundingBox())!.width).toBeLessThan(120);
+
+  const walk = view.getByRole("button", { name: "Шетња по сали" });
+  await walk.press("Enter");
+  await expect(walk).toHaveAttribute("aria-pressed", "true");
+  const directions = view.getByRole("group", { name: "Кретање по сали" });
+  await expect(directions).toBeVisible();
+  await expect(directions.getByRole("button")).toHaveText(["W", "A", "S", "D"]);
+  const escape = view.getByRole("button", { name: "Повратак на седиште (Esc)" });
+  const pad = (await directions.boundingBox())!;
+  expect((await escape.boundingBox())!.x).toBeGreaterThan(pad.x + pad.width);
+  const help = (await view.locator(".assembly-walk-controls > p").first().boundingBox())!;
+  expect(help.y).toBeGreaterThanOrEqual(pad.y + pad.height);
+  await expect(card).toBeHidden();
+  await expect.poll(async () => {
+    const [x, y, z] = await eye();
+    return y > 6 && Math.hypot(x, z + 2) < 20.2;
+  }).toBe(true);
+  const start = await eye();
+  const forward = view.getByRole("button", { name: "Напред" });
+  await forward.click();
+  await forward.click();
+  await expect.poll(async () => {
+    const [x, , z] = await eye();
+    return Math.hypot(x - start[0], z - start[2]);
+  }).toBeGreaterThan(0.3);
+  expect((await eye())[1]).toBeGreaterThan(6);
+  const scene = view.locator(".assembly-seat-scene");
+  if (!hasTouch) {
+    await expect(scene).toHaveCSS("cursor", "none");
+    await expect(scene).toHaveAttribute("data-mouse-capture", "unavailable");
+    await expect(view.getByText("За непрекидно окретање мишем, отворите салу у спољном прегледачу.")).toBeVisible();
+    await scene.focus();
+    await scene.press("Escape");
+  } else {
+    await escape.tap();
+  }
+  await expect(walk).toHaveAttribute("aria-pressed", "false");
+  await expect(card).toBeVisible();
+});
+
 test("travel across the chamber lands at the selected deputy's seat", async ({
   page,
   hasTouch,
 }) => {
   if (!hasTouch) await page.setViewportSize({ width: 960, height: 540 });
-  await page.clock.install({ time: new Date("2026-12-01T12:00:00Z") });
+  const flightStart = Date.UTC(2026, 11, 1, 12);
+  await page.clock.install({ time: flightStart });
+  await page.route("**/api/assembly-time", (route) =>
+    route.fulfill({ json: { now: flightStart, schedule, pending: true } }),
+  );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
   const view = page.getByRole("dialog", { name: "Поглед са седишта" });
@@ -464,7 +608,7 @@ test("travel across the chamber lands at the selected deputy's seat", async ({
   const scene = view.locator(".assembly-seat-scene");
   await turnChamber(scene, "ArrowDown", 3);
   const origin = await image();
-  await page.clock.pauseAt(new Date("2026-12-01T12:01:00Z"));
+  await page.clock.pauseAt(flightStart + 60_000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const advanceFlight = async (duration: number) => {
     // Sample individual frames on software WebGL. The camera caps a frame's

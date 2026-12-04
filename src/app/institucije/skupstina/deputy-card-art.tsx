@@ -7,11 +7,12 @@ import {
   cardHeight,
   cardStatFields,
   cardWidth,
+  isDeputyCard,
   loadCardArtwork,
   loadDetailPortrait,
   paintCardStats,
   paintDeputyCard,
-  type DeputyCard,
+  type ChamberCard,
 } from "./deputy-card";
 
 export function DeputyCardArt({
@@ -19,7 +20,7 @@ export function DeputyCardArt({
   detailed = false,
   className,
 }: {
-  card: DeputyCard;
+  card: ChamberCard;
   detailed?: boolean;
   className?: string;
 }) {
@@ -33,7 +34,7 @@ export function DeputyCardArt({
     let active = true;
     let observer: ResizeObserver | undefined;
     ctx.setTransform(4, 0, 0, 4, 0, 0);
-    const detail = detailed ? loadDetailPortrait(card.id) : undefined;
+    const detail = detailed && isDeputyCard(card) ? loadDetailPortrait(card.id) : undefined;
     void loadCardArtwork().then((artwork) => {
       if (!active) return;
       let portrait: HTMLImageElement | undefined;
@@ -69,24 +70,26 @@ export function DeputyCardArt({
   }, [card, detailed]);
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
-    if (ctx) paintCardStats(ctx, stats);
-  }, [stats]);
+    if (ctx && isDeputyCard(card)) paintCardStats(ctx, stats);
+  }, [card, stats]);
 
   return (
     <canvas
       ref={ref}
       className={className}
       role="img"
-      aria-label={[
-        `Картица: ${card.name}`,
-        card.office,
-        ...cardStatFields(stats).map(([label, value]) => `${label}: ${value}`),
-        card.occupation,
-        card.city,
-        card.affiliation,
-      ]
-        .filter(Boolean)
-        .join(". ")}
+      aria-label={
+        isDeputyCard(card)
+          ? [
+              `Картица: ${card.name}`,
+              card.office,
+              ...cardStatFields(stats).map(([label, value]) => `${label}: ${value}`),
+              card.occupation,
+              card.city,
+              card.affiliation,
+            ].filter(Boolean).join(". ")
+          : `Картица: ${card.name} · ${card.number}`
+      }
       width={cardWidth * 4}
       height={cardHeight * 4}
     />

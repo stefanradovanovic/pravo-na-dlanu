@@ -14,6 +14,19 @@ export type DeputyCard = {
   seat: { sector: number; row: number; index: number } | { bench: number };
 };
 
+export const balconyGuest = {
+  id: "balcony-guest",
+  name: "Студент",
+  number: 3,
+  seat: { balcony: true },
+} as const;
+
+export type ChamberCard = DeputyCard | typeof balconyGuest;
+
+export function isDeputyCard(card: ChamberCard): card is DeputyCard {
+  return "affiliation" in card;
+}
+
 export const cardWidth = 192;
 export const cardHeight = 270;
 export const cardEdge = "#a45146";
@@ -154,12 +167,24 @@ export function paintCardStats(
 
 export function paintDeputyCard(
   ctx: CanvasRenderingContext2D,
-  member: DeputyCard,
+  member: ChamberCard,
   artwork: CardArtwork,
   stats?: CardStats,
   detailPortrait?: HTMLImageElement,
   bottomRadius?: number,
 ) {
+  if (!isDeputyCard(member)) {
+    paintCardBack(ctx, artwork.brand);
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.fillStyle = cardLettering;
+    ctx.font = "700 142px Arial, sans-serif";
+    ctx.fillText(String(member.number), cardWidth / 2, 174);
+    ctx.font = "700 17px Arial, sans-serif";
+    ctx.fillText(member.name.toLocaleUpperCase("sr"), cardWidth / 2, 221);
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.imageSmoothingQuality = "high";
   shield(ctx, bottomRadius);

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ListOrdered } from "lucide-react";
+import { ArrowLeft, Footprints, ListOrdered } from "lucide-react";
 import {
   useEffect,
   useEffectEvent,
@@ -23,6 +23,7 @@ import { ratingNumber } from "./rating-client";
 import {
   cardHeight,
   cardWidth,
+  isDeputyCard,
   loadCardArtwork,
   traceCardShield,
 } from "./deputy-card";
@@ -50,9 +51,35 @@ import type {
   ChamberOccupant,
   ChamberPlace,
   mountChamber,
+  WalkDirection,
 } from "./chamber-scene";
 
 const tickerNotice = "Гласање";
+const lookPerPixel = 0.004;
+const arrowDirections: Partial<Record<string, WalkDirection>> = {
+  ArrowUp: "forward",
+  ArrowLeft: "left",
+  ArrowDown: "backward",
+  ArrowRight: "right",
+};
+const walkKeys: Partial<Record<string, WalkDirection>> = {
+  KeyW: "forward",
+  KeyA: "left",
+  KeyS: "backward",
+  KeyD: "right",
+};
+const lookSteps: Record<WalkDirection, [number, number]> = {
+  left: [Math.PI / 36, 0],
+  right: [-Math.PI / 36, 0],
+  forward: [0, 0.07],
+  backward: [0, -0.07],
+};
+const walkButtons = [
+  { direction: "forward", label: "Напред", keycap: "W" },
+  { direction: "left", label: "Улево", keycap: "A" },
+  { direction: "backward", label: "Назад", keycap: "S" },
+  { direction: "right", label: "Удесно", keycap: "D" },
+] as const;
 
 export type SeatViewSelection = ChamberPlace & {
   memberId?: string;
@@ -132,7 +159,8 @@ export function SeatView({
   const ratings = useCardRatings();
   const topDeputies = useTopDeputies();
   const member = occupants.find(({ id }) => id === seat.memberId);
-  const selectedMemberId = member?.id;
+  const deputy = member && isDeputyCard(member) ? member : undefined;
+  const selectedMemberId = deputy?.id;
   const [expandedSeat, setExpandedSeat] = useState<SeatViewSelection | null>(
     null,
   );
@@ -161,6 +189,92 @@ export function SeatView({
   const [state, setState] = useState<"loading" | "ready" | "unavailable">(
     "loading",
   );
+  const [walkingFrom, setWalkingFrom] = useState<SeatViewSelection | null>(null);
+  const walking = walkingFrom === seat && state === "ready";
+  const hadMouseLock = useRef(false);
+  const mouseLockAttempt = useRef(0);
+  const [mouseCapture, setMouseCapture] = useState<
+    "idle" | "pending" | "locked" | "unavailable"
+  >("idle");
+  const mousePosition = useRef<{ x: number; y: number } | null>(null);
+
+  function leaveWalking() {
+    setWalkingFrom(null);
+    hadMouseLock.current = false;
+    mouseLockAttempt.current++;
+    setMouseCapture("idle");
+    mousePosition.current = null;
+    if (canvas.current && document.pointerLockElement === canvas.current)
+      document.exitPointerLock();
+  }
+
+  function captureMouse(element: HTMLCanvasElement | null) {
+    const attempt = ++mouseLockAttempt.current;
+    const unavailable = () => {
+      if (mouseLockAttempt.current === attempt) setMouseCapture("unavailable");
+    };
+    if (!element?.requestPointerLock) {
+      unavailable();
+      return;
+    }
+    setMouseCapture("pending");
+    try {
+      void element.requestPointerLock()?.catch(unavailable);
+    } catch {
+      unavailable();
+    }
+  }
+
+  function returnToSeat(animate: boolean) {
+    leaveWalking();
+    engine.current?.visit(seat, animate);
+  }
+
+  function visitCard(card: ChamberOccupant, animate: boolean) {
+    if (walking && card.id === seat.memberId) {
+      returnToSeat(animate);
+      return;
+    }
+    if (walking) leaveWalking();
+    onVisit(card, animate);
+  }
+
+  const syncMouseLock = useEffectEvent(() => {
+    const locked =
+      canvas.current !== null && document.pointerLockElement === canvas.current;
+    if (locked && !walking) {
+      document.exitPointerLock();
+      return;
+    }
+    if (!locked && hadMouseLock.current) {
+      returnToSeat(false);
+      return;
+    }
+    hadMouseLock.current = locked;
+    if (locked) setMouseCapture("locked");
+  });
+
+  const handleMouseLockError = useEffectEvent(() => {
+    if (walking && mouseCapture === "pending") setMouseCapture("unavailable");
+  });
+
+  useEffect(() => {
+    const element = canvas.current;
+    function handleMouseLockChange() {
+      syncMouseLock();
+    }
+    function handleMouseLockFailure() {
+      handleMouseLockError();
+    }
+    document.addEventListener("pointerlockchange", handleMouseLockChange);
+    document.addEventListener("pointerlockerror", handleMouseLockFailure);
+    return () => {
+      document.removeEventListener("pointerlockchange", handleMouseLockChange);
+      document.removeEventListener("pointerlockerror", handleMouseLockFailure);
+      if (element && document.pointerLockElement === element)
+        document.exitPointerLock();
+    };
+  }, []);
 
   function toggleCardSize(animate: boolean) {
     previousCardBounds.current =
@@ -289,7 +403,12 @@ export function SeatView({
   return (
     <Dialog
       open
-      onOpenChange={(open) => {
+      onOpenChange={(open, details) => {
+        if (!open && walking && details.reason === "escape-key") {
+          details.cancel();
+          returnToSeat(false);
+          return;
+        }
         if (!open) onClose();
       }}
     >
@@ -312,9 +431,15 @@ export function SeatView({
       >
         <canvas
           className="assembly-seat-scene"
+          data-walking={walking || undefined}
+          data-mouse-capture={walking ? mouseCapture : undefined}
           ref={canvas}
           tabIndex={state === "ready" ? 0 : -1}
-          aria-label="Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
+          aria-label={
+            walking
+              ? "Шетња по сали. Крећите се тастерима W, A, S и D. Померајте миш, превуците или користите стрелице за окретање. Притисните Escape за повратак на седиште. Кликните на картицу или притисните Enter за поглед са тог седишта."
+              : "Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
+          }
           aria-describedby={
             !assemblyVotingPaused && state === "ready"
               ? showTicker
@@ -323,6 +448,12 @@ export function SeatView({
               : undefined
           }
           onKeyDown={(event) => {
+            if (walking && event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              returnToSeat(false);
+              return;
+            }
             if (event.key === "Enter") {
               const rect = event.currentTarget.getBoundingClientRect();
               const deputy = engine.current?.hover(
@@ -331,24 +462,39 @@ export function SeatView({
               );
               if (deputy) {
                 event.preventDefault();
-                onVisit(deputy, false);
+                visitCard(deputy, false);
               }
               return;
             }
-            const turns: Record<string, [number, number]> = {
-              ArrowLeft: [Math.PI / 36, 0],
-              ArrowRight: [-Math.PI / 36, 0],
-              ArrowUp: [0, 0.07],
-              ArrowDown: [0, -0.07],
-            };
-            if (turns[event.key]) {
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+            const direction = walkKeys[event.code];
+            if (walking && direction) {
               event.preventDefault();
-              engine.current?.turn(...turns[event.key]);
+              engine.current?.walkInput(event.code, direction);
+              return;
+            }
+            const look = arrowDirections[event.key];
+            if (look) {
+              event.preventDefault();
+              engine.current?.turn(...lookSteps[look]);
             }
           }}
+          onKeyUp={(event) => {
+            if (walkKeys[event.code]) engine.current?.walkInput(event.code);
+          }}
+          onBlur={() => {
+            for (const code of Object.keys(walkKeys))
+              engine.current?.walkInput(code);
+          }}
           onPointerDown={(event) => {
-            if (!event.isPrimary || event.button !== 0) return;
+            if (
+              (!event.isPrimary && !walking) ||
+              event.button !== 0 ||
+              drag.current
+            )
+              return;
             pendingCardClick.current = false;
+            if (walking && event.pointerType === "mouse") return;
             event.currentTarget.setPointerCapture(event.pointerId);
             drag.current = {
               id: event.pointerId,
@@ -357,7 +503,27 @@ export function SeatView({
               y: event.clientY,
             };
           }}
+          onMouseMove={(event) => {
+            if (!walking || document.pointerLockElement !== event.currentTarget)
+              return;
+            engine.current?.turn(
+              -event.movementX * lookPerPixel,
+              -event.movementY * lookPerPixel,
+            );
+          }}
           onPointerMove={(event) => {
+            if (walking && event.pointerType === "mouse") {
+              if (document.pointerLockElement === event.currentTarget) return;
+              const previous = mousePosition.current;
+              mousePosition.current = { x: event.clientX, y: event.clientY };
+              if (previous) {
+                engine.current?.turn(
+                  (previous.x - event.clientX) * lookPerPixel,
+                  (previous.y - event.clientY) * lookPerPixel,
+                );
+              }
+              return;
+            }
             const prev = drag.current;
             if (!prev) {
               if (event.pointerType !== "touch")
@@ -370,27 +536,39 @@ export function SeatView({
               event.clientY - prev.y,
             );
             engine.current?.turn(
-              (event.clientX - prev.x) * 0.004,
-              (event.clientY - prev.y) * 0.004,
+              (event.clientX - prev.x) * lookPerPixel,
+              (event.clientY - prev.y) * lookPerPixel,
             );
             prev.x = event.clientX;
             prev.y = event.clientY;
           }}
-          onPointerLeave={() => engine.current?.hover()}
+          onPointerLeave={() => {
+            mousePosition.current = null;
+            engine.current?.hover();
+          }}
           onPointerUp={(event) => {
+            if (walking && event.pointerType === "mouse") {
+              pendingCardClick.current = event.button === 0;
+              return;
+            }
             const prev = drag.current;
             if (prev?.id !== event.pointerId) return;
             pendingCardClick.current = prev.travel < 5;
             drag.current = null;
           }}
           onClick={(event) => {
-            if (!pendingCardClick.current) return;
+            const locked = document.pointerLockElement === event.currentTarget;
+            if (!locked && !pendingCardClick.current) return;
             pendingCardClick.current = false;
-            const deputy = engine.current?.hover(event.clientX, event.clientY);
-            if (deputy) onVisit(deputy, true);
+            const bounds = locked && event.currentTarget.getBoundingClientRect();
+            const deputy = engine.current?.hover(
+              bounds ? bounds.left + bounds.width / 2 : event.clientX,
+              bounds ? bounds.top + bounds.height / 2 : event.clientY,
+            );
+            if (deputy) visitCard(deputy, true);
           }}
-          onLostPointerCapture={() => {
-            drag.current = null;
+          onLostPointerCapture={(event) => {
+            if (drag.current?.id === event.pointerId) drag.current = null;
           }}
         />
         <div
@@ -468,7 +646,7 @@ export function SeatView({
               <span className="assembly-nav-label">Назад</span>
             </DialogClose>
             {state === "ready" && (
-              <SeatSearch occupants={occupants} onVisit={onVisit} />
+              <SeatSearch occupants={occupants} onVisit={visitCard} />
             )}
             <Sheet>
               <SheetTrigger render={<Button size="sm" variant="outline" />}>
@@ -491,7 +669,7 @@ export function SeatView({
                     return (
                       <SheetClose
                         className="text-link text-start"
-                        onClick={() => onVisit(occupant, true)}
+                        onClick={() => visitCard(occupant, true)}
                       >
                         {name}
                       </SheetClose>
@@ -500,6 +678,38 @@ export function SeatView({
                 />
               </SheetContent>
             </Sheet>
+            {state === "ready" && (
+              <Button
+                size="sm"
+                variant={walking ? "default" : "outline"}
+                aria-label="Шетња по сали"
+                aria-pressed={walking}
+                onClick={(event) => {
+                  if (walking) {
+                    returnToSeat(event.detail > 0);
+                  } else {
+                    engine.current?.startWalking();
+                    setWalkingFrom(seat);
+                    setExpandedSeat(null);
+                    const element = canvas.current;
+                    element?.focus({ preventScroll: true });
+                    const pointerType =
+                      "pointerType" in event.nativeEvent
+                        ? event.nativeEvent.pointerType
+                        : "";
+                    if (
+                      pointerType === "mouse" ||
+                      (!pointerType && matchMedia("(any-pointer: fine)").matches)
+                    ) {
+                      captureMouse(element);
+                    }
+                  }
+                }}
+              >
+                <Footprints aria-hidden="true" />{" "}
+                <span className="assembly-nav-label">Шетња по сали</span>
+              </Button>
+            )}
             <ProjectSupport labeled />
           </nav>
           <div className={member ? "sr-only" : undefined}>
@@ -508,15 +718,71 @@ export function SeatView({
               {member && `${member.name} · `}
               {"bench" in seat
                 ? `Председавајући сто · место ${seat.bench + 6}`
-                : `Сектор ${seat.sector + 1} · ред ${seat.row + 1} · место ${seat.index + 1}`}
+                : "balcony" in seat
+                  ? "Балкон · први ред"
+                  : `Сектор ${seat.sector + 1} · ред ${seat.row + 1} · место ${seat.index + 1}`}
             </DialogDescription>
           </div>
         </div>
-        {member && (
+        {walking && (
+          <div className="assembly-walk-controls" data-theme="light">
+            <div className="assembly-walk-keys">
+              <div
+                className="assembly-walk-directions"
+                role="group"
+                aria-label="Кретање по сали"
+              >
+                {walkButtons.map(({ direction, label, keycap }) => (
+                  <Button
+                    key={direction}
+                    size="icon"
+                    variant="outline"
+                    aria-label={`${label} (${keycap})`}
+                    onPointerDown={(event) => {
+                      if (event.button !== 0) return;
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      engine.current?.walkInput(event.pointerId, direction);
+                    }}
+                    onLostPointerCapture={(event) =>
+                      engine.current?.walkInput(event.pointerId)
+                    }
+                    onClick={(event) => {
+                      if (event.detail === 0) engine.current?.step(direction);
+                    }}
+                  >
+                    {keycap}
+                  </Button>
+                ))}
+              </div>
+              <Button
+                size="icon"
+                variant="outline"
+                aria-label="Повратак на седиште (Esc)"
+                onClick={() => {
+                  returnToSeat(false);
+                  canvas.current?.focus({ preventScroll: true });
+                }}
+              >
+                Esc
+              </Button>
+            </div>
+            <p>
+              <span className="assembly-walk-keyboard">
+                W A S D за кретање. Миш или стрелице за окретање. Esc за повратак на седиште.
+              </span>
+              <span className="assembly-walk-touch">Превуците за окретање.</span>
+            </p>
+            {mouseCapture === "unavailable" && (
+              <p>За непрекидно окретање мишем, отворите салу у спољном прегледачу.</p>
+            )}
+          </div>
+        )}
+        {member && !walking && (
           <div className="assembly-seat-view-footer">
             <section
               key={member.id}
               className="assembly-seat-deputy"
+              data-balcony-guest={!deputy || undefined}
               aria-label={member.name}
             >
               <SelectedCardArtwork
@@ -526,14 +792,16 @@ export function SeatView({
                 expanded={expanded}
                 onToggle={toggleCardSize}
               />
-              <CardRatingActions
-                member={member}
-                term={term}
-                onDialogCoveredChange={(covered) => {
-                  ratingDialogOpen.current = covered;
-                  if (!covered) engine.current?.revealSelectedRating();
-                }}
-              />
+              {deputy && (
+                <CardRatingActions
+                  member={deputy}
+                  term={term}
+                  onDialogCoveredChange={(covered) => {
+                    ratingDialogOpen.current = covered;
+                    if (!covered) engine.current?.revealSelectedRating();
+                  }}
+                />
+              )}
             </section>
           </div>
         )}

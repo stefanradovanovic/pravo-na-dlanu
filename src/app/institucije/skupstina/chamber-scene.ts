@@ -13,6 +13,7 @@ import {
   minuteMs,
 } from "@/lib/assembly-voting-week";
 import {
+  balconySeat,
   buildInterior,
   mountSeatCards,
   presidingSeat,
@@ -33,6 +34,14 @@ export type {
 
 const viewerEyeHeight = 1.54;
 const sightlineTargetHeight = 1.3;
+const walkSpeed = 4;
+const walkDirections = {
+  forward: [1, 0],
+  backward: [-1, 0],
+  left: [0, -1],
+  right: [0, 1],
+} as const;
+export type WalkDirection = keyof typeof walkDirections;
 export type CardHint = { name: string; x: number; y: number };
 
 export function mountChamber(
@@ -80,6 +89,10 @@ export function mountChamber(
   const activity = mountChamberRatingActivity(activityLayer, requestDraw);
   let cards: ReturnType<typeof mountSeatCards> | undefined;
   const eye = new THREE.Vector3();
+  const standingPoint = new THREE.Vector3();
+  let onBalcony = false;
+  let walkingEye: THREE.Vector3 | undefined;
+  const walkInputs = new Map<number | string, WalkDirection>();
   let heading = 0,
     level = 0,
     yaw = 0,
@@ -108,8 +121,10 @@ export function mountChamber(
   const raycaster = new THREE.Raycaster();
   const cardTop = new THREE.Vector3();
 
-  function mountDestinationCards() {
-    if (!pendingSeat) return;
+  function mountCards(
+    viewer: ChamberPlace | undefined,
+    viewerEye: THREE.Vector3,
+  ) {
     // The canvases remain readable after their WebGL textures are disposed.
     const previousTiles = cards?.tiles;
     cards?.dispose();
@@ -117,22 +132,77 @@ export function mountChamber(
       scene,
       rows,
       occupants,
-      pendingSeat,
-      eye,
+      viewer,
+      viewerEye,
       artwork,
       requestDraw,
       previousTiles,
     );
     cards.updateStandings(ratings?.cards);
+  }
+
+  function mountDestinationCards() {
+    if (!pendingSeat) return;
+    mountCards(pendingSeat, eye);
     pendingSeat = undefined;
   }
 
+  function stopWalking() {
+    walkInputs.clear();
+  }
+
+  function moveWalkingEye(forward: number, right: number, distance: number) {
+    if (!walkingEye || (!forward && !right)) return;
+    const viewHeading = heading + yaw;
+    const stride = distance / Math.hypot(forward, right);
+    const sin = Math.sin(viewHeading);
+    const cos = Math.cos(viewHeading);
+    const walk = onBalcony ? interior.balconyWalk : interior.walk;
+    walk.move(
+      walkingEye,
+      (right * cos - forward * sin) * stride,
+      -(right * sin + forward * cos) * stride,
+    );
+    const height = walkingHeight(walkingEye);
+    // Keep changes in floor height proportional to the walking step.
+    walkingEye.y += THREE.MathUtils.clamp(
+      height - walkingEye.y,
+      -distance,
+      distance,
+    );
+  }
+
+  function walkingHeight(position: THREE.Vector3) {
+    const floor = onBalcony ? interior.balconyFloor : interior.walkingFloor;
+    return floor(position) + viewerEyeHeight;
+  }
+
+  function step(direction: WalkDirection) {
+    if (!walkingEye) return;
+    cards?.hover(null);
+    canvas.style.cursor = "";
+    const [forward, right] = walkDirections[direction];
+    moveWalkingEye(forward, right, 0.24);
+    requestDraw();
+  }
+
   function visit(seat: ChamberPlace, animate: boolean) {
+    stopWalking();
+    walkingEye = undefined;
     deferredRating = undefined;
+    onBalcony = "balcony" in seat;
     const position =
       "bench" in seat
         ? presidingSeat(seat.bench)
-        : seatPlacement(seat, rows[seat.sector][seat.row]);
+        : "balcony" in seat
+          ? balconySeat()
+          : seatPlacement(seat, rows[seat.sector][seat.row]);
+    const exitDistance = onBalcony ? -0.64 : 0;
+    standingPoint.set(
+      position.x + Math.sin(position.yaw) * exitDistance,
+      position.y + viewerEyeHeight,
+      position.z + Math.cos(position.yaw) * exitDistance,
+    );
     eye.set(position.x, position.y + viewerEyeHeight, position.z);
     // From the desk side, neighboring officers remain visible along the straight bench.
     if ("bench" in seat) eye.z += 0.6;
@@ -198,7 +268,16 @@ export function mountChamber(
         turning = false;
       }
     }
-    camera.position.copy(eye);
+    if (walkInputs.size) {
+      let forward = 0;
+      let right = 0;
+      for (const direction of new Set(walkInputs.values())) {
+        forward += walkDirections[direction][0];
+        right += walkDirections[direction][1];
+      }
+      moveWalkingEye(forward, right, (walkSpeed * Math.min(delta, 64)) / 1000);
+    }
+    camera.position.copy(walkingEye ?? eye);
     let viewHeading = heading + yaw;
     let viewPitch = level + pitch;
     if (travel) {
@@ -223,7 +302,7 @@ export function mountChamber(
     const tickerDelay = ticker?.update(
       now,
       camera,
-      !travel && !turning,
+      !travel && !turning && !walkInputs.size,
       reducedMotion.matches,
     );
     const moving = cards.updateLift(
@@ -236,7 +315,7 @@ export function mountChamber(
     // Only resize the WebGL buffer when the resolution actually changes.
     const fullRatio = Math.min(window.devicePixelRatio, 2);
     const ratio =
-      travel || turning
+      travel || turning || walkInputs.size
         ? Math.min(
             fullRatio,
             Math.sqrt(1_440_000 / (viewportWidth * viewportHeight)),
@@ -266,7 +345,7 @@ export function mountChamber(
     } else {
       showHint(null);
     }
-    if (travel || turning || moving) requestDraw();
+    if (travel || turning || moving || walkInputs.size) requestDraw();
     else if (tickerDelay !== undefined)
       tickerTimer = window.setTimeout(requestDraw, tickerDelay);
   }
@@ -314,10 +393,34 @@ export function mountChamber(
     updateClock();
     document.addEventListener("visibilitychange", updateClock);
   }
+  window.addEventListener("blur", stopWalking);
+  document.addEventListener("visibilitychange", stopWalking);
   reducedMotion.addEventListener("change", requestDraw);
 
   return {
     visit,
+    startWalking() {
+      walkingEye = standingPoint.clone();
+      const walk = onBalcony ? interior.balconyWalk : interior.walk;
+      walk.place(walkingEye);
+      walkingEye.y = walkingHeight(walkingEye);
+      yaw = targetYaw = camera.rotation.y - heading;
+      pitch = targetPitch = camera.rotation.x - level;
+      turning = false;
+      travel = pendingSeat = undefined;
+      canvas.style.cursor = "";
+      mountCards(undefined, walkingEye);
+    },
+    step,
+    walkInput(input: number | string, direction?: WalkDirection) {
+      if (!direction) {
+        walkInputs.delete(input);
+      } else if (walkingEye && !walkInputs.has(input)) {
+        if (!walkInputs.size) lastFrame = performance.now();
+        walkInputs.set(input, direction);
+        step(direction);
+      }
+    },
     showTicker(visible: boolean, notice: string) {
       ticker?.setNotice(notice);
       ticker?.setVisible(visible);
@@ -376,13 +479,24 @@ export function mountChamber(
       cards?.hover(null);
       canvas.style.cursor = "";
       targetYaw += horizontal;
-      targetPitch = THREE.MathUtils.clamp(targetPitch + vertical, -0.37, 0.46);
-      turning = true;
+      if (walkingEye) {
+        yaw = targetYaw;
+        pitch = targetPitch = THREE.MathUtils.clamp(
+          targetPitch + vertical,
+          -1.35 - level,
+          1.35 - level,
+        );
+      } else {
+        targetPitch = THREE.MathUtils.clamp(targetPitch + vertical, -0.37, 0.46);
+        turning = true;
+      }
       requestDraw();
     },
     dispose() {
       observer.disconnect();
       document.removeEventListener("visibilitychange", updateClock);
+      document.removeEventListener("visibilitychange", stopWalking);
+      window.removeEventListener("blur", stopWalking);
       reducedMotion.removeEventListener("change", requestDraw);
       window.clearTimeout(clockTimer);
       window.clearTimeout(tickerTimer);

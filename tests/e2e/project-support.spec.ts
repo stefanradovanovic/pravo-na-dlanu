@@ -85,6 +85,21 @@ test("mobile chamber controls stay in one row while search opens below", async (
   isMobile,
 }) => {
   test.skip(!isMobile, "Mobile toolbar layout");
+  const now = Date.UTC(2026, 11, 10, 17, 30);
+  await page.clock.setFixedTime(now);
+  await page.route("**/api/assembly-time", (route) =>
+    route.fulfill({
+      json: {
+        now,
+        schedule: {
+          on: Date.UTC(2026, 11, 9, 23),
+          start: 18 * 60,
+          end: 20 * 60,
+          paused: false,
+        },
+      },
+    }),
+  );
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/");
   await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
@@ -108,9 +123,11 @@ test("mobile chamber controls stay in one row while search opens below", async (
       return { width, height, top, bottom, hitTarget };
     }),
   );
-  expect(buttons).toHaveLength(4);
+  expect(buttons).toHaveLength(5);
+  await expect(nav.locator(":scope > button").nth(2)).toHaveAccessibleName("Ранг-листа");
+  await expect(nav.locator(":scope > button").nth(3)).toHaveAccessibleName("Шетња по сали");
   for (const button of buttons) expect(button.top).toBe(buttons[0].top);
-  for (const button of buttons.slice(0, 2)) {
+  for (const button of [buttons[0], buttons[1], buttons[3]]) {
     expect(button.width).toBe(button.height);
     expect(button.hitTarget).toBe(true);
   }

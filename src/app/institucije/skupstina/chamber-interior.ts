@@ -5,15 +5,16 @@ import {
   type CardPlacement,
   type CardTile,
 } from "./chamber-cards";
-import type { DeputyCard, CardArtwork } from "./deputy-card";
+import { balconyGuest, type ChamberCard, type CardArtwork } from "./deputy-card";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { breccia, timber, marble, wool } from "./chamber-textures";
-import {
-  topDeputiesMessage,
-  type TopDeputies,
-} from "./deputy-ranking";
+import { topDeputiesMessage, type TopDeputies } from "./deputy-ranking";
 import { ratingNumber } from "./rating-client";
 import {
+  balconyChairHeight,
+  balconyDeck,
+  balconySeatAngle,
+  floorDeskTop,
   floorPassages,
   floorRadius,
   floorSector,
@@ -23,13 +24,15 @@ import {
   galleryBays,
   galleryHalfAngle,
   radialPoint,
+  radians,
   rowRise,
   seatingCenterZ,
 } from "./chamber-layout";
+import { createChamberWalk } from "./chamber-walk";
 
 export type ChamberSeat = { sector: number; row: number; index: number };
-export type ChamberPlace = ChamberSeat | { bench: number };
-export type ChamberOccupant = DeputyCard;
+export type ChamberPlace = ChamberCard["seat"];
+export type ChamberOccupant = ChamberCard;
 type Placement = {
   x: number;
   y: number;
@@ -65,11 +68,22 @@ export function presidingSeat(bench: number) {
   };
 }
 
+export function balconySeat(): Placement {
+  const { x, depth } = radialPoint(gallery.rows[0], balconySeatAngle);
+  return {
+    x,
+    z: depth + seatingCenterZ,
+    y: balconyDeck(0),
+    yaw: balconySeatAngle,
+    chairHeight: balconyChairHeight,
+  };
+}
+
 export function mountSeatCards(
   scene: THREE.Scene,
   rows: number[][],
   occupants: ChamberOccupant[],
-  viewer: ChamberPlace,
+  viewer: ChamberPlace | undefined,
   viewerEye: THREE.Vector3,
   artwork: CardArtwork,
   redraw: () => void,
@@ -81,8 +95,15 @@ export function mountSeatCards(
     if ("bench" in seat) {
       // Desk cards stay mounted and shrink out of sight at the viewer's seat.
       placements.push({ ...member, ...presidingSeat(seat.bench) });
+    } else if ("balcony" in seat) {
+      if (!viewer || !("balcony" in viewer)) {
+        const spot = balconySeat();
+        placements.push({ ...balconyGuest, ...spot, yaw: spot.yaw + Math.PI });
+      }
     } else if (
+      !viewer ||
       "bench" in viewer ||
+      "balcony" in viewer ||
       seat.sector !== viewer.sector ||
       seat.row !== viewer.row ||
       seat.index !== viewer.index
@@ -98,6 +119,7 @@ export function mountSeatCards(
     viewerEye,
     artwork,
     redraw,
+    !viewer,
     previousTiles,
   );
 }
@@ -392,6 +414,8 @@ export function buildInterior(
   // concentric. Individual bays carry the flat joinery and springing arches.
   const sweep = THREE.MathUtils.radToDeg(galleryHalfAngle * 2);
   const lowerWall = gallery.edge + 1.22;
+  const walk = createChamberWalk(lowerWall - 0.45, frontWallZ + 1.6);
+  const balconyWalk = createChamberWalk(gallery.wall - 0.58, frontWallZ + 1.6, gallery.edge + 0.46);
   const arcade = gallery.edge + 0.34;
   const rearRow = Math.max(...rows.map((sector) => sector.length)) - 1;
   const landingHeight = rearRow * rowRise + 0.01;
@@ -427,7 +451,7 @@ export function buildInterior(
   band("stone", gallery.edge - 0.065, gallery.edge + 0.24, 4.94, 0.09);
   band("darkWood", gallery.edge + 0.035, gallery.edge + 0.11, 5.17, 0.067);
   gallery.rows.forEach((radius, row) => {
-    const inner = radius - 0.39;
+    const inner = row === 0 ? gallery.edge + 0.03 : radius - 0.39;
     const outer = gallery.rows[row + 1]
       ? gallery.rows[row + 1] - 0.39
       : gallery.wall;
@@ -500,7 +524,7 @@ export function buildInterior(
     const archWidth = 2 * arcade * Math.sin(bayAngle / 2);
     if (doorway) {
       doubleDoors(lowerWall, angle, landingHeight, 0.72);
-      doubleDoors(gallery.wall, angle, 5.41, 0.88);
+      doubleDoors(gallery.wall, angle, balconyDeck(2), 0.88);
     }
     faceAisle(lowerWall, angle);
     if (!doorway) {
@@ -515,7 +539,7 @@ export function buildInterior(
     block("stone", 0, 10.46, 0.12, 0.19, 0.28, 0.31);
 
     gallery.rows.forEach((radius, row) => {
-      const deck = 4.63 + row * 0.39;
+      const deck = balconyDeck(row);
       const tread = balconyTreads[row];
       if (doorway && tread) {
         // Half-height tread between terraces inside the clear door aisle.
@@ -532,7 +556,7 @@ export function buildInterior(
         block("galleryLeather", 0, 0.45, 0.03, 0.61, 0.11, 0.41);
         block("walnut", 0, 0.73, -0.19, 0.65, 0.63, 0.115);
         block("galleryLeather", 0, 0.76, -0.119, 0.55, 0.44, 0.045);
-        block("molding", 0, 1.04, -0.18, 0.66, 0.05, 0.14);
+        block("molding", 0, balconyChairHeight - 0.025, -0.18, 0.66, 0.05, 0.14);
       }
     });
   }
@@ -552,6 +576,7 @@ export function buildInterior(
     block("ivory", 0, 3.68, 0, 0.72, 0.2, 0.65);
     shape(corbel, "stone", 0, 3.57, 0, 1, 1, 1);
     faceAisle(arcade, angle);
+    balconyWalk.addColumn(base.position.x, base.position.z, 0.47);
     shape(cylinder, "marble", 0, 6.73, 0, 0.38, 3.56, 0.38);
     shape(cylinder, "stone", 0, 5.02, 0, 0.47, 0.2, 0.47);
     shape(cylinder, "ivory", 0, 8.42, 0, 0.5, 0.23, 0.5);
@@ -562,8 +587,11 @@ export function buildInterior(
   origin(0, 0, 0);
 
   // The stepped presidium has pale desk tops and a separate curved rostrum below it.
-  for (let tier = 0; tier < 3; tier++) {
-    const front = -3.95 - 0.93 * tier;
+  const presidiumTiers = Array.from({ length: 3 }, (_, tier) => ({
+    front: -3.95 - 0.93 * tier,
+    width: 14.3 - tier * 0.28,
+  }));
+  presidiumTiers.forEach(({ front, width }, tier) => {
     const depth = 8.72 + front;
     const centerZ = front - depth / 2;
     block(
@@ -571,7 +599,7 @@ export function buildInterior(
       0,
       0.15 + tier * 0.3,
       centerZ,
-      14.3 - tier * 0.28,
+      width,
       0.3,
       depth,
     );
@@ -580,11 +608,11 @@ export function buildInterior(
       0,
       0.308 + tier * 0.3,
       centerZ,
-      14.21 - tier * 0.28,
+      width - 0.09,
       0.022,
       depth - 0.04,
     );
-  }
+  });
 
   function desk(
     x: number,
@@ -593,11 +621,14 @@ export function buildInterior(
     width: number,
     height = 0.775,
   ) {
+    const topWidth = width + 0.16;
+    const topDepth = 0.9;
+    walk.addBox(x, z, topWidth, topDepth);
     origin(x, y, z);
     block("walnut", 0, height * 0.47, 0, width, height * 0.94, 0.66);
     block("darkWood", 0, 0.066, 0.01, width + 0.12, 0.13, 0.75);
     block("molding", 0, height - 0.087, 0, width + 0.13, 0.05, 0.82);
-    block("desktop", 0, height - 0.032, 0, width + 0.16, 0.064, 0.9);
+    block("desktop", 0, height - 0.032, 0, topWidth, 0.064, topDepth);
     const panels = Math.max(1, Math.round(width / 1.05));
     for (let i = 0; i < panels; i++)
       raisedPanel(
@@ -650,9 +681,23 @@ export function buildInterior(
   shape(curvedSlab(2.97, 3.21, 100, 0.18), "darkWood", 0, 0, 0, 1, 1, 1);
   shape(curvedSlab(3.03, 3.16, 100, 0.06), "molding", 0, 0.18, 0, 1, 1, 1);
   desk(0, 0.24, -2.58, 1.89, 1.255);
-  origin(0, 0, -2.91);
-  shape(curvedSlab(0.67, 1.04, 116, 1.12), "darkWood", 0, 0.27, 0, 1, 1, 1);
-  shape(curvedSlab(0.67, 1.09, 116, 0.08), "molding", 0, 1.39, 0, 1, 1, 1);
+  const rostrum = { z: -2.91, inner: 0.67, outer: 1.09, sweep: 116 };
+  origin(0, 0, rostrum.z);
+  shape(
+    curvedSlab(rostrum.inner, 1.04, rostrum.sweep, 1.12),
+    "darkWood", 0, 0.27, 0, 1, 1, 1,
+  );
+  shape(
+    curvedSlab(rostrum.inner, rostrum.outer, rostrum.sweep, 0.08),
+    "molding", 0, 1.39, 0, 1, 1, 1,
+  );
+  walk.addCurvedDesk(
+    rostrum.z,
+    rostrum.inner,
+    rostrum.outer,
+    0,
+    rostrum.sweep * radians,
+  );
   for (const x of [-0.49, 0.49]) {
     shape(cylinder, "black", x, 1.7, 0.4, 0.024, 0.42, 0.024);
     shape(cushion, "black", x, 1.94, 0.4, 0.043, 0.1, 0.047);
@@ -800,6 +845,7 @@ export function buildInterior(
       const radius = floorRadius(r);
       const sectorAngles = floorSector(s);
       const sweep = Math.abs(sectorAngles.sweep);
+      const desktop = floorDeskTop(radius, sweep);
       const key = r + ":" + sweep;
       let bench = benchRows.get(key);
       if (!bench) {
@@ -811,13 +857,20 @@ export function buildInterior(
             r * rowRise + 0.05,
           ),
           apron: curvedSlab(radius - 0.63, radius - 0.47, sweep, 0.65),
-          top: curvedSlab(radius - 0.8, radius - 0.23, sweep + 0.2, 0.067),
-          edge: curvedSlab(radius - 0.78, radius - 0.25, sweep + 0.2, 0.06),
+          top: curvedSlab(desktop.inner, desktop.outer, desktop.sweep, 0.067),
+          edge: curvedSlab(radius - 0.78, radius - 0.25, desktop.sweep, 0.06),
         };
         benchRows.set(key, bench);
       }
-      const middle = sectorAngles.start + sectorAngles.sweep / 2;
-      origin(0, 0, seatingCenterZ, THREE.MathUtils.degToRad(middle));
+      const middle = (sectorAngles.start + sectorAngles.sweep / 2) * radians;
+      origin(0, 0, seatingCenterZ, middle);
+      walk.addCurvedDesk(
+        seatingCenterZ,
+        desktop.inner,
+        desktop.outer,
+        middle,
+        desktop.sweep * radians,
+      );
       const y = r * rowRise;
       shape(bench.step, "rug", 0, -0.04, 0, 1, 1, 1);
       shape(bench.apron, "walnut", 0, y + 0.03, 0, 1, 1, 1);
@@ -864,6 +917,38 @@ export function buildInterior(
     }
   }
   return {
+    walk,
+    balconyWalk,
+    balconyFloor(position: THREE.Vector3) {
+      const radius = Math.hypot(position.x, position.z - seatingCenterZ);
+      let height = balconyDeck(0);
+      for (const rowRadius of gallery.rows.slice(1)) {
+        height += 0.39 * THREE.MathUtils.smoothstep(radius, rowRadius - 0.57, rowRadius - 0.31);
+      }
+      return height;
+    },
+    walkingFloor(position: THREE.Vector3) {
+      const depth = position.z - seatingCenterZ;
+      const radius = Math.hypot(position.x, depth);
+      const angle = Math.atan2(position.x, depth);
+
+      if (radius >= rearLanding) return landingHeight;
+      const aisles = 1 - THREE.MathUtils.smoothstep(Math.abs(angle), 1.53, 1.58);
+      const row = THREE.MathUtils.clamp(
+        (radius - floorRadius(0)) / (floorRadius(1) - floorRadius(0)),
+        0,
+        rearRow,
+      );
+      let dais = 0;
+      for (const { front, width } of presidiumTiers) {
+        const edge = Math.min(
+          front - position.z,
+          width / 2 - Math.abs(position.x),
+        );
+        dais += 0.3 * THREE.MathUtils.smoothstep(edge, -0.2, 0.2);
+      }
+      return Math.max(row * rowRise * aisles, dais);
+    },
     paintVotingCountdown(countdown: ReturnType<typeof formatVotingCountdown>) {
       votingLcd.paint((ctx) => {
         ctx.font = `600 52px ${labelFont}`;

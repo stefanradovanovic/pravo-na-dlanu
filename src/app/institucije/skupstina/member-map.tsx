@@ -18,10 +18,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { CardRatings } from "./card-ratings";
 import { MemberRating } from "./member-rating";
 import { DeputyCardArt } from "./deputy-card-art";
-import type { DeputyCard } from "./deputy-card";
+import { balconyGuest, type DeputyCard } from "./deputy-card";
 import { SeatView } from "./seat-view";
 import { useChamberView } from "./use-chamber-view";
-import type { ChamberSeat, ChamberOccupant } from "./chamber-scene";
+import type { ChamberSeat } from "./chamber-scene";
 import "./member-map.css";
 
 export type Member = {
@@ -570,7 +570,7 @@ export function MemberMap({
 
   const areas = useMemo(() => placeMembers(members), [members]);
   const occupants = useMemo(() => {
-    const placed: ChamberOccupant[] = [];
+    const placed: DeputyCard[] = [];
     for (const { dots } of areas) {
       for (const { member, position } of dots) {
         if (!position) continue;
@@ -598,6 +598,7 @@ export function MemberMap({
     }
     return placed;
   }, [areas, groups]);
+  const chamberOccupants = useMemo(() => [...occupants, balconyGuest], [occupants]);
   const speaker = occupants.find(({ id }) => id === speakerId);
   const getDefaultSeat = useCallback(() => {
     const map = mapRef.current;
@@ -961,7 +962,7 @@ export function MemberMap({
           seat={view}
           rows={rowCounts}
           term={term}
-          occupants={occupants}
+          occupants={chamberOccupants}
           members={members}
           onClose={close}
         />
