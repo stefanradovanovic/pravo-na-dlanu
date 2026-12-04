@@ -123,6 +123,11 @@
   white-space: nowrap;
 }
 
+.assembly-seat-ranking .assembly-ranking :is(th, td):first-child {
+  box-sizing: content-box;
+  min-inline-size: 3ch;
+}
+
 .assembly-ranking :is(th, td):nth-child(n + 3) {
   text-align: center;
 }

@@ -860,6 +860,15 @@ test("the ranking drawer separates the last window, current week and archive", a
     sum: 1,
     warnings: 0,
   }));
+  const weeklyResults = directory.members
+    .slice(1, 101)
+    .map(({ id, name }, index) => ({
+      memberId: id,
+      memberName: name,
+      count: 1,
+      sum: 1,
+      warnings: index,
+    }));
   let newWindowPublished = false;
   await page.route("**/api/assembly-results?*", (route) => {
     const archived =
@@ -879,7 +888,7 @@ test("the ranking drawer separates the last window, current week and archive", a
               { ...results, count: 7, sum: 35 },
               { ...otherResults[0], count: 4, sum: 35 },
             ]
-          : [{ ...results, count: 12, sum: 87 }],
+          : [{ ...results, count: 12, sum: 87 }, ...weeklyResults],
         votingWindow: {
           startsAt: newWindowPublished ? closed.valueOf() : openAt,
           endsAt: closed.valueOf() + (newWindowPublished ? 600000 : -60000),
@@ -932,9 +941,14 @@ test("the ranking drawer separates the last window, current week and archive", a
   async function headerPositions() {
     const column = drawer.getByRole("columnheader", { name: "Посланик" });
     await expect(column).toBeVisible();
+    const { x, y } = (await column.boundingBox())!;
     return {
       tabs: (await tabList.boundingBox())!.y,
-      columns: (await column.boundingBox())!.y,
+      nameColumnTop: y,
+      nameColumnLeft: x,
+      rankColumnWidth: (await drawer
+        .getByRole("columnheader", { name: "Место" })
+        .boundingBox())!.width,
     };
   }
   const closedHeaderPositions = await headerPositions();
