@@ -65,7 +65,7 @@ export function SupportBanner() {
                       className="support-heart"
                       fill="currentColor"
                     />
-                    {text}
+                    <span className="support-message">{text}</span>
                   </span>
                 ))}
               </span>

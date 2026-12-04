@@ -11,6 +11,10 @@
 /* Keep the pause target full size while tightening the visible strip. */
 .support-pause {
   margin-block: calc(-1 * var(--space-1));
+
+  @media (max-width: 800px) {
+    margin-block: calc((var(--space-1) + var(--space-2)) / -2);
+  }
 }
 .support-window {
   cursor: pointer;
@@ -40,6 +44,12 @@
 .support-repeat > span {
   gap: var(--space-4);
   padding-inline-end: var(--space-4);
+}
+.support-message {
+  text-box: trim-both cap text;
+}
+.support-repeat .support-heart {
+  translate: 0 -0.125em;
 }
 @keyframes support-scroll {
   to {
