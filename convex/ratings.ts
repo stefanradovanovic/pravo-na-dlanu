@@ -21,6 +21,7 @@ import {
   type AssemblySnapshot,
 } from "../src/lib/assembly-snapshot";
 import { v } from "convex/values";
+import { paginationOptsValidator } from "convex/server";
 import directory from "../content/assembly-directory.json";
 import {
   assemblyVotingWeek,
@@ -209,6 +210,38 @@ const rankingFields = {
   sum: v.number(),
   warnings: v.number(),
 };
+const rankingWindowFields = { startsAt: v.number(), endsAt: v.number() };
+type RankingWindow = { startsAt: number; endsAt: number; windowId?: number };
+
+function startedRankingWindow(
+  schedule: (Schedule & { windowId?: number }) | undefined,
+  now: number,
+  startOverride?: Doc<"dailyVoting">["rankingWindowStart"],
+): RankingWindow | undefined {
+  if (!schedule?.on) return;
+  const period = windows(schedule, schedule.on).findLast(
+    ({ start }) => start <= now,
+  );
+  if (!period) return;
+  return {
+    startsAt:
+      startOverride?.nominal === period.start
+        ? startOverride.actual
+        : period.start,
+    endsAt: period.end,
+    ...(schedule.windowId !== undefined && { windowId: schedule.windowId }),
+  };
+}
+
+function latestRankingWindow(row: Doc<"dailyVoting"> | null, now: number) {
+  const last = row?.lastRankingWindow;
+  const started = startedRankingWindow(
+    row?.control,
+    now,
+    row?.rankingWindowStart,
+  );
+  return started && (!last || started.startsAt >= last.endsAt) ? started : last;
+}
 
 async function rankingTotals(ctx: QueryCtx, term: number, weekStart: number) {
   // Each indexed round holds at most one total per deputy.
@@ -250,6 +283,12 @@ export const snapshotRows = internalQuery({
   returns: v.object({
     asOf: v.number(),
     firstWeek: v.union(v.number(), v.null()),
+    windowRange: v.optional(
+      v.union(
+        v.object({ ...rankingWindowFields, windowId: v.optional(v.number()) }),
+        v.null(),
+      ),
+    ),
     profiles: v.array(
       v.object({ memberId: v.string(), count: v.number(), sum: v.number() }),
     ),
@@ -275,9 +314,14 @@ export const snapshotRows = internalQuery({
         : [{ memberId: row.memberId, count: row.count, sum }];
     });
     const totals = await rankingTotals(ctx, term, weekStart);
+    const asOf = Date.now();
+    const windowRange = archived
+      ? undefined
+      : (latestRankingWindow(await globalControl(ctx), asOf) ?? null);
     return {
       // Capture the read transaction, which can start after the publishing action.
-      asOf: Date.now(),
+      asOf,
+      ...(windowRange !== undefined && { windowRange }),
       firstWeek,
       profiles,
       totals: totals.flatMap(
@@ -294,6 +338,40 @@ export const snapshotRows = internalQuery({
               ]
             : [],
       ),
+    };
+  },
+});
+
+const windowEventFields = {
+  memberId: v.string(),
+  guestId: v.id("ratingGuests"),
+  score: v.union(v.number(), v.literal("warning"), v.null()),
+};
+
+export const rankingWindowEvents = internalQuery({
+  args: {
+    term: v.number(),
+    ...rankingWindowFields,
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: v.object({
+    events: v.array(v.object(windowEventFields)),
+    cursor: v.union(v.string(), v.null()),
+  }),
+  handler: async (ctx, { term, startsAt, endsAt, paginationOpts }) => {
+    const { page, isDone, continueCursor } = await ctx.db
+      .query("deputyRatingEvents")
+      .withIndex("by_term_and_recorded_at", (q) =>
+        q.eq("term", term).gte("recordedAt", startsAt).lt("recordedAt", endsAt),
+      )
+      .paginate(paginationOpts);
+    return {
+      events: page.map(({ memberId, guestId, score }) => ({
+        memberId,
+        guestId,
+        score,
+      })),
+      cursor: isDone ? null : continueCursor,
     };
   },
 });
@@ -399,13 +477,79 @@ export const publishSnapshot = internalAction({
       weekStart: number,
       archived: boolean,
     ): Promise<number | null> {
-      const rows = await ctx.runQuery(internal.ratings.snapshotRows, {
-        term,
-        weekStart,
-        archived,
-      });
+      const { windowRange, ...rows } = await ctx.runQuery(
+        internal.ratings.snapshotRows,
+        {
+          term,
+          weekStart,
+          archived,
+        },
+      );
+      let votingWindow: AssemblySnapshot["votingWindow"];
+      if (windowRange) {
+        const byMember = new Map<
+          string,
+          Map<string, { count: number; sum: number; warnings: number }>
+        >();
+        let cursor: string | null = null;
+        do {
+          const page: {
+            events: {
+              memberId: string;
+              guestId: string;
+              score: number | "warning" | null;
+            }[];
+            cursor: string | null;
+          } = await ctx.runQuery(internal.ratings.rankingWindowEvents, {
+            term,
+            startsAt: windowRange.startsAt,
+            endsAt: Math.min(windowRange.endsAt, rows.asOf + 1),
+            paginationOpts: { numItems: 512, cursor },
+          });
+          cursor = page.cursor;
+          for (const { memberId, guestId, score } of page.events) {
+            let guests = byMember.get(memberId);
+            if (!guests) byMember.set(memberId, (guests = new Map()));
+            if (score === null) {
+              guests.delete(guestId);
+              continue;
+            }
+            const total = guests.get(guestId) ?? {
+              count: 0,
+              sum: 0,
+              warnings: 0,
+            };
+            if (score === "warning") total.warnings++;
+            else {
+              total.count++;
+              total.sum += score;
+            }
+            guests.set(guestId, total);
+          }
+        } while (cursor !== null);
+        votingWindow = {
+          ...windowRange,
+          totals: [...byMember].flatMap(([memberId, guests]) => {
+            if (!guests.size) return [];
+            const total = {
+              memberId,
+              memberName: memberNames.get(memberId) ?? null,
+              count: 0,
+              sum: 0,
+              warnings: 0,
+            };
+            for (const guest of guests.values()) {
+              total.count += guest.count;
+              total.sum += guest.sum;
+              total.warnings += guest.warnings;
+            }
+            return [total];
+          }),
+        };
+      } else if (windowRange === null) votingWindow = null;
       const snapshot: AssemblySnapshot = {
         ...rows,
+        ...(votingWindow !== undefined && { votingWindow }),
         term,
         weekStart,
         archived,
@@ -1264,7 +1408,29 @@ export const changeSchedule = internalMutation({
         ? current.key
         : revision + ":" + index,
     );
-    await ctx.db.patch(row._id, { roundKeys });
+    const previousRanking = latestRankingWindow(row, now);
+    const nextRanking = startedRankingWindow(schedule, now);
+    const nextStarted =
+      nextRanking && nextRanking.endsAt > now ? nextRanking : undefined;
+    const continuing =
+      nextStarted && previousRanking && previousRanking.endsAt > now;
+    const lastRankingWindow =
+      previousRanking && !continuing && previousRanking.startsAt < now
+        ? { ...previousRanking, endsAt: Math.min(previousRanking.endsAt, now) }
+        : row.lastRankingWindow;
+    const rankingWindowStart = nextStarted
+      ? {
+          nominal: nextStarted.startsAt,
+          actual: continuing
+            ? previousRanking.startsAt
+            : Math.max(nextStarted.startsAt, lastRankingWindow?.endsAt ?? 0),
+        }
+      : undefined;
+    await ctx.db.patch(row._id, {
+      roundKeys,
+      lastRankingWindow,
+      rankingWindowStart,
+    });
     const closing = !!current && !statusAt(schedule, now).open;
     const overdue = old.next !== null && old.next <= now ? old.next : null;
     const windowId = votingWindowId(old, schedule, now, revision);

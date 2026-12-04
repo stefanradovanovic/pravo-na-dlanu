@@ -1,8 +1,8 @@
 "use client";
 
-import { useVotingWindow } from "../use-voting-hours";
+import { useVotingWindow, votingNow } from "../use-voting-hours";
 import { useAssemblySnapshot } from "../use-assembly-snapshot";
-import { useLocalStandings } from "../local-standings";
+import { useLocalStandings, useLocalWindowStandings } from "../local-standings";
 import { MoveHorizontal } from "lucide-react";
 import {
   useEffect,
@@ -19,6 +19,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type {
+  AssemblySnapshot,
+  LastWindowSnapshot,
+} from "@/lib/assembly-snapshot";
+import { windows } from "@/lib/live-voting";
 import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
 
 import { pausedRanking, ratingNumber } from "../rating-client";
@@ -32,6 +38,17 @@ const averageRatingFormat = new Intl.NumberFormat("sr-Cyrl-RS", {
 const weekDate = new Intl.DateTimeFormat("sr-Cyrl-RS", {
   timeZone: "Europe/Belgrade",
   dateStyle: "medium",
+});
+const localTime = new Intl.DateTimeFormat("sr-Cyrl-RS", {
+  timeZone: "Europe/Belgrade",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const updateTime = new Intl.DateTimeFormat("sr-Cyrl-RS", {
+  timeZone: "Europe/Belgrade",
+  dateStyle: "short",
+  timeStyle: "short",
 });
 
 type RankingProps = {
@@ -148,15 +165,170 @@ function memberLink(memberId: string, name: string) {
   );
 }
 
+function RefreshCountdown({ at }: { at?: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (at === undefined) return;
+    const timer = window.setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      if (time >= at) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [at]);
+  if (at === undefined) return null;
+  const seconds = Math.max(0, Math.ceil((at - now) / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const remaining = `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+  return (
+    <p role="timer">
+      {seconds ? (
+        <>
+          Следеће освежавање за{" "}
+          <span className="tabular-nums">{remaining}</span>.
+        </>
+      ) : (
+        "Освежавање резултата…"
+      )}
+    </p>
+  );
+}
+
+function WindowRanking({
+  term,
+  memberNames,
+  snapshot,
+  lastWindow,
+  unavailable,
+  voting,
+  nextRefreshAt,
+  renderName,
+}: {
+  term: number;
+  memberNames: ReadonlyMap<string, string>;
+  snapshot?: AssemblySnapshot;
+  lastWindow?: LastWindowSnapshot;
+  unavailable?: boolean;
+  voting: ReturnType<typeof useVotingWindow>;
+  nextRefreshAt?: number;
+  renderName: NonNullable<RankingProps["renderName"]>;
+}) {
+  const windowSnapshot = snapshot?.votingWindow ? snapshot : lastWindow;
+  const schedule = voting?.schedule;
+  const now = votingNow();
+  const latest = schedule?.on
+    ? windows(schedule, schedule.on).findLast(({ start }) => start <= now)
+    : undefined;
+  const published = windowSnapshot?.votingWindow;
+  const windowId = schedule?.windowId;
+  const sameWindow =
+    windowId === undefined ||
+    published?.windowId === undefined ||
+    windowId === published.windowId;
+  const matchesWindow =
+    published && (!latest || (sameWindow && published.endsAt > latest.start));
+  const previousEnd =
+    published && published.endsAt <= now ? published.endsAt : 0;
+  const period = matchesWindow
+    ? {
+        ...published,
+        endsAt: Math.max(published.endsAt, latest?.end ?? published.endsAt),
+        asOf: windowSnapshot?.asOf ?? windowSnapshot?.updatedAt,
+      }
+    : latest && {
+        startsAt: Math.max(latest.start, previousEnd),
+        endsAt: latest.end,
+        totals: [],
+        windowId,
+      };
+  const totals = useLocalWindowStandings(term, period);
+  const ranked = totals?.length
+    ? rankDeputies(
+        totals.map(({ memberId, memberName }) => ({
+          id: memberId,
+          name:
+            memberName ??
+            memberNames.get(memberId) ??
+            `Посланик бр. ${memberId}`,
+        })),
+        totals,
+      )
+    : undefined;
+  let message: string | undefined;
+  if (period && !matchesWindow) {
+    message = ranked
+      ? "Приказани су ваши гласови и опомене до прве објаве резултата."
+      : "Резултати овог термина још нису објављени.";
+  } else if (!ranked) {
+    message = matchesWindow
+      ? "У овом термину нема гласова ни опомена."
+      : unavailable
+        ? "Резултати термина тренутно нису доступни."
+        : snapshot
+          ? "Још нема објављених резултата по термину."
+          : "Учитавање…";
+  }
+  return (
+    <div className="assembly-ranking-content">
+      <div className="assembly-ranking-details text-sm text-muted-foreground">
+        {period && (
+          <p>
+            {voting?.open ? "Текући термин" : "Последњи термин"} ·{" "}
+            {weekDate.format(period.startsAt)} ·{" "}
+            {localTime.format(period.startsAt)}–
+            {localTime.format(period.endsAt)} · српско време
+          </p>
+        )}
+        {matchesWindow && windowSnapshot && (
+          <p>
+            Последње ажурирање: {updateTime.format(windowSnapshot.updatedAt)}.
+          </p>
+        )}
+        <RefreshCountdown key={nextRefreshAt} at={nextRefreshAt} />
+      </div>
+      {message && <p role="status">{message}</p>}
+      {ranked && <RankingTable ranked={ranked} renderName={renderName} />}
+    </div>
+  );
+}
+
+function WeeklyRanking({
+  ranked,
+  failed,
+  empty,
+  renderName,
+}: {
+  ranked?: ReturnType<typeof rankDeputies>;
+  failed?: boolean;
+  empty: string;
+  renderName: NonNullable<RankingProps["renderName"]>;
+}) {
+  if (ranked === undefined) {
+    return (
+      <p role="status">
+        {failed
+          ? "Резултати тренутно нису доступни. Покушаћемо поново."
+          : "Учитавање…"}
+      </p>
+    );
+  }
+  if (!ranked.length) return <p role="status">{empty}</p>;
+  return <RankingTable ranked={ranked} renderName={renderName} />;
+}
+
 function RankingContent({ term, members, renderName }: RankingProps) {
   const voting = useVotingWindow();
   const currentWeek = useVotingWeek();
-  const [period, setPeriod] = useState("current");
+  const [selectedView, setSelectedView] = useState<string | null>(null);
+  const view = selectedView ?? (voting?.open ? "window" : "weekly");
+  const [period, setPeriod] = useState<string>();
   const labelId = useId();
   const current = useAssemblySnapshot(term, currentWeek);
-  const firstVotingWeek = current.data?.firstWeek;
+  const nextRefreshAt = voting?.open ? current.nextRefreshAt : undefined;
+  const firstVotingWeek =
+    current.data?.firstWeek ?? current.lastWindow?.firstWeek;
   const options = useMemo(() => {
-    const choices = [{ value: "current", label: "Текућа недеља" }];
+    const choices: { value: string; label: string }[] = [];
     if (currentWeek !== undefined && firstVotingWeek != null) {
       let end = currentWeek;
       while (end > firstVotingWeek) {
@@ -171,97 +343,123 @@ function RankingContent({ term, members, renderName }: RankingProps) {
     return choices;
   }, [firstVotingWeek, currentWeek]);
 
-  const historical = period !== "current";
+  const selectedWeek = period ?? options[0]?.value;
   const archive = useAssemblySnapshot(
     term,
-    historical ? Number(period) : undefined,
+    view === "history" && selectedWeek ? Number(selectedWeek) : undefined,
     true,
   );
-  const selected = historical ? archive : current;
   const archivedTotals = archive.data?.totals;
-  const { totals } = useLocalStandings(selected.data);
-  const ranked =
-    totals &&
-    rankDeputies(
-      historical && archivedTotals
-        ? archivedTotals.map(({ memberId, memberName }) => ({
-            id: memberId,
-            name: memberName ?? `Посланик бр. ${memberId}`,
-          }))
-        : members,
-      totals,
-    );
-  const currentMemberIds = useMemo(
-    () => new Set(members.map(({ id }) => id)),
+  const { totals } = useLocalStandings(current.data);
+  const memberNames = useMemo(
+    () => new Map(members.map(({ id, name }) => [id, name])),
     [members],
   );
+  const rankingName = (memberId: string, name: string) =>
+    memberNames.has(memberId)
+      ? (renderName ?? memberLink)(memberId, name)
+      : name;
 
   return (
-    <div className="assembly-ranking-content">
-      {options.length > 1 && (
-        <div className="grid w-fit max-w-full shrink-0 gap-1">
-          <span id={labelId} className="text-sm font-medium">
-            Период гласања
-          </span>
-          <Select
-            items={options}
-            value={period}
-            onValueChange={(value) => {
-              if (value !== null) setPeriod(value);
-            }}
-          >
-            <SelectTrigger aria-labelledby={labelId}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false}>
-              {options.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-      {!historical && current.data && (
-        <div className="assembly-ranking-details text-sm text-muted-foreground">
-          {voting && <p>{voting.message}</p>}
-          <p>
-            Последње ажурирање:{" "}
-            {new Intl.DateTimeFormat("sr-Cyrl-RS", {
-              timeZone: "Europe/Belgrade",
-              dateStyle: "short",
-              timeStyle: "short",
-            }).format(current.data.updatedAt)}
-            .
-          </p>
-        </div>
-      )}
-      {ranked === undefined ? (
-        selected.failed ? (
-          <p role="status" className="text-foreground">
-            Резултати тренутно нису доступни. Покушаћемо поново.
-          </p>
-        ) : (
-          <p role="status">Учитавање…</p>
-        )
-      ) : ranked.length === 0 ? (
-        <p role="status">
-          {historical
-            ? "У овом периоду нема гласова ни опомена."
-            : "Нема посланика за приказ."}
-        </p>
-      ) : (
-        <RankingTable
-          key={period}
-          ranked={ranked}
-          renderName={(memberId, name) => {
-            if (!currentMemberIds.has(memberId)) return name;
-            return (renderName ?? memberLink)(memberId, name);
-          }}
+    <Tabs
+      value={view}
+      onValueChange={setSelectedView}
+      className="assembly-ranking-content assembly-ranking-views"
+    >
+      <TabsList
+        aria-label="Приказ ранг-листе"
+        variant="line"
+        className="assembly-ranking-tabs"
+      >
+        <TabsTrigger value="window">Тренутно</TabsTrigger>
+        <TabsTrigger value="weekly">Ова недеља</TabsTrigger>
+        <TabsTrigger value="history">Архива</TabsTrigger>
+      </TabsList>
+      <TabsContent value="window" className="assembly-ranking-content">
+        <WindowRanking
+          term={term}
+          memberNames={memberNames}
+          snapshot={current.data}
+          lastWindow={current.lastWindow}
+          unavailable={current.failed}
+          voting={voting}
+          nextRefreshAt={nextRefreshAt}
+          renderName={rankingName}
         />
-      )}
-    </div>
+      </TabsContent>
+      <TabsContent value="weekly" className="assembly-ranking-content">
+        {(current.data || nextRefreshAt !== undefined) && (
+          <div className="assembly-ranking-details text-sm text-muted-foreground">
+            {current.data && voting && <p>{voting.message}</p>}
+            {current.data && (
+              <p>
+                Последње ажурирање: {updateTime.format(current.data.updatedAt)}.
+              </p>
+            )}
+            <RefreshCountdown key={nextRefreshAt} at={nextRefreshAt} />
+          </div>
+        )}
+        <WeeklyRanking
+          ranked={totals && rankDeputies(members, totals)}
+          failed={current.failed}
+          empty="Нема посланика за приказ."
+          renderName={rankingName}
+        />
+      </TabsContent>
+      <TabsContent value="history" className="assembly-ranking-content">
+        {selectedWeek ? (
+          <>
+            <div className="grid w-fit max-w-full shrink-0 gap-1">
+              <span id={labelId} className="text-sm font-medium">
+                Недеља гласања
+              </span>
+              <Select
+                items={options}
+                value={selectedWeek}
+                onValueChange={(value) => {
+                  if (value !== null) setPeriod(value);
+                }}
+              >
+                <SelectTrigger aria-labelledby={labelId}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  {options.map(({ value, label }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <WeeklyRanking
+              key={selectedWeek}
+              ranked={
+                archivedTotals &&
+                rankDeputies(
+                  archivedTotals.map(({ memberId, memberName }) => ({
+                    id: memberId,
+                    name: memberName ?? `Посланик бр. ${memberId}`,
+                  })),
+                  archivedTotals,
+                )
+              }
+              failed={archive.failed}
+              empty="У овом периоду нема гласова ни опомена."
+              renderName={rankingName}
+            />
+          </>
+        ) : (
+          <p role="status">
+            {current.data || current.lastWindow
+              ? "Још нема завршених недеља у архиви."
+              : current.failed
+                ? "Архива тренутно није доступна."
+                : "Учитавање…"}
+          </p>
+        )}
+      </TabsContent>
+    </Tabs>
   );
 }
 

@@ -20,6 +20,8 @@ import { dismissVotingNotice } from "./voting-notice";
 test.beforeEach(dismissVotingNotice);
 
 const assembly = "#institucija-narodna-skupstina";
+const chamberUrl = "/institucije/skupstina#sala-3d";
+const mapUrl = "/institucije/skupstina#mapa-poslanika";
 const cupicCard = /Картица: Чупић Александар/;
 const cupicOccupation = /доцент на Саобраћајном факултету/;
 
@@ -95,6 +97,7 @@ test("enter the 3D chamber from the upper-left map button", async ({
   ).toBe(true);
   if (hasTouch) await enter.tap();
   else await enter.press("Enter");
+  await expect(page).toHaveURL(chamberUrl);
   await expect(view).toHaveAccessibleDescription(
     /Чупић Александар · Председавајући сто/,
   );
@@ -103,6 +106,7 @@ test("enter the 3D chamber from the upper-left map button", async ({
   );
   await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
   await back.click();
+  await expect(page).toHaveURL(mapUrl);
   await expect(enter).toBeFocused();
 
   await page.getByRole("link", { name: "Бакић Јово", exact: true }).click();
@@ -317,7 +321,7 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   expect(bounds.height).toBeCloseTo(viewport.height, 0);
   if (hasTouch) expect(bounds.width).toBeCloseTo(viewport.width, 0);
   else expect(bounds.width).toBeLessThan(viewport.width);
-  await expect(page).toHaveURL(/\/institucije\/skupstina#mapa-poslanika$/);
+  await expect(page).toHaveURL(chamberUrl);
   if (hasTouch) await sheet.getByRole("button", { name: "Затвори" }).tap();
   else await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
@@ -633,6 +637,7 @@ test("open the 3D chamber from the homepage title", async ({
   if (hasTouch) await enter.tap();
   else await enter.press("Enter");
   const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(page).toHaveURL(chamberUrl);
   await expect(view).toHaveAccessibleDescription(
     /Чупић Александар · Председавајући сто/,
   );
@@ -651,6 +656,41 @@ test("open the 3D chamber from the homepage title", async ({
   await expect(view).toBeHidden();
   await expect(enter).toBeFocused();
   await expect(page).toHaveURL("/");
+
+  await page.goForward();
+  await expect(page).toHaveURL(chamberUrl);
+  await expect(view).toHaveAccessibleDescription(/Валентик Сара/);
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await expect(view).toBeHidden();
+});
+
+test("the chamber link opens directly and survives a reload", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime(outside);
+  await page.route("**/api/assembly-time", (route) =>
+    route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: { now: outside.valueOf(), schedule },
+    }),
+  );
+  await page.goto(chamberUrl);
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(view).toHaveAccessibleDescription(
+    /Чупић Александар · Председавајући сто/,
+  );
+  await page.reload();
+  await expect(view).toHaveAccessibleDescription(
+    /Чупић Александар · Председавајући сто/,
+  );
+  await view.getByRole("button", { name: "Назад на мапу" }).click();
+  await expect(view).toBeHidden();
+  await expect(page).toHaveURL(mapUrl);
+  await expect(
+    page.getByRole("button", { name: "Скупштина у 3Д" }),
+  ).toBeFocused();
 });
 
 test("explore Assembly seats from the homepage and open the full roster", async ({

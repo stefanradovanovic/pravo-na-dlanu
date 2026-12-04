@@ -4,7 +4,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { AssemblySnapshot } from "@/lib/assembly-snapshot";
 import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
 import type { RatingChoice } from "../../../../convex/ratingContract";
-import { votingNow } from "./use-voting-hours";
+import { currentVoting, votingNow } from "./use-voting-hours";
 
 type Change = {
   term: number;
@@ -12,6 +12,14 @@ type Change = {
   score: RatingChoice;
   at: number;
   pending: boolean;
+  windowId?: number;
+};
+type WindowStandings = {
+  startsAt: number;
+  endsAt: number;
+  totals: AssemblySnapshot["totals"];
+  asOf?: number;
+  windowId?: number;
 };
 const key = "assembly-unpublished";
 const empty: Change[] = [];
@@ -45,6 +53,8 @@ if (typeof window !== "undefined") {
         Number.isSafeInteger(c.term) &&
         typeof c.memberId === "string" &&
         Number.isSafeInteger(c.at) &&
+        (c.windowId === undefined ||
+          (Number.isSafeInteger(c.windowId) && c.windowId >= 0)) &&
         (c.score === "warning" ||
           (Number.isInteger(c.score) && c.score >= 0 && c.score <= 10)),
     );
@@ -58,7 +68,14 @@ export function previewRating(
   memberId: string,
   score: RatingChoice,
 ) {
-  const change = { term, memberId, score, at: votingNow(), pending: true };
+  const change = {
+    term,
+    memberId,
+    score,
+    at: votingNow(),
+    pending: true,
+    windowId: currentVoting()?.schedule.windowId,
+  };
   replace([...changes, change]);
   return (recordedAt?: number) => {
     if (!changes.includes(change)) return;
@@ -69,17 +86,13 @@ export function previewRating(
   };
 }
 
-export function localTotals(data: AssemblySnapshot, entries: Change[]) {
-  if (data.archived) return data.totals;
-  const applicable = entries.filter(
-    (c) =>
-      c.term === data.term &&
-      c.at > (data.asOf ?? data.updatedAt) &&
-      assemblyVotingWeek(c.at).startsAt === data.weekStart,
-  );
-  if (!applicable.length) return data.totals;
-  const rows = new Map(data.totals.map((row) => [row.memberId, row]));
-  for (const { memberId, score } of applicable) {
+function addLocalChanges(
+  totals: AssemblySnapshot["totals"],
+  entries: Change[],
+) {
+  if (!entries.length) return totals;
+  const rows = new Map(totals.map((row) => [row.memberId, row]));
+  for (const { memberId, score } of entries) {
     const row = rows.get(memberId) ?? {
       memberId,
       memberName: null,
@@ -97,12 +110,57 @@ export function localTotals(data: AssemblySnapshot, entries: Change[]) {
   return [...rows.values()];
 }
 
-export function useLocalStandings(data: AssemblySnapshot | undefined) {
-  const entries = useSyncExternalStore(
+export function localTotals(data: AssemblySnapshot, entries: Change[]) {
+  if (data.archived) return data.totals;
+  return addLocalChanges(
+    data.totals,
+    entries.filter(
+      (c) =>
+        c.term === data.term &&
+        c.at > (data.asOf ?? data.updatedAt) &&
+        assemblyVotingWeek(c.at).startsAt === data.weekStart,
+    ),
+  );
+}
+
+export function localWindowTotals(
+  term: number,
+  window: WindowStandings,
+  entries: Change[],
+) {
+  return addLocalChanges(
+    window.totals,
+    entries.filter(
+      (c) =>
+        c.term === term &&
+        (window.windowId === undefined ||
+          c.windowId === undefined ||
+          c.windowId === window.windowId) &&
+        c.at >= window.startsAt &&
+        c.at < window.endsAt &&
+        (window.asOf === undefined || c.at > window.asOf),
+    ),
+  );
+}
+
+function useRatingChanges() {
+  return useSyncExternalStore(
     subscribe,
     () => changes,
     () => empty,
   );
+}
+
+export function useLocalWindowStandings(
+  term: number,
+  window: WindowStandings | undefined,
+) {
+  const entries = useRatingChanges();
+  return window && localWindowTotals(term, window, entries);
+}
+
+export function useLocalStandings(data: AssemblySnapshot | undefined) {
+  const entries = useRatingChanges();
   useEffect(() => {
     if (!data || data.archived) return;
     const keep = changes.filter(

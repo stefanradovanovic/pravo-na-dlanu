@@ -184,6 +184,7 @@ test("snapshot reads published profile scores separately and excludes guest reco
       query: (table: string) => ({
         withIndex: () => ({
           first: async () => ({ weekStart: week }),
+          unique: async () => null,
           collect: async () => tables[table],
         }),
       }),
@@ -197,6 +198,91 @@ test("snapshot reads published profile scores separately and excludes guest reco
   assert.deepEqual(result.profiles, rows.profiles);
   assert.equal(result.totals[0].sum, 73);
   assert.equal(JSON.stringify(result).includes("private"), false);
+});
+
+test("window results publish only running-window aggregates across event pages", async (t) => {
+  const { serve, get } = fixture();
+  const saved = process.env;
+  t.after(() => {
+    process.env = saved;
+  });
+  process.env = {
+    ...saved,
+    ASSEMBLY_CONTROL_KEY: "fixture",
+    ASSEMBLY_PUBLISH_ORIGIN: origin,
+    ASSEMBLY_SIGNING_KEY: secret,
+  };
+  const asOf = now + 600000;
+  const updatedAt = asOf - 1000;
+  const windowRange = { startsAt: now, endsAt: now + 3600000, windowId: 7 };
+  t.mock.method(Date, "now", () => updatedAt);
+  t.mock.method(globalThis, "fetch", (url: URL, init: RequestInit) =>
+    serve(new Request(url, init)),
+  );
+  const event = (guestId: string, score: number | "warning" | null) => ({
+    memberId: row.memberId,
+    guestId,
+    score,
+  });
+  const cursors: (string | null)[] = [];
+  const ctx = {
+    async runQuery(
+      _: unknown,
+      args: {
+        weekStart?: number;
+        startsAt?: number;
+        endsAt?: number;
+        paginationOpts?: { cursor: string | null };
+      },
+    ) {
+      if (args.weekStart) return { ...rows, asOf, windowRange };
+      if (!args.paginationOpts) return { next: null, revision: 7 };
+      assert.equal(args.startsAt, windowRange.startsAt);
+      assert.equal(args.endsAt, asOf + 1);
+      cursors.push(args.paginationOpts.cursor);
+      return args.paginationOpts.cursor === null
+        ? {
+            cursor: "next",
+            events: [event("private-a", 9), event("private-b", 0)],
+          }
+        : {
+            cursor: null,
+            events: [
+              event("private-a", null),
+              event("private-b", "warning"),
+              event("private-c", 3),
+            ],
+          };
+    },
+  };
+  await Reflect.get(publishSnapshot, "_handler")(ctx, { manual: true });
+  const data = await (await get()).json();
+  assert.deepEqual(cursors, [null, "next"]);
+  assert.deepEqual(data.votingWindow, {
+    ...windowRange,
+    totals: [
+      {
+        memberId: row.memberId,
+        memberName: directory.members[0].name,
+        count: 2,
+        sum: 3,
+        warnings: 1,
+      },
+    ],
+  });
+  assert.deepEqual(data.totals, rows.totals);
+  assert.equal(JSON.stringify(data).includes("private-"), false);
+  const nextWeek = assemblyVotingWeek(week).endsAt;
+  const nextResponse = await serve(
+    new Request(origin + snapshotUrl(term, nextWeek, false)),
+  );
+  assert.equal(nextResponse.status, 404);
+  assert.deepEqual(await nextResponse.json(), {
+    updatedAt,
+    asOf,
+    firstWeek: rows.firstWeek,
+    votingWindow: data.votingWindow,
+  });
 });
 
 test("Belgrade voting accepts 18:00–20:00 and publishes at the end of each interval in winter and summer", () => {

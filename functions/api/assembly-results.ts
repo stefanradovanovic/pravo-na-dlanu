@@ -4,7 +4,10 @@ import {
   nextPublication,
   publicationDue,
 } from "../../src/lib/assembly-voting-hours";
-import { snapshotSchema } from "../../src/lib/assembly-snapshot";
+import {
+  lastWindowSchema,
+  snapshotSchema,
+} from "../../src/lib/assembly-snapshot";
 import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week";
 
 type Env = {
@@ -47,9 +50,23 @@ export async function onRequest({
   )
     return error(400);
   const key = term + "/" + period + "/" + week;
+  const lastWindowKey = term + "/last-window";
   if (request.method === "GET") {
     const json = await kv.get(key);
-    if (!json) return error(404);
+    if (!json) {
+      // The new week may have no published standings yet.
+      const lastWindow =
+        period === "current" ? await kv.get(lastWindowKey) : null;
+      if (!lastWindow) return error(404);
+      return new Response(lastWindow, {
+        status: 404,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Access-Control-Allow-Origin": siteOrigin.origin,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
     return new Response(json, {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
@@ -89,6 +106,23 @@ export async function onRequest({
     await kv.put(cursor, String(assemblyVotingWeek(week).endsAt));
     return Response.json({ nextArchive: null });
   }
+  if (data.votingWindow) {
+    const saved = await kv.get(lastWindowKey);
+    const previous = saved
+      ? lastWindowSchema.safeParse(JSON.parse(saved))
+      : null;
+    if (!previous?.success || previous.data.updatedAt < data.updatedAt) {
+      await kv.put(
+        lastWindowKey,
+        JSON.stringify({
+          updatedAt: data.updatedAt,
+          asOf: data.asOf,
+          firstWeek: data.firstWeek,
+          votingWindow: data.votingWindow,
+        }),
+      );
+    }
+  }
   const next = Number(await kv.get(cursor)) || data.firstWeek;
   // Reuse the closing totals for the archive and prepare an empty Monday.
   // This keeps the week selector available before the first Monday publication.
@@ -100,7 +134,12 @@ export async function onRequest({
   ) {
     await kv.put(
       term + "/archive/" + week,
-      JSON.stringify({ ...data, archived: true, profiles: [] }),
+      JSON.stringify({
+        ...data,
+        votingWindow: undefined,
+        archived: true,
+        profiles: [],
+      }),
     );
     await kv.put(
       term + "/current/" + end,

@@ -19,7 +19,8 @@ import { CardRatings } from "./card-ratings";
 import { MemberRating } from "./member-rating";
 import { DeputyCardArt } from "./deputy-card-art";
 import type { DeputyCard } from "./deputy-card";
-import { SeatView, type SeatViewSelection } from "./seat-view";
+import { SeatView } from "./seat-view";
+import { useChamberView } from "./use-chamber-view";
 import type { ChamberSeat, ChamberOccupant } from "./chamber-scene";
 import "./member-map.css";
 
@@ -475,7 +476,6 @@ export function MemberMap({
   enableSeatView?: boolean;
   openChamberRef?: Ref<OpenChamber>;
 }) {
-  const [view, setView] = useState<SeatViewSelection | null>(null);
   const [hoveredId, setHoveredId] = useState("");
   const [focusedId, setFocusedId] = useState("");
   const [zoom, setZoom] = useState(minZoom);
@@ -485,6 +485,7 @@ export function MemberMap({
     : seatingNote;
   const matching = new Set(visible.map((member) => member.id));
   const selected = visible.find((member) => member.id === selectedId);
+  const mapRef = useRef<HTMLElement>(null);
   const selectionRef = useRef<HTMLDivElement>(null);
   const mapBodyRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -567,31 +568,6 @@ export function MemberMap({
     setHoveredId("");
   }, [onSelect]);
 
-  useEffect(() => {
-    if (!selected || view) return;
-    function clearOnOutsideClick(event: MouseEvent) {
-      if (!(event.target instanceof Element)) return;
-      if (selectionRef.current?.contains(event.target)) return;
-      if (
-        event.detail &&
-        dragged.current &&
-        viewportRef.current?.contains(event.target)
-      )
-        return;
-      if (
-        event.target.closest(
-          ".member-map-tools :is(button, a), [data-assembly-chamber-entry]",
-        )
-      )
-        return;
-      if (event.target.closest(".member-seat")?.querySelector("input:enabled"))
-        return;
-      clearSelection();
-    }
-    document.addEventListener("click", clearOnOutsideClick, true);
-    return () =>
-      document.removeEventListener("click", clearOnOutsideClick, true);
-  }, [selected, clearSelection, view]);
   const areas = useMemo(() => placeMembers(members), [members]);
   const occupants = useMemo(() => {
     const placed: ChamberOccupant[] = [];
@@ -622,19 +598,60 @@ export function MemberMap({
     }
     return placed;
   }, [areas, groups]);
+  const speaker = occupants.find(({ id }) => id === speakerId);
+  const getDefaultSeat = useCallback(() => {
+    const map = mapRef.current;
+    if (!map) return null;
+    return {
+      ...(speaker?.seat ?? { bench: 0 }),
+      memberId: speaker?.id,
+      trigger:
+        map.querySelector<HTMLElement>("[data-assembly-chamber-entry]") ?? map,
+      animateEntry: false,
+    };
+  }, [speaker]);
+  const { view, open, visit, close } = useChamberView(
+    enableSeatView || Boolean(openChamberRef),
+    getDefaultSeat,
+  );
+
+  useEffect(() => {
+    if (!selected || view) return;
+    function clearOnOutsideClick(event: MouseEvent) {
+      if (!(event.target instanceof Element)) return;
+      if (selectionRef.current?.contains(event.target)) return;
+      if (
+        event.detail &&
+        dragged.current &&
+        viewportRef.current?.contains(event.target)
+      )
+        return;
+      if (
+        event.target.closest(
+          ".member-map-tools :is(button, a), [data-assembly-chamber-entry]",
+        )
+      )
+        return;
+      if (event.target.closest(".member-seat")?.querySelector("input:enabled"))
+        return;
+      clearSelection();
+    }
+    document.addEventListener("click", clearOnOutsideClick, true);
+    return () =>
+      document.removeEventListener("click", clearOnOutsideClick, true);
+  }, [selected, clearSelection, view]);
+
   const openChamber = useCallback<OpenChamber>(
     (trigger, animateEntry) => {
-      const deputy =
-        occupants.find(({ id }) => id === selected?.id) ??
-        occupants.find(({ id }) => id === speakerId);
-      setView({
+      const deputy = occupants.find(({ id }) => id === selected?.id) ?? speaker;
+      open({
         ...(deputy?.seat ?? { bench: 0 }),
         memberId: deputy?.id,
         trigger,
         animateEntry,
       });
     },
-    [occupants, selected?.id],
+    [occupants, open, selected?.id, speaker],
   );
   useImperativeHandle(openChamberRef, () => openChamber, [openChamber]);
   const hovered = !view && visible.find((member) => member.id === hoveredId);
@@ -662,7 +679,7 @@ export function MemberMap({
     const seat = chamberAddress(position);
     if (!seat) return;
     clearSelection();
-    setView({ ...seat, trigger, animateEntry });
+    open({ ...seat, trigger, animateEntry });
   }
   function emptySeats(row: SeatPosition[]) {
     return row.filter(({ x, y }) => !assignedSeats.has(x + "," + y));
@@ -726,7 +743,7 @@ export function MemberMap({
             address
               ? (event) => {
                   setHoveredId("");
-                  setView({
+                  open({
                     ...address,
                     memberId: member.id,
                     trigger: event.currentTarget,
@@ -870,7 +887,7 @@ export function MemberMap({
                     previewing
                       ? undefined
                       : (trigger, animateEntry) =>
-                          setView({
+                          open({
                             ...profileCard.seat,
                             memberId: profileCard.id,
                             trigger,
@@ -931,7 +948,7 @@ export function MemberMap({
               `.member-seat input[value="${CSS.escape(card.id)}"]`,
             );
             if (trigger && !trigger.disabled) onSelect(card.id);
-            setView({
+            visit({
               ...card.seat,
               memberId: card.id,
               trigger:
@@ -946,12 +963,7 @@ export function MemberMap({
           term={term}
           occupants={occupants}
           members={members}
-          onClose={() => {
-            setView(null);
-            requestAnimationFrame(() =>
-              view.trigger.focus({ preventScroll: true }),
-            );
-          }}
+          onClose={close}
         />
       )}
     </div>
@@ -998,6 +1010,7 @@ export function MemberMap({
   return (
     <CardRatings term={term} members={members}>
       <section
+        ref={mapRef}
         className="member-map"
         aria-labelledby="mapa-sastava"
         id="mapa-poslanika"

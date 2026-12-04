@@ -6,6 +6,25 @@ const score = z.object({
   sum: z.number().int().nonnegative(),
   count: z.number().int().nonnegative(),
 });
+const rankingTotal = score.extend({
+  memberName: z.string().nullable(),
+  warnings: z.number().int().nonnegative(),
+});
+const votingWindow = z
+  .object({
+    startsAt: timestamp,
+    endsAt: timestamp,
+    windowId: timestamp.optional(),
+    totals: z.array(rankingTotal),
+  })
+  .refine((window) => window.startsAt < window.endsAt);
+export const lastWindowSchema = z.object({
+  updatedAt: timestamp,
+  asOf: timestamp.optional(),
+  firstWeek: timestamp.nullable(),
+  votingWindow,
+});
+export type LastWindowSnapshot = z.infer<typeof lastWindowSchema>;
 export const snapshotSchema = z.object({
   term: z.number().int().positive(),
   weekStart: timestamp,
@@ -17,12 +36,8 @@ export const snapshotSchema = z.object({
   closingWeek: z.boolean().optional(),
   intervalMinutes: z.union([z.literal(10), z.literal(30), z.literal(60)]),
   archived: z.boolean(),
-  totals: z.array(
-    score.extend({
-      memberName: z.string().nullable(),
-      warnings: z.number().int().nonnegative(),
-    }),
-  ),
+  totals: z.array(rankingTotal),
+  votingWindow: votingWindow.nullable().optional(),
   profiles: z.array(score),
 });
 export type AssemblySnapshot = z.infer<typeof snapshotSchema>;

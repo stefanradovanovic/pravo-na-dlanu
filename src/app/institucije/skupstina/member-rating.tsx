@@ -797,6 +797,14 @@ function VotingDialog({ until, message }: { until: string; message: string }) {
     const frame = requestAnimationFrame(() => setOpen(true));
     return () => cancelAnimationFrame(frame);
   }, [until]);
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      dismissedUntil = until;
+      setOpen(false);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [open, until]);
   return (
     <Dialog
       open={open}
