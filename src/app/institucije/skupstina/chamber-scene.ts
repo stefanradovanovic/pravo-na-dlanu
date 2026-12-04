@@ -42,6 +42,7 @@ const walkDirections = {
   right: [0, 1],
 } as const;
 export type WalkDirection = keyof typeof walkDirections;
+export type WalkVector = readonly [forward: number, right: number];
 export type CardHint = { name: string; x: number; y: number };
 
 export function mountChamber(
@@ -93,6 +94,7 @@ export function mountChamber(
   let onBalcony = false;
   let walkingEye: THREE.Vector3 | undefined;
   const walkInputs = new Map<number | string, WalkDirection>();
+  let joystickInput: WalkVector | undefined;
   let heading = 0,
     level = 0,
     yaw = 0,
@@ -149,12 +151,13 @@ export function mountChamber(
 
   function stopWalking() {
     walkInputs.clear();
+    joystickInput = undefined;
   }
 
   function moveWalkingEye(forward: number, right: number, distance: number) {
     if (!walkingEye || (!forward && !right)) return;
     const viewHeading = heading + yaw;
-    const stride = distance / Math.hypot(forward, right);
+    const stride = distance / Math.max(1, Math.hypot(forward, right));
     const sin = Math.sin(viewHeading);
     const cos = Math.cos(viewHeading);
     const walk = onBalcony ? interior.balconyWalk : interior.walk;
@@ -177,13 +180,16 @@ export function mountChamber(
     return floor(position) + viewerEyeHeight;
   }
 
-  function step(direction: WalkDirection) {
+  function stepMovement([forward, right]: WalkVector) {
     if (!walkingEye) return;
     cards?.hover(null);
     canvas.style.cursor = "";
-    const [forward, right] = walkDirections[direction];
     moveWalkingEye(forward, right, 0.24);
     requestDraw();
+  }
+
+  function step(direction: WalkDirection) {
+    stepMovement(walkDirections[direction]);
   }
 
   function visit(seat: ChamberPlace, animate: boolean) {
@@ -268,9 +274,9 @@ export function mountChamber(
         turning = false;
       }
     }
-    if (walkInputs.size) {
-      let forward = 0;
-      let right = 0;
+    const walkingMotion = walkInputs.size > 0 || joystickInput !== undefined;
+    if (walkingMotion) {
+      let [forward, right] = joystickInput ?? [0, 0];
       for (const direction of new Set(walkInputs.values())) {
         forward += walkDirections[direction][0];
         right += walkDirections[direction][1];
@@ -302,7 +308,7 @@ export function mountChamber(
     const tickerDelay = ticker?.update(
       now,
       camera,
-      !travel && !turning && !walkInputs.size,
+      !travel && !turning && !walkingMotion,
       reducedMotion.matches,
     );
     const moving = cards.updateLift(
@@ -315,7 +321,7 @@ export function mountChamber(
     // Only resize the WebGL buffer when the resolution actually changes.
     const fullRatio = Math.min(window.devicePixelRatio, 2);
     const ratio =
-      travel || turning || walkInputs.size
+      travel || turning || walkingMotion
         ? Math.min(
             fullRatio,
             Math.sqrt(1_440_000 / (viewportWidth * viewportHeight)),
@@ -345,7 +351,7 @@ export function mountChamber(
     } else {
       showHint(null);
     }
-    if (travel || turning || moving || walkInputs.size) requestDraw();
+    if (travel || turning || moving || walkingMotion) requestDraw();
     else if (tickerDelay !== undefined)
       tickerTimer = window.setTimeout(requestDraw, tickerDelay);
   }
@@ -416,9 +422,21 @@ export function mountChamber(
       if (!direction) {
         walkInputs.delete(input);
       } else if (walkingEye && !walkInputs.has(input)) {
-        if (!walkInputs.size) lastFrame = performance.now();
+        if (!walkInputs.size && !joystickInput) lastFrame = performance.now();
         walkInputs.set(input, direction);
         step(direction);
+      }
+    },
+    steerJoystick(direction?: WalkVector, takeStep = false) {
+      if (!walkingEye) return;
+      if (direction && !joystickInput && !walkInputs.size) {
+        lastFrame = performance.now();
+        cards?.hover(null);
+      }
+      joystickInput = direction;
+      if (direction) {
+        if (takeStep) stepMovement(direction);
+        else requestDraw();
       }
     },
     showTicker(visible: boolean, notice: string) {

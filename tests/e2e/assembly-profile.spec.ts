@@ -477,21 +477,26 @@ test("walk around the chamber and select a card to sit down", async ({
       },
     });
   const origin = await image();
-  if (hasTouch) await view.getByRole("button", { name: "Удесно" }).tap();
-  else await scene.press("d");
+  const movement = view.getByRole("group", { name: "Кретање по сали" });
+  const step = (direction: "right" | "left") =>
+    hasTouch
+      ? movement.getByRole("button", { name: direction === "right" ? "Удесно" : "Улево" }).tap()
+      : scene.evaluate((canvas, code) => {
+          canvas.dispatchEvent(new KeyboardEvent("keydown", { code, bubbles: true }));
+          canvas.dispatchEvent(new KeyboardEvent("keyup", { code, bubbles: true }));
+        }, direction === "right" ? "KeyD" : "KeyA");
+  await step("right");
   await expect.poll(async () => (await image()).equals(origin)).toBe(false);
 
-  if (hasTouch) await view.getByRole("button", { name: "Улево" }).tap();
-  else await scene.press("a");
+  await step("left");
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
   if (hasTouch) await page.touchscreen.tap(width / 2, height * 0.285);
   else await page.mouse.click(width / 2, height * 0.285);
   await expect(
     view.getByRole("region", { name: "Чупић Александар" }),
   ).toBeVisible();
   await expect(walk).toHaveAttribute("aria-pressed", "false");
-  await expect(
-    view.getByRole("group", { name: "Кретање по сали" }),
-  ).toBeHidden();
+  await expect(movement).toBeHidden();
   await expect(page).toHaveURL(chamberUrl);
 });
 
@@ -516,7 +521,7 @@ test("the Student balcony card opens a seat with walking controls", async ({
         const eye = [0, 4, 8].map(
           (i) => -(values[i] * values[12] + values[i + 1] * values[13] + values[i + 2] * values[14]),
         );
-        Object.assign(window, { chamberEye: eye });
+        Object.assign(window, { chamberEye: eye, chamberRotation: values.slice(0, 12) });
       }
       uniformMatrix4fv.call(this, location, transpose, matrix, ...offset);
     };
@@ -544,10 +549,19 @@ test("the Student balcony card opens a seat with walking controls", async ({
   await expect(walk).toHaveAttribute("aria-pressed", "true");
   const directions = view.getByRole("group", { name: "Кретање по сали" });
   await expect(directions).toBeVisible();
-  await expect(directions.getByRole("button")).toHaveText(["W", "A", "S", "D"]);
   const escape = view.getByRole("button", { name: "Повратак на седиште (Esc)" });
   const pad = (await directions.boundingBox())!;
-  expect((await escape.boundingBox())!.x).toBeGreaterThan(pad.x + pad.width);
+  if (hasTouch) {
+    await expect(escape).toBeHidden();
+    await expect(view.getByRole("button", { name: "На седиште", exact: true })).toBeHidden();
+    await expect(view.getByRole("button", { name: /^Поглед (нагоре|улево|надоле|удесно)$/ })).toHaveCount(0);
+    expect(pad.x + pad.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0);
+    expect(pad.width).toBeLessThan(110);
+    expect(pad.width).toBeCloseTo(pad.height, 0);
+  } else {
+    await expect(directions.getByRole("button")).toHaveText(["W", "A", "S", "D"]);
+    expect((await escape.boundingBox())!.x).toBeGreaterThan(pad.x + pad.width);
+  }
   const help = (await view.locator(".assembly-walk-controls > p").first().boundingBox())!;
   expect(help.y).toBeGreaterThanOrEqual(pad.y + pad.height);
   await expect(card).toBeHidden();
@@ -556,9 +570,14 @@ test("the Student balcony card opens a seat with walking controls", async ({
     return y > 6 && Math.hypot(x, z + 2) < 20.2;
   }).toBe(true);
   const start = await eye();
-  const forward = view.getByRole("button", { name: "Напред" });
-  await forward.click();
-  await forward.click();
+  const forward = directions.getByRole("button", { name: "Напред" });
+  if (hasTouch) {
+    await forward.tap();
+    await forward.tap();
+  } else {
+    await forward.click();
+    await forward.click();
+  }
   await expect.poll(async () => {
     const [x, , z] = await eye();
     return Math.hypot(x - start[0], z - start[2]);
@@ -572,7 +591,55 @@ test("the Student balcony card opens a seat with walking controls", async ({
     await scene.focus();
     await scene.press("Escape");
   } else {
-    await escape.tap();
+    const rotation = () => page.evaluate(
+      () => (window as typeof window & { chamberRotation?: number[] }).chamberRotation,
+    );
+    const touch = await page.context().newCDPSession(page);
+    const drag = async (
+      start: { x: number; y: number },
+      offset: { x: number; y: number },
+      whileHeld?: () => Promise<void>,
+    ) => {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [start],
+      });
+      try {
+        await touch.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: start.x + offset.x, y: start.y + offset.y }],
+        });
+        await whileHeld?.();
+      } finally {
+        await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      }
+    };
+    try {
+      const beforeLook = await rotation();
+      const beforeDrag = await eye();
+      const canvas = (await scene.boundingBox())!;
+      const sceneCenter = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
+      await drag(sceneCenter, { x: -40, y: 0 });
+      await expect.poll(rotation).not.toEqual(beforeLook);
+      expect(await eye()).toEqual(beforeDrag.map(value => expect.closeTo(value, 4)));
+
+      const joystickCenter = { x: pad.x + pad.width / 2, y: pad.y + pad.height / 2 };
+      await drag(joystickCenter, { x: 24, y: 21 }, async () => {
+        await expect.poll(async () => {
+          const [x, , z] = await eye();
+          return Math.hypot(x - beforeDrag[0], z - beforeDrag[2]);
+        }).toBeGreaterThan(0.55);
+      });
+    } finally {
+      await touch.detach();
+    }
+    await expect(directions.locator(".assembly-joystick-thumb")).not.toHaveAttribute("style", /transform/);
+    const stopped = await eye();
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    expect(await eye()).toEqual(stopped);
+    await walk.tap();
   }
   await expect(walk).toHaveAttribute("aria-pressed", "false");
   await expect(card).toBeVisible();
