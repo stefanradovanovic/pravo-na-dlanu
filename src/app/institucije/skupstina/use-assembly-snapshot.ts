@@ -4,9 +4,11 @@ import { currentVoting, subscribeVoting, votingNow } from "./use-voting-hours";
 import { siteOrigin } from "@/lib/social-metadata";
 import { useCallback, useSyncExternalStore } from "react";
 import {
+  lastWindowSchema,
   snapshotSchema,
   snapshotUrl,
   type AssemblySnapshot,
+  type LastWindowSnapshot,
 } from "@/lib/assembly-snapshot";
 
 import saved from "../../../../content/assembly-ranking-archive.json";
@@ -16,7 +18,12 @@ export function savedRanking(term: number, week: number | undefined) {
   return saved.term === term && saved.weekStart === week ? saved : undefined;
 }
 
-type State = { data?: AssemblySnapshot; failed?: boolean };
+type State = {
+  data?: AssemblySnapshot;
+  lastWindow?: LastWindowSnapshot;
+  failed?: boolean;
+  nextRefreshAt?: number;
+};
 const empty: State = {};
 const server = () => empty;
 const feeds = new Map<string, ReturnType<typeof createFeed>>();
@@ -46,12 +53,20 @@ function createFeed(
         },
       }
     : empty;
-  async function read(source: string) {
+  async function read(source: string): Promise<State> {
     const response = await fetch(source, {
       signal: controller.signal,
       credentials: "omit",
       referrerPolicy: "no-referrer",
     });
+    if (
+      !archived &&
+      response.status === 404 &&
+      response.headers.get("content-type")?.includes("application/json")
+    ) {
+      const lastWindow = lastWindowSchema.parse(await response.json());
+      return { failed: true, lastWindow };
+    }
     if (!response.ok) throw Error("Snapshot unavailable");
     const data = snapshotSchema.parse(await response.json());
     if (
@@ -60,7 +75,7 @@ function createFeed(
       data.archived !== archived
     )
       throw Error("Wrong voting period");
-    return data;
+    return { data };
   }
 
   let attempted = false;
@@ -87,6 +102,19 @@ function createFeed(
     }
     return Math.max(120000, slot + 90000 - now);
   }
+  function scheduleRefresh(delay: number | null) {
+    window.clearTimeout(timer);
+    const wait =
+      delay === null || controller.signal.aborted
+        ? undefined
+        : Math.min(2147483647, Math.max(0, delay));
+    if (wait !== undefined) timer = window.setTimeout(refresh, wait);
+    const nextRefreshAt =
+      !archived && wait !== undefined ? Date.now() + wait : undefined;
+    if (state.nextRefreshAt !== nextRefreshAt)
+      state = { ...state, nextRefreshAt };
+    for (const notify of listeners) notify();
+  }
   function changed() {
     const schedule = currentVoting()?.schedule;
     const nextRevision = schedule?.revision;
@@ -97,14 +125,11 @@ function createFeed(
     revision = nextRevision;
     if (revision === undefined || !attempted) return;
     if (manual && publishedAt > (state.data?.updatedAt ?? 0)) {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(refresh, 1500);
+      scheduleRefresh(1500);
       return;
     }
     const next = publication(state.data);
-    window.clearTimeout(timer);
-    timer = window.setTimeout(
-      refresh,
+    scheduleRefresh(
       next == null
         ? 90000
         : Math.min(edited ? 90000 : Infinity, refreshDelay(next, votingNow())),
@@ -115,7 +140,7 @@ function createFeed(
     attempted = true;
     let delay = 120000;
     try {
-      const data = await read(url).catch((error) => {
+      const result = await read(url).catch((error) => {
         // Some resolvers still serve the static site without the Pages Function.
         if (
           controller.signal.aborted ||
@@ -124,6 +149,11 @@ function createFeed(
           throw error;
         return read("https://pravo-na-dlanu.pages.dev" + url);
       });
+      const { data, lastWindow } = result;
+      if (!data) {
+        state = { ...state, lastWindow };
+        throw Error("Weekly snapshot unavailable");
+      }
       state = { data };
       // Wait for the next voting slot, including overnight, plus KV propagation.
       const now = votingNow();
@@ -134,20 +164,11 @@ function createFeed(
         now - publishedAt < 300000 &&
         !controller.signal.aborted
       ) {
-        for (const notify of listeners) notify();
-        window.clearTimeout(timer);
-        timer = window.setTimeout(refresh, 65000);
+        scheduleRefresh(65000);
         return;
       }
       if (!archived && planned !== undefined) {
-        for (const notify of listeners) notify();
-        if (planned !== null && !controller.signal.aborted) {
-          window.clearTimeout(timer);
-          timer = window.setTimeout(
-            refresh,
-            Math.min(2147483647, refreshDelay(planned, now)),
-          );
-        }
+        scheduleRefresh(planned === null ? null : refreshDelay(planned, now));
         return;
       }
       const next =
@@ -170,9 +191,7 @@ function createFeed(
       delay =
         nextPublication(now, state.data?.intervalMinutes ?? 10) + 90000 - now;
     }
-    for (const notify of listeners) notify();
-    window.clearTimeout(timer);
-    if (!archived || !state.data) timer = window.setTimeout(refresh, delay);
+    scheduleRefresh(!archived || !state.data ? delay : null);
   }
   if (!archived) {
     unsubscribe = subscribeVoting(changed);

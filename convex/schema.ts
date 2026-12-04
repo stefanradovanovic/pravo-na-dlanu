@@ -19,6 +19,12 @@ export default defineSchema({
     // The persistent global allowance also carries the authoritative schedule.
     // One key per window in chronological order. Null retains pre-migration usage.
     roundKeys: v.optional(v.array(v.union(v.string(), v.null()))),
+    lastRankingWindow: v.optional(
+      v.object({ startsAt: v.number(), endsAt: v.number() }),
+    ),
+    rankingWindowStart: v.optional(
+      v.object({ nominal: v.number(), actual: v.number() }),
+    ),
     counterDay: v.optional(v.number()),
     counterWindow: v.optional(v.number()),
     limits: v.optional(
@@ -76,7 +82,9 @@ export default defineSchema({
     guestId: v.id("ratingGuests"),
     score: v.union(v.number(), v.literal("warning"), v.null()),
     recordedAt: v.number(),
-  }).index("by_term_and_week", ["term", "weekStart"]),
+  })
+    .index("by_term_and_week", ["term", "weekStart"])
+    .index("by_term_and_recorded_at", ["term", "recordedAt"]),
   deputyRatingTotals: defineTable({
     ...deputy,
     ...votingWeek,

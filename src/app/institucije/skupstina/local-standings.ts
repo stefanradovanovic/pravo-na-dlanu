@@ -13,6 +13,12 @@ type Change = {
   at: number;
   pending: boolean;
 };
+type WindowStandings = {
+  startsAt: number;
+  endsAt: number;
+  totals: AssemblySnapshot["totals"];
+  asOf?: number;
+};
 const key = "assembly-unpublished";
 const empty: Change[] = [];
 let changes = empty;
@@ -69,17 +75,13 @@ export function previewRating(
   };
 }
 
-export function localTotals(data: AssemblySnapshot, entries: Change[]) {
-  if (data.archived) return data.totals;
-  const applicable = entries.filter(
-    (c) =>
-      c.term === data.term &&
-      c.at > (data.asOf ?? data.updatedAt) &&
-      assemblyVotingWeek(c.at).startsAt === data.weekStart,
-  );
-  if (!applicable.length) return data.totals;
-  const rows = new Map(data.totals.map((row) => [row.memberId, row]));
-  for (const { memberId, score } of applicable) {
+function addLocalChanges(
+  totals: AssemblySnapshot["totals"],
+  entries: Change[],
+) {
+  if (!entries.length) return totals;
+  const rows = new Map(totals.map((row) => [row.memberId, row]));
+  for (const { memberId, score } of entries) {
     const row = rows.get(memberId) ?? {
       memberId,
       memberName: null,
@@ -97,12 +99,54 @@ export function localTotals(data: AssemblySnapshot, entries: Change[]) {
   return [...rows.values()];
 }
 
-export function useLocalStandings(data: AssemblySnapshot | undefined) {
-  const entries = useSyncExternalStore(
+export function localTotals(data: AssemblySnapshot, entries: Change[]) {
+  if (data.archived) return data.totals;
+  return addLocalChanges(
+    data.totals,
+    entries.filter(
+      (c) =>
+        c.term === data.term &&
+        c.at > (data.asOf ?? data.updatedAt) &&
+        assemblyVotingWeek(c.at).startsAt === data.weekStart,
+    ),
+  );
+}
+
+export function localWindowTotals(
+  term: number,
+  window: WindowStandings,
+  entries: Change[],
+) {
+  return addLocalChanges(
+    window.totals,
+    entries.filter(
+      (c) =>
+        c.term === term &&
+        c.at >= window.startsAt &&
+        c.at < window.endsAt &&
+        (window.asOf === undefined || c.at > window.asOf),
+    ),
+  );
+}
+
+function useRatingChanges() {
+  return useSyncExternalStore(
     subscribe,
     () => changes,
     () => empty,
   );
+}
+
+export function useLocalWindowStandings(
+  term: number,
+  window: WindowStandings | undefined,
+) {
+  const entries = useRatingChanges();
+  return window && localWindowTotals(term, window, entries);
+}
+
+export function useLocalStandings(data: AssemblySnapshot | undefined) {
+  const entries = useRatingChanges();
   useEffect(() => {
     if (!data || data.archived) return;
     const keep = changes.filter(
