@@ -18,6 +18,7 @@ test.beforeEach(async ({ page }) => {
 const outside = new Date(openAt - 3_600_000);
 import { expect, test } from "@playwright/test";
 import { assemblyVotingPaused } from "../../convex/ratingContract";
+import { speakerId } from "../../src/lib/assembly-presidium";
 import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week";
 import saved from "../../content/assembly-ranking-archive.json" with { type: "json" };
 import directory from "../../content/assembly-directory.json" with { type: "json" };
@@ -32,6 +33,15 @@ test("public rankings use the shared snapshot and display the local schedule", a
 }) => {
   await page.clock.setFixedTime(new Date(instant));
   const requests: string[] = [];
+  const warned = directory.members[1];
+  const warningOnly = {
+    memberId: warned.id,
+    memberName: warned.name,
+    count: 0,
+    sum: 0,
+    warnings: 3,
+  };
+  const warnedCells = ["2", "-3", "0", "3", "—", "0"];
   await page.route("**/api/assembly-results?*", (route) => {
     requests.push(route.request().url());
     return route.fulfill({
@@ -54,6 +64,7 @@ test("public rankings use the shared snapshot and display the local schedule", a
               sum: 13,
               warnings: 0,
             },
+            warningOnly,
           ],
         },
         totals: [
@@ -64,6 +75,7 @@ test("public rankings use the shared snapshot and display the local schedule", a
             sum: 87,
             warnings: 2,
           },
+          warningOnly,
         ],
       },
     });
@@ -79,6 +91,9 @@ test("public rankings use the shared snapshot and display the local schedule", a
       .getByRole("cell")
       .nth(2),
   ).toHaveText("13");
+  await expect(
+    round.getByRole("row").filter({ hasText: warned.name }).getByRole("cell"),
+  ).toHaveText(warnedCells);
   await page.getByRole("tab", { name: "Ова недеља" }).click();
   await expect(page.getByText(/^Текући термин · /)).toBeHidden();
   await expect(page.getByText(/^Ажурирано:/)).toBeVisible();
@@ -91,6 +106,17 @@ test("public rankings use the shared snapshot and display the local schedule", a
   await expect(
     page.getByRole("row").filter({ hasText: deputy.name }),
   ).toContainText("87");
+  const weekly = page.getByRole("tabpanel", { name: "Ова недеља" });
+  await expect(
+    weekly.getByRole("row").filter({ hasText: warned.name }).getByRole("cell"),
+  ).toHaveText(warnedCells);
+  await expect(
+    weekly
+      .getByRole("row")
+      .filter({ hasText: deputy.name })
+      .getByRole("cell")
+      .nth(1),
+  ).toHaveText("85");
   expect(requests).toHaveLength(1);
 });
 
@@ -406,7 +432,7 @@ test("published standings update silently on reload and on schedule", async ({
   page,
 }) => {
   const loadedAt = Date.UTC(2026, 11, 3, 17, 20);
-  const [voted, warned] = ["1512", "1460"].map((id) =>
+  const [voted, warned] = [speakerId, "1460"].map((id) =>
     saved.totals.find(({ memberId }) => memberId === id)!,
   );
   await page.addInitScript(() => {
@@ -462,8 +488,9 @@ test("published standings update silently on reload and on schedule", async ({
     });
   });
 
-  const path = "/institucije/skupstina#mapa-poslanika";
-  const card = page.locator(".assembly-seat-deputy canvas[role=img]");
+  const card = page
+    .getByRole("dialog", { name: "Поглед са седишта" })
+    .getByRole("img", { name: new RegExp(`^Картица: ${voted.memberName}\\.`) });
   async function expectPoints(points: number) {
     await expect(card).toHaveAccessibleName(
       new RegExp(
@@ -485,30 +512,28 @@ test("published standings update silently on reload and on schedule", async ({
     );
   }
   const netPoints = voted.sum - voted.warnings;
-  const openSeat = () =>
-    page.getByRole("radio", { name: voted.memberName }).press("Enter");
-  await page.goto(path);
-  await openSeat();
+  await page.goto("/institucije/skupstina#sala-3d");
   await expectPoints(netPoints + 1);
-  await page.getByRole("button", { name: "Назад на мапу" }).click();
-  await expect(page).toHaveURL(/#mapa-poslanika$/);
+  // Keep the held request from timing out while the reloaded card mounts.
+  await page.clock.pauseAt(loadedAt + 60_000);
   reloading = true;
-  await page.reload();
   try {
-    await openSeat();
-    await expect(page.locator("canvas.assembly-seat-scene")).toHaveAttribute(
-      "tabindex",
-      "0",
-    );
+    await page.reload();
     await expectPoints(netPoints);
   } finally {
     release();
+    await page.clock.resume();
   }
   await expectPoints(netPoints + 1);
   await expectNoActivity();
 
+  const scheduledRead = page.waitForResponse("**/api/assembly-results?*");
+  await page.clock.fastForward(691_000);
+  await (await scheduledRead).finished();
+  await expectPoints(netPoints + 1);
+
   increase = 2;
-  await page.clock.fastForward(690_000);
+  await page.clock.fastForward(6000);
   await expectPoints(netPoints + 2);
   await expectNoActivity();
 });
