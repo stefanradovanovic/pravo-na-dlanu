@@ -220,17 +220,27 @@ function WindowRanking({
     ? windows(schedule, schedule.on).findLast(({ start }) => start <= now)
     : undefined;
   const published = windowSnapshot?.votingWindow;
+  const windowId = schedule?.windowId;
+  const sameWindow =
+    windowId === undefined ||
+    published?.windowId === undefined ||
+    windowId === published.windowId;
   const matchesWindow =
-    published && (!latest || published.endsAt > latest.start);
+    published && (!latest || (sameWindow && published.endsAt > latest.start));
+  const previousEnd =
+    published && published.endsAt <= now ? published.endsAt : 0;
   const period = matchesWindow
     ? {
         ...published,
         endsAt: Math.max(published.endsAt, latest?.end ?? published.endsAt),
-        asOf: snapshot?.votingWindow
-          ? (snapshot.asOf ?? snapshot.updatedAt)
-          : lastWindow?.updatedAt,
+        asOf: windowSnapshot?.asOf ?? windowSnapshot?.updatedAt,
       }
-    : latest && { startsAt: latest.start, endsAt: latest.end, totals: [] };
+    : latest && {
+        startsAt: Math.max(latest.start, previousEnd),
+        endsAt: latest.end,
+        totals: [],
+        windowId,
+      };
   const totals = useLocalWindowStandings(term, period);
   const ranked = totals?.length
     ? rankDeputies(

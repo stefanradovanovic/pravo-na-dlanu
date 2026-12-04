@@ -213,8 +213,9 @@ test("window results publish only running-window aggregates across event pages",
     ASSEMBLY_SIGNING_KEY: secret,
   };
   const asOf = now + 600000;
-  const windowRange = { startsAt: now, endsAt: now + 3600000 };
-  t.mock.method(Date, "now", () => asOf);
+  const updatedAt = asOf - 1000;
+  const windowRange = { startsAt: now, endsAt: now + 3600000, windowId: 7 };
+  t.mock.method(Date, "now", () => updatedAt);
   t.mock.method(globalThis, "fetch", (url: URL, init: RequestInit) =>
     serve(new Request(url, init)),
   );
@@ -237,7 +238,7 @@ test("window results publish only running-window aggregates across event pages",
       if (args.weekStart) return { ...rows, asOf, windowRange };
       if (!args.paginationOpts) return { next: null, revision: 7 };
       assert.equal(args.startsAt, windowRange.startsAt);
-      assert.equal(args.endsAt, asOf);
+      assert.equal(args.endsAt, asOf + 1);
       cursors.push(args.paginationOpts.cursor);
       return args.paginationOpts.cursor === null
         ? {
@@ -277,7 +278,8 @@ test("window results publish only running-window aggregates across event pages",
   );
   assert.equal(nextResponse.status, 404);
   assert.deepEqual(await nextResponse.json(), {
-    updatedAt: asOf,
+    updatedAt,
+    asOf,
     firstWeek: rows.firstWeek,
     votingWindow: data.votingWindow,
   });

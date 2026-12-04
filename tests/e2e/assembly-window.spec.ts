@@ -519,6 +519,7 @@ test("the ranking drawer separates the last window, current week and archive", a
         votingWindow: {
           startsAt: newWindowPublished ? closed.valueOf() : openAt,
           endsAt: closed.valueOf() + (newWindowPublished ? 600000 : -60000),
+          windowId: newWindowPublished ? 2 : 1,
           totals: [
             newWindowPublished
               ? { ...results, count: 1, sum: 5 }
@@ -606,9 +607,10 @@ test("the ranking drawer separates the last window, current week and archive", a
           received: now,
           schedule: {
             ...schedule,
-            start: schedule.end + 1,
+            start: schedule.start,
             end: schedule.end + 11,
             revision: 2,
+            windowId: 2,
             next: null,
             ...(published && { publishedAt: now + 1000 }),
           },

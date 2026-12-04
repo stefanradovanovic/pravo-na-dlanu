@@ -211,10 +211,10 @@ const rankingFields = {
   warnings: v.number(),
 };
 const rankingWindowFields = { startsAt: v.number(), endsAt: v.number() };
-type RankingWindow = { startsAt: number; endsAt: number };
+type RankingWindow = { startsAt: number; endsAt: number; windowId?: number };
 
 function startedRankingWindow(
-  schedule: Schedule | undefined,
+  schedule: (Schedule & { windowId?: number }) | undefined,
   now: number,
   startOverride?: Doc<"dailyVoting">["rankingWindowStart"],
 ): RankingWindow | undefined {
@@ -229,6 +229,7 @@ function startedRankingWindow(
         ? startOverride.actual
         : period.start,
     endsAt: period.end,
+    ...(schedule.windowId !== undefined && { windowId: schedule.windowId }),
   };
 }
 
@@ -282,7 +283,12 @@ export const snapshotRows = internalQuery({
   returns: v.object({
     asOf: v.number(),
     firstWeek: v.union(v.number(), v.null()),
-    windowRange: v.optional(v.union(v.object(rankingWindowFields), v.null())),
+    windowRange: v.optional(
+      v.union(
+        v.object({ ...rankingWindowFields, windowId: v.optional(v.number()) }),
+        v.null(),
+      ),
+    ),
     profiles: v.array(
       v.object({ memberId: v.string(), count: v.number(), sum: v.number() }),
     ),
@@ -497,7 +503,7 @@ export const publishSnapshot = internalAction({
           } = await ctx.runQuery(internal.ratings.rankingWindowEvents, {
             term,
             startsAt: windowRange.startsAt,
-            endsAt: Math.min(windowRange.endsAt, rows.asOf),
+            endsAt: Math.min(windowRange.endsAt, rows.asOf + 1),
             paginationOpts: { numItems: 512, cursor },
           });
           cursor = page.cursor;

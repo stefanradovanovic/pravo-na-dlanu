@@ -46,17 +46,19 @@ test("only changes newer than the snapshot read survive, scoped to the current t
   assert.equal(localTotals({ ...data, archived: true }, changes), data.totals);
 });
 test("window standings preview only the local votes and warnings from their own window", () => {
-  const window = { startsAt: at, endsAt: at + 60, totals: [] };
+  const window = { startsAt: at, endsAt: at + 60, totals: [], windowId: 2 };
   const warning = {
     ...vote,
     score: "warning" as const,
     at: at + 2,
     pending: true,
+    windowId: 2,
   };
   const otherChanges = [
     { ...vote, at: at - 1 },
     { ...vote, at: window.endsAt },
     { ...vote, term: 15 },
+    { ...vote, windowId: 1 },
   ];
   const voted = {
     memberId: "a",

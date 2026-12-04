@@ -116,6 +116,7 @@ export async function onRequest({
         lastWindowKey,
         JSON.stringify({
           updatedAt: data.updatedAt,
+          asOf: data.asOf,
           firstWeek: data.firstWeek,
           votingWindow: data.votingWindow,
         }),
@@ -131,10 +132,14 @@ export async function onRequest({
     (publicationDue(data.updatedAt, data.intervalMinutes) &&
       nextPublication(data.updatedAt, data.intervalMinutes) >= end)
   ) {
-    const { votingWindow: _window, ...archiveData } = data;
     await kv.put(
       term + "/archive/" + week,
-      JSON.stringify({ ...archiveData, archived: true, profiles: [] }),
+      JSON.stringify({
+        ...data,
+        votingWindow: undefined,
+        archived: true,
+        profiles: [],
+      }),
     );
     await kv.put(
       term + "/current/" + end,

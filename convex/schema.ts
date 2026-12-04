@@ -20,7 +20,11 @@ export default defineSchema({
     // One key per window in chronological order. Null retains pre-migration usage.
     roundKeys: v.optional(v.array(v.union(v.string(), v.null()))),
     lastRankingWindow: v.optional(
-      v.object({ startsAt: v.number(), endsAt: v.number() }),
+      v.object({
+        startsAt: v.number(),
+        endsAt: v.number(),
+        windowId: v.optional(v.number()),
+      }),
     ),
     rankingWindowStart: v.optional(
       v.object({ nominal: v.number(), actual: v.number() }),

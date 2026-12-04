@@ -14,11 +14,13 @@ const votingWindow = z
   .object({
     startsAt: timestamp,
     endsAt: timestamp,
+    windowId: timestamp.optional(),
     totals: z.array(rankingTotal),
   })
   .refine((window) => window.startsAt < window.endsAt);
 export const lastWindowSchema = z.object({
   updatedAt: timestamp,
+  asOf: timestamp.optional(),
   firstWeek: timestamp.nullable(),
   votingWindow,
 });
