@@ -82,8 +82,9 @@ export function AnalyticsPreferences({ pathname }: { pathname?: string }) {
             Аналитика посета
           </h2>
           <p>
-            Уз вашу дозволу, користимо Google Analytics колачиће да бисмо видели
-            колико се странице читају. Избор можете променити у подножју сајта.
+            Google Analytics колачићи нам помажу да видимо колико се странице
+            читају. Аналитика је{" "}
+            {choice === "granted" ? "укључена" : "искључена"}.
           </p>
           <div className="analytics-preferences-actions">
             <Button
@@ -93,7 +94,7 @@ export function AnalyticsPreferences({ pathname }: { pathname?: string }) {
                 close();
               }}
             >
-              Одбиј
+              Искључи
             </Button>
             <Button
               variant="outline"
@@ -102,7 +103,7 @@ export function AnalyticsPreferences({ pathname }: { pathname?: string }) {
                 close();
               }}
             >
-              Дозволи
+              Укључи
             </Button>
           </div>
         </aside>

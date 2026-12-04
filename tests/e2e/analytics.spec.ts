@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 const site = "https://pravonadlanu.com";
 const banner = "Аналитика посета";
 
-test("reports consented page views across navigation and standalone laws", async ({
+test("reports page views by default and respects the footer opt-out", async ({
   page,
   context,
   baseURL,
@@ -38,20 +38,26 @@ test("reports consented page views across navigation and standalone laws", async
   const settings = page.getByRole("button", { name: "Подешавања аналитике" });
   await expect(settings).toHaveAttribute("aria-expanded", "false");
   await expect(choices).toHaveCount(0);
-  expect(await pageViews()).toEqual([]);
-  expect(tagLoads).toBe(0);
-
-  await settings.click();
-  await expect(choices).toBeVisible();
-  await choices.getByRole("button", { name: "Одбиј" }).click();
-  await page.reload();
-  await expect(choices).toHaveCount(0);
-  expect(await pageViews()).toEqual([]);
-  expect(tagLoads).toBe(0);
+  await expect
+    .poll(pageViews)
+    .toEqual([expect.objectContaining({ page_location: `${site}/` })]);
+  await expect.poll(() => tagLoads).toBe(1);
 
   await settings.press("Enter");
   await expect(choices.getByRole("heading", { name: banner })).toBeFocused();
-  await choices.getByRole("button", { name: "Дозволи" }).press("Space");
+  await choices.getByRole("button", { name: "Искључи" }).press("Space");
+  await expect(settings).toBeFocused();
+  expect(
+    await page.evaluate(() => Reflect.get(window, "ga-disable-G-J3HZ2VXMMH")),
+  ).toBe(true);
+  await page.reload();
+  await expect(settings).toBeVisible();
+  await expect(choices).toHaveCount(0);
+  expect(await pageViews()).toEqual([]);
+  expect(tagLoads).toBe(1);
+
+  await settings.press("Enter");
+  await choices.getByRole("button", { name: "Укључи" }).press("Space");
   await expect(settings).toBeFocused();
   await expect
     .poll(pageViews)
@@ -68,7 +74,7 @@ test("reports consented page views across navigation and standalone laws", async
       page_title: expect.stringContaining("Обухват, извори и актуелност"),
     }),
   ]);
-  expect(tagLoads).toBe(1);
+  expect(tagLoads).toBe(2);
 
   await page.routeWebSocket(
     `${site.replace("https:", "wss:")}/api/assembly-live`,
@@ -79,19 +85,20 @@ test("reports consented page views across navigation and standalone laws", async
   await expect
     .poll(pageViews)
     .toEqual([expect.objectContaining({ page_location: site + assembly })]);
-  await expect.poll(() => tagLoads).toBe(2);
+  await expect.poll(() => tagLoads).toBe(3);
 
   const law = "/propisi/ustav-republike-srbije";
   await page.goto(`${site}${law}?returnTo=%2Fpretraga%3Fq%3Dprivate#clan-2`);
   await expect
     .poll(pageViews)
     .toEqual([expect.objectContaining({ page_location: site + law })]);
-  await expect.poll(() => tagLoads).toBe(3);
+  await expect.poll(() => tagLoads).toBe(4);
 
   await settings.click();
-  await choices.getByRole("button", { name: "Одбиј" }).click();
+  await choices.getByRole("button", { name: "Искључи" }).click();
   await page.reload();
+  await expect(settings).toBeVisible();
   await expect(choices).toHaveCount(0);
   expect(await pageViews()).toEqual([]);
-  expect(tagLoads).toBe(3);
+  expect(tagLoads).toBe(4);
 });
