@@ -6,11 +6,13 @@ import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
 import type { RatingChoice } from "../../../../convex/ratingContract";
 import { currentVoting, votingNow } from "./use-voting-hours";
 
-type Change = {
+type RecordedRating = {
   term: number;
   memberId: string;
   score: RatingChoice;
   at: number;
+};
+type Change = RecordedRating & {
   pending: boolean;
   windowId?: number;
 };
@@ -25,6 +27,7 @@ const key = "assembly-unpublished";
 const empty: Change[] = [];
 let changes = empty;
 const listeners = new Set<() => void>();
+const recordedListeners = new Set<(rating: RecordedRating) => void>();
 function subscribe(notify: () => void) {
   listeners.add(notify);
   return () => {
@@ -80,9 +83,23 @@ export function previewRating(
   return (recordedAt?: number) => {
     if (!changes.includes(change)) return;
     const rest = changes.filter((c) => c !== change);
-    if (recordedAt !== undefined)
-      rest.push({ ...change, at: recordedAt, pending: false });
-    replace(rest);
+    if (recordedAt === undefined) {
+      replace(rest);
+      return;
+    }
+    const recorded = { ...change, at: recordedAt, pending: false };
+    replace([...rest, recorded]);
+    // Published totals and restored entries never emit live rating activity.
+    for (const notify of recordedListeners) notify(recorded);
+  };
+}
+
+export function subscribeRecordedRatings(
+  notify: (rating: RecordedRating) => void,
+) {
+  recordedListeners.add(notify);
+  return () => {
+    recordedListeners.delete(notify);
   };
 }
 
@@ -171,15 +188,8 @@ export function useLocalStandings(data: AssemblySnapshot | undefined) {
     );
     if (keep.length !== changes.length) replace(keep);
   }, [data, entries]);
-  return useMemo(() => {
-    const totals = data && localTotals(data, entries);
-    const confirmed =
-      data && entries.some((c) => c.pending)
-        ? localTotals(
-            data,
-            entries.filter((c) => !c.pending),
-          )
-        : totals;
-    return { totals, confirmed };
-  }, [data, entries]);
+  return useMemo(
+    () => ({ totals: data && localTotals(data, entries) }),
+    [data, entries],
+  );
 }

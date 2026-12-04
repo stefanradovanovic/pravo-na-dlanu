@@ -219,6 +219,115 @@ test("manual publication refreshes an open ranking with no automatic slot", asyn
   await expect(warnings).toHaveText("54");
 });
 
+test("published standings update silently on reload and on schedule", async ({
+  page,
+}) => {
+  const loadedAt = Date.UTC(2026, 11, 3, 17, 20);
+  const [voted, warned] = ["1512", "1460"].map((id) =>
+    saved.totals.find(({ memberId }) => memberId === id)!,
+  );
+  await page.addInitScript(() => {
+    new MutationObserver((records) => {
+      for (const { target } of records) {
+        const glow = (target as HTMLElement).dataset.ratingGlow;
+        if (glow) document.documentElement.dataset.lastRatingGlow = glow;
+      }
+    }).observe(document, {
+      subtree: true,
+      attributeFilter: ["data-rating-glow"],
+    });
+  });
+  await page.clock.install({ time: new Date(loadedAt) });
+  await page.routeWebSocket("**/api/assembly-live", () => {});
+  await page.route("**/api/assembly-time", async (route) =>
+    route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: {
+        now: await page.evaluate(() => Date.now()),
+        schedule: { ...schedule, on: Date.UTC(2026, 11, 2, 23), revision: 1 },
+      },
+    }),
+  );
+  let release!: () => void;
+  const reloadSnapshot = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let reloading = false;
+  let increase = 1;
+  await page.route("**/api/assembly-results?*", async (route) => {
+    if (reloading) await reloadSnapshot;
+    return route.fulfill({
+      json: {
+        term: saved.term,
+        weekStart: saved.weekStart,
+        firstWeek: saved.weekStart,
+        archived: false,
+        intervalMinutes: 10,
+        updatedAt: loadedAt + (increase - 1) * 600_000,
+        scheduleRevision: 1,
+        nextAt: loadedAt + increase * 600_000,
+        profiles: [],
+        totals: [
+          {
+            ...voted,
+            count: voted.count + increase,
+            sum: voted.sum + increase,
+          },
+          { ...warned, warnings: warned.warnings + increase },
+        ],
+      },
+    });
+  });
+
+  const path = "/institucije/skupstina#mapa-poslanika";
+  const card = page.locator(".assembly-seat-deputy canvas[role=img]");
+  async function expectPoints(points: number) {
+    await expect(card).toHaveAccessibleName(
+      new RegExp(
+        `Нето поени: ${new Intl.NumberFormat("sr-Cyrl-RS")
+          .format(points)
+          .replaceAll(".", "\\.")}\\.`,
+      ),
+    );
+  }
+  async function expectNoActivity() {
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+    await expect(page.locator("html")).not.toHaveAttribute(
+      "data-last-rating-glow",
+    );
+  }
+  const netPoints = voted.sum - voted.warnings;
+  const openSeat = () =>
+    page.getByRole("radio", { name: voted.memberName }).press("Enter");
+  await page.goto(path);
+  await openSeat();
+  await expectPoints(netPoints + 1);
+  reloading = true;
+  await page.reload();
+  try {
+    await openSeat();
+    await expect(page.locator("canvas.assembly-seat-scene")).toHaveAttribute(
+      "tabindex",
+      "0",
+    );
+    await expectPoints(netPoints);
+  } finally {
+    release();
+  }
+  await expectPoints(netPoints + 1);
+  await expectNoActivity();
+
+  increase = 2;
+  await page.clock.fastForward(690_000);
+  await expectPoints(netPoints + 2);
+  await expectNoActivity();
+});
+
 test("voting confirmations show the updated allowance and can be dismissed", async ({
   page,
 }) => {
@@ -226,7 +335,9 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
     !process.env.ASSEMBLY_DIALOG_FIXTURE,
     "Requires a build with voting configured",
   );
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime(new Date(instant));
+  await page.routeWebSocket("**/api/assembly-live", () => {});
   await page.addInitScript(() =>
     localStorage.setItem("assembly-rating-guest", crypto.randomUUID()),
   );
@@ -327,6 +438,7 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
     page.getByRole("dialog", { name: "Време гласања" }),
   ).toBeHidden();
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  const activity = page.locator(".assembly-selected-rating-activity");
   const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
   await vote.click();
   await expect(page.getByText(/Оцене 10\/10/)).toBeVisible();
@@ -344,6 +456,11 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
     rejectFirst();
   }
   await expect(card).toHaveAttribute("aria-label", /Ранг: 2\. Нето поени: 4\./);
+  await expect(activity.locator("[data-rating-glow]")).toHaveCount(0);
+  await expect(page.locator("canvas.assembly-seat-scene")).toHaveAttribute(
+    "tabindex",
+    "0",
+  );
   await page.getByRole("button", { name: "8", exact: true }).click();
   const confirmation = page.locator('[data-rating-feedback="saved"]');
   await expect(confirmation).toHaveText(
@@ -353,6 +470,11 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
     timeout: 5_000,
   });
   await expect(confirmation).toBeHidden();
+  await expect(
+    activity
+      .locator('[data-rating-glow="vote"]')
+      .getByText("+8", { exact: true }),
+  ).toBeVisible();
   expect(operations).toEqual(["read", "write", "write"]);
   await expect(card).toHaveAttribute(
     "aria-label",
@@ -373,6 +495,9 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
     /Нето поени: 11\. Опомене: 1/,
   );
   await expect(confirmation).toBeHidden();
+  await expect(
+    activity.locator('[data-rating-glow="warning"] [data-warning]'),
+  ).toBeVisible();
   const rankingButton = page.getByRole("button", {
     name: "Ранг-листа",
     exact: true,
@@ -389,6 +514,7 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
   await expect(row.getByRole("cell")).toHaveText(expected);
   await expect(page.getByText(/Приказ укључује/)).toHaveCount(0);
   await page.goto("/institucije/skupstina/rang-lista");
+  await expect(row.getByRole("cell")).toHaveText(windowExpected);
   await page.getByRole("tab", { name: "Ова недеља" }).click();
   await expect(row.getByRole("cell")).toHaveText(expected);
   await expect(page.getByText(/Приказ укључује/)).toHaveCount(0);

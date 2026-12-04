@@ -14,6 +14,7 @@ import { useCardRatings, useTopDeputies } from "./card-ratings";
 import { DeputyCardArt } from "./deputy-card-art";
 import { assemblyVotingPaused } from "../../../../convex/ratingContract";
 import { CardRatingActions, VotingNotice } from "./member-rating";
+import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
@@ -131,6 +132,7 @@ export function SeatView({
   const ratings = useCardRatings();
   const topDeputies = useTopDeputies();
   const member = occupants.find(({ id }) => id === seat.memberId);
+  const selectedMemberId = member?.id;
   const [expandedSeat, setExpandedSeat] = useState<SeatViewSelection | null>(
     null,
   );
@@ -258,15 +260,31 @@ export function SeatView({
   }, [rows, occupants]);
 
   useEffect(() => {
-    const layer = selectedActivity.current;
-    engine.current?.updateStandings(
-      ratings,
-      topDeputies,
-      member && layer
-        ? { memberId: member.id, layer, covered: ratingDialogOpen.current }
-        : undefined,
-    );
-  }, [member, ratings, topDeputies]);
+    engine.current?.updateStandings(ratings, topDeputies);
+  }, [ratings, topDeputies]);
+
+  useEffect(
+    () =>
+      subscribeRecordedRatings(({ term: ratingTerm, memberId, score }) => {
+        if (ratingTerm !== term) return;
+        const layer = selectedActivity.current;
+        engine.current?.showRating(
+          {
+            memberId,
+            points: score === "warning" ? null : score,
+            warnings: score === "warning" ? 1 : 0,
+          },
+          selectedMemberId && layer
+            ? {
+                memberId: selectedMemberId,
+                layer,
+                covered: ratingDialogOpen.current,
+              }
+            : undefined,
+        );
+      }),
+    [term, selectedMemberId],
+  );
 
   return (
     <Dialog

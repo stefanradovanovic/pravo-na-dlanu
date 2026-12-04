@@ -1,7 +1,6 @@
 import { assemblyVotingPaused } from "../../../../convex/ratingContract";
 import {
   mergeRatingIncreases,
-  ratingIncreases,
   type CardRatingSnapshot,
   type RatingIncrease,
   type TopDeputies,
@@ -327,33 +326,29 @@ export function mountChamber(
     updateStandings(
       next: CardRatingSnapshot | undefined,
       topDeputies: TopDeputies,
-      selected?: SelectedRatingCard,
     ) {
       if (ratings?.weekStart !== next?.weekStart) {
         deferredRating = undefined;
         activity.clear();
       }
-      if (!document.hidden) {
-        for (const increase of ratingIncreases(ratings, next)) {
-          if (increase.memberId !== selected?.memberId) {
-            activity.show(increase);
-          } else if (selected.covered) {
-            deferredRating = {
-              layer: selected.layer,
-              increase: mergeRatingIncreases(
-                deferredRating?.increase,
-                increase,
-              ),
-            };
-          } else {
-            activity.show(increase, selected.layer);
-          }
-        }
-      }
       ratings = next;
       cards?.updateStandings(next?.cards);
       interior.paintTopDeputies(topDeputies);
       requestDraw();
+    },
+    showRating(increase: RatingIncrease, selected?: SelectedRatingCard) {
+      if (document.hidden) return;
+      if (increase.memberId !== selected?.memberId) {
+        activity.show(increase);
+        requestDraw();
+      } else if (selected.covered) {
+        deferredRating = {
+          layer: selected.layer,
+          increase: mergeRatingIncreases(deferredRating?.increase, increase),
+        };
+      } else {
+        activity.show(increase, selected.layer);
+      }
     },
     revealSelectedRating() {
       const pending = deferredRating;
