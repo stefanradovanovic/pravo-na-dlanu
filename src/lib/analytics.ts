@@ -2,8 +2,9 @@ const measurementId = "G-J3HZ2VXMMH";
 const preferenceKey = "pnd-analytics-consent";
 const disableKey = `ga-disable-${measurementId}`;
 type Choice = "granted" | "denied";
+const defaultChoice: Choice = "granted";
 
-let choice: Choice | null | undefined;
+let choice: Choice | undefined;
 let lastPage = "";
 let tagStarted = false;
 
@@ -25,9 +26,10 @@ export function getAnalyticsChoice() {
   if (choice !== undefined) return choice;
   try {
     const stored = localStorage.getItem(preferenceKey);
-    choice = stored === "granted" || stored === "denied" ? stored : null;
+    choice =
+      stored === "granted" || stored === "denied" ? stored : defaultChoice;
   } catch {
-    choice = null;
+    choice = defaultChoice;
   }
   return choice;
 }
