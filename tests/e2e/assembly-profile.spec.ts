@@ -245,6 +245,8 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   hasTouch,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  // The chamber countdown is visible in the sightline used for comparison.
+  await page.clock.setFixedTime(outside);
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const view = page.getByRole("dialog", { name: "Поглед са седишта" });

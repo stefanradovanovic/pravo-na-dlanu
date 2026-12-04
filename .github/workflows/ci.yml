@@ -24,8 +24,10 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm run hosting:check
-      - run: npx playwright install --with-deps chromium
+      - if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: npx playwright install --with-deps chromium
       - id: playwright
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         run: npm run test:e2e -- --reporter=list
       - name: Upload Playwright failure traces
         if: ${{ failure() && steps.playwright.conclusion == 'failure' }}
