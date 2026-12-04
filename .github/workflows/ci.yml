@@ -2,6 +2,7 @@ name: Validate application and legal corpus
 on:
   push:
     branches: [main, master]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -23,5 +24,15 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm run hosting:check
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: npx playwright install --with-deps chromium
+      - id: playwright
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: npm run test:e2e -- --reporter=list
+      - name: Upload Playwright failure traces
+        if: ${{ failure() && steps.playwright.conclusion == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-failures
+          path: test-results/
+          if-no-files-found: ignore

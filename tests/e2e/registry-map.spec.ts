@@ -192,7 +192,16 @@ test("hover and keyboard focus match a law to its path and dim other paths", asy
   );
   await category.click();
 
+  const controls = page
+    .getByRole("tabpanel", { name: "Мапа" })
+    .getByRole("group", { name: "Контроле мапе" });
+  const highlighted = page.locator(".react-flow__edge.is-highlighted");
   const law = page.locator(".registry-node.law").first();
+  await expect(law).toBeVisible();
+  // The pointer can already be over a law when the category view opens.
+  await controls.hover();
+  await expect(highlighted).toHaveCount(0);
+
   const nodeId = await law.locator("..").getAttribute("data-id");
   const path = page.locator(`path[id="e-${nodeId}"]`);
   const otherPath = page
@@ -201,7 +210,6 @@ test("hover and keyboard focus match a law to its path and dim other paths", asy
   const restingStroke = await otherPath.evaluate(
     (edge) => getComputedStyle(edge).stroke,
   );
-  const highlighted = page.locator(".react-flow__edge.is-highlighted");
 
   await expect(law.locator(".node-icon")).toHaveCSS("color", brickAccent);
   await expect(law).toHaveCSS("border-top-color", restingStroke);
@@ -218,10 +226,8 @@ test("hover and keyboard focus match a law to its path and dim other paths", asy
   await expect(otherPath).not.toHaveCSS("stroke", restingStroke);
   await expect(highlighted).toHaveCount(1);
 
-  await page
-    .getByRole("tabpanel", { name: "Мапа" })
-    .getByRole("group", { name: "Контроле мапе" })
-    .hover();
+  await controls.hover();
+  await expect(highlighted).toHaveCount(0);
   await expect(path).toHaveCSS("stroke-width", "0.8px");
   await expect(otherPath).toHaveCSS("stroke", restingStroke);
 
@@ -231,4 +237,5 @@ test("hover and keyboard focus match a law to its path and dim other paths", asy
   await expect(path).toHaveCSS("stroke", activeAccent);
   await expect(law).toHaveCSS("border-top-color", activeAccent);
   await expect(otherPath).not.toHaveCSS("stroke", restingStroke);
+  await expect(highlighted).toHaveCount(1);
 });
