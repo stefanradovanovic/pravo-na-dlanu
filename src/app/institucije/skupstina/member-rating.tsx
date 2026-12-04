@@ -813,7 +813,7 @@ function VotingDialog({ until, message }: { until: string; message: string }) {
         setOpen(next);
       }}
     >
-      <DialogContent>
+      <DialogContent initialFocus="content">
         <DialogHeader className="assembly-voting-notice-header">
           <DialogTitle>
             {assemblyVotingPaused ? pauseTitle : "Време гласања"}

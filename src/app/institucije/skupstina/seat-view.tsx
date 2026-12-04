@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useCardRatings, useTopDeputies } from "./card-ratings";
 import { DeputyCardArt } from "./deputy-card-art";
+import { ChamberTouchControls } from "./chamber-touch-controls";
 import { assemblyVotingPaused } from "../../../../convex/ratingContract";
 import { CardRatingActions, VotingNotice } from "./member-rating";
 import { subscribeRecordedRatings } from "./local-standings";
@@ -437,7 +438,7 @@ export function SeatView({
           tabIndex={state === "ready" ? 0 : -1}
           aria-label={
             walking
-              ? "Шетња по сали. Крећите се тастерима W, A, S и D. Померајте миш, превуците или користите стрелице за окретање. Притисните Escape за повратак на седиште. Кликните на картицу или притисните Enter за поглед са тог седишта."
+              ? "Шетња по сали. Крећите се палицом или тастерима W, A, S и D. Померајте миш, превуците сцену или користите стрелице за окретање. Притисните Escape или дугме Шетња по сали за повратак. Кликните на картицу или притисните Enter за поглед са тог седишта."
               : "Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
           }
           aria-describedby={
@@ -766,11 +767,19 @@ export function SeatView({
                 Esc
               </Button>
             </div>
+            <ChamberTouchControls
+              onSteer={(direction, takeStep) =>
+                engine.current?.steerJoystick(direction, takeStep)
+              }
+              onStep={(direction) => engine.current?.step(direction)}
+            />
             <p>
               <span className="assembly-walk-keyboard">
                 W A S D за кретање. Миш или стрелице за окретање. Esc за повратак на седиште.
               </span>
-              <span className="assembly-walk-touch">Превуците за окретање.</span>
+              <span className="assembly-walk-touch">
+                Палица за кретање. Превуците сцену за окретање.
+              </span>
             </p>
             {mouseCapture === "unavailable" && (
               <p>За непрекидно окретање мишем, отворите салу у спољном прегледачу.</p>

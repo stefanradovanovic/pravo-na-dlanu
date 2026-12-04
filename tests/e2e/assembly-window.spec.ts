@@ -565,6 +565,7 @@ test("voting notice opens only in the 3D chamber and stays dismissed", async ({
     0,
   );
   await enter.click();
+  await expect(notice).toBeFocused();
   await expect(notice).toContainText(
     `Гласање је заказано за данас од ${votingHours.open}:00 до ${votingHours.close}:00 по српском времену.`,
   );
