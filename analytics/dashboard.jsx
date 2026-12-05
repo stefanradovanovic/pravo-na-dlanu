@@ -23,7 +23,7 @@ const analyticsUrl =
 const sections = [
   { id: "overview", label: "Преглед", icon: LayoutDashboard },
   { id: "hours", label: "Време гласања", icon: Clock },
-  { id: "publish", label: "Резултати", icon: ChartNoAxesColumnIncreasing },
+  { id: "publish", label: "Резултати Велике сале", icon: ChartNoAxesColumnIncreasing },
   { id: "site-usage", label: "Лимит сајта", icon: Gauge },
   { id: "limits", label: "Лимити по кориснику", icon: Users },
   { id: "message", label: "Обавештење", icon: Megaphone },

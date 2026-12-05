@@ -62,8 +62,8 @@ time. Once due, it reads the existing public results snapshot for the next
 slot. It ignores older schedule revisions and retries once a minute while
 waiting for publication. This adds no Convex requests.
 
-The owner can publish one extra current snapshot even after the automatic
-budget is exhausted. This runs the signed publication once, leaves the next
+The owner can select **Објави пресек сада** in **Резултати Велике сале** to
+publish a current snapshot at any time. This runs the signed publication once, leaves the next
 job intact and broadcasts the publication time to connected pages. Failed
 manual requests are never automatically retried. Check the ranking timestamp
 before repeating a request whose outcome is unclear.

@@ -172,6 +172,26 @@ try {
     await page.evaluate(() => window.dashboardSettings.siteUsage.limit),
     1234,
   );
+  const results = page.getByRole("region", { name: "Резултати Велике сале" });
+  const scheduledBeforePublish = await page.evaluate(() => window.dashboardSettings.schedule);
+  const previouslyPublished = await page.evaluate(() => window.dashboardSettings.publishedAt ?? 0);
+  const publication = page.waitForResponse((response) =>
+    response.url().endsWith("/admin/analitika/settings") &&
+    response.request().method() === "POST" &&
+    response.request().postDataJSON().operation === "publish",
+  );
+  await results.getByRole("button", { name: "Објави пресек сада" }).click();
+  assert.equal((await publication).status(), 200);
+  await results.getByText(/Резултати су објављени/).waitFor();
+  await results.getByText(/Последњи ручни пресек/).waitFor();
+  await visitor.waitForFunction(
+    (previous) => window.lastAssemblySchedule.publishedAt > previous,
+    previouslyPublished,
+  );
+  assert.deepEqual(
+    await page.evaluate(() => window.dashboardSettings.schedule),
+    scheduledBeforePublish,
+  );
   await schedule("18:00", "00:00");
   assert.equal(
     await page.evaluate(() => window.dashboardSettings.schedule.end),
@@ -205,9 +225,6 @@ try {
     .locator("#hours")
     .getByText("Тренутно нема заказаног гласања.")
     .waitFor();
-  await page.getByText("Објави резултате сада").click();
-  await page.getByText(/Резултати су објављени/).waitFor();
-  await page.getByText(/Последња ручна објава/).waitFor();
   await visitor.close();
   await expectSiteViewers(0);
   // Exercise publication rollover with a simulated server clock, without
