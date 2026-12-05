@@ -199,7 +199,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await expect(hallNotice).toHaveCount(0);
 
   const openNotice =
-    /Данашње гласање је завршено\. Гласајте за премијера\/премијерку у великој сали\.$/;
+    /Данашње гласање је завршено\. Гласајте за премијера\/премијерку у главном холу\.$/;
   await expect(scene).toHaveAccessibleDescription(openNotice);
   await expect(scene).toBeFocused();
   await scene.screenshot({
