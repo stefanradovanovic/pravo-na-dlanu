@@ -205,7 +205,7 @@ export function ChamberVotingNotice({
     holdIntroduction,
   } = session;
   const title = showHallNotice
-    ? "Гласање у главној хали"
+    ? "Гласање у главном холу"
     : scheduledMessage
       ? "Термин гласања"
       : "Резултати последње сесије";
@@ -239,7 +239,7 @@ export function ChamberVotingNotice({
             {scheduledMessage && <p className="text-sm">{scheduledMessage}</p>}
             <DialogDescription>
               {showHallNotice ? (
-                "Данашње гласање у скупштини је завршено, али гласање у главној хали и даље траје."
+                "Гласање за посланике у великој сали је завршено. За премијера/премијерку можете гласати у главном холу."
               ) : (
                 <VotingProfileLink />
               )}
@@ -253,7 +253,7 @@ export function ChamberVotingNotice({
                   onEnterHall();
                 }}
               >
-                Пређи у главну халу
+                Пређи у главни хол
               </Button>
             </div>
           ) : (

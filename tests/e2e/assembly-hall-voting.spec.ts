@@ -175,7 +175,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
     name: "Резултати последње сесије",
   });
   const hallNotice = page.getByRole("dialog", {
-    name: "Гласање у главној хали",
+    name: "Гласање у главном холу",
   });
   const openNotice =
     /Гласање за посланике је затворено · Гласајте за премијера\/премијерку у главном холу\.$/;
@@ -188,7 +188,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await page.clock.fastForward(close + 601_000 - time);
   await expect(finalResults).toHaveCount(0);
   await expect(hallNotice).toHaveAccessibleDescription(
-    "Данашње гласање у скупштини је завршено, али гласање у главној хали и даље траје.",
+    "Гласање за посланике у великој сали је завршено. За премијера/премијерку можете гласати у главном холу.",
   );
   if (page.viewportSize()!.width >= 768)
     await expect(hallNotice).toHaveCSS("width", "416px");
@@ -242,7 +242,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
 
   await page.reload();
   await hallNotice
-    .getByRole("button", { name: "Пређи у главну халу" })
+    .getByRole("button", { name: "Пређи у главни хол" })
     .press("Enter");
   await expect(page).toHaveURL(/#centralni-hol$/);
   await expect(cards.getByText("Бојан · Гласова: 5")).toBeAttached();
