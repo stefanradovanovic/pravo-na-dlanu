@@ -337,7 +337,7 @@ test("clicking the open doorway travels between rooms like the plaques", async (
   await expect(plaque).toBeVisible();
   await expect.poll(() => plaque.boundingBox()).not.toEqual(displayPlaqueBounds);
   const hallBounds = (await hallScene.boundingBox())!;
-  const entrance = { x: hallBounds.width / 2, y: hallBounds.height * 0.67 };
+  const entrance = { x: hallBounds.width / 2, y: hallBounds.height * 0.58 };
   if (hasTouch) await hallScene.tap({ position: entrance });
   else await hallScene.click({ position: entrance });
   await expect(page).toHaveURL(/#sala-3d$/);
