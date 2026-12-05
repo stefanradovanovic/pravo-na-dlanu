@@ -53,6 +53,107 @@ async function turnChamber(
   );
 }
 
+test("the mobile balcony notice scrolls through an off-center camera turn", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(assemblyVotingPaused, "The notice is hidden during the pause.");
+  await page.addInitScript(() => {
+    const prototype = WebGL2RenderingContext.prototype;
+    const getLocation = prototype.getUniformLocation;
+    const writeMatrix = prototype.uniformMatrix3fv;
+    const mapTransforms = new WeakSet<WebGLUniformLocation>();
+    const tickerOffsets: number[] = [];
+    Object.assign(window, { tickerOffsets });
+    prototype.getUniformLocation = function (program, name) {
+      const location = getLocation.call(this, program, name);
+      if (location && name === "mapTransform") mapTransforms.add(location);
+      return location;
+    };
+    prototype.uniformMatrix3fv = function (location, transpose, value, ...offset) {
+      // The balcony notice is the chamber texture with horizontally reversed UVs.
+      if (location && mapTransforms.has(location)) {
+        const matrix = Array.from(value);
+        const start = offset[0] ?? 0;
+        if (matrix[start] < 0) tickerOffsets.push(matrix[start + 6]);
+      }
+      writeMatrix.call(this, location, transpose, value, ...offset);
+    };
+  });
+  await page.clock.install({ time: openAt + 10 * 60_000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(mapUrl);
+  await page.getByRole("radio", { name: "Чупић Александар" }).press("Enter");
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
+  const scene = view.locator(".assembly-seat-scene");
+  await expect(view).toHaveAccessibleDescription(
+    /Чупић Александар · Председавајући сто/,
+  );
+  const rendering = await scene.evaluateHandle((canvas) => {
+    const context = (canvas as HTMLCanvasElement).getContext("webgl2")!;
+    const clear = context.clear;
+    const frames = { count: 0 };
+    context.clear = function (mask) {
+      frames.count++;
+      clear.call(this, mask);
+    };
+    return frames;
+  });
+
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.runFor(128);
+  const layer = view.locator(".assembly-ticker-layer");
+  const strip = layer.locator(".assembly-ticker-scroll").first();
+  if (hasTouch) {
+    await expect(layer).toBeVisible();
+    const transform = () => strip.evaluate((element) => getComputedStyle(element).transform);
+    const initial = await transform();
+    await expect.poll(transform).not.toEqual(initial);
+  }
+  const before = (await rendering.jsonValue()).count;
+  await page.clock.runFor(400);
+  const idleFrames = (await rendering.jsonValue()).count - before;
+  if (hasTouch) {
+    expect(idleFrames).toBe(0);
+    const scrollStart = () => strip.evaluate((element) => element.getAnimations()[0].startTime);
+    const firstStart = await scrollStart();
+    const tickerOffsets = await page.evaluateHandle(() => {
+      const samples = (window as typeof window & { tickerOffsets: number[] }).tickerOffsets;
+      samples.length = 0;
+      return samples;
+    });
+    await scene.dispatchEvent("keydown", { key: "ArrowRight" });
+    await page.clock.runFor(48);
+    await expect(layer).toBeHidden();
+    const timelineTime = () => page.evaluate(() => document.timeline.currentTime);
+    const firstFrameTime = await timelineTime();
+    await expect.poll(timelineTime).not.toEqual(firstFrameTime);
+    await page.clock.runFor(64);
+    expect(new Set(await tickerOffsets.jsonValue()).size).toBeGreaterThan(1);
+    await page.clock.runFor(240);
+    await expect(layer).toBeVisible({ timeout: 3500 });
+    const cropped = await layer.evaluate((viewport) => {
+      const bounds = viewport.getBoundingClientRect();
+      return [...viewport.children].some((element) => {
+        const strip = element.getBoundingClientRect();
+        return strip.left < bounds.left || strip.right > bounds.right;
+      });
+    });
+    expect(cropped).toBe(true);
+    expect(await scrollStart()).toBe(firstStart);
+    const afterTurn = (await rendering.jsonValue()).count;
+    await page.clock.runFor(400);
+    expect((await rendering.jsonValue()).count).toBe(afterTurn);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.runFor(32);
+    await expect(layer).toBeHidden();
+  } else {
+    expect(idleFrames).toBeGreaterThan(1);
+  }
+});
+
 test("the chamber countdown rolls over at Belgrade midnight", async ({
   page,
 }) => {

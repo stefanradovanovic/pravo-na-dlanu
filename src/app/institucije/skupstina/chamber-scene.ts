@@ -86,7 +86,13 @@ export function mountChamber(
   const interior = buildInterior(scene, rows, requestDraw);
   const ticker = assemblyVotingPaused
     ? undefined
-    : mountVotingTicker(scene, tickerNotice, renderer.capabilities.maxTextureSize);
+    : mountVotingTicker(
+        scene,
+        activityLayer,
+        tickerNotice,
+        renderer.capabilities.maxTextureSize,
+        requestDraw,
+      );
   const activity = mountChamberRatingActivity(activityLayer, requestDraw);
   let cards: ReturnType<typeof mountSeatCards> | undefined;
   const eye = new THREE.Vector3();
@@ -305,18 +311,17 @@ export function mountChamber(
       }
     }
     camera.rotation.set(viewPitch, viewHeading, 0, "YXZ");
-    const tickerDelay = ticker?.update(
-      now,
-      camera,
-      !travel && !turning && !walkingMotion,
-      reducedMotion.matches,
-    );
     const moving = cards.updateLift(
       Math.max(1 / 120, Math.min(delta / 1000, 1 / 30)),
       activity.worldGlows,
       camera.position,
     );
     cards.updateRatingGlows(activity.worldGlows);
+    const tickerDelay = ticker?.update(now, camera, {
+      settled: !travel && !turning && !walkingMotion,
+      cardsMoving: moving,
+      reduce: reducedMotion.matches,
+    });
     // Limit fragment work during motion, then draw one sharp resting frame.
     // Only resize the WebGL buffer when the resolution actually changes.
     const fullRatio = Math.min(window.devicePixelRatio, 2);
@@ -381,7 +386,7 @@ export function mountChamber(
     window.clearTimeout(clockTimer);
     if (document.hidden) {
       window.clearTimeout(tickerTimer);
-      ticker?.update(performance.now(), camera, false, reducedMotion.matches);
+      ticker?.pause();
       return;
     }
     const now = Date.now();

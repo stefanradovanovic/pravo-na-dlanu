@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { gallery, seatingCenterZ } from "./chamber-layout";
+import { mountTickerLayer } from "./chamber-ticker-layer";
 
 const radius = gallery.edge - 0.13;
 const elevation = 4.66;
@@ -11,6 +12,7 @@ const displayColumns = Math.round((radius * sweep * rows) / displayHeight);
 const padding = 12;
 const drawIntervalMs = 1_000 / 30;
 const columnsPerMs = displayColumns / 4_500;
+const stripCount = 6;
 
 function arc(radius: number, height: number, angle: number) {
   return new THREE.CylinderGeometry(
@@ -119,15 +121,17 @@ function noticeTexture(
   texture.repeat.x = -displayColumns / columns;
   texture.offset.x = displayColumns / columns;
   texture.anisotropy = 4;
-  return { texture, columns };
+  return { texture, columns, screen };
 }
 
 export function mountVotingTicker(
   scene: THREE.Scene,
+  layerParent: HTMLElement,
   notice: string,
   maxTextureSize: number,
+  requestDraw: () => void,
 ) {
-  let { texture, columns } = noticeTexture(notice, maxTextureSize, true);
+  let { texture, columns, screen } = noticeTexture(notice, maxTextureSize, true);
   let custom = "";
   const material = new THREE.MeshBasicMaterial({
     map: texture,
@@ -148,9 +152,20 @@ export function mountVotingTicker(
   const bounds = display.geometry.boundingBox!;
   const viewProjection = new THREE.Matrix4();
   const view = new THREE.Frustum();
+  const touchPointer = matchMedia("(pointer: coarse)");
+  touchPointer.addEventListener("change", requestDraw);
+  const staticPreview = new URLSearchParams(location.search).get("lcd") === "static";
+  let layer: ReturnType<typeof mountTickerLayer> | undefined;
   let stillTexture: THREE.CanvasTexture | undefined;
+  let mobileStartedAt: number | undefined;
   let lastDraw: number | undefined;
   let column = 0;
+
+  function pause() {
+    layer?.hide();
+    mobileStartedAt = undefined;
+    lastDraw = undefined;
+  }
 
   return {
     setNotice(message: string) {
@@ -159,27 +174,34 @@ export function mountVotingTicker(
       texture.dispose();
       stillTexture?.dispose();
       stillTexture = undefined;
-      ({ texture, columns } = noticeTexture(
+      ({ texture, columns, screen } = noticeTexture(
         custom || notice,
         maxTextureSize,
         true,
       ));
       material.map = texture;
       column = 0;
+      mobileStartedAt = undefined;
       lastDraw = undefined;
     },
     setVisible(visible: boolean) {
       display.visible = bezel.visible = visible;
-      lastDraw = undefined;
+      if (!visible) pause();
     },
     update(
       now: number,
       camera: THREE.Camera,
-      settled: boolean,
-      reduce: boolean,
+      { settled, cardsMoving, reduce }: {
+        settled: boolean;
+        cardsMoving: boolean;
+        reduce: boolean;
+      },
     ) {
       if (!display.visible) return;
-      if (reduce) {
+      const touch = touchPointer.matches;
+      const chamberMoving = !settled || cardsMoving;
+      const staticNotice = reduce || staticPreview || (touch && !chamberMoving);
+      if (staticNotice) {
         stillTexture ??= noticeTexture(
           custom || notice,
           maxTextureSize,
@@ -189,10 +211,50 @@ export function mountVotingTicker(
       } else {
         material.map = texture;
       }
-      if (!settled || reduce || document.hidden) {
-        lastDraw = undefined;
+      if (reduce || staticPreview || document.hidden) {
+        pause();
         return;
       }
+      if (touch) {
+        lastDraw = undefined;
+        const timelineTime = document.timeline.currentTime;
+        const currentTime = typeof timelineTime === "number" ? timelineTime : now;
+        // The in-scene texture and the CSS layer share the same scroll position.
+        const startedAt = mobileStartedAt ??= currentTime;
+        if (chamberMoving) {
+          layer?.hide();
+          const offset = ((currentTime - startedAt) * columnsPerMs) % columns;
+          texture.offset.x = (offset + displayColumns) / columns;
+          return;
+        }
+        // The CSS layer scrolls independently of the chamber's draw loop.
+        layer ??= mountTickerLayer(
+          layerParent,
+          scene,
+          Array.from({ length: stripCount + 1 }, (_, index) => {
+            const angle = sweep * (0.5 - index / stripCount);
+            const x = radius * Math.sin(angle);
+            const z = seatingCenterZ + radius * Math.cos(angle);
+            return {
+              top: new THREE.Vector3(x, elevation + displayHeight / 2, z),
+              bottom: new THREE.Vector3(x, elevation - displayHeight / 2, z),
+            };
+          }),
+        );
+        layer.show(
+          camera,
+          screen,
+          screen.width * (displayColumns / columns),
+          columns / columnsPerMs,
+          startedAt,
+        );
+        return;
+      }
+      if (!settled) {
+        pause();
+        return;
+      }
+      layer?.hide();
       camera.updateMatrixWorld();
       viewProjection.multiplyMatrices(
         camera.projectionMatrix,
@@ -208,7 +270,10 @@ export function mountVotingTicker(
       texture.offset.x = (column + displayColumns) / columns;
       return drawIntervalMs - (now % drawIntervalMs);
     },
+    pause,
     dispose() {
+      touchPointer.removeEventListener("change", requestDraw);
+      layer?.dispose();
       scene.remove(display, bezel);
       for (const mesh of [display, bezel]) {
         mesh.geometry.dispose();
