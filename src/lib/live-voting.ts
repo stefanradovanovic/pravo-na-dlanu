@@ -112,7 +112,7 @@ export function statusAt(s: Schedule, now: number) {
     };
   const until = s.paused ? next.end : open ? next.end : next.start;
   const local = (at: number) =>
-    at === day.endsAt
+    at === day.endsAt && !s.extended
       ? "24:00"
       : clock(Math.floor((belgradeTimeAsUtc(at) % 86400000) / minuteMs));
   const message = s.paused
