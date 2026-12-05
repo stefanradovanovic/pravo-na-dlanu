@@ -40,7 +40,9 @@ function resolveWindowRanking(
   const final = Boolean(
     matchesWindow &&
     windowSnapshot &&
+    period &&
     !voting?.open &&
+    period.endsAt === published.endsAt &&
     published.endsAt <= now &&
     (windowSnapshot.asOf ?? windowSnapshot.updatedAt) >= published.endsAt,
   );

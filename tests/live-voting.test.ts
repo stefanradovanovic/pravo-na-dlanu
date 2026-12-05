@@ -156,18 +156,27 @@ test("transactional schedule edits retain counters, reject paused votes and neve
   await change(ctx, { ...three, revision: 3 });
   await change(ctx, { ...three, revision: 3 });
   await assert.rejects(change(ctx, { ...three, revision: 1 }));
-  while (row.control.next !== null) {
+  while (row.control.used < 11) {
     now = row.control.next;
     await tick(ctx, jobs.get(row.control.job));
   }
+  assert.equal(row.control.next, at(three.end));
+  now = row.control.next;
+  const previousClose = jobs.get(row.control.job);
+  await change(ctx, { ...three, end: 1080, revision: 4 });
+  await tick(ctx, previousClose);
+  assert.equal(publications, 11);
+  assert.equal(row.control.next, at(1080));
+  now = row.control.next;
+  await tick(ctx, jobs.get(row.control.job));
   assert.equal(publications, 12);
-  await change(ctx, { ...three, end: 1380, revision: 4 });
+  await change(ctx, { ...three, end: 1380, revision: 5 });
   assert.equal(row.control.next, null);
   now = at(1440 + 900);
   assert.deepEqual(await Reflect.get(saveRating, "_handler")(ctx, {}), {
     status: "unavailable",
   });
-  await change(ctx, { ...three, on: at(1440), revision: 5 });
+  await change(ctx, { ...three, on: at(1440), revision: 6 });
   now = row.control.next;
   await tick(ctx, jobs.get(row.control.job));
   assert.equal(row.control.used, 1);

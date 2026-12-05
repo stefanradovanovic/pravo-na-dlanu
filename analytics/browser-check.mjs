@@ -14,7 +14,10 @@ try {
     stdin: {
       contents: `import { subscribeAssemblyLive } from "../src/lib/site-presence";
         window.notices = [];
-        subscribeAssemblyLive(({ notice }) => window.notices.push(notice));`,
+        subscribeAssemblyLive(({ notice, schedule }) => {
+          window.notices.push(notice);
+          if (schedule) window.lastAssemblySchedule = schedule;
+        });`,
       resolveDir: fileURLToPath(new URL(".", import.meta.url)),
       loader: "js",
     },
@@ -144,29 +147,53 @@ try {
   assert.deepEqual(Object.keys(d).sort(), ["now", "settings"]);
   await page.getByText("Настави по распореду").click();
   await page.getByText("Паузирај гласање").waitFor();
+  const previousWindow = await page.evaluate(
+    () => window.dashboardSettings.schedule.windowId,
+  );
+  await enterTime(endTime, "17:45");
+  await page.getByText(/искоришћени лимити остају у истом термину/).waitFor();
+  await page.getByRole("button", { name: "Продужи гласање" }).click();
+  await page.waitForFunction(
+    () => window.confirmedSchedule?.schedule.end === 1065,
+  );
+  await visitor.waitForFunction(() => window.lastAssemblySchedule?.end === 1065);
+  assert.equal(
+    await page.evaluate(() => window.confirmedSchedule.schedule.windowId),
+    previousWindow,
+  );
+  assert.equal(
+    await page.evaluate(() => window.dashboardSettings.siteUsage.limit),
+    1234,
+  );
   await schedule("18:00", "00:00");
   assert.equal(
     await page.evaluate(() => window.dashboardSettings.schedule.end),
     1440,
   );
-  await page.getByText("Уклони термин").click();
-  await page
-    .locator("#hours")
-    .getByText("Тренутно нема заказаног гласања.")
-    .waitFor();
   async function setLimits(vote, warning) {
     await page.locator("#limits input").first().fill(String(vote));
     await page.locator("#limits input").last().fill(String(warning));
     await page.getByText("Сачувај лимите").click();
     await page.waitForFunction(
       ([v, w]) =>
-        window.dashboardSettings.limits.vote === v &&
-        window.dashboardSettings.limits.warning === w,
+        window.confirmedSchedule?.schedule.limits.vote === v &&
+        window.confirmedSchedule?.schedule.limits.warning === w,
+      [vote, warning],
+    );
+    await visitor.waitForFunction(
+      ([v, w]) =>
+        window.lastAssemblySchedule?.limits.vote === v &&
+        window.lastAssemblySchedule?.limits.warning === w,
       [vote, warning],
     );
   }
   await setLimits(3, 0);
   await setLimits(original.limits.vote, original.limits.warning);
+  await page.getByText("Уклони термин").click();
+  await page
+    .locator("#hours")
+    .getByText("Тренутно нема заказаног гласања.")
+    .waitFor();
   await page.getByText("Објави резултате сада").click();
   await page.getByText(/Резултати су објављени/).waitFor();
   await page.getByText(/Последња ручна објава/).waitFor();

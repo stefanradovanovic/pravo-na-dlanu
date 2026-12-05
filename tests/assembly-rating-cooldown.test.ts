@@ -127,6 +127,8 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
     ctx: object,
     args: FunctionArgs<Rank>,
   ) => Promise<FunctionReturnType<Rank>>;
+  const snapshot = () =>
+    readRanking(ctx, { term: target.term, weekStart: startsAt, archived: false });
   return {
     closures,
     change: (revision: number, start: number, end: number, paused = false) =>
@@ -162,14 +164,9 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
         credentialHash,
         networkKey,
       }),
+    snapshot,
     rank: async () =>
-      (
-        await readRanking(ctx, {
-          term: target.term,
-          weekStart: startsAt,
-          archived: false,
-        })
-      ).totals.map(({ memberId, count, sum, warnings }) => ({
+      (await snapshot()).totals.map(({ memberId, count, sum, warnings }) => ({
         memberId,
         count,
         sum,
@@ -444,6 +441,77 @@ test("dashboard limits retain spent votes, allow zero and reject stale edits", a
   });
   assert.equal((await submit(b.id, "warning")).status, "ok");
 });
+
+for (const editAt of [close - 60_000, close]) {
+  test(`an extension ${editAt < close ? "before" : "at"} closing keeps results, quotas and duplicate checks`, async (t) => {
+    let clock = now - 2 * hour;
+    t.mock.method(Date, "now", () => clock);
+    const { change, setLimits, setWindowLimit, submit, read, snapshot } =
+      ratingHandlers({
+        ratingGuests: [guest, { _id: "other", credentialHash: "other" }],
+      });
+    const [a, b, c] = directory.members;
+    const original = await change(1, 1090, 1200);
+    const extendedClose = close + hour;
+    clock = now;
+    await setLimits(1, 1, 2);
+    await setWindowLimit(100, 3);
+    for (const score of [8, "warning"] as const) {
+      assert.equal((await submit(a.id, score)).status, "ok");
+      assert.equal((await submit(b.id, score)).status, "daily-limit");
+    }
+
+    const before = await snapshot();
+    clock = editAt;
+    const extension = await change(4, 1090, 1260);
+    assert.deepEqual(await change(4, 1090, 1260), extension);
+    assert.equal(extension.windowId, original.windowId);
+    assert.equal(extension.siteUsage.vote, 1);
+    assert.equal(extension.siteUsage.warning, 1);
+    assert.equal(extension.siteUsage.limit, 100);
+    assert.deepEqual((await snapshot()).totals, before.totals);
+
+    clock = close + 30 * 60_000;
+    const atCurrentTime = () => read({ now: clock });
+    const spent = (await atCurrentTime()).allowance;
+    assert.equal(spent.vote, 0);
+    assert.equal(spent.warning, 0);
+    assert.equal(spent.resetsAt, extendedClose);
+    await setLimits(2, 2, 5);
+    const available = (await atCurrentTime()).allowance;
+    assert.equal(available.vote, 1);
+    assert.equal(available.warning, 1);
+    for (const score of [9, "warning"] as const) {
+      assert.deepEqual(await submit(a.id, score, "credential", "other"), {
+        status: "cooldown",
+        nextVoteAt: extendedClose,
+      });
+      assert.deepEqual(await submit(a.id, score, "other"), {
+        status: "network-cooldown",
+        nextVoteAt: extendedClose,
+      });
+      assert.equal((await submit(b.id, score)).status, "ok");
+      assert.equal((await submit(c.id, score)).status, "daily-limit");
+    }
+
+    clock = extendedClose;
+    assert.equal((await submit(c.id, 10)).status, "unavailable");
+    const final = await snapshot();
+    assert.deepEqual(final.windowRange, {
+      ...before.windowRange,
+      endsAt: extendedClose,
+    });
+    assert.deepEqual(
+      final.totals.map(({ memberId, count, sum, warnings }) => ({
+        memberId, count, sum, warnings,
+      })),
+      [
+        { memberId: a.id, count: 1, sum: 8, warnings: 1 },
+        { memberId: b.id, count: 1, sum: 9, warnings: 1 },
+      ],
+    );
+  });
+}
 
 test("daily quotas follow both identities, remain separate and survive withdrawals", async (t) => {
   let clock = now;
