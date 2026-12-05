@@ -81,6 +81,7 @@ const { ArticleNavigation } =
   await import("../src/components/article-navigation");
 const { BackToTop } = await import("../src/components/back-to-top");
 const { ThemeToggle } = await import("../src/components/theme-toggle");
+const { ProjectSupport } = await import("../src/components/project-support");
 const { themeStorageKey } = await import("../src/lib/theme");
 const { GlossaryBrowser } =
   await import("../src/components/learning/glossary-browser");
@@ -97,6 +98,38 @@ const agent = createAgent();
 after(() => {
   cleanup();
   dom.window.close();
+});
+
+test("an agent can open the support dialog and find the PayPal link", async () => {
+  const view = render(h(ProjectSupport, { labeled: true }));
+  try {
+    const trigger = agent
+      .snapshot()
+      .find(
+        (entry) =>
+          !entry.offPage &&
+          entry.component === "dialog" &&
+          entry.label === "Донирај",
+      );
+    assert.ok(trigger);
+    await act(async () => {
+      const result = await agent.act({
+        steps: [{ ref: trigger.ref, action: "press" }],
+      });
+      assert.ok(result.ok, result.error?.message);
+    });
+    const label = "Отвори PayPal у новој картици";
+    const labels = agent
+      .snapshot()
+      .filter((entry) => !entry.offPage)
+      .map((entry) => entry.label);
+    assert.ok(
+      labels.includes(label),
+      `Expected ${label} among ${labels.join(", ")}`,
+    );
+  } finally {
+    view.unmount();
+  }
 });
 
 test("an agent can change the theme through the named toggle", async () => {
