@@ -14,6 +14,7 @@ import { TimeInput } from "../src/components/ui/time-input";
 import { validSiteLimit } from "../src/lib/site-voting-usage";
 import {
   clock,
+  extendsVotingSchedule,
   publicationLimit,
   statusAt,
   validSchedule,
@@ -119,6 +120,7 @@ function Hours({ settings, busy, save, feedback }) {
   const invalidEnd = !incomplete && !valid;
   const changed =
     !scheduled || schedule.start !== live.start || schedule.end !== live.end;
+  const extending = valid && extendsVotingSchedule(live, schedule);
   const state = statusAt(live, settings.now);
   return (
     <ControlCard
@@ -189,13 +191,15 @@ function Hours({ settings, busy, save, feedback }) {
         <p id="voting-time-help" data-invalid={invalidEnd || undefined}>
           {incomplete
             ? "Унесите почетак и крај термина."
-            : valid
-              ? "Крај у 00:00 означава поноћ на крају дана."
-              : "Крај мора бити после почетка истог дана или у поноћ."}
+            : invalidEnd
+              ? "Крај мора бити после почетка истог дана или у поноћ."
+              : extending
+                ? "Досадашњи гласови, опомене и искоришћени лимити остају у истом термину."
+                : "Крај у 00:00 означава поноћ на крају дана."}
         </p>
         <div className="line dashboard-actions">
           <Button type="submit" disabled={busy || !valid || !changed}>
-            Закажи за данас
+            {extending ? "Продужи гласање" : "Закажи за данас"}
           </Button>
           {edit && (
             <Button type="button" variant="ghost" onClick={() => setEdit(null)}>
@@ -341,8 +345,8 @@ function Limits({ settings, busy, save, feedback }) {
           ))}
         </div>
         <p>
-          Нула искључује ту радњу. Измена важи одмах и за наредне рунде. Лимити
-          се обнављају када се гласање поново отвори.
+          Нула искључује ту радњу. Измена важи одмах и за наредне рунде. Већ
+          дате оцене и опомене рачунају се у нови лимит ове рунде.
         </p>
         <p>
           Исти посланик може да добије по једну оцену и опомену у једној рунди.

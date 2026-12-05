@@ -2,12 +2,22 @@ import initial from "./initial-assembly-hours.json";
 import { belgradeTimeAsUtc, minuteMs, votingDay } from "./assembly-voting-week";
 
 export type Schedule = {
+  extended?: boolean;
   fullUntil?: number;
   on?: number;
   start: number;
   end: number;
   paused: boolean;
 };
+export function extendsVotingSchedule(previous: Schedule, next: Schedule) {
+  return (
+    !!next.on &&
+    next.on === previous.on &&
+    next.start === previous.start &&
+    next.end > previous.end &&
+    next.paused === previous.paused
+  );
+}
 export function votingWindowId(
   previous: Schedule & { windowId?: number },
   next: Schedule,
@@ -18,6 +28,7 @@ export function votingWindowId(
   if (
     next.on &&
     (next.start !== previous.start || next.end !== previous.end) &&
+    !extendsVotingSchedule(previous, next) &&
     !windows(previous, now).some((window) => window.end > now)
   )
     return revision;
@@ -107,7 +118,7 @@ export function statusAt(s: Schedule, now: number) {
   const message = s.paused
     ? "Гласање је привремено паузирано."
     : open
-      ? "Гласање је отворено до " + local(next.end) + "."
+      ? `${s.extended ? "Гласање је продужено до" : "Гласање је отворено до"} ${local(next.end)}.`
       : "Гласање је заказано за данас од " +
         local(next.start) +
         " до " +

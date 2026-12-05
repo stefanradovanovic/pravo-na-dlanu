@@ -1466,9 +1466,14 @@ test("Cloudflare time switches the scheduled intro, MP controls and closing resu
 }) => {
   // The device is three hours slow throughout the voting window.
   await page.clock.install({ time: new Date(openAt - 3 * 3600000 - 120000) });
+  let current = schedule;
+  await page.routeWebSocket("**/api/assembly-live", () => {});
   await page.route("**/api/assembly-time", async (route) => {
     const now = await page.evaluate(() => Date.now());
-    await route.fulfill({ json: { schedule, now: now + 3 * 3600000 } });
+    await route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: { schedule: current, now: now + 3 * 3600000 },
+    });
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
@@ -1496,7 +1501,9 @@ test("Cloudflare time switches the scheduled intro, MP controls and closing resu
   const warning = page.getByRole("button", { name: "Изреци опомену" });
   const ticker = page
     .locator(".assembly-seat-view .sr-only")
-    .filter({ hasText: /Данашње|Тренутно|Гласање у овој сали је отворено/ });
+    .filter({
+      hasText: /Данашње|Тренутно|Гласање у овој сали је отворено|Гласање је продужено/,
+    });
   await expect(vote).toBeInViewport();
   await expect(warning).toBeInViewport();
   await vote.click({ trial: true });
@@ -1509,9 +1516,23 @@ test("Cloudflare time switches the scheduled intro, MP controls and closing resu
   await expect(ticker).toContainText(
     `Гласање у овој сали је отворено до ${votingHours.close}:00.`,
   );
+  const extension = { ...schedule, end: schedule.end + 30, extended: true };
+  current = extension;
+  await page.evaluate((schedule) => {
+    const received = Date.now();
+    const channel = new BroadcastChannel("assembly-schedule");
+    channel.postMessage({ now: received + 3 * 3600000, received, schedule });
+    channel.close();
+  }, extension);
+  await expect(ticker).toContainText(
+    `Гласање је продужено до ${votingHours.close}:30.`,
+  );
   await page.clock.fastForward(
     (votingHours.close - votingHours.open) * 3600000,
   );
+  await expect(results).toBeHidden();
+  await expect(vote).toBeInViewport();
+  await page.clock.fastForward(30 * 60000);
   await expect(results).toBeVisible();
   if (hasTouch) await page.touchscreen.tap(10, 10);
   else await page.mouse.click(10, 10);
@@ -1524,7 +1545,7 @@ test("Cloudflare time switches the scheduled intro, MP controls and closing resu
   await expect(hours).toHaveCount(0);
   await expect(ticker).toBeAttached();
   await page.clock.fastForward(
-    (24 - votingHours.close + votingHours.open) * 3600000,
+    (24 - votingHours.close + votingHours.open - 0.5) * 3600000,
   );
   await expect(vote).toHaveCount(0);
   await expect(warning).toHaveCount(0);

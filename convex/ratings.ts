@@ -1,6 +1,7 @@
 import { signSnapshot } from "../src/lib/assembly-signature";
 import {
   defaultSchedule,
+  extendsVotingSchedule,
   nextSlot,
   publicationLimit,
   statusAt,
@@ -1402,18 +1403,35 @@ export const changeSchedule = internalMutation({
     }
     const used = old.day === day.startsAt ? old.used : 0;
     const current = activeRound(row, now);
-    // Only a continuously open window keeps its key across schedule edits.
-    const roundKeys = windows(schedule, on).map(({ start, end }, index) =>
-      current && start <= now && now < end
-        ? current.key
-        : revision + ":" + index,
-    );
+    const extending = extendsVotingSchedule(old, schedule);
+    const oldPeriods = extending ? windows(old, on) : [];
+    const roundKeys = windows(schedule, on).map(({ start, end }, index) => {
+      if (current && start <= now && now < end) return current.key;
+      // At the old closing time an extension can keep the key even when writes
+      // have already stopped. The repeated autumn hour can have two keys.
+      const previous = oldPeriods.findLastIndex(
+        (period) =>
+          period.end > start &&
+          period.start < end &&
+          period.start <= Math.max(start, now),
+      );
+      return previous < 0
+        ? revision + ":" + index
+        : (row.roundKeys?.[previous] ?? null);
+    });
     const previousRanking = latestRankingWindow(row, now);
     const nextRanking = startedRankingWindow(schedule, now);
     const nextStarted =
       nextRanking && nextRanking.endsAt > now ? nextRanking : undefined;
+    const extendingRanking =
+      extending &&
+      nextStarted &&
+      previousRanking &&
+      nextStarted.startsAt < previousRanking.endsAt;
     const continuing =
-      nextStarted && previousRanking && previousRanking.endsAt > now;
+      nextStarted &&
+      previousRanking &&
+      (previousRanking.endsAt > now || extendingRanking);
     const lastRankingWindow =
       previousRanking && !continuing && previousRanking.startsAt < now
         ? { ...previousRanking, endsAt: Math.min(previousRanking.endsAt, now) }
@@ -1432,7 +1450,13 @@ export const changeSchedule = internalMutation({
       rankingWindowStart,
     });
     const closing = !!current && !statusAt(schedule, now).open;
-    const overdue = old.next !== null && old.next <= now ? old.next : null;
+    // A superseded closing job should leave its slot for the extended round.
+    const overdue =
+      old.next !== null &&
+      old.next <= now &&
+      !(extendingRanking && old.next === previousRanking.endsAt)
+        ? old.next
+        : null;
     const windowId = votingWindowId(old, schedule, now, revision);
     const siteUsage = siteUsageNow(row, now, day, { on, windowId });
     const result = await plan(

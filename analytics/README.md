@@ -70,8 +70,11 @@ before repeating a request whose outcome is unclear.
 
 Per-window vote and warning limits default to 10 and 5. The owner may set either
 to zero. Changes persist across days and reuse the existing allowance row.
-Browser and network quotas and per-deputy restrictions reset when voting
-opens again.
+Changing either limit during voting applies it to the counts already spent.
+To extend the same round, leave its start time and set a later end time in
+**Време гласања**, then select **Продужи гласање**. The extension keeps the
+results, spent allowances and per-deputy checks for each browser and network.
+Those checks and allowances start fresh when a new round opens.
 
 The site-wide cap covers accepted ratings and warnings together in one window.
 Pauses and edits to an active window keep the site-wide counts and cap.

@@ -10,6 +10,7 @@ import dashboardStyles from "./dashboard.css";
 import controls from "./controls.generated.mjs";
 import {
   defaultSchedule,
+  extendsVotingSchedule,
   validSchedule,
   votingWindowId,
 } from "../src/lib/live-voting.ts";
@@ -394,6 +395,18 @@ export class Presence extends DurableObject {
     }
     if (this.ctx.storage.kv.get("pending")?.revision !== pending.revision)
       return applied;
+    const previous = this.ctx.storage.kv.get("settings")?.schedule;
+    if (validSchedule(previous)) {
+      const sameHours =
+        schedule.on === previous.on &&
+        schedule.start === previous.start &&
+        schedule.end === previous.end;
+      if (
+        extendsVotingSchedule(previous, schedule) ||
+        (sameHours && previous.extended)
+      )
+        schedule = { ...schedule, extended: true };
+    }
     if (validSiteUsage(siteUsage)) this.cacheSiteUsage(siteUsage);
     const { revision, notice, limits } = pending;
     this.ctx.storage.kv.put("settings", { revision, notice, limits, schedule });
