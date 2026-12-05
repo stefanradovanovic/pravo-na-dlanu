@@ -769,6 +769,12 @@ test("the 3D entry results expire in seven seconds unless the visitor interacts"
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install({ time: new Date(outside.valueOf() - 1000) });
   await page.clock.pauseAt(outside);
+  await page.route("**/api/assembly-time", (route) =>
+    route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: { now: outside.valueOf(), schedule: { ...schedule, on: 0 } },
+    }),
+  );
   await page.route("**/api/assembly-results?*", (route) =>
     route.fulfill({
       json: {
@@ -1105,10 +1111,17 @@ test("the ranking drawer separates the last window, current week and archive", a
   expect(await headerPositions()).toEqual(liveHeaderPositions);
 });
 
-test("a newly scheduled window reaches the balcony LCD without reloading", async ({
+test("a newly scheduled window updates the chamber intro and LCD without reloading", async ({
   page,
+  hasTouch,
 }) => {
   await page.clock.setFixedTime(outside);
+  await page.route("**/api/assembly-time", (route) =>
+    route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: { now: outside.valueOf(), schedule: { ...schedule, on: 0 } },
+    }),
+  );
   await page.addInitScript(() => {
     const draw = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
@@ -1122,11 +1135,7 @@ test("a newly scheduled window reaches the balcony LCD without reloading", async
     name: "Резултати последње сесије",
   });
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
-  await results.getByRole("button", { name: "Затвори резултате" }).click();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-last-caption",
-    /ЗАКАЗАНО/,
-  );
+  await results.getByRole("link", { name: "@iamklara_" }).focus();
   await page.evaluate((schedule) => {
     const channel = new BroadcastChannel("assembly-schedule");
     channel.postMessage({
@@ -1139,6 +1148,12 @@ test("a newly scheduled window reaches the balcony LCD without reloading", async
   }, schedule);
   const message =
     "Гласање је заказано за данас од 20:00 до 21:15 по српском времену. · Нова рунда";
+  const upcoming = page.getByRole("region", {
+    name: "Термин гласања",
+  });
+  await expect(upcoming).toContainText(message);
+  await expect(upcoming.getByRole("heading")).toHaveCSS("text-align", "center");
+  await expect(upcoming.getByRole("table")).toHaveCount(0);
   await expect(results).toHaveCount(0);
   await expect(page.locator(".assembly-seat-view p.sr-only")).toContainText(
     message,
@@ -1147,6 +1162,61 @@ test("a newly scheduled window reaches the balcony LCD without reloading", async
     "data-last-caption",
     message.toLocaleUpperCase("sr-Cyrl"),
   );
+  const close = upcoming.getByRole("button", { name: "Затвори обавештење" });
+  const closeBox = (await close.boundingBox())!;
+  const iconBox = (await close.locator("svg").boundingBox())!;
+  const titleBox = (await upcoming.getByRole("heading").boundingBox())!;
+  const noticeBox = (await upcoming.boundingBox())!;
+  const closeSize = hasTouch ? 44 : 36;
+  expect(closeBox.width).toBe(closeSize);
+  expect(closeBox.height).toBe(closeSize);
+  expect(iconBox.x - closeBox.x).toBeCloseTo((closeSize - iconBox.width) / 2);
+  expect(iconBox.y - closeBox.y).toBeCloseTo((closeSize - iconBox.height) / 2);
+  expect(titleBox.y + titleBox.height / 2).toBeCloseTo(
+    iconBox.y + iconBox.height / 2,
+  );
+  expect(iconBox.y - noticeBox.y).toBeCloseTo(
+    noticeBox.x + noticeBox.width - iconBox.x - iconBox.width,
+  );
+  const verticalPadding = await upcoming.evaluate((notice) => {
+    const { paddingTop, paddingBottom } = getComputedStyle(notice);
+    return { paddingTop, paddingBottom };
+  });
+  expect(verticalPadding.paddingTop).toBe(verticalPadding.paddingBottom);
+  if (!hasTouch) {
+    await close.hover();
+    await expect(close).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const hoverColor = await close.evaluate(
+      (button) => getComputedStyle(button, "::before").backgroundColor,
+    );
+    expect(hoverColor).not.toBe("rgba(0, 0, 0, 0)");
+  }
+  await close.focus();
+  const focusArea = await close.evaluate((button) => {
+    const style = getComputedStyle(button, "::before");
+    return {
+      width: style.width,
+      height: style.height,
+      outline: style.outlineStyle,
+    };
+  });
+  expect(focusArea).toEqual({
+    width: "24px",
+    height: "24px",
+    outline: "solid",
+  });
+  await upcoming.getByRole("heading").click();
+  await expect(upcoming).toBeVisible();
+  const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
+  const back = await chamber
+    .getByRole("button", { name: "Назад на мапу" })
+    .boundingBox();
+  const x = back!.x + back!.width / 2;
+  const y = back!.y + back!.height / 2;
+  if (hasTouch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await expect(upcoming).toHaveCount(0);
+  await expect(chamber).toBeVisible();
 });
 
 test("personal limits name the round and leave the other action available", async ({
@@ -1288,8 +1358,9 @@ test("a dashboard save opens voting and dismisses the entry results without a so
   await expect(results).toHaveCount(0);
 });
 
-test("Cloudflare time switches the results panel and MP controls without reloading", async ({
+test("Cloudflare time switches the scheduled intro, MP controls and closing results", async ({
   page,
+  hasTouch,
 }) => {
   // The device is three hours slow throughout the voting window.
   await page.clock.install({ time: new Date(openAt - 3 * 3600000 - 120000) });
@@ -1303,8 +1374,21 @@ test("Cloudflare time switches the results panel and MP controls without reloadi
   const results = page.getByRole("region", {
     name: "Резултати последње сесије",
   });
-  await results.getByRole("link", { name: "@iamklara_" }).focus();
+  const upcoming = page.getByRole("region", {
+    name: "Термин гласања",
+  });
+  await expect(upcoming).toContainText(
+    `Гласање је заказано за данас од ${votingHours.open}:00 до ${votingHours.close}:00 по српском времену.`,
+  );
+  await expect(results).toHaveCount(0);
+  const profile = upcoming.getByRole("link", { name: "@iamklara_" });
+  await expect(profile).toHaveAttribute(
+    "href",
+    "https://www.instagram.com/iamklara_/",
+  );
+  await profile.focus();
   await page.clock.fastForward(121000);
+  await expect(upcoming).toHaveCount(0);
   await expect(results).toBeHidden();
   const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
   const warning = page.getByRole("button", { name: "Изреци опомену" });
@@ -1325,7 +1409,12 @@ test("Cloudflare time switches the results panel and MP controls without reloadi
     (votingHours.close - votingHours.open) * 3600000,
   );
   await expect(results).toBeVisible();
-  await results.getByRole("button", { name: "Затвори резултате" }).click();
+  if (hasTouch) await page.touchscreen.tap(10, 10);
+  else await page.mouse.click(10, 10);
+  await expect(results).toHaveCount(0);
+  await expect(
+    page.getByRole("dialog", { name: "Поглед са седишта" }),
+  ).toBeVisible();
   await expect(vote).toHaveCount(0);
   await expect(warning).toHaveCount(0);
   await expect(hours).toHaveCount(0);
