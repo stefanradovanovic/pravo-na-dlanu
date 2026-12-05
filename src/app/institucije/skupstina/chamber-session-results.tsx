@@ -17,7 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { minuteMs } from "@/lib/assembly-voting-week";
+import { minuteMs, votingDay } from "@/lib/assembly-voting-week";
 import { windows } from "@/lib/live-voting";
 import { rankSessionDeputies, type RankingMember } from "./deputy-ranking";
 import { RankingTable } from "./rang-lista/rating-ranking";
@@ -25,14 +25,16 @@ import { useAssemblySnapshot } from "./use-assembly-snapshot";
 import { votingNow, type useVotingWindow } from "./use-voting-hours";
 import { useVotingWeek } from "./use-voting-week";
 
-const resultsDuration = 3 * minuteMs;
+const resultsDuration = 10 * minuteMs;
 const introductionDuration = 7000;
 let dismissedIntroduction = false;
 let dismissedResultsEnd = 0;
+let dismissedHallNoticeEnd = 0;
 
 export function useChamberSessionResults(
   term: number,
   voting: ReturnType<typeof useVotingWindow>,
+  hallOpen: boolean | null,
   returnFocus: RefObject<HTMLCanvasElement | null>,
 ) {
   const weekStart = useVotingWeek();
@@ -43,17 +45,28 @@ export function useChamberSessionResults(
   const snapshot = data?.votingWindow ? data : lastWindow;
   const session = snapshot?.votingWindow;
   const schedule = voting?.schedule;
+  const [expiredEnd, setExpiredEnd] = useState(0);
   const now = votingNow();
-  const scheduledEnd =
-    schedule?.on && !schedule.paused
-      ? windows(schedule, schedule.on).findLast(({ end }) => end <= now)?.end
-      : undefined;
+  const day = votingDay(now);
+  const scheduledWindows = schedule?.on ? windows(schedule, schedule.on) : [];
+  const scheduledEnd = schedule?.paused
+    ? undefined
+    : scheduledWindows.findLast(({ end }) => end <= now)?.end;
   const publishedEnd = session && session.endsAt <= now ? session.endsAt : 0;
   const end = Math.max(scheduledEnd ?? 0, publishedEnd);
   const expiresAt = end + resultsDuration;
   const ready = Boolean(voting && !voting.checking);
   const open = voting?.open ?? false;
-  const recent = ready && !open && end > 0 && now < expiresAt;
+  const recent =
+    ready && !open && end > 0 && end !== expiredEnd && now < expiresAt;
+  const replacesIntroduction =
+    ready &&
+    !open &&
+    !recent &&
+    end >= day.startsAt &&
+    (schedule?.on !== day.startsAt ||
+      !scheduledWindows.some(({ end }) => end > now)) &&
+    hallOpen !== false;
   const totals =
     snapshot &&
     session?.endsAt === end &&
@@ -66,47 +79,78 @@ export function useChamberSessionResults(
   );
   const [held, setHeld] = useState(false);
   const [dismissedEnd, setDismissedEnd] = useState(() => dismissedResultsEnd);
+  const [dismissedHallEnd, setDismissedHallEnd] = useState(
+    () => dismissedHallNoticeEnd,
+  );
+  const showHallNotice =
+    replacesIntroduction && hallOpen === true && end !== dismissedHallEnd;
 
-  if (ready && introduction === null) setIntroduction(!open);
-  else if (open && introduction) setIntroduction(false);
+  if (
+    ready &&
+    introduction === null &&
+    !(replacesIntroduction && hallOpen === null)
+  )
+    setIntroduction(!open && !recent && !replacesIntroduction);
+  else if ((open || showHallNotice) && introduction) setIntroduction(false);
 
-  const timedResults = introduction === false && recent && end !== dismissedEnd;
-  const showIntroduction = ready && !open && introduction === true;
+  const timedResults = recent && end !== dismissedEnd;
+  const showIntroduction =
+    ready && !open && !recent && !replacesIntroduction && introduction === true;
   const scheduledMessage =
     showIntroduction && voting?.scheduled ? voting.message : undefined;
-  const visible = timedResults || showIntroduction;
+  const visible = timedResults || showIntroduction || showHallNotice;
   const showNotice =
-    visible && (Boolean(scheduledMessage) || totals === undefined);
-  const autoClose = visible && (timedResults || !held);
-  const deadline = timedResults ? expiresAt : undefined;
+    showHallNotice ||
+    (visible && (Boolean(scheduledMessage) || totals === undefined));
 
   function holdIntroduction() {
     if (introduction && !held) setHeld(true);
   }
 
-  function dismiss() {
+  function restoreResultsFocus() {
     if (panel.current?.contains(document.activeElement)) {
       returnFocus.current?.focus({ preventScroll: true });
     }
+  }
+
+  function dismiss() {
+    restoreResultsFocus();
     dismissedIntroduction = true;
     setIntroduction(false);
-    if (recent) {
+    if (timedResults) {
       dismissedResultsEnd = end;
       setDismissedEnd(end);
     }
+    if (showHallNotice) {
+      dismissedHallNoticeEnd = end;
+      setDismissedHallEnd(end);
+    }
   }
 
-  const expire = useEffectEvent(dismiss);
+  const expireIntroduction = useEffectEvent(dismiss);
   useEffect(() => {
-    if (!autoClose) return;
+    if (!showIntroduction || held) return;
     const timer = window.setTimeout(
-      () => expire(),
-      deadline === undefined
-        ? introductionDuration
-        : Math.max(0, deadline - votingNow()),
+      () => expireIntroduction(),
+      introductionDuration,
     );
     return () => window.clearTimeout(timer);
-  }, [autoClose, deadline]);
+  }, [showIntroduction, held]);
+
+  const expireResults = useEffectEvent(() => {
+    restoreResultsFocus();
+    dismissedIntroduction = true;
+    setIntroduction(false);
+    setExpiredEnd(end);
+  });
+  useEffect(() => {
+    if (!recent) return;
+    const timer = window.setTimeout(
+      () => expireResults(),
+      Math.max(0, expiresAt - votingNow()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [recent, expiresAt]);
 
   const status = recent
     ? "Резултати се објављују…"
@@ -116,6 +160,7 @@ export function useChamberSessionResults(
   return {
     visible,
     showNotice,
+    showHallNotice,
     totals,
     status,
     scheduledMessage,
@@ -145,12 +190,25 @@ function VotingProfileLink() {
 export function ChamberVotingNotice({
   session,
   returnFocus,
+  onEnterHall,
 }: {
   session: ReturnType<typeof useChamberSessionResults>;
   returnFocus: RefObject<HTMLCanvasElement | null>;
+  onEnterHall: () => void;
 }) {
-  const { scheduledMessage, showNotice, status, dismiss, holdIntroduction } =
-    session;
+  const {
+    scheduledMessage,
+    showNotice,
+    showHallNotice,
+    status,
+    dismiss,
+    holdIntroduction,
+  } = session;
+  const title = showHallNotice
+    ? "Гласање у главној хали"
+    : scheduledMessage
+      ? "Термин гласања"
+      : "Резултати последње сесије";
 
   return (
     <div data-session-results="">
@@ -163,7 +221,9 @@ export function ChamberVotingNotice({
         <DialogContent
           className="assembly-voting-notice text-center"
           closeLabel={
-            scheduledMessage ? "Затвори обавештење" : "Затвори резултате"
+            showHallNotice || scheduledMessage
+              ? "Затвори обавештење"
+              : "Затвори резултате"
           }
           initialFocus="content"
           finalFocus={() => returnFocus.current}
@@ -175,18 +235,33 @@ export function ChamberVotingNotice({
           }}
         >
           <DialogHeader>
-            <DialogTitle>
-              {scheduledMessage ? "Термин гласања" : "Резултати последње сесије"}
-            </DialogTitle>
+            <DialogTitle>{title}</DialogTitle>
             {scheduledMessage && <p className="text-sm">{scheduledMessage}</p>}
             <DialogDescription>
-              <VotingProfileLink />
+              {showHallNotice ? (
+                "Данашње гласање у скупштини је завршено, али гласање у главној хали и даље траје."
+              ) : (
+                <VotingProfileLink />
+              )}
             </DialogDescription>
           </DialogHeader>
-          {!scheduledMessage && (
-            <p role="status" className="text-sm text-muted-foreground">
-              {status}
-            </p>
+          {showHallNotice ? (
+            <div>
+              <Button
+                onClick={() => {
+                  dismiss();
+                  onEnterHall();
+                }}
+              >
+                Пређи у главну халу
+              </Button>
+            </div>
+          ) : (
+            !scheduledMessage && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {status}
+              </p>
+            )
           )}
         </DialogContent>
       </Dialog>
@@ -202,14 +277,8 @@ export function ChamberSessionResults({
   members: RankingMember[];
 }) {
   const labelId = useId();
-  const {
-    visible,
-    totals,
-    showNotice,
-    panel,
-    dismiss,
-    holdIntroduction,
-  } = session;
+  const { visible, totals, showNotice, panel, dismiss, holdIntroduction } =
+    session;
 
   if (!visible || showNotice || !totals) return null;
 

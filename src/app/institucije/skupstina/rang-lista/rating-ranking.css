@@ -209,6 +209,12 @@
   column-gap: var(--space-3);
 }
 
+@media (width >= 48rem) {
+  .assembly-voting-notice {
+    max-inline-size: 26rem;
+  }
+}
+
 .assembly-voting-notice > .ui-dialog-header {
   padding-inline: var(--space-6);
 }

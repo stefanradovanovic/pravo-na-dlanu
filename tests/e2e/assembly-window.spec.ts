@@ -302,7 +302,7 @@ test("a two-minute session loads its closing results without waiting ten minutes
   await expect(timer).toHaveCount(0);
 });
 
-test("the chamber centers final session results for three minutes", async ({
+test("the chamber centers final session results for ten minutes", async ({
   page,
   hasTouch,
 }) => {
@@ -484,9 +484,9 @@ test("the chamber centers final session results for three minutes", async ({
   ).toBeGreaterThan(0);
   expect(await closeButton.boundingBox()).toEqual(closeBeforeScroll);
 
-  await advanceTo(close + 175000);
+  await advanceTo(close + 595000);
   await expect(results).toBeVisible();
-  await advanceTo(close + 181000);
+  await advanceTo(close + 601000);
   await expect(results).toHaveCount(0);
 });
 
@@ -911,7 +911,7 @@ test("saved standings survive an unavailable public endpoint only in their own w
 test("the 3D entry results expire in seven seconds unless the visitor interacts", async ({
   page,
 }) => {
-  const lastEnd = outside.valueOf() - 3600000;
+  const lastEnd = outside.valueOf() - 24 * 3600000;
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install({ time: new Date(outside.valueOf() - 1000) });
   await page.clock.pauseAt(outside);
