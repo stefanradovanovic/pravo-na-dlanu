@@ -347,7 +347,12 @@ export function SeatView({
     canvas,
   );
   const showSessionResults = !inHall && !fromDoor && sessionResults.visible;
-  const assemblyNotice = assemblyVotingPaused ? "" : (voting?.message ?? "");
+  const assemblyNotice = assemblyVotingPaused
+    ? ""
+    : (voting?.message.replace(
+        /^Гласање је отворено до /,
+        "Гласање у овој сали је отворено до ",
+      ) ?? "");
   const hallOpen =
     hallVotePreview || (!hallVoting.unavailable && hallPoll?.status === "open");
   const notice = hallOpen

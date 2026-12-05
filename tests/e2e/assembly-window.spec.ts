@@ -1455,7 +1455,7 @@ test("a dashboard save opens voting and dismisses the entry results without a so
   await expect(
     page
       .locator(".assembly-seat-view .sr-only")
-      .filter({ hasText: /Гласање је отворено до/ }),
+      .filter({ hasText: /Гласање у овој сали је отворено до/ }),
   ).toBeAttached();
   await expect(results).toHaveCount(0);
 });
@@ -1496,7 +1496,7 @@ test("Cloudflare time switches the scheduled intro, MP controls and closing resu
   const warning = page.getByRole("button", { name: "Изреци опомену" });
   const ticker = page
     .locator(".assembly-seat-view .sr-only")
-    .filter({ hasText: /Данашње|Тренутно|Гласање је отворено/ });
+    .filter({ hasText: /Данашње|Тренутно|Гласање у овој сали је отворено/ });
   await expect(vote).toBeInViewport();
   await expect(warning).toBeInViewport();
   await vote.click({ trial: true });
@@ -1506,7 +1506,9 @@ test("Cloudflare time switches the scheduled intro, MP controls and closing resu
     .getByRole("region", { name: "Бодирога Дејан" })
     .getByText(/Гласање је отворено од/);
   await expect(hours).toHaveCount(0);
-  await expect(ticker).toContainText("Гласање је отворено");
+  await expect(ticker).toContainText(
+    `Гласање у овој сали је отворено до ${votingHours.close}:00.`,
+  );
   await page.clock.fastForward(
     (votingHours.close - votingHours.open) * 3600000,
   );
