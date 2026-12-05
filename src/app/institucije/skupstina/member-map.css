@@ -147,6 +147,32 @@
 .assembly-chamber-rating-activity {
   inset: 0;
 }
+.assembly-ticker-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.assembly-ticker-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+.assembly-ticker-scroll {
+  height: 100%;
+  background-repeat: repeat-x;
+  animation: assembly-ticker-scroll var(--assembly-ticker-duration) linear infinite;
+}
+@keyframes assembly-ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--assembly-ticker-travel));
+  }
+}
 .assembly-selected-rating-activity {
   inset-block-start: 0;
   inset-inline-start: 50%;
