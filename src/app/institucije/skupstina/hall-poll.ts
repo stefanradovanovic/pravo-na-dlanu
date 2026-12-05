@@ -3,10 +3,13 @@ import { isDeputyCard, type ChamberCard, type DeputyCard } from "./deputy-card";
 
 export const hallAnnouncement = "Ко ће бити премијер Републике Србије?";
 export const hallClosedAnnouncement = "Анкета није отворена";
+export const hallVoteInvitation =
+  "Гласајте за премијера/премијерку у великој сали.";
 
 const candidateIds = ["1559", "1532", "1561", "1476"];
 
 export type HallCard = { id: string; name: string; deputy?: DeputyCard };
+type HallCandidateResult = Pick<HallCard, "id" | "name"> & { votes: number };
 
 export function hallPollCandidates(
   occupants: readonly ChamberCard[],
@@ -26,5 +29,16 @@ export function hallPollCandidates(
   return candidateIds.flatMap((id) => {
     const card = deputy(id);
     return card ? [{ id, name: card.name, deputy: card }] : [];
+  });
+}
+
+export function rankHallCandidates(candidates: readonly HallCandidateResult[]) {
+  const voted = candidates
+    .filter(({ votes }) => votes > 0)
+    .sort((a, b) => b.votes - a.votes);
+  let place = 0;
+  return voted.map((candidate, index) => {
+    if (candidate.votes !== voted[index - 1]?.votes) place = index + 1;
+    return { ...candidate, place };
   });
 }
