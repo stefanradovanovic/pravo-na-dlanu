@@ -23,6 +23,7 @@ import { CardRatingActions, PausedVotingNotice } from "./member-rating";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
 import { isHallView } from "./use-chamber-view";
+import { hallAnnouncement } from "./central-hall-layout";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
 import { topDeputiesMessage, type RankingMember } from "./deputy-ranking";
@@ -201,6 +202,13 @@ export function SeatView({
   const showSessionResults = !inHall && !fromDoor && sessionResults.visible;
   const notice = voting?.message ?? "";
   const showTicker = !!voting && !assemblyVotingPaused;
+  const sceneDescription = inHall
+    ? tickerNoticeId
+    : showTicker
+      ? `${countdownId} ${tickerNoticeId}`
+      : assemblyVotingPaused
+        ? undefined
+        : countdownId;
   const engine = useRef<ReturnType<typeof mountChamber> | null>(null);
   const [hint, setHint] = useState<CardHint | null>(null);
   const pendingCardClick = useRef(false);
@@ -528,13 +536,7 @@ export function SeatView({
                   ? "Поглед са места где сте завршили шетњу. Стрелицама окрените поглед или притисните дугме Шетња да наставите."
                   : "Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
           }
-          aria-describedby={
-            !inHall && !assemblyVotingPaused && state === "ready"
-              ? showTicker
-                ? `${countdownId} ${tickerNoticeId}`
-                : countdownId
-              : undefined
-          }
+          aria-describedby={state === "ready" ? sceneDescription : undefined}
           onKeyDown={(event) => {
             if (walking && event.key === "Escape" && !showSessionResults) {
               event.preventDefault();
@@ -676,6 +678,11 @@ export function SeatView({
           className="assembly-chamber-rating-activity"
           aria-hidden="true"
         />
+        {inHall && (
+          <p id={tickerNoticeId} className="sr-only">
+            {hallAnnouncement}
+          </p>
+        )}
         {!inHall && !assemblyVotingPaused && (
           <>
             {!fromDoor && (

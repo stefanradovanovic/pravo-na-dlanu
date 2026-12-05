@@ -11,7 +11,14 @@ export function mountDoorwaySign(
     z,
     scale = 1,
     corniceMount = false,
-  }: { y: number; z: number; scale?: number; corniceMount?: boolean },
+    facing = -1,
+  }: {
+    y: number;
+    z: number;
+    scale?: number;
+    corniceMount?: boolean;
+    facing?: -1 | 1;
+  },
 ) {
   const width = 3.16;
   const canvas = document.createElement("canvas");
@@ -70,6 +77,7 @@ export function mountDoorwaySign(
   );
   const group = new THREE.Group();
   group.position.set(0, y, z);
+  if (facing === 1) group.rotation.y = Math.PI;
   group.scale.setScalar(scale);
   back.position.z = 0.043;
   face.rotation.y = Math.PI;
@@ -92,6 +100,7 @@ export function mountDoorwaySign(
     width: width * scale,
     height: signHeight * scale,
     position: group.position,
+    facing,
     dispose() {
       group.removeFromParent();
       back.geometry.dispose();

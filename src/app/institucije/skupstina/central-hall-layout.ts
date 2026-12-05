@@ -7,6 +7,16 @@ import {
 export const hallHalfWidth = 7.45;
 export const hallHalfLength = 11.65;
 export const hallDoorWidth = 3.57;
+export const hallDoorPillars = {
+  displaySideOffset: 1.94,
+  depth: 0.32,
+  diameter: 0.51,
+};
+export const hallTickerMount = {
+  y: 3.63,
+  frontOfPillars: hallDoorPillars.depth + hallDoorPillars.diameter / 2,
+  width: 2 * hallDoorPillars.displaySideOffset + hallDoorPillars.diameter,
+};
 export const hallEyeHeight = 1.84;
 export const hallStartZ = 10.75;
 export const hallExitZ = hallHalfLength + 0.52;
@@ -21,6 +31,13 @@ export const hallDoorPlaque = {
   z: hallHalfLength - 0.14,
   scale: 0.64,
 };
+export const hallDisplayPlaque = {
+  y: 4.77,
+  z: -hallDoorPlaque.z,
+  scale: hallDoorPlaque.scale,
+  facing: 1 as const,
+};
+export const hallAnnouncement = "Ко ће бити премијер Републике Србије?";
 
 export function createHallWalk() {
   const wallClearance = 0.58;
