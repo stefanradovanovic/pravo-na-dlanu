@@ -4,7 +4,7 @@ import { isDeputyCard, type ChamberCard, type DeputyCard } from "./deputy-card";
 export const hallAnnouncement = "Ко ће бити премијер Републике Србије?";
 export const hallClosedAnnouncement = "Анкета није отворена";
 export const hallVoteInvitation =
-  "Гласајте за премијера/премијерку у великој сали.";
+  "Гласајте за премијера/премијерку у главном холу.";
 
 const candidateIds = ["1559", "1532", "1561", "1476"];
 
