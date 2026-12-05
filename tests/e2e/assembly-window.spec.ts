@@ -558,7 +558,7 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
     "Requires a build with voting configured",
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.clock.setFixedTime(new Date(instant));
+  await page.clock.install({ time: new Date(instant) });
   await page.routeWebSocket("**/api/assembly-live", () => {});
   await page.addInitScript(() =>
     localStorage.setItem("assembly-rating-guest", crypto.randomUUID()),
@@ -643,7 +643,8 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
         rating: {
           registered: true,
           score: null,
-          nextVoteAt: null,
+          nextVoteAt:
+            operation === "write" && score === 8 ? instant + 60_000 : null,
           nextWarningAt: null,
         },
         allowance: {
@@ -688,16 +689,27 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
   await expect(confirmation).toHaveText(
     /^Глас је забележен\s*Бодирога Дејан\s*Преостало у овој рунди Оцене 9 од 10 Опомене 5 од 5\s*У реду$/,
   );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await confirmation.getByRole("button", { name: "У реду" }).click({
     timeout: 5_000,
   });
   await expect(confirmation).toBeHidden();
+  const artwork = page.locator(".assembly-seat-artwork");
+  const points = activity
+    .locator('[data-rating-glow="vote"]')
+    .getByText("+8", { exact: true });
   await expect(
-    activity
-      .locator('[data-rating-glow="vote"]')
-      .getByText("+8", { exact: true }),
-  ).toBeVisible();
+    artwork.locator(".assembly-artwork-vote-sparks > span"),
+  ).toHaveCount(32);
+  await expect(points).toHaveCSS("font-size", "18px");
+  await expect(artwork).toHaveAttribute("data-assembly-voted", "true");
+  await expect(activity.locator('[data-rating-glow="vote"]')).toHaveCount(0);
+  await expect(artwork).toHaveAttribute("data-assembly-voted", "true");
   expect(operations).toEqual(["read", "write", "write"]);
+  await page.clock.fastForward(60_000);
+  await expect(artwork).not.toHaveAttribute("data-assembly-voted", "true");
+  expect(operations).toEqual(["read", "write", "write"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(card).toHaveAttribute(
     "aria-label",
     /Ранг: 1\. Нето поени: 12\./,

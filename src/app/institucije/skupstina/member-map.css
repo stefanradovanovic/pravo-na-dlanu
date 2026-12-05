@@ -187,8 +187,9 @@
   color: var(--assembly-rating-glow);
 }
 .assembly-rating-activity-anchor[data-rating-glow="vote"],
+.assembly-seat-artwork[data-assembly-voted],
 .assembly-seat-artwork:has(.assembly-rating-activity-anchor[data-rating-glow="vote"]) {
-  --assembly-rating-glow: var(--chart-2);
+  --assembly-rating-glow: var(--assembly-vote-green, var(--chart-2));
 }
 .assembly-rating-activity-anchor[data-rating-glow="warning"],
 .assembly-seat-artwork:has(.assembly-rating-activity-anchor[data-rating-glow="warning"]) {
@@ -203,6 +204,9 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: var(--leading-title);
+}
+.assembly-rating-activity-motion > [data-vote-points] {
+  font-size: var(--text-reading);
 }
 .assembly-rating-activity-motion > span {
   color: color-mix(in srgb, var(--chart-2) 78%, var(--foreground));
@@ -239,6 +243,22 @@
   padding: var(--space-4);
   background: var(--muted);
   text-align: center;
+}
+.assembly-hall-vote-marker {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+}
+.assembly-hall-turnstile {
+  position: absolute;
+  inset: auto 0 var(--space-4);
+  display: grid;
+  justify-items: center;
+  z-index: 4;
+  pointer-events: none;
+}
+.assembly-hall-turnstile > div {
+  pointer-events: auto;
 }
 .assembly-doorway-marker {
   position: absolute;
@@ -518,7 +538,7 @@
     drop-shadow(0 0 var(--space-2) var(--brand));
   opacity: 0.8;
 }
-.assembly-seat-artwork:has(.assembly-rating-activity-anchor[data-rating-glow])
+.assembly-seat-artwork:is([data-assembly-voted], :has(.assembly-rating-activity-anchor[data-rating-glow]))
   > .assembly-seat-glow {
   filter:
     drop-shadow(
@@ -529,6 +549,17 @@
     drop-shadow(0 0 var(--space-4) var(--assembly-rating-glow));
   opacity: 1;
   animation: none;
+}
+.assembly-artwork-vote-sparks {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.assembly-artwork-vote-sparks > span {
+  position: absolute;
+  translate: -50% -50%;
+  mask-size: 100% 100%;
 }
 .assembly-seat-portrait {
   z-index: 1;

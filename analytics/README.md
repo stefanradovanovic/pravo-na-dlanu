@@ -91,6 +91,18 @@ request rolls back. The tab keeps accepted changes in session storage until
 the published read time covers them or the voting week changes. This does
 not change archived rankings, profile publication thresholds or the schedule.
 
+## Central Hall polls
+
+The **Анкете у Централном холу** section creates drafts with text options or sitting deputies. The prime-minister preset fills in the four candidate cards and the initial LCD announcement. Only one poll can be published at a time. Open polls remain open until paused or finished. The LCD text can be edited independently.
+
+Hall votes use the same browser credential and Turnstile identity as Assembly votes, with a separate rolling 60-minute browser and network lock across Hall polls. Vote totals are published every 15 minutes by default. The dashboard can change the interval or publish immediately. Finishing publishes all accepted votes and announces the highest total, including any tied winners.
+
+The Hall listens to the public Convex poll query. Individual votes update private totals, so they do not refresh the public query until publication. The countdowns run in the browser. The dashboard forwards private control requests through Cloudflare Access using the existing `ASSEMBLY_CONTROL_KEY` and `VOTING_ORIGIN`. Deploy the Convex functions before the dashboard Worker and the public site. For a nonstandard Convex domain, set `NEXT_PUBLIC_CONVEX_URL` to the client deployment URL as well as the existing site URL.
+
+The voter sees their own vote added to the card immediately. The browser drops the local addition when the published tally includes it. A minute-by-minute indexed check recovers Hall publications that are at least one minute overdue, and stale scheduled jobs skip a publication that has already moved forward.
+
+For a local integration check, start the local Convex deployment on ports 3210 and 3211, set the existing Turnstile test keys and allow the Next preview origin. Start the local dashboard on port 8788 with the same local control key and a `VOTING_ORIGIN` of `http://127.0.0.1:3211`. Run `tests/e2e/hall-polls.spec.ts` with `HALL_POLLS_INTEGRATION=1` and `PLAYWRIGHT_PORT=3000` against this isolated fixture. The test creates and finishes a poll.
+
 ## Page traffic
 
 [Realtime pages](https://analytics.google.com/analytics/web/#/a335039124p567197254/realtime/pages)

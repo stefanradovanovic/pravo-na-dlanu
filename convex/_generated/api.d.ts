@@ -9,6 +9,9 @@
  */
 
 import type * as crons from "../crons.js";
+import type * as hallPollContract from "../hallPollContract.js";
+import type * as hallPollValidators from "../hallPollValidators.js";
+import type * as hallPolls from "../hallPolls.js";
 import type * as http from "../http.js";
 import type * as ratingContract from "../ratingContract.js";
 import type * as ratings from "../ratings.js";
@@ -21,6 +24,9 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   crons: typeof crons;
+  hallPollContract: typeof hallPollContract;
+  hallPollValidators: typeof hallPollValidators;
+  hallPolls: typeof hallPolls;
   http: typeof http;
   ratingContract: typeof ratingContract;
   ratings: typeof ratings;

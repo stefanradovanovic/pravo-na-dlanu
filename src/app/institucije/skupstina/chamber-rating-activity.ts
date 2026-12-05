@@ -1,5 +1,6 @@
 import { mergeRatingIncreases, type RatingIncrease } from "./deputy-ranking";
 import { ratingNumber } from "./rating-client";
+import { playArtworkVoteSparks } from "./artwork-vote-sparks";
 
 export type SelectedRatingCard = {
   memberId: string;
@@ -24,6 +25,7 @@ export function mountChamberRatingActivity(
       motion: HTMLDivElement;
       points: HTMLSpanElement;
       warning: HTMLSpanElement;
+      sparks?: HTMLDivElement;
       total: RatingIncrease;
       timer?: number;
     }
@@ -33,6 +35,7 @@ export function mountChamberRatingActivity(
     const notice = notices.get(memberId);
     if (!notice) return;
     window.clearTimeout(notice.timer);
+    notice.sparks?.remove();
     notice.anchor.remove();
     worldGlows.delete(memberId);
     notices.delete(memberId);
@@ -55,6 +58,7 @@ export function mountChamberRatingActivity(
         const motion = document.createElement("div");
         motion.className = "assembly-rating-activity-motion";
         const pointsText = document.createElement("span");
+        pointsText.dataset.votePoints = "";
         const warningText = document.createElement("span");
         warningText.dataset.warning = "";
         motion.append(pointsText, warningText);
@@ -81,6 +85,14 @@ export function mountChamberRatingActivity(
           ? `Опомена! ×${ratingNumber.format(total.warnings)}`
           : "Опомена!";
       notice.anchor.dataset.ratingGlow = increase.warnings ? "warning" : "vote";
+      if (
+        increase.points !== null &&
+        target !== layer &&
+        target.parentElement
+      ) {
+        notice.sparks?.remove();
+        notice.sparks = playArtworkVoteSparks(target.parentElement);
+      }
       if (target === layer)
         worldGlows.set(memberId, getComputedStyle(notice.anchor).color);
       delete notice.motion.dataset.ending;

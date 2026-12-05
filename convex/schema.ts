@@ -1,10 +1,31 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { hallOwnVote, pollFields } from "./hallPollValidators";
 
 const deputy = { term: v.number(), memberId: v.string() };
 const votingWeek = { weekStart: v.optional(v.number()) };
 
 export default defineSchema({
+  hallPolls: defineTable(pollFields).index("by_status_and_next_refresh_at", [
+    "status",
+    "nextRefreshAt",
+  ]),
+  hallPollTotals: defineTable({
+    pollId: v.id("hallPolls"),
+    counts: v.array(v.number()),
+  }).index("by_poll_id", ["pollId"]),
+  hallPublication: defineTable({
+    key: v.literal("current"),
+    pollId: v.id("hallPolls"),
+  }).index("by_key", ["key"]),
+  hallVoteLocks: defineTable({
+    source: v.union(v.literal("browser"), v.literal("network")),
+    key: v.string(),
+    expiresAt: v.number(),
+    ownVote: v.optional(hallOwnVote),
+  })
+    .index("by_source_key", ["source", "key"])
+    .index("by_expires_at", ["expiresAt"]),
   ratingGuests: defineTable({
     credentialHash: v.string(),
     challengeHash: v.optional(v.string()),

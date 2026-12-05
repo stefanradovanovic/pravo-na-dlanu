@@ -5,6 +5,7 @@ import { centralHallParquet, centralHallRug } from "./central-hall-floor";
 import { doorwaySignFrameHeight } from "./doorway-sign";
 import {
   createHallWalk,
+  hallDisplayZ,
   hallDoorOpening,
   hallDoorPillars,
   hallDoorPlaque,
@@ -823,11 +824,11 @@ export function buildCentralHall(redraw: () => void) {
   }
 
   // Freestanding display in front of the far doors, between the two flagpoles.
-  origin(0, -10.51);
+  origin(0, hallDisplayZ);
   block("screenCase", 0, 0.053, 0, 4.7, 0.106, 0.36);
   block("screenCase", 0, 1.363, 0, 4.66, 2.52, 0.11);
   shape(plane, "screen", 0, 1.389, 0.056, 4.61, 2.44, 1);
-  walk.addBox(0, -10.51, 4.7, 0.36);
+  walk.addBox(0, hallDisplayZ, 4.7, 0.36);
 
   for (const [geometry, byFinish] of batches) {
     for (const [finish, instances] of byFinish) {
@@ -848,6 +849,7 @@ export function buildCentralHall(redraw: () => void) {
   return {
     group,
     walk,
+    setRefreshCaption: display.setRefreshCaption,
     dispose() {
       active = false;
       group.removeFromParent();

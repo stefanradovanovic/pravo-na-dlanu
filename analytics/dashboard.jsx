@@ -15,6 +15,7 @@ import { buttonVariants } from "../src/components/ui/button";
 import { votingDay } from "../src/lib/assembly-voting-week";
 import { period, statusAt } from "../src/lib/live-voting";
 import { Controls } from "./controls.jsx";
+import { HallPollControls } from "./hall-polls.jsx";
 
 const number = new Intl.NumberFormat("sr-Cyrl-RS");
 const analyticsUrl =
@@ -26,6 +27,7 @@ const sections = [
   { id: "site-usage", label: "Лимит сајта", icon: Gauge },
   { id: "limits", label: "Лимити по кориснику", icon: Users },
   { id: "message", label: "Обавештење", icon: Megaphone },
+  { id: "hall-polls", label: "Анкете у холу", icon: Vote },
 ];
 
 function Sidebar({ ready }) {
@@ -283,6 +285,7 @@ function Dashboard() {
         ) : (
           !stale && <p role="status">Учитавање подешавања…</p>
         )}
+        <HallPollControls />
       </main>
     </div>
   );

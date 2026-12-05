@@ -63,10 +63,12 @@ function loadTurnstile() {
 
 export function Turnstile({
   siteKey,
+  action = assemblyRatingAction,
   onToken,
   onFailure,
 }: {
   siteKey: string;
+  action?: string;
   onToken: (token: string) => void;
   onFailure: () => void;
 }) {
@@ -92,7 +94,7 @@ export function Turnstile({
         if (disposed || !node) return;
         const widget = api.render(node, {
           sitekey: siteKey,
-          action: assemblyRatingAction,
+          action,
           language: "sr",
           size: node.clientWidth >= 300 ? "normal" : "compact",
           appearance: "interaction-only",
@@ -115,7 +117,7 @@ export function Turnstile({
       disposed = true;
       remove?.();
     };
-  }, [siteKey]);
+  }, [action, siteKey]);
 
   return <div ref={container} />;
 }

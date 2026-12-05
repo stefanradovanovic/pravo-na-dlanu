@@ -169,7 +169,7 @@ export function paintDeputyCard(
   ctx: CanvasRenderingContext2D,
   member: ChamberCard,
   artwork: CardArtwork,
-  stats?: CardStats,
+  footer?: CardStats | { votes: number },
   detailPortrait?: HTMLImageElement,
   bottomRadius?: number,
 ) {
@@ -344,9 +344,27 @@ export function paintDeputyCard(
   }
   ctx.fillStyle = "#c89585";
   ctx.fillRect(26, 220, 140, 0.8);
-  paintCardStats(ctx, stats);
-  if (member.office) {
-    label(member.office.toLocaleUpperCase("sr"), 96, 258, 7.5, 154, "#efd4c9");
+  if (footer && "votes" in footer) {
+    label(
+      `Гласова: ${numberFormat.format(footer.votes)}`,
+      cardWidth / 2,
+      245,
+      12,
+      150,
+      "#efd4c9",
+    );
+  } else {
+    paintCardStats(ctx, footer);
+    if (member.office) {
+      label(
+        member.office.toLocaleUpperCase("sr"),
+        96,
+        258,
+        7.5,
+        154,
+        "#efd4c9",
+      );
+    }
   }
   shield(ctx, bottomRadius);
   ctx.lineJoin = "round";

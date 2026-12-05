@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createPlaneOverlayProjection } from "./plane-overlay";
 
 type StripEdge = { top: THREE.Vector3; bottom: THREE.Vector3 };
 
@@ -23,12 +24,9 @@ export function mountTickerLayer(
 
   const viewProjection = new THREE.Matrix4();
   const previousProjection = new THREE.Matrix4();
-  const toPixels = new THREE.Matrix4();
-  const fromStrip = new THREE.Matrix4();
-  const transform = new THREE.Matrix4();
+  const projection = createPlaneOverlayProjection();
   const across = new THREE.Vector3();
   const down = new THREE.Vector3();
-  const normal = new THREE.Vector3(0, 0, 1);
   const projected = new THREE.Vector3();
   const projectedBounds = new THREE.Box3();
   const clipBounds = new THREE.Box3(
@@ -85,25 +83,16 @@ export function mountTickerLayer(
         // End just in front of the LED surface so it cannot occlude itself.
         raycaster.far = raycaster.ray.direction.length() - 0.025;
         raycaster.ray.direction.normalize();
-        if (raycaster.intersectObjects(meshes, false, hits).length) return false;
+        if (raycaster.intersectObjects(meshes, false, hits).length)
+          return false;
       }
     }
 
-    // Map each section of the curved screen from local pixels to the camera's
-    // clip space, then to CSS pixels. Keep the perspective divisor in W.
-    toPixels.set(
-      width / 2, 0, 0, width / 2,
-      0, -height / 2, 0, height / 2,
-      0, 0, 0, 0,
-      0, 0, 0, 1,
-    );
+    projection.setViewport(viewProjection, width, height);
     for (const { left, right, frame } of strips) {
       across.subVectors(right.top, left.top).divideScalar(stripWidth);
       down.subVectors(left.bottom, left.top).divideScalar(imageHeight);
-      fromStrip.makeBasis(across, down, normal).setPosition(left.top);
-      transform.multiplyMatrices(toPixels, viewProjection).multiply(fromStrip);
-      transform.elements[10] = 1;
-      frame.style.transform = `matrix3d(${transform.elements.join(",")})`;
+      frame.style.transform = projection.cssTransform(left.top, across, down);
       if (!frame.style.transform) return false;
     }
     return true;
@@ -129,7 +118,10 @@ export function mountTickerLayer(
         stripWidth = screenWidth / strips.length;
       }
       camera.updateMatrixWorld();
-      viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      viewProjection.multiplyMatrices(
+        camera.projectionMatrix,
+        camera.matrixWorldInverse,
+      );
       if (
         imageChanged ||
         width !== projectedWidth ||
@@ -145,7 +137,10 @@ export function mountTickerLayer(
       if (canProject && styledImage !== nextImage) {
         styledImage = nextImage;
         const url = nextImage.toDataURL();
-        layer.style.setProperty("--assembly-ticker-travel", `${-nextImage.width}px`);
+        layer.style.setProperty(
+          "--assembly-ticker-travel",
+          `${-nextImage.width}px`,
+        );
         layer.style.setProperty("--assembly-ticker-duration", `${duration}ms`);
         strips.forEach(({ frame, scroll }, index) => {
           frame.style.width = `${stripWidth}px`;
@@ -157,7 +152,8 @@ export function mountTickerLayer(
       }
       layer.hidden = !canProject;
       if (canProject && synchronize) {
-        for (const animation of layer.getAnimations?.({ subtree: true }) ?? []) {
+        for (const animation of layer.getAnimations?.({ subtree: true }) ??
+          []) {
           animation.startTime = startedAt;
         }
       }

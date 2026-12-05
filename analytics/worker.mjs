@@ -1,5 +1,6 @@
 import { votingDay } from "../src/lib/assembly-voting-week.ts";
 import { dailyLimits, validLimits } from "../convex/ratingContract.ts";
+import { hallPollControlPath } from "../convex/hallPollContract.ts";
 import { DurableObject } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import html from "./dashboard.html";
@@ -51,6 +52,51 @@ export async function route(request, env, authorize = allowed) {
       status: 403,
       headers: { "Cache-Control": "no-store" },
     });
+  if (pathname === base + "/hall-polls") {
+    if (
+      !["GET", "POST"].includes(request.method) ||
+      !(await authorize(request, env)) ||
+      (request.method === "POST" &&
+        (request.headers.get("Origin") !== origin ||
+          request.headers.get("Content-Type") !== "application/json"))
+    )
+      return deny();
+    const headers = { "Cache-Control": "private, no-store" };
+    if (!env.VOTING_ORIGIN || !env.ASSEMBLY_CONTROL_KEY)
+      return new Response(null, { status: 503, headers });
+    if (Number(request.headers.get("Content-Length")) > 8192)
+      return new Response(null, { status: 413, headers });
+    const body =
+      request.method === "GET"
+        ? JSON.stringify({ operation: "list" })
+        : await request.text();
+    if (new TextEncoder().encode(body).byteLength > 8192)
+      return new Response(null, { status: 413, headers });
+    try {
+      const response = await fetch(
+        new URL(hallPollControlPath, env.VOTING_ORIGIN),
+        {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + env.ASSEMBLY_CONTROL_KEY,
+            "Content-Type": "application/json",
+          },
+          body,
+          redirect: "manual",
+          signal: AbortSignal.timeout(10_000),
+        },
+      );
+      if (response.status >= 300 && response.status < 400)
+        return new Response(null, { status: 503, headers });
+      return new Response(response.body, {
+        status: response.status,
+        headers: { ...headers, "Content-Type": "application/json" },
+      });
+    } catch (error) {
+      console.error("Hall poll dashboard request failed", error);
+      return new Response(null, { status: 503, headers });
+    }
+  }
   if (pathname === base + "/settings" && request.method === "POST") {
     if (
       request.headers.get("Origin") !== origin ||

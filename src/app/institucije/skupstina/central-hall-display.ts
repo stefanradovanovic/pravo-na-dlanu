@@ -36,10 +36,14 @@ export function centralHallDisplay(redraw: () => void) {
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.fillText("НАРОДНА СКУПШТИНА", width / 2, height * 0.78);
+  const captionY = Math.round(height * 0.13);
+  const captionTop = captionY - 24;
+  const captionBackground = context.getImageData(0, captionTop, width, 48);
 
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
+  let captionText = "";
 
   // Public-domain official emblems, rasterized locally from Wikimedia Commons.
   // https://commons.wikimedia.org/wiki/File:Emblem_of_the_National_Assembly_of_Serbia.svg
@@ -73,6 +77,16 @@ export function centralHallDisplay(redraw: () => void) {
 
   return {
     texture,
+    setRefreshCaption(text: string) {
+      if (captionText === text) return;
+      captionText = text;
+      context.putImageData(captionBackground, 0, captionTop);
+      context.font = "700 34px Arial, sans-serif";
+      context.fillStyle = "#fff0de";
+      if (text) context.fillText(text, width / 2, captionY, width * 0.58);
+      texture.needsUpdate = true;
+      redraw();
+    },
     dispose() {
       emblem.onload = arms.onload = null;
       texture.dispose();
