@@ -21,9 +21,11 @@ import {
   type ChamberPlace,
   type ChamberOccupant,
 } from "./chamber-interior";
-import { mountVotingTicker } from "./chamber-ticker";
+import { mountHallTicker, mountVotingTicker } from "./chamber-ticker";
 import { buildCentralHall } from "./central-hall";
 import {
+  hallAnnouncement,
+  hallDisplayPlaque,
   hallDoorOpening,
   hallDoorPlaque,
   hallEyeHeight,
@@ -120,7 +122,8 @@ export function mountChamber(
   const standingPoint = new THREE.Vector3();
   let hall: ReturnType<typeof buildCentralHall> | undefined;
   let hallRoom: ReturnType<typeof doorway.attach> | undefined;
-  let hallSign: ReturnType<typeof mountDoorwaySign> | undefined;
+  let hallTicker: ReturnType<typeof mountHallTicker> | undefined;
+  const hallSigns: ReturnType<typeof mountDoorwaySign>[] = [];
   let arrivingFromDoor: "hall" | "chamber" | undefined;
   let inHall = false;
   let onBalcony = false;
@@ -256,7 +259,10 @@ export function mountChamber(
       return;
     }
     arrivingFromDoor = undefined;
-    if (inHall) renderer.shadowMap.needsUpdate = true;
+    if (inHall) {
+      hallTicker?.pause();
+      renderer.shadowMap.needsUpdate = true;
+    }
     inHall = false;
     walkingEyeHeight = viewerEyeHeight;
     camera.fov = 52;
@@ -352,7 +358,16 @@ export function mountChamber(
       reflectedLight.position.set(5, 4, -9);
       hallScene.add(daylight, reflectedLight);
       hallRoom = doorway.attach(hallScene, hallDoorOpening);
-      hallSign = mountDoorwaySign(hallScene, "ВЕЛИКА САЛА", hallDoorPlaque);
+      for (const plaque of [hallDoorPlaque, hallDisplayPlaque]) {
+        hallSigns.push(mountDoorwaySign(hallScene, "ВЕЛИКА САЛА", plaque));
+      }
+      hallTicker = mountHallTicker(
+        hallScene,
+        activityLayer,
+        hallAnnouncement,
+        renderer.capabilities.maxTextureSize,
+        requestDraw,
+      );
     }
     return hallRoom;
   }
@@ -375,6 +390,7 @@ export function mountChamber(
     inHall = !inHall;
     pausedWalking = false;
     if (inHall) ticker?.pause();
+    else hallTicker?.pause();
     arrivingFromDoor = inHall ? "hall" : "chamber";
     renderer.shadowMap.needsUpdate = true;
     cards?.hover(null);
@@ -422,33 +438,30 @@ export function mountChamber(
     return true;
   }
 
-  function positionDoorwayMarker() {
-    const sign = inHall ? hallSign : chamberSign;
-    if (!sign) return;
-    const { width, height, position } = sign;
-    const behindMarker = camera.position.z >= position.z;
+  function positionDoorwayMarker(sign: ReturnType<typeof mountDoorwaySign>) {
+    const { facing, width, height, position } = sign;
+    if ((camera.position.z - position.z) * facing <= 0) return false;
     markerPosition.copy(position).project(camera);
     const x = ((markerPosition.x + 1) * viewportWidth) / 2;
     const y = ((1 - markerPosition.y) * viewportHeight) / 2;
-    doorwayMarker.hidden =
-      onBalcony ||
-      behindMarker ||
+    if (
       Math.abs(markerPosition.z) >= 1 ||
       x < 68 ||
       x > viewportWidth - 68 ||
       y < 90 ||
-      y > viewportHeight - 44;
-    if (!doorwayMarker.hidden) {
-      markerTopLeft
-        .set(-width / 2, position.y + height / 2, position.z)
-        .project(camera);
-      markerBottomRight
-        .set(width / 2, position.y - height / 2, position.z)
-        .project(camera);
-      doorwayMarker.style.width = `${Math.round((Math.abs(markerTopLeft.x - markerBottomRight.x) * viewportWidth) / 2)}px`;
-      doorwayMarker.style.height = `${Math.round((Math.abs(markerTopLeft.y - markerBottomRight.y) * viewportHeight) / 2)}px`;
-      doorwayMarker.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-    }
+      y > viewportHeight - 44
+    )
+      return false;
+    markerTopLeft
+      .set((-facing * width) / 2, position.y + height / 2, position.z)
+      .project(camera);
+    markerBottomRight
+      .set((facing * width) / 2, position.y - height / 2, position.z)
+      .project(camera);
+    doorwayMarker.style.width = `${Math.round((Math.abs(markerTopLeft.x - markerBottomRight.x) * viewportWidth) / 2)}px`;
+    doorwayMarker.style.height = `${Math.round((Math.abs(markerTopLeft.y - markerBottomRight.y) * viewportHeight) / 2)}px`;
+    doorwayMarker.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    return true;
   }
 
   function renderFrame(inMotion: boolean) {
@@ -463,7 +476,11 @@ export function mountChamber(
     const room = inHall && hallRoom ? hallRoom : chamberRoom;
     doorway.update(camera, room, inHall ? prepareChamber : prepareHall);
     renderer.render(room.scene, camera);
-    positionDoorwayMarker();
+    doorwayMarker.hidden =
+      onBalcony ||
+      !(inHall
+        ? hallSigns.some(positionDoorwayMarker)
+        : positionDoorwayMarker(chamberSign));
   }
 
   function draw() {
@@ -520,8 +537,16 @@ export function mountChamber(
     }
     camera.rotation.set(viewPitch, viewHeading, 0, "YXZ");
     if (inHall) {
-      renderFrame(turning || walkingMotion);
-      if (turning || walkingMotion) requestDraw();
+      const moving = turning || walkingMotion;
+      const tickerDelay = hallTicker?.update(now, camera, {
+        settled: !moving,
+        cardsMoving: false,
+        reduce: reducedMotion.matches,
+      });
+      renderFrame(moving);
+      if (moving) requestDraw();
+      else if (tickerDelay !== undefined)
+        tickerTimer = window.setTimeout(requestDraw, tickerDelay);
       return;
     }
     if (!cards) return;
@@ -591,11 +616,7 @@ export function mountChamber(
   let week = assemblyVotingWeek(Date.now());
   function updateClock() {
     window.clearTimeout(clockTimer);
-    if (document.hidden) {
-      window.clearTimeout(tickerTimer);
-      ticker?.pause();
-      return;
-    }
+    if (document.hidden) return;
     const now = Date.now();
     if (now < week.startsAt || now >= week.endsAt)
       week = assemblyVotingWeek(now);
@@ -607,12 +628,20 @@ export function mountChamber(
     requestDraw();
     clockTimer = window.setTimeout(updateClock, minuteMs - (now % minuteMs));
   }
-  if (!assemblyVotingPaused) {
-    updateClock();
-    document.addEventListener("visibilitychange", updateClock);
+  function onVisibilityChange() {
+    stopWalking();
+    if (!assemblyVotingPaused) updateClock();
+    if (document.hidden) {
+      window.clearTimeout(tickerTimer);
+      ticker?.pause();
+      hallTicker?.pause();
+    } else if (inHall) {
+      requestDraw();
+    }
   }
+  if (!assemblyVotingPaused) updateClock();
   window.addEventListener("blur", stopWalking);
-  document.addEventListener("visibilitychange", stopWalking);
+  document.addEventListener("visibilitychange", onVisibilityChange);
   reducedMotion.addEventListener("change", requestDraw);
 
   return {
@@ -747,8 +776,7 @@ export function mountChamber(
     dispose() {
       doorwayMarker.hidden = true;
       observer.disconnect();
-      document.removeEventListener("visibilitychange", updateClock);
-      document.removeEventListener("visibilitychange", stopWalking);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("blur", stopWalking);
       reducedMotion.removeEventListener("change", requestDraw);
       window.clearTimeout(clockTimer);
@@ -758,7 +786,8 @@ export function mountChamber(
       cards?.dispose();
       doorway.dispose();
       chamberSign.dispose();
-      hallSign?.dispose();
+      for (const sign of hallSigns) sign.dispose();
+      hallTicker?.dispose();
       hall?.dispose();
       interior.dispose();
       ticker?.dispose();

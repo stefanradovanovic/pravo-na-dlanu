@@ -32,7 +32,20 @@ test("the central hall and Assembly share a walk-through doorway", async ({
   await hall.getByRole("button", { name: "Шетња", exact: true }).click();
   const scene = page.locator("canvas[data-walking=true]");
   await expect(scene).toBeVisible();
-  for (let turn = 0; turn < 36; turn++) await scene.press("ArrowRight");
+  const turnAround = () =>
+    scene.evaluate((canvas) => {
+      canvas.focus({ preventScroll: true });
+      // Queue the turn together so software WebGL can draw the final view once.
+      for (let turn = 0; turn < 36; turn++) {
+        canvas.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+        );
+      }
+      return new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve()),
+      );
+    });
+  await turnAround();
   const hallDoorView = testInfo.outputPath("assembly-through-hall-doors.png");
   await scene.screenshot({ path: hallDoorView });
   await testInfo.attach("Assembly through the hall doors", {
@@ -41,14 +54,15 @@ test("the central hall and Assembly share a walk-through doorway", async ({
 
   await page.keyboard.down("w");
   try {
-    await expect(page).toHaveURL(/#sala-3d$/);
+    // Software WebGL can take longer to walk the full length of the hall.
+    await expect(page).toHaveURL(/#sala-3d$/, { timeout: 30_000 });
     await expect(chamber).toBeVisible();
   } finally {
     await page.keyboard.up("w");
   }
   await expect(scene).toBeVisible();
   for (let step = 0; step < 12; step++) await scene.press("w");
-  for (let turn = 0; turn < 36; turn++) await scene.press("ArrowRight");
+  await turnAround();
   const chamberDoorView = testInfo.outputPath(
     "hall-through-assembly-doors.png",
   );
@@ -82,7 +96,7 @@ test("the central hall and Assembly share a walk-through doorway", async ({
   expect(renderingErrors).toEqual([]);
 });
 
-test("both hall entries share the center view and the return plaque opens Čupić’s seat", async ({
+test("both hall entries share the center view and both return plaques open Čupić’s seat", async ({
   page,
 }, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -105,9 +119,24 @@ test("both hall entries share the center view and the return plaque opens Čupi�
     hall.getByRole("button", { name: "Шетња", exact: true }),
   ).toHaveAttribute("aria-pressed", "false");
 
-  await expect(hall.locator(".assembly-ticker-layer")).toBeHidden();
   const hallScene = hall.locator(".assembly-seat-scene");
   await expect(hallScene).toBeFocused();
+  await expect(hallScene).toHaveAccessibleDescription(
+    "Ко ће бити премијер Републике Србије?",
+  );
+  const tickerLayer = hall.locator(".assembly-ticker-layer");
+  await expect(tickerLayer).toBeHidden();
+  if (testInfo.project.use.hasTouch) {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(tickerLayer).toBeVisible();
+    const strip = tickerLayer.locator(".assembly-ticker-scroll");
+    const transform = () =>
+      strip.evaluate((element) => getComputedStyle(element).transform);
+    const initialTransform = await transform();
+    await expect.poll(transform).not.toBe(initialTransform);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(tickerLayer).toBeHidden();
+  }
   await expect(hall.locator("canvas[data-walking=true]")).toHaveCount(0);
   await hall.screenshot({
     path: testInfo.outputPath("centre-of-main-hall.png"),
@@ -116,13 +145,16 @@ test("both hall entries share the center view and the return plaque opens Čupi�
     name: "Велика сала",
     exact: true,
   });
-  await expect(chamberButton).toBeHidden();
-  for (let turn = 0; turn < 36; turn++) await hallScene.press("ArrowRight");
   await expect(chamberButton).toBeVisible();
+  const displayPlaqueBounds = await chamberButton.boundingBox();
+  for (let turn = 0; turn < 18; turn++) await hallScene.press("ArrowRight");
+  await expect(chamberButton).toBeHidden();
+  for (let turn = 0; turn < 18; turn++) await hallScene.press("ArrowRight");
+  await expect(chamberButton).toBeVisible();
+  expect(await chamberButton.boundingBox()).not.toEqual(displayPlaqueBounds);
   await hall.screenshot({
     path: testInfo.outputPath("assembly-doorway-marker.png"),
   });
-  const portalPlaqueBounds = await chamberButton.boundingBox();
   await chamberButton.press("Enter");
   await expect(page).toHaveURL(/#sala-3d$/);
   await expect(chamber).toHaveAccessibleDescription(
@@ -135,16 +167,22 @@ test("both hall entries share the center view and the return plaque opens Čupi�
   ).toHaveAttribute("aria-pressed", "false");
 
   await chamber.getByRole("button", { name: "Назад на мапу" }).click();
-  await page.getByRole("button", { name: "Централни хол", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Централни хол", exact: true })
+    .click();
   await expect(page).toHaveURL(/#centralni-hol$/);
   await expect(
     hall.getByRole("button", { name: "Шетња", exact: true }),
   ).toHaveAttribute("aria-pressed", "false");
 
-  await expect(chamberButton).toBeHidden();
-  for (let turn = 0; turn < 36; turn++) await hallScene.press("ArrowRight");
   await expect(chamberButton).toBeVisible();
   await expect
     .poll(() => chamberButton.boundingBox())
-    .toEqual(portalPlaqueBounds);
+    .toEqual(displayPlaqueBounds);
+  if (testInfo.project.use.hasTouch) await chamberButton.tap();
+  else await chamberButton.click();
+  await expect(page).toHaveURL(/#sala-3d$/);
+  await expect(chamber).toHaveAccessibleDescription(
+    /Чупић Александар · Председавајући сто/,
+  );
 });

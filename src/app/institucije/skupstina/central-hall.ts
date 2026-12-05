@@ -6,16 +6,17 @@ import { doorwaySignFrameHeight } from "./doorway-sign";
 import {
   createHallWalk,
   hallDoorOpening,
+  hallDoorPillars,
   hallDoorPlaque,
   hallDoorWidth,
   hallHalfLength as halfLength,
   hallHalfWidth as halfWidth,
+  hallTickerMount,
 } from "./central-hall-layout";
 
 const ceilingHeight = 11.35;
 const quarterTurn = Math.PI / 2;
 const doorColumnOffset = 1.38;
-const doorColumnDiameter = 0.51;
 
 function archRing(innerRadius: number) {
   const outline = new THREE.Shape();
@@ -469,7 +470,7 @@ export function buildCentralHall(redraw: () => void) {
     panel(
       0,
       (plaqueTop + corniceBottom) / 2,
-      2 * doorColumnOffset - doorColumnDiameter - 2 * panelGap,
+      2 * doorColumnOffset - hallDoorPillars.diameter - 2 * panelGap,
       corniceBottom - plaqueTop - 2 * panelGap,
     );
     for (const side of [-1, 1]) {
@@ -665,20 +666,34 @@ export function buildCentralHall(redraw: () => void) {
       pier(sign * 3.01, 0.88);
       pier(sign * 6.59, 0.98);
       column(
-        sign * (side === 1 ? doorColumnOffset : 1.94),
+        sign *
+          (side === 1 ? doorColumnOffset : hallDoorPillars.displaySideOffset),
         4.26,
-        0.32,
-        doorColumnDiameter,
+        hallDoorPillars.depth,
+        hallDoorPillars.diameter,
       );
+      if (side === -1) {
+        block(
+          "screenCase",
+          sign * hallDoorPillars.displaySideOffset,
+          hallTickerMount.y + 0.13,
+          hallTickerMount.frontOfPillars - 0.01,
+          0.24,
+          0.49,
+          0.18,
+        );
+      }
       sconce(sign * 2.5, 3.84);
     }
     block("plaster", 0, 4.89, -0.016, portalWidth, 0.96, 0.22);
     block("cream", 0, 5.1, 0.19, 5.26, 0.14, 0.38);
     galleryOpening(0, 2.14, 5.26);
-    shape(shaft, "bronze", 0, 4.77, 0.17, 0.27, 0.075, 0.27, quarterTurn);
-    shape(shaft, "cream", 0, 4.77, 0.215, 0.22, 0.022, 0.22, quarterTurn);
-    block("darkWood", 0, 4.8, 0.233, 0.014, 0.075, 0.014);
-    shape(box, "darkWood", 0.024, 4.765, 0.233, 0.055, 0.014, 0.014, 0, -0.3);
+    if (side === 1) {
+      shape(shaft, "bronze", 0, 4.77, 0.17, 0.27, 0.075, 0.27, quarterTurn);
+      shape(shaft, "cream", 0, 4.77, 0.215, 0.22, 0.022, 0.22, quarterTurn);
+      block("darkWood", 0, 4.8, 0.233, 0.014, 0.075, 0.014);
+      shape(box, "darkWood", 0.024, 4.765, 0.233, 0.055, 0.014, 0.014, 0, -0.3);
+    }
     cornice(halfWidth * 2);
   }
 
