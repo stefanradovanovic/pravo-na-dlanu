@@ -1,8 +1,8 @@
 "use client";
 
-import { useVotingWindow, votingNow } from "../use-voting-hours";
+import { useVotingWindow } from "../use-voting-hours";
 import { useAssemblySnapshot } from "../use-assembly-snapshot";
-import { useLocalStandings, useLocalWindowStandings } from "../local-standings";
+import { useLocalStandings } from "../local-standings";
 import { Trophy } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -13,21 +13,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type {
-  AssemblySnapshot,
-  LastWindowSnapshot,
-} from "@/lib/assembly-snapshot";
-import { windows } from "@/lib/live-voting";
 import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
 import { ratingScores } from "../../../../../convex/ratingContract";
 
 import { pausedRanking, ratingNumber } from "../rating-client";
 import {
   rankDeputies,
-  rankSessionDeputies,
   type RankingMember,
 } from "../deputy-ranking";
 import { useVotingWeek } from "../use-voting-week";
+import { useWindowRanking } from "../use-window-ranking";
 import "./rating-ranking.css";
 
 const averageRatingFormat = new Intl.NumberFormat("sr-Cyrl-RS", {
@@ -227,101 +222,6 @@ function RefreshCountdown({ at }: { at?: number }) {
   );
 }
 
-function resolveWindowRanking(
-  snapshot: AssemblySnapshot | undefined,
-  lastWindow: LastWindowSnapshot | undefined,
-  voting: ReturnType<typeof useVotingWindow>,
-) {
-  const windowSnapshot = snapshot?.votingWindow ? snapshot : lastWindow;
-  const schedule = voting?.schedule;
-  const now = votingNow();
-  const latest = schedule?.on
-    ? windows(schedule, schedule.on).findLast(({ start }) => start <= now)
-    : undefined;
-  const published = windowSnapshot?.votingWindow;
-  const windowId = schedule?.windowId;
-  const sameWindow =
-    windowId === undefined ||
-    published?.windowId === undefined ||
-    windowId === published.windowId;
-  const matchesWindow =
-    published && (!latest || (sameWindow && published.endsAt > latest.start));
-  const previousEnd =
-    published && published.endsAt <= now ? published.endsAt : 0;
-  const period = matchesWindow
-    ? {
-        ...published,
-        endsAt: Math.max(published.endsAt, latest?.end ?? published.endsAt),
-        asOf: windowSnapshot?.asOf ?? windowSnapshot?.updatedAt,
-      }
-    : latest && {
-        startsAt: Math.max(latest.start, previousEnd),
-        endsAt: latest.end,
-        totals: [],
-        windowId,
-      };
-  const final = Boolean(
-    matchesWindow &&
-    windowSnapshot &&
-    !voting?.open &&
-    published.endsAt <= now &&
-    (windowSnapshot.asOf ?? windowSnapshot.updatedAt) >= published.endsAt,
-  );
-  return {
-    period,
-    updatedAt: matchesWindow ? windowSnapshot?.updatedAt : undefined,
-    final,
-  };
-}
-
-function WindowRanking({
-  term,
-  memberNames,
-  session,
-  hasSnapshot,
-  unavailable,
-  renderName,
-}: {
-  term: number;
-  memberNames: ReadonlyMap<string, string>;
-  session: ReturnType<typeof resolveWindowRanking>;
-  hasSnapshot: boolean;
-  unavailable?: boolean;
-  renderName: NonNullable<RankingProps["renderName"]>;
-}) {
-  const { period, updatedAt, final } = session;
-  const matchesWindow = updatedAt !== undefined;
-  const totals = useLocalWindowStandings(term, period);
-  const ranked = totals?.length
-    ? rankSessionDeputies(totals, memberNames)
-    : undefined;
-  let message: string | undefined;
-  if (period && !matchesWindow) {
-    message = ranked
-      ? "Приказани су ваши гласови и опомене до прве објаве резултата."
-      : "Резултати овог термина још нису објављени.";
-  } else if (!ranked) {
-    message = matchesWindow
-      ? "У овом термину нема гласова ни опомена."
-      : unavailable
-        ? "Резултати термина тренутно нису доступни."
-        : hasSnapshot
-          ? "Још нема објављених резултата по термину."
-          : "Учитавање…";
-  }
-  const details = message && <p role="status">{message}</p>;
-  return ranked ? (
-    <RankingTable
-      ranked={ranked}
-      renderName={renderName}
-      markWinners={final}
-      details={details}
-    />
-  ) : (
-    details
-  );
-}
-
 function WeeklyRanking({
   ranked,
   failed,
@@ -353,10 +253,13 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
   const view = selectedView ?? (voting?.open ? "window" : "weekly");
   const [archiveWeek, setArchiveWeek] = useState<string>();
   const current = useAssemblySnapshot(term, currentWeek);
-  const session = resolveWindowRanking(
-    current.data,
-    current.lastWindow,
-    voting,
+  const memberNames = useMemo(
+    () => new Map(members.map(({ id, name }) => [id, name])),
+    [members],
+  );
+  const session = useWindowRanking(term, memberNames, current, voting);
+  const sessionDetails = session.message && (
+    <p role="status">{session.message}</p>
   );
   const sessionPeriod = session.period;
   const weeklyStatus =
@@ -397,10 +300,6 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
   );
   const archivedTotals = archive.data?.totals;
   const { totals } = useLocalStandings(current.data);
-  const memberNames = useMemo(
-    () => new Map(members.map(({ id, name }) => [id, name])),
-    [members],
-  );
   const rankingName = (memberId: string, name: string) =>
     memberNames.has(memberId)
       ? (renderName ?? memberLink)(memberId, name)
@@ -481,14 +380,16 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
         <TabsTrigger value="history">Архива</TabsTrigger>
       </TabsList>
       <TabsContent value="window" className="assembly-ranking-content">
-        <WindowRanking
-          term={term}
-          memberNames={memberNames}
-          session={session}
-          hasSnapshot={Boolean(current.data)}
-          unavailable={current.failed}
-          renderName={rankingName}
-        />
+        {session.ranked ? (
+          <RankingTable
+            ranked={session.ranked}
+            renderName={rankingName}
+            markWinners={session.final}
+            details={sessionDetails}
+          />
+        ) : (
+          sessionDetails
+        )}
       </TabsContent>
       <TabsContent value="weekly" className="assembly-ranking-content">
         <WeeklyRanking

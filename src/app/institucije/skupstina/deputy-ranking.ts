@@ -115,3 +115,11 @@ export function rankSessionDeputies(
     totals,
   );
 }
+
+export function topRankedDeputies(ranked: ReturnType<typeof rankDeputies>) {
+  return ranked
+    .slice(0, 5)
+    .flatMap(({ memberId, name, place, netPoints }) =>
+      place === null ? [] : [{ memberId, name, place, netPoints }],
+    );
+}

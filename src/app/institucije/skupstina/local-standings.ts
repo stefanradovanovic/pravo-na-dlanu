@@ -173,7 +173,10 @@ export function useLocalWindowStandings(
   window: WindowStandings | undefined,
 ) {
   const entries = useRatingChanges();
-  return window && localWindowTotals(term, window, entries);
+  return useMemo(
+    () => window && localWindowTotals(term, window, entries),
+    [term, window, entries],
+  );
 }
 
 export function useLocalStandings(data: AssemblySnapshot | undefined) {

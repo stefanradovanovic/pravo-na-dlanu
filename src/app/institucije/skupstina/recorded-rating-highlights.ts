@@ -2,15 +2,21 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { votingNow } from "./use-voting-hours";
+import type { RatingKind } from "../../../../convex/ratingContract";
 
-type VoteHighlight = { term: number; memberId: string; until: number };
+type RatingHighlight = {
+  term: number;
+  memberId: string;
+  kind: RatingKind;
+  until: number;
+};
 const storageKey = "assembly-vote-highlights";
-const empty: VoteHighlight[] = [];
+const empty: RatingHighlight[] = [];
 const listeners = new Set<() => void>();
 let highlights = empty;
 let timer: number | undefined;
 
-function replace(next: VoteHighlight[]) {
+function replace(next: RatingHighlight[]) {
   window.clearTimeout(timer);
   const now = votingNow();
   highlights = next.filter(({ until }) => until > now);
@@ -33,34 +39,40 @@ function replace(next: VoteHighlight[]) {
 
 if (typeof window !== "undefined") {
   try {
-    const saved: VoteHighlight[] = JSON.parse(
-      sessionStorage.getItem(storageKey) ?? "[]",
-    );
+    const saved: (Omit<RatingHighlight, "kind"> & { kind?: RatingKind })[] =
+      JSON.parse(sessionStorage.getItem(storageKey) ?? "[]");
     replace(
-      saved.filter(
-        (entry) =>
-          entry &&
-          Number.isSafeInteger(entry.term) &&
-          typeof entry.memberId === "string" &&
-          Number.isSafeInteger(entry.until),
-      ),
+      saved
+        .filter(
+          (entry) =>
+            entry &&
+            Number.isSafeInteger(entry.term) &&
+            typeof entry.memberId === "string" &&
+            Number.isSafeInteger(entry.until) &&
+            (entry.kind === undefined ||
+              entry.kind === "vote" ||
+              entry.kind === "warning"),
+        )
+        .map((entry) => ({ ...entry, kind: entry.kind ?? "vote" })),
     );
   } catch {
     // Ignore unavailable or invalid session data.
   }
 }
 
-export function recordVoteHighlight(
+export function recordRatingHighlight(
   term: number,
   memberId: string,
+  kind: RatingKind,
   until: number | null,
 ) {
   if (until === null) return;
   replace([
     ...highlights.filter(
-      (item) => item.term !== term || item.memberId !== memberId,
+      (item) =>
+        item.term !== term || item.memberId !== memberId || item.kind !== kind,
     ),
-    { term, memberId, until },
+    { term, memberId, kind, until },
   ]);
 }
 
@@ -71,19 +83,18 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function useRecordedVoteHighlights(term: number) {
+export function useRecordedRatingHighlights(term: number) {
   const saved = useSyncExternalStore(
     subscribe,
     () => highlights,
     () => empty,
   );
-  return useMemo(
-    () =>
-      new Set(
-        saved
-          .filter((entry) => entry.term === term)
-          .map(({ memberId }) => memberId),
-      ),
-    [saved, term],
-  );
+  return useMemo(() => {
+    const byMember = new Map<string, RatingKind>();
+    for (const { term: entryTerm, memberId, kind } of saved) {
+      if (entryTerm === term && byMember.get(memberId) !== "warning")
+        byMember.set(memberId, kind);
+    }
+    return byMember;
+  }, [saved, term]);
 }

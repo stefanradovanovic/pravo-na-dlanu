@@ -9,7 +9,7 @@ import {
 } from "./use-voting-hours";
 import { savedRanking, useAssemblySnapshot } from "./use-assembly-snapshot";
 import { previewRating } from "./local-standings";
-import { recordVoteHighlight } from "./recorded-vote-highlights";
+import { recordRatingHighlight } from "./recorded-rating-highlights";
 import { Check, Flag, LoaderCircle, Vote } from "lucide-react";
 import {
   startTransition,
@@ -388,12 +388,15 @@ function RatingChoices({
       request.signal,
     ).catch(() => null);
     request.signal.removeEventListener("abort", cancel);
-    if (
-      response?.status === "ok" &&
-      score !== "warning" &&
-      !request.signal.aborted
-    )
-      recordVoteHighlight(term, memberId, response.rating.nextVoteAt);
+    if (response?.status === "ok" && !request.signal.aborted)
+      recordRatingHighlight(
+        term,
+        memberId,
+        score === "warning" ? "warning" : "vote",
+        score === "warning"
+          ? response.rating.nextWarningAt
+          : response.rating.nextVoteAt,
+      );
     settle(
       response?.status === "ok"
         ? (response.recordedAt ?? votingNow())
