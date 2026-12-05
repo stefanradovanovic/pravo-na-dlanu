@@ -1,18 +1,56 @@
 // Run against npm run dev on port 8788 with isolated local storage.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({
+  const port = process.env.ASSEMBLY_DASHBOARD_PORT || 8788;
+  const origin = `http://127.0.0.1:${port}`;
+  const url = origin + "/admin/analitika";
+  const {
+    outputFiles: [presence],
+  } = await build({
+    stdin: {
+      contents: `import { subscribeAssemblyLive } from "../src/lib/site-presence";
+        window.notices = [];
+        subscribeAssemblyLive(({ notice }) => window.notices.push(notice));`,
+      resolveDir: fileURLToPath(new URL(".", import.meta.url)),
+      loader: "js",
+    },
+    bundle: true,
+    write: false,
+    define: {
+      "process.env.NEXT_PUBLIC_ASSEMBLY_PREVIEW_PORT": JSON.stringify(
+        String(port),
+      ),
+    },
+  });
+  async function openPublicTab(tab) {
+    await tab.goto(origin + "/api/assembly-time");
+    await tab.addScriptTag({ content: presence.text });
+    await tab.waitForFunction(() => window.notices.includes(""));
+  }
+  const context = await browser.newContext({
     locale: "en-US",
     viewport: { width: 320, height: 810 },
   });
+  const page = await context.newPage();
+  const owner = await context.newPage();
+  const visitor = await browser.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const origin = `http://127.0.0.1:${process.env.ASSEMBLY_DASHBOARD_PORT || 8788}`;
-  const url = origin + "/admin/analitika";
+  await openPublicTab(owner);
+  const ownerReconnect = owner.waitForEvent("websocket", (socket) =>
+    socket.url().endsWith("/api/assembly-live"),
+  );
   await page.goto(url);
   await page.locator("#notice").waitFor();
+  assert.equal(
+    await page.getByRole("textbox", { name: "Нова порука" }).getAttribute("id"),
+    "notice",
+  );
+  await ownerReconnect;
   function expectSiteViewers(count) {
     return page.waitForFunction(
       (expected) =>
@@ -21,9 +59,14 @@ try {
     );
   }
   await expectSiteViewers(0);
-  assert.ok(
-    !(await page.context().cookies()).some(({ name }) => name === "pnd_ignore"),
+  const cookie = (await page.context().cookies()).find(
+    ({ name }) => name === "pnd_dashboard_presence",
   );
+  assert.equal(cookie.path, "/api/assembly-live");
+  assert.equal(cookie.httpOnly, true);
+  await openPublicTab(visitor);
+  await expectSiteViewers(1);
+  assert.equal(await page.getByRole("navigation").count(), 0);
   const original = await page.evaluate(() => window.dashboardSettings);
   assert.equal(original.notice, "");
   assert.equal(original.schedule.paused, false);
@@ -44,28 +87,19 @@ try {
     assert.equal(await segments.first().getAttribute("aria-valuemax"), "23");
     assert.equal(await segments.last().getAttribute("aria-valuemax"), "59");
   }
-  await page.evaluate(
-    async (socketUrl) => {
-      window.notices = [];
-      window.scheduleChannel = new BroadcastChannel("assembly-schedule");
-      window.scheduleChannel.onmessage = ({ data }) => {
-        window.confirmedSchedule = data;
-      };
-      window.socket = new WebSocket(socketUrl);
-      window.socket.onmessage = (e) =>
-        window.notices.push(JSON.parse(e.data).notice);
-      await new Promise((resolve) => (window.socket.onopen = resolve));
-    },
-    origin.replace("http:", "ws:") + "/api/assembly-live",
-  );
-  await expectSiteViewers(1);
+  await page.evaluate(() => {
+    window.scheduleChannel = new BroadcastChannel("assembly-schedule");
+    window.scheduleChannel.onmessage = ({ data }) => {
+      window.confirmedSchedule = data;
+    };
+  });
   await page.fill("#notice", "Пробна порука");
   await page.getByText("Објави поруку", { exact: true }).click();
-  await page.waitForFunction(() => window.notices.includes("Пробна порука"));
+  for (const tab of [owner, visitor]) {
+    await tab.waitForFunction(() => window.notices.includes("Пробна порука"));
+  }
   await page.getByText("Уклони поруку", { exact: true }).click();
-  await page.waitForFunction(
-    () => window.notices.length >= 3 && window.notices.at(-1) === "",
-  );
+  await owner.waitForFunction(() => window.notices.at(-1) === "");
 
   const saveTime = page.getByRole("button", { name: "Закажи за данас" });
   async function enterTime(field, time) {
@@ -89,8 +123,18 @@ try {
   assert.equal(confirmed.schedule.end, 1035);
   assert.ok(Number.isSafeInteger(confirmed.now));
   assert.ok(Number.isSafeInteger(confirmed.received));
+  const siteLimit = page.getByRole("spinbutton", {
+    name: "Заједнички лимит оцена и опомена",
+  });
+  assert.ok(await siteLimit.getAttribute("aria-describedby"));
+  await siteLimit.fill("1234");
+  await page.getByRole("button", { name: "Сачувај лимит за цео сајт" }).click();
+  await page.waitForFunction(
+    () => window.dashboardSettings.siteUsage.limit === 1234,
+  );
   await enterTime(endTime, "13:30");
   assert.ok(await saveTime.isDisabled());
+  assert.equal(await endTime.getAttribute("aria-invalid"), "true");
   await page.locator("#hours").getByText("Одустани").click();
   await page.getByText("Паузирај гласање").click();
   await page.getByText("Настави по распореду").waitFor();
@@ -101,9 +145,15 @@ try {
   await page.getByText("Настави по распореду").click();
   await page.getByText("Паузирај гласање").waitFor();
   await schedule("18:00", "00:00");
-  assert.equal(await page.evaluate(() => window.dashboardSettings.schedule.end), 1440);
+  assert.equal(
+    await page.evaluate(() => window.dashboardSettings.schedule.end),
+    1440,
+  );
   await page.getByText("Уклони термин").click();
-  await page.locator("#hours").getByText("Нема термина").waitFor();
+  await page
+    .locator("#hours")
+    .getByText("Тренутно нема заказаног гласања.")
+    .waitFor();
   async function setLimits(vote, warning) {
     await page.locator("#limits input").first().fill(String(vote));
     await page.locator("#limits input").last().fill(String(warning));
@@ -120,7 +170,7 @@ try {
   await page.getByText("Објави резултате сада").click();
   await page.getByText(/Резултати су објављени/).waitFor();
   await page.getByText(/Последња ручна објава/).waitFor();
-  await page.evaluate(() => window.socket.close());
+  await visitor.close();
   await expectSiteViewers(0);
   // Exercise publication rollover with a simulated server clock, without
   // scheduling a real vote or touching the production results endpoint.
@@ -183,10 +233,18 @@ try {
   assert.equal(reads, 3);
   await page.setViewportSize({ width: 1280, height: 800 });
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 1280);
+  const sidebar = page.getByRole("navigation", {
+    name: "Одељци контролне табле",
+  });
+  await sidebar.getByRole("link", { name: "Обавештење" }).click();
+  assert.equal(new URL(page.url()).hash, "#message");
+  await sidebar
+    .locator('a[href="#message"][aria-current="location"]')
+    .waitFor();
   await assertTimeLayout();
   assert.deepEqual(errors, []);
   console.log(
-    "Verified mobile and desktop layout, LCD publish/clear and live schedule, pause and resume.",
+    "Verified dashboard layout, owner exclusion, public presence, notices and voting controls.",
   );
 } finally {
   await browser.close();

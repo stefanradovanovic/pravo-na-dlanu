@@ -8,7 +8,9 @@ asset or Pages fallback. Visible public tabs, including standalone law readers,
 use one connection at `/api/assembly-live`. Assembly pages also use that
 connection for voting updates. The authenticated dashboard
 receives the site total at `/admin/analitika/live`. The total represents active
-connections and disappears when the dashboard disconnects.
+public tabs. Opening the dashboard sets a browser-level exclusion for the
+remainder of the Access session. The cookie is scoped to `/api/assembly-live`.
+Public tabs in that browser keep receiving voting updates.
 
 ## Local checks
 

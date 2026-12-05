@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { writeFile } from "node:fs/promises";
 const bundle = await build({
-  entryPoints: ["controls.jsx"],
+  entryPoints: ["dashboard.jsx"],
   bundle: true,
   write: false,
   minify: true,
