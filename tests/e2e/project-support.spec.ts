@@ -158,7 +158,7 @@ test("mobile chamber controls stay in one row while search opens below", async (
   );
   expect(buttons).toHaveLength(5);
   await expect(nav.locator(":scope > button").nth(2)).toHaveAccessibleName("Ранг-листа");
-  await expect(nav.locator(":scope > button").nth(3)).toHaveAccessibleName("Шетња по сали");
+  await expect(nav.locator(":scope > button").nth(3)).toHaveAccessibleName("Шетња");
   for (const button of buttons) expect(button.top).toBe(buttons[0].top);
   for (const button of [buttons[0], buttons[1], buttons[3]]) {
     expect(button.width).toBe(button.height);

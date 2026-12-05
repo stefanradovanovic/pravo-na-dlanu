@@ -10,6 +10,13 @@ import {
   type RefObject,
 } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { minuteMs } from "@/lib/assembly-voting-week";
 import { windows } from "@/lib/live-voting";
 import { rankSessionDeputies, type RankingMember } from "./deputy-ranking";
@@ -68,6 +75,8 @@ export function useChamberSessionResults(
   const scheduledMessage =
     showIntroduction && voting?.scheduled ? voting.message : undefined;
   const visible = timedResults || showIntroduction;
+  const showNotice =
+    visible && (Boolean(scheduledMessage) || totals === undefined);
   const autoClose = visible && (timedResults || !held);
   const deadline = timedResults ? expiresAt : undefined;
 
@@ -106,6 +115,7 @@ export function useChamberSessionResults(
       : "Учитавање…";
   return {
     visible,
+    showNotice,
     totals,
     status,
     scheduledMessage,
@@ -113,6 +123,75 @@ export function useChamberSessionResults(
     dismiss,
     holdIntroduction,
   };
+}
+
+function VotingProfileLink() {
+  return (
+    <>
+      За информације о терминима гласања запратите профил{" "}
+      <a
+        className="text-link"
+        href="https://www.instagram.com/iamklara_/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        @iamklara_
+      </a>
+      .
+    </>
+  );
+}
+
+export function ChamberVotingNotice({
+  session,
+  returnFocus,
+}: {
+  session: ReturnType<typeof useChamberSessionResults>;
+  returnFocus: RefObject<HTMLCanvasElement | null>;
+}) {
+  const { scheduledMessage, showNotice, status, dismiss, holdIntroduction } =
+    session;
+
+  return (
+    <div data-session-results="">
+      <Dialog
+        open={showNotice}
+        onOpenChange={(open, details) => {
+          if (!open && details.reason !== "parent-close") dismiss();
+        }}
+      >
+        <DialogContent
+          className="assembly-voting-notice text-center"
+          closeLabel={
+            scheduledMessage ? "Затвори обавештење" : "Затвори резултате"
+          }
+          initialFocus="content"
+          finalFocus={() => returnFocus.current}
+          onPointerDown={holdIntroduction}
+          onWheel={holdIntroduction}
+          onScrollCapture={holdIntroduction}
+          onFocusCapture={(event) => {
+            if (event.target !== event.currentTarget) holdIntroduction();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {scheduledMessage ? "Термин гласања" : "Резултати последње сесије"}
+            </DialogTitle>
+            {scheduledMessage && <p className="text-sm">{scheduledMessage}</p>}
+            <DialogDescription>
+              <VotingProfileLink />
+            </DialogDescription>
+          </DialogHeader>
+          {!scheduledMessage && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {status}
+            </p>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }
 
 export function ChamberSessionResults({
@@ -126,22 +205,18 @@ export function ChamberSessionResults({
   const {
     visible,
     totals,
-    status,
-    scheduledMessage,
+    showNotice,
     panel,
     dismiss,
     holdIntroduction,
   } = session;
 
-  if (!visible) return null;
+  if (!visible || showNotice || !totals) return null;
 
-  const ranked = scheduledMessage
-    ? undefined
-    : totals &&
-      rankSessionDeputies(
-        totals,
-        new Map(members.map(({ id, name }) => [id, name])),
-      );
+  const ranked = rankSessionDeputies(
+    totals,
+    new Map(members.map(({ id, name }) => [id, name])),
+  );
 
   return (
     <div className="assembly-session-results-layer" data-session-results="">
@@ -160,50 +235,29 @@ export function ChamberSessionResults({
         onScrollCapture={holdIntroduction}
         onFocusCapture={holdIntroduction}
       >
-        <div
-          className="assembly-session-results-header"
-          data-scheduled={scheduledMessage ? "" : undefined}
-        >
-          <h2 id={labelId}>
-            {scheduledMessage ? "Термин гласања" : "Резултати последње сесије"}
-          </h2>
+        <div className="assembly-session-results-header">
+          <h2 id={labelId}>Резултати последње сесије</h2>
           <div className="assembly-session-results-copy">
-            {scheduledMessage && (
-              <p className="assembly-session-results-note text-sm">
-                {scheduledMessage}
-              </p>
-            )}
             <p className="assembly-session-results-note text-sm text-muted-foreground">
-              За информације о терминима гласања запратите профил{" "}
-              <a
-                className="text-link"
-                href="https://www.instagram.com/iamklara_/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                @iamklara_
-              </a>
-              .
+              <VotingProfileLink />
             </p>
           </div>
           <div className="assembly-session-results-close">
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={
-                scheduledMessage ? "Затвори обавештење" : "Затвори резултате"
-              }
+              aria-label="Затвори резултате"
               onClick={dismiss}
             >
               <X aria-hidden="true" />
             </Button>
           </div>
         </div>
-        {scheduledMessage ? null : ranked?.length ? (
+        {ranked.length ? (
           <RankingTable ranked={ranked} showVoteCount={false} />
         ) : (
           <p role="status" className="text-sm text-muted-foreground">
-            {ranked ? "У овој сесији нема гласова ни опомена." : status}
+            У овој сесији нема гласова ни опомена.
           </p>
         )}
       </section>

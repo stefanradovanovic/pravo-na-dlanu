@@ -240,6 +240,22 @@
   background: var(--muted);
   text-align: center;
 }
+.assembly-doorway-marker {
+  position: absolute;
+  inset: 0 auto auto 0;
+  translate: -50% -50%;
+  min-inline-size: var(--control-height);
+  min-block-size: var(--control-height);
+}
+.assembly-doorway-marker > .ui-button {
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+}
+.assembly-doorway-marker:has(> .ui-button:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
 .assembly-seat-view-header,
 .assembly-seat-view-footer {
   --seat-inset-left: max(var(--space-4), env(safe-area-inset-left));

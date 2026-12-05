@@ -5,7 +5,11 @@ import {
   type CardPlacement,
   type CardTile,
 } from "./chamber-cards";
-import { balconyGuest, type ChamberCard, type CardArtwork } from "./deputy-card";
+import {
+  balconyGuest,
+  type ChamberCard,
+  type CardArtwork,
+} from "./deputy-card";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { breccia, timber, marble, wool } from "./chamber-textures";
 import { topDeputiesMessage, type TopDeputies } from "./deputy-ranking";
@@ -14,6 +18,9 @@ import {
   balconyChairHeight,
   balconyDeck,
   balconySeatAngle,
+  chamberHallDoorHalfWidth,
+  chamberHallDoorHeight,
+  chamberHallThresholdZ,
   floorDeskTop,
   floorPassages,
   floorRadius,
@@ -23,12 +30,13 @@ import {
   gallery,
   galleryBays,
   galleryHalfAngle,
+  lowerChamberWall,
   radialPoint,
   radians,
   rowRise,
   seatingCenterZ,
 } from "./chamber-layout";
-import { createChamberWalk } from "./chamber-walk";
+import { createChamberFloorWalk, createChamberWalk } from "./chamber-walk";
 
 export type ChamberSeat = { sector: number; row: number; index: number };
 export type ChamberPlace = ChamberCard["seat"];
@@ -413,9 +421,13 @@ export function buildInterior(
   // Continuous radial sections keep the wall, stepped balcony and pale lip
   // concentric. Individual bays carry the flat joinery and springing arches.
   const sweep = THREE.MathUtils.radToDeg(galleryHalfAngle * 2);
-  const lowerWall = gallery.edge + 1.22;
-  const walk = createChamberWalk(lowerWall - 0.45, frontWallZ + 1.6);
-  const balconyWalk = createChamberWalk(gallery.wall - 0.58, frontWallZ + 1.6, gallery.edge + 0.46);
+  const lowerWall = lowerChamberWall;
+  const walk = createChamberFloorWalk();
+  const balconyWalk = createChamberWalk(
+    gallery.wall - 0.58,
+    frontWallZ + 1.6,
+    gallery.edge + 0.46,
+  );
   const arcade = gallery.edge + 0.34;
   const rearRow = Math.max(...rows.map((sector) => sector.length)) - 1;
   const landingHeight = rearRow * rowRise + 0.01;
@@ -439,11 +451,43 @@ export function buildInterior(
       1,
     );
   }
+  const doorHalfAngle = THREE.MathUtils.radToDeg(
+    Math.asin(chamberHallDoorHalfWidth / lowerWall),
+  );
+  function bandAroundDoor(
+    finish: Finish,
+    inner: number,
+    outer: number,
+    bottom: number,
+    height: number,
+  ) {
+    const run = sweep / 2 - doorHalfAngle;
+    for (const side of [-1, 1]) {
+      origin(0, 0, seatingCenterZ, side * (doorHalfAngle + run / 2) * radians);
+      shape(
+        curvedSlab(inner, outer, run, height),
+        finish,
+        0,
+        bottom,
+        0,
+        1,
+        1,
+        1,
+      );
+    }
+    origin(0, 0, seatingCenterZ);
+  }
   band("plaster", gallery.wall, outerRadius, 0, 12.5);
   band("walnut", rearLanding, lowerWall + 0.02, -0.02, landingHeight);
   band("rug", rearLanding, lowerWall + 0.02, landingHeight - 0.02, 0.02);
-  band("porphyry", lowerWall, gallery.wall, 0, 4.39);
-  band("darkWood", lowerWall - 0.16, lowerWall + 0.02, landingHeight, 0.23);
+  bandAroundDoor("porphyry", lowerWall, gallery.wall, 0, 4.39);
+  bandAroundDoor(
+    "darkWood",
+    lowerWall - 0.16,
+    lowerWall + 0.02,
+    landingHeight,
+    0.23,
+  );
   band("ivory", lowerWall - 0.07, lowerWall + 0.02, 3.78, 0.55);
   band("stone", lowerWall - 0.3, lowerWall + 0.02, 3.67, 0.18);
   band("stone", gallery.edge - 0.03, gallery.wall + 0.02, 4.31, 0.21);
@@ -517,6 +561,65 @@ export function buildInterior(
     block("darkWood", 0, 3.17, 0.21, 2.56, 0.09, 0.46);
   }
 
+  function hallDoorway() {
+    const width = chamberHallDoorHalfWidth * 2;
+    const floor = landingHeight;
+    const height = chamberHallDoorHeight;
+    const depth = 1.9;
+    const wallZ = seatingCenterZ + lowerWall;
+    faceAisle(lowerWall, 0, floor);
+    block("rug", 0, -0.022, -0.91, width, 0.04, depth + 0.12);
+    block("plaster", 0, height + 0.12, -0.87, width, 0.24, depth);
+    block("darkWood", 0, height + 0.045, 0.147, width + 0.24, 0.15, 0.3);
+    block(
+      "porphyry",
+      0,
+      (4.39 - floor + height) / 2,
+      -0.08,
+      width,
+      4.39 - floor - height,
+      0.21,
+    );
+    for (const side of [-1, 1]) {
+      block(
+        "plaster",
+        (side * width) / 2,
+        height / 2,
+        -0.94,
+        0.17,
+        height,
+        depth,
+      );
+      block("walnut", (side * width) / 2, height / 2, 0.12, 0.12, height, 0.23);
+    }
+    for (const side of [-1, 1]) {
+      const leafWidth = width / 2 - 0.07;
+      origin(side * (width / 2 - 0.05), floor, wallZ, Math.PI / 2 - side * 0.2);
+      block(
+        "darkWood",
+        -leafWidth / 2,
+        height / 2,
+        0,
+        leafWidth,
+        height,
+        0.082,
+      );
+      for (const panel of [0.5, 1.48]) {
+        raisedPanel(-leafWidth / 2, panel, -0.065, leafWidth - 0.16, 0.79);
+      }
+      shape(
+        sphere,
+        "brass",
+        -leafWidth + 0.12,
+        0.94,
+        side * 0.07,
+        0.07,
+        0.07,
+        0.055,
+      );
+    }
+  }
+
   const bays = galleryBays(floorPassages.map(({ angle }) => angle));
   const balconyTreads = gallery.rows.map((radius, row) =>
     row === 0 ? null : curvedSlab(radius - 0.62, radius - 0.39, 4.2, 0.195),
@@ -528,7 +631,8 @@ export function buildInterior(
     if (doorway) {
       // Keep the cap below the stone trim and the door face ahead of the
       // curved skirting, where the overlapping surfaces can flicker.
-      doubleDoors(lowerWall, angle, landingHeight, 0.69, 1.55);
+      if (Math.abs(angle) < 0.0001) hallDoorway();
+      else doubleDoors(lowerWall, angle, landingHeight, 0.69, 1.55);
       doubleDoors(gallery.wall, angle, balconyDeck(2), 0.88);
     }
     faceAisle(lowerWall, angle);
@@ -561,7 +665,15 @@ export function buildInterior(
         block("galleryLeather", 0, 0.45, 0.03, 0.61, 0.11, 0.41);
         block("walnut", 0, 0.73, -0.19, 0.65, 0.63, 0.115);
         block("galleryLeather", 0, 0.76, -0.119, 0.55, 0.44, 0.045);
-        block("molding", 0, balconyChairHeight - 0.025, -0.18, 0.66, 0.05, 0.14);
+        block(
+          "molding",
+          0,
+          balconyChairHeight - 0.025,
+          -0.18,
+          0.66,
+          0.05,
+          0.14,
+        );
       }
     });
   }
@@ -599,15 +711,7 @@ export function buildInterior(
   presidiumTiers.forEach(({ front, width }, tier) => {
     const depth = 8.72 + front;
     const centerZ = front - depth / 2;
-    block(
-      "darkWood",
-      0,
-      0.15 + tier * 0.3,
-      centerZ,
-      width,
-      0.3,
-      depth,
-    );
+    block("darkWood", 0, 0.15 + tier * 0.3, centerZ, width, 0.3, depth);
     block(
       "rug",
       0,
@@ -690,11 +794,23 @@ export function buildInterior(
   origin(0, 0, rostrum.z);
   shape(
     curvedSlab(rostrum.inner, 1.04, rostrum.sweep, 1.12),
-    "darkWood", 0, 0.27, 0, 1, 1, 1,
+    "darkWood",
+    0,
+    0.27,
+    0,
+    1,
+    1,
+    1,
   );
   shape(
     curvedSlab(rostrum.inner, rostrum.outer, rostrum.sweep, 0.08),
-    "molding", 0, 1.39, 0, 1, 1, 1,
+    "molding",
+    0,
+    1.39,
+    0,
+    1,
+    1,
+    1,
   );
   walk.addCurvedDesk(
     rostrum.z,
@@ -924,11 +1040,23 @@ export function buildInterior(
   return {
     walk,
     balconyWalk,
+    hallDoorOpening: {
+      z: chamberHallThresholdZ + 0.14,
+      floor: landingHeight,
+      width: chamberHallDoorHalfWidth * 2,
+      height: chamberHallDoorHeight,
+    },
     balconyFloor(position: THREE.Vector3) {
       const radius = Math.hypot(position.x, position.z - seatingCenterZ);
       let height = balconyDeck(0);
       for (const rowRadius of gallery.rows.slice(1)) {
-        height += 0.39 * THREE.MathUtils.smoothstep(radius, rowRadius - 0.57, rowRadius - 0.31);
+        height +=
+          0.39 *
+          THREE.MathUtils.smoothstep(
+            radius,
+            rowRadius - 0.57,
+            rowRadius - 0.31,
+          );
       }
       return height;
     },
@@ -938,7 +1066,8 @@ export function buildInterior(
       const angle = Math.atan2(position.x, depth);
 
       if (radius >= rearLanding) return landingHeight;
-      const aisles = 1 - THREE.MathUtils.smoothstep(Math.abs(angle), 1.53, 1.58);
+      const aisles =
+        1 - THREE.MathUtils.smoothstep(Math.abs(angle), 1.53, 1.58);
       const row = THREE.MathUtils.clamp(
         (radius - floorRadius(0)) / (floorRadius(1) - floorRadius(0)),
         0,
@@ -973,7 +1102,11 @@ export function buildInterior(
       rankingLcd.paint((ctx) => {
         if (!deputies?.length) {
           ctx.font = `500 36px ${labelFont}`;
-          ctx.fillText(topDeputiesMessage(deputies)!, lcdWidth / 2, lcdHeight / 2);
+          ctx.fillText(
+            topDeputiesMessage(deputies)!,
+            lcdWidth / 2,
+            lcdHeight / 2,
+          );
           return;
         }
 

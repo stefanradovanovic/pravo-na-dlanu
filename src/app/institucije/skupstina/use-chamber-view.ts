@@ -5,12 +5,16 @@ import type { SeatViewSelection } from "./seat-view";
 
 const assemblyPath = "/institucije/skupstina";
 const chamberHash = "#sala-3d";
+export const centralHallHash = "#centralni-hol";
 
-function hasChamberUrl() {
-  return (
-    window.location.pathname === assemblyPath &&
-    window.location.hash === chamberHash
-  );
+export function isHallView(seat: SeatViewSelection) {
+  return seat.location === "hall" || seat.location === "hall-entrance";
+}
+
+function currentRoom() {
+  if (window.location.pathname !== assemblyPath) return null;
+  if (window.location.hash === centralHallHash) return "hall";
+  return window.location.hash === chamberHash ? "chamber" : null;
 }
 
 export function useChamberView(
@@ -23,7 +27,8 @@ export function useChamberView(
 
   const visit = useCallback((seat: SeatViewSelection) => {
     active.current = seat;
-    remembered.current = seat;
+    if (!isHallView(seat))
+      remembered.current = { ...seat, location: undefined };
     setView(seat);
   }, []);
 
@@ -39,12 +44,21 @@ export function useChamberView(
 
   const open = useCallback(
     (seat: SeatViewSelection) => {
-      // Keep the entry page mounted behind the chamber so Back can restore it.
-      if (!hasChamberUrl()) {
+      const room = currentRoom();
+      const destination = isHallView(seat) ? "hall" : "chamber";
+      const hash = destination === "hall" ? centralHallHash : chamberHash;
+      if (!room) {
         window.history.pushState(
           { assemblyChamberEntry: true },
           "",
-          assemblyPath + chamberHash,
+          assemblyPath + hash,
+        );
+      } else if (room !== destination) {
+        // Moving between the rooms keeps the original return target.
+        window.history.replaceState(
+          window.history.state,
+          "",
+          assemblyPath + hash,
         );
       }
       visit(seat);
@@ -53,7 +67,7 @@ export function useChamberView(
   );
 
   function close() {
-    if (hasChamberUrl()) {
+    if (currentRoom()) {
       if (window.history.state?.assemblyChamberEntry === true) {
         window.history.back();
         return;
@@ -68,11 +82,26 @@ export function useChamberView(
   useEffect(() => {
     if (!enabled) return;
     function sync() {
-      if (!hasChamberUrl()) {
+      const room = currentRoom();
+      if (!room) {
         dismiss();
         return;
       }
-      if (active.current) return;
+      if (active.current && isHallView(active.current) === (room === "hall"))
+        return;
+      if (room === "hall") {
+        const seat = getDefaultSeat();
+        if (seat)
+          visit({
+            ...seat,
+            location: "hall",
+            trigger:
+              document.querySelector<HTMLElement>(
+                "[data-assembly-hall-entry]",
+              ) ?? seat.trigger,
+          });
+        return;
+      }
       const previous = remembered.current;
       const seat = previous?.trigger.isConnected
         ? { ...previous, animateEntry: false }
@@ -88,5 +117,5 @@ export function useChamberView(
     };
   }, [dismiss, enabled, getDefaultSeat, visit]);
 
-  return { view, open, visit, close };
+  return { view, open, close };
 }

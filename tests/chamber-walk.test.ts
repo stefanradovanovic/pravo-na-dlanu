@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   balconySeatAngle,
+  chamberHallThresholdZ,
   floorDeskTop,
   floorPassages,
   floorRadius,
@@ -11,7 +12,34 @@ import {
   radians,
   seatingCenterZ,
 } from "../src/app/institucije/skupstina/chamber-layout";
-import { createChamberWalk } from "../src/app/institucije/skupstina/chamber-walk";
+import {
+  createChamberFloorWalk,
+  createChamberWalk,
+} from "../src/app/institucije/skupstina/chamber-walk";
+import {
+  createHallWalk,
+  hallExitZ,
+  hallHalfLength,
+  hallStartZ,
+} from "../src/app/institucije/skupstina/central-hall-layout";
+
+test("both rooms permit crossing the central threshold while keeping adjoining walls solid", () => {
+  const hall = createHallWalk();
+  const hallAisle = { x: 0, z: hallStartZ };
+  const hallWall = { x: 2.1, z: hallStartZ };
+  hall.move(hallAisle, 0, 2);
+  hall.move(hallWall, 0, 2);
+  assert.ok(hallAisle.z >= hallExitZ);
+  assert.ok(hallWall.z < hallHalfLength);
+
+  const chamber = createChamberFloorWalk();
+  const chamberAisle = { x: 0, z: chamberHallThresholdZ - 2 };
+  const chamberWall = { x: 1, z: chamberHallThresholdZ - 2 };
+  chamber.move(chamberAisle, 0, 2.5);
+  chamber.move(chamberWall, 0, 2.5);
+  assert.ok(chamberAisle.z >= chamberHallThresholdZ);
+  assert.ok(chamberWall.z < chamberHallThresholdZ - 0.54);
+});
 
 test("walking starts clear of the presidium desk and stops at its edge", () => {
   const walk = createChamberWalk(19.5, -7.95);
@@ -51,7 +79,7 @@ test("each widened aisle stays walkable while the curved desks block crossing", 
   }
 
   assert.deepEqual(
-    floorPassages.map(({ angle }) => Math.round(angle / radians * 2) / 2),
+    floorPassages.map(({ angle }) => Math.round((angle / radians) * 2) / 2),
     [-61.5, -41.5, -21.5, 0, 21.5, 41.5, 61.5],
   );
   for (const { angle, sweepDegrees } of floorPassages) {
@@ -86,7 +114,11 @@ test("the seating row stays open for walking between desks", () => {
 });
 
 test("the balcony has a front walkway and stops at both edges", () => {
-  const walk = createChamberWalk(gallery.wall - 0.58, -7.95, gallery.edge + 0.46);
+  const walk = createChamberWalk(
+    gallery.wall - 0.58,
+    -7.95,
+    gallery.edge + 0.46,
+  );
   const start = radialPoint(gallery.rows[0] - 0.64, balconySeatAngle);
   const position = { x: start.x, z: start.depth + seatingCenterZ };
   walk.place(position);
@@ -94,7 +126,9 @@ test("the balcony has a front walkway and stops at both edges", () => {
 
   const throughRow = radialPoint(0.78, balconySeatAngle);
   walk.move(position, throughRow.x, throughRow.depth);
-  assert.ok(Math.hypot(position.x, position.z - seatingCenterZ) > gallery.rows[0]);
+  assert.ok(
+    Math.hypot(position.x, position.z - seatingCenterZ) > gallery.rows[0],
+  );
 
   const towardRailing = radialPoint(-1.2, balconySeatAngle);
   walk.move(position, towardRailing.x, towardRailing.depth);

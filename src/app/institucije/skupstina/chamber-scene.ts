@@ -22,6 +22,16 @@ import {
   type ChamberOccupant,
 } from "./chamber-interior";
 import { mountVotingTicker } from "./chamber-ticker";
+import { buildCentralHall } from "./central-hall";
+import {
+  hallDoorOpening,
+  hallDoorPlaque,
+  hallEyeHeight,
+  hallStartZ,
+} from "./central-hall-layout";
+import { createDoorwayView, positionAcrossDoor } from "./doorway-view";
+import { mountDoorwaySign } from "./doorway-sign";
+import { gallery, seatingCenterZ } from "./chamber-layout";
 import {
   mountChamberRatingActivity,
   type SelectedRatingCard,
@@ -44,6 +54,7 @@ const walkDirections = {
 export type WalkDirection = keyof typeof walkDirections;
 export type WalkVector = readonly [forward: number, right: number];
 export type CardHint = { name: string; x: number; y: number };
+export type DoorwayArrival = "walk" | "portal";
 
 export function mountChamber(
   canvas: HTMLCanvasElement,
@@ -51,9 +62,12 @@ export function mountChamber(
   occupants: ChamberOccupant[],
   artwork: CardArtwork,
   activityLayer: HTMLDivElement,
+  doorwayMarker: HTMLDivElement,
   showHint: (hint: CardHint | null) => void,
   showCountdown: (countdown: string) => void,
   tickerNotice: string,
+  onHallExit: (arrival: DoorwayArrival) => void,
+  onEnterHall: (arrival: DoorwayArrival) => void,
 ) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -84,6 +98,13 @@ export function mountChamber(
   scene.add(sun);
 
   const interior = buildInterior(scene, rows, requestDraw);
+  const doorway = createDoorwayView(renderer);
+  const chamberRoom = doorway.attach(scene, interior.hallDoorOpening);
+  const chamberSign = mountDoorwaySign(scene, "ГЛАВНИ ХОЛ", {
+    y: 4.035,
+    z: seatingCenterZ + gallery.edge - 0.04,
+    corniceMount: true,
+  });
   const ticker = assemblyVotingPaused
     ? undefined
     : mountVotingTicker(
@@ -97,9 +118,16 @@ export function mountChamber(
   let cards: ReturnType<typeof mountSeatCards> | undefined;
   const eye = new THREE.Vector3();
   const standingPoint = new THREE.Vector3();
+  let hall: ReturnType<typeof buildCentralHall> | undefined;
+  let hallRoom: ReturnType<typeof doorway.attach> | undefined;
+  let hallSign: ReturnType<typeof mountDoorwaySign> | undefined;
+  let arrivingFromDoor: "hall" | "chamber" | undefined;
+  let inHall = false;
   let onBalcony = false;
   let walkingEye: THREE.Vector3 | undefined;
+  let pausedWalking = false;
   const walkInputs = new Map<number | string, WalkDirection>();
+  let walkingEyeHeight = viewerEyeHeight;
   let joystickInput: WalkVector | undefined;
   let heading = 0,
     level = 0,
@@ -128,6 +156,9 @@ export function mountChamber(
     { increase: RatingIncrease; layer: HTMLDivElement } | undefined;
   const raycaster = new THREE.Raycaster();
   const cardTop = new THREE.Vector3();
+  const markerPosition = new THREE.Vector3();
+  const markerTopLeft = new THREE.Vector3();
+  const markerBottomRight = new THREE.Vector3();
 
   function mountCards(
     viewer: ChamberPlace | undefined,
@@ -160,17 +191,37 @@ export function mountChamber(
     joystickInput = undefined;
   }
 
+  function currentWalk() {
+    if (inHall && hall) return hall.walk;
+    return onBalcony ? interior.balconyWalk : interior.walk;
+  }
+
   function moveWalkingEye(forward: number, right: number, distance: number) {
     if (!walkingEye || (!forward && !right)) return;
+    const previousZ = walkingEye.z;
     const viewHeading = heading + yaw;
     const stride = distance / Math.max(1, Math.hypot(forward, right));
     const sin = Math.sin(viewHeading);
     const cos = Math.cos(viewHeading);
-    const walk = onBalcony ? interior.balconyWalk : interior.walk;
-    walk.move(
+    currentWalk().move(
       walkingEye,
       (right * cos - forward * sin) * stride,
       -(right * sin + forward * cos) * stride,
+    );
+    const source = inHall ? hallRoom : chamberRoom;
+    if (
+      source &&
+      !onBalcony &&
+      previousZ < source.opening.z &&
+      walkingEye.z >= source.opening.z
+    ) {
+      crossDoorway(source, walkingEye);
+      return;
+    }
+    walkingEyeHeight = THREE.MathUtils.lerp(
+      walkingEyeHeight,
+      inHall ? hallEyeHeight : viewerEyeHeight,
+      Math.min(distance * 0.4, 1),
     );
     const height = walkingHeight(walkingEye);
     // Keep changes in floor height proportional to the walking step.
@@ -182,8 +233,9 @@ export function mountChamber(
   }
 
   function walkingHeight(position: THREE.Vector3) {
+    if (inHall) return walkingEyeHeight;
     const floor = onBalcony ? interior.balconyFloor : interior.walkingFloor;
-    return floor(position) + viewerEyeHeight;
+    return floor(position) + walkingEyeHeight;
   }
 
   function stepMovement([forward, right]: WalkVector) {
@@ -198,9 +250,20 @@ export function mountChamber(
     stepMovement(walkDirections[direction]);
   }
 
-  function visit(seat: ChamberPlace, animate: boolean) {
+  function visit(seat: ChamberPlace, animate: boolean, fromHallDoor = false) {
+    if (fromHallDoor && arrivingFromDoor === "chamber") {
+      arrivingFromDoor = undefined;
+      return;
+    }
+    arrivingFromDoor = undefined;
+    if (inHall) renderer.shadowMap.needsUpdate = true;
+    inHall = false;
+    walkingEyeHeight = viewerEyeHeight;
+    camera.fov = 52;
+    camera.updateProjectionMatrix();
     stopWalking();
     walkingEye = undefined;
+    pausedWalking = false;
     deferredRating = undefined;
     onBalcony = "balcony" in seat;
     const position =
@@ -227,6 +290,22 @@ export function mountChamber(
     yaw = pitch = targetYaw = targetPitch = 0;
     turning = false;
     travel = undefined;
+    if (fromHallDoor) {
+      walkingEye = new THREE.Vector3(
+        0,
+        0,
+        seatingCenterZ + gallery.edge + 0.44,
+      );
+      interior.walk.place(walkingEye);
+      walkingEye.y = walkingHeight(walkingEye);
+      heading = level = 0;
+      pendingSeat = undefined;
+      mountCards(undefined, walkingEye);
+      canvas.style.cursor = "";
+      lastFrame = performance.now();
+      requestDraw();
+      return;
+    }
     if (animate && !reducedMotion.matches) {
       // The map enters from just above and behind the selected desk. In the
       // chamber, a second selection departs from the pose currently on screen.
@@ -258,9 +337,138 @@ export function mountChamber(
     requestDraw();
   }
 
+  function prepareHall() {
+    if (!hallRoom) {
+      hall = buildCentralHall(requestDraw);
+      const hallScene = new THREE.Scene();
+      hallScene.background = new THREE.Color(0xac967c);
+      hallScene.add(
+        hall.group,
+        new THREE.HemisphereLight(0xfefaff, 0xc0ae96, 1.75),
+      );
+      const daylight = new THREE.DirectionalLight(0xfff3de, 1.8);
+      daylight.position.set(-5, 15, 7.5);
+      const reflectedLight = new THREE.DirectionalLight(0xe7efff, 0.52);
+      reflectedLight.position.set(5, 4, -9);
+      hallScene.add(daylight, reflectedLight);
+      hallRoom = doorway.attach(hallScene, hallDoorOpening);
+      hallSign = mountDoorwaySign(hallScene, "ВЕЛИКА САЛА", hallDoorPlaque);
+    }
+    return hallRoom;
+  }
+
+  function prepareChamber() {
+    if (!cards) {
+      const { floor, z } = chamberRoom.opening;
+      mountCards(undefined, new THREE.Vector3(0, floor + viewerEyeHeight, z));
+    }
+    return chamberRoom;
+  }
+
+  function crossDoorway(source: typeof chamberRoom, position: THREE.Vector3) {
+    const destination = inHall ? prepareChamber() : prepareHall();
+    positionAcrossDoor(position, source.opening, destination.opening, position);
+    // Never leave the eye exactly on the shared plane after a fixed-size step.
+    position.z = Math.min(position.z, destination.opening.z - 0.001);
+    walkingEyeHeight = position.y - destination.opening.floor;
+    heading += Math.PI;
+    inHall = !inHall;
+    pausedWalking = false;
+    if (inHall) ticker?.pause();
+    arrivingFromDoor = inHall ? "hall" : "chamber";
+    renderer.shadowMap.needsUpdate = true;
+    cards?.hover(null);
+    activity.clear();
+    showHint(null);
+    if (inHall) onEnterHall("walk");
+    else onHallExit("walk");
+  }
+
+  function visitHall(fromChamberDoor = false) {
+    if (fromChamberDoor && arrivingFromDoor === "hall") {
+      arrivingFromDoor = undefined;
+      return;
+    }
+    arrivingFromDoor = undefined;
+    prepareHall();
+    inHall = true;
+    ticker?.pause();
+    onBalcony = false;
+    walkingEyeHeight = hallEyeHeight;
+    stopWalking();
+    walkingEye = pendingSeat = travel = undefined;
+    pausedWalking = false;
+    deferredRating = undefined;
+    turning = false;
+    eye.set(0, hallEyeHeight, fromChamberDoor ? hallStartZ : 0);
+    if (fromChamberDoor) walkingEye = eye.clone();
+    heading = yaw = pitch = targetYaw = targetPitch = 0;
+    level = 0.14;
+    camera.fov = 63;
+    camera.updateProjectionMatrix();
+    cards?.hover(null);
+    activity.clear();
+    showHint(null);
+    canvas.style.cursor = "";
+    lastFrame = performance.now();
+    requestDraw();
+  }
+
+  function enterDoorway() {
+    if (doorwayMarker.hidden) return false;
+    doorwayMarker.hidden = true;
+    if (inHall) onHallExit("portal");
+    else onEnterHall("portal");
+    return true;
+  }
+
+  function positionDoorwayMarker() {
+    const sign = inHall ? hallSign : chamberSign;
+    if (!sign) return;
+    const { width, height, position } = sign;
+    const behindMarker = camera.position.z >= position.z;
+    markerPosition.copy(position).project(camera);
+    const x = ((markerPosition.x + 1) * viewportWidth) / 2;
+    const y = ((1 - markerPosition.y) * viewportHeight) / 2;
+    doorwayMarker.hidden =
+      onBalcony ||
+      behindMarker ||
+      Math.abs(markerPosition.z) >= 1 ||
+      x < 68 ||
+      x > viewportWidth - 68 ||
+      y < 90 ||
+      y > viewportHeight - 44;
+    if (!doorwayMarker.hidden) {
+      markerTopLeft
+        .set(-width / 2, position.y + height / 2, position.z)
+        .project(camera);
+      markerBottomRight
+        .set(width / 2, position.y - height / 2, position.z)
+        .project(camera);
+      doorwayMarker.style.width = `${Math.round((Math.abs(markerTopLeft.x - markerBottomRight.x) * viewportWidth) / 2)}px`;
+      doorwayMarker.style.height = `${Math.round((Math.abs(markerTopLeft.y - markerBottomRight.y) * viewportHeight) / 2)}px`;
+      doorwayMarker.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    }
+  }
+
+  function renderFrame(inMotion: boolean) {
+    const fullRatio = Math.min(window.devicePixelRatio, 2);
+    const ratio = inMotion
+      ? Math.min(
+          fullRatio,
+          Math.sqrt(1_440_000 / (viewportWidth * viewportHeight)),
+        )
+      : fullRatio;
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+    const room = inHall && hallRoom ? hallRoom : chamberRoom;
+    doorway.update(camera, room, inHall ? prepareChamber : prepareHall);
+    renderer.render(room.scene, camera);
+    positionDoorwayMarker();
+  }
+
   function draw() {
     frame = 0;
-    if (!cards) return;
+    if (!cards && !inHall) return;
     const now = performance.now();
     const delta = Math.max(0, now - lastFrame);
     lastFrame = now;
@@ -311,6 +519,12 @@ export function mountChamber(
       }
     }
     camera.rotation.set(viewPitch, viewHeading, 0, "YXZ");
+    if (inHall) {
+      renderFrame(turning || walkingMotion);
+      if (turning || walkingMotion) requestDraw();
+      return;
+    }
+    if (!cards) return;
     const moving = cards.updateLift(
       Math.max(1 / 120, Math.min(delta / 1000, 1 / 30)),
       activity.worldGlows,
@@ -324,16 +538,7 @@ export function mountChamber(
     });
     // Limit fragment work during motion, then draw one sharp resting frame.
     // Only resize the WebGL buffer when the resolution actually changes.
-    const fullRatio = Math.min(window.devicePixelRatio, 2);
-    const ratio =
-      travel || turning || walkingMotion
-        ? Math.min(
-            fullRatio,
-            Math.sqrt(1_440_000 / (viewportWidth * viewportHeight)),
-          )
-        : fullRatio;
-    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
-    renderer.render(scene, camera);
+    renderFrame(Boolean(travel) || turning || walkingMotion);
     activity.position((memberId) => {
       if (!cards?.cardTop(memberId, cardTop)) return null;
       cardTop.project(camera);
@@ -367,7 +572,9 @@ export function mountChamber(
   let viewportWidth = 0;
   let viewportHeight = 0;
   function resize() {
-    const { width, height } = canvas.getBoundingClientRect();
+    // Keep the doorway target in layout pixels during the dialog's opening scale.
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
     if (!width || !height) return;
     viewportWidth = width;
     viewportHeight = height;
@@ -410,17 +617,34 @@ export function mountChamber(
 
   return {
     visit,
+    visitHall,
+    enterDoorway,
+    pauseWalking() {
+      stopWalking();
+      if (!walkingEye) return;
+      eye.copy(walkingEye);
+      walkingEye = undefined;
+      pausedWalking = true;
+      level += pitch;
+      pitch = targetPitch = 0;
+      requestDraw();
+    },
     startWalking() {
-      walkingEye = standingPoint.clone();
-      const walk = onBalcony ? interior.balconyWalk : interior.walk;
-      walk.place(walkingEye);
-      walkingEye.y = walkingHeight(walkingEye);
+      const resuming = pausedWalking;
+      pausedWalking = false;
+      walkingEye = (resuming || inHall ? eye : standingPoint).clone();
+      if (!resuming) {
+        currentWalk().place(walkingEye);
+        walkingEyeHeight = inHall ? eye.y : viewerEyeHeight;
+        walkingEye.y = walkingHeight(walkingEye);
+      }
       yaw = targetYaw = camera.rotation.y - heading;
       pitch = targetPitch = camera.rotation.x - level;
       turning = false;
       travel = pendingSeat = undefined;
       canvas.style.cursor = "";
-      mountCards(undefined, walkingEye);
+      if (!inHall && !resuming) mountCards(undefined, walkingEye);
+      requestDraw();
     },
     step,
     walkInput(input: number | string, direction?: WalkDirection) {
@@ -463,7 +687,7 @@ export function mountChamber(
       requestDraw();
     },
     showRating(increase: RatingIncrease, selected?: SelectedRatingCard) {
-      if (document.hidden) return;
+      if (inHall || document.hidden) return;
       if (increase.memberId !== selected?.memberId) {
         activity.show(increase);
         requestDraw();
@@ -483,6 +707,7 @@ export function mountChamber(
         activity.show(pending.increase, pending.layer);
     },
     hover(x?: number, y?: number) {
+      if (inHall) return;
       const rect = canvas.getBoundingClientRect();
       if (x !== undefined && y !== undefined) {
         raycaster.setFromCamera(
@@ -510,12 +735,17 @@ export function mountChamber(
           1.35 - level,
         );
       } else {
-        targetPitch = THREE.MathUtils.clamp(targetPitch + vertical, -0.37, 0.46);
+        targetPitch = THREE.MathUtils.clamp(
+          targetPitch + vertical,
+          Math.max(-0.37, -1.35 - level),
+          Math.min(0.46, 1.35 - level),
+        );
         turning = true;
       }
       requestDraw();
     },
     dispose() {
+      doorwayMarker.hidden = true;
       observer.disconnect();
       document.removeEventListener("visibilitychange", updateClock);
       document.removeEventListener("visibilitychange", stopWalking);
@@ -526,6 +756,10 @@ export function mountChamber(
       cancelAnimationFrame(frame);
       activity.clear();
       cards?.dispose();
+      doorway.dispose();
+      chamberSign.dispose();
+      hallSign?.dispose();
+      hall?.dispose();
       interior.dispose();
       ticker?.dispose();
       sun.shadow.dispose();
