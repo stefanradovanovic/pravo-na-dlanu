@@ -99,6 +99,19 @@
   .ui-button:active:not(:disabled) {
     filter: brightness(0.93);
   }
+  .ui-field {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .ui-field-label {
+    font-weight: 600;
+  }
+  .ui-field-description {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-caption);
+  }
   .ui-input {
     width: 100%;
     min-width: 0;

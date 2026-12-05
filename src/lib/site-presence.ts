@@ -101,6 +101,14 @@ function syncVisibility() {
 export function startSitePresence() {
   if (started) return;
   started = true;
+  if (typeof window.BroadcastChannel !== "undefined") {
+    const dashboard = new window.BroadcastChannel("dashboard-presence");
+    dashboard.onmessage = ({ data }) => {
+      if (data !== "refresh" || document.hidden) return;
+      disconnect();
+      connect();
+    };
+  }
   document.addEventListener("visibilitychange", syncVisibility);
   window.addEventListener("pageshow", connect);
   window.addEventListener("pagehide", disconnect);

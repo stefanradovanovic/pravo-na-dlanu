@@ -5,6 +5,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import html from "./dashboard.html";
 import tokens from "../src/app/design-tokens.css";
 import components from "../src/app/components.css";
+import dashboardStyles from "./dashboard.css";
 import controls from "./controls.generated.mjs";
 import {
   defaultSchedule,
@@ -20,6 +21,8 @@ import {
 } from "../src/lib/site-voting-usage.ts";
 
 const base = "/admin/analitika";
+const publicStream = "/api/assembly-live";
+const presenceCookie = "pnd_dashboard_presence=off";
 let keys;
 async function allowed(request, env) {
   if (!env.ACCESS_TEAM || !env.ACCESS_AUD || !env.OWNER_EMAIL) return false;
@@ -42,7 +45,7 @@ async function allowed(request, env) {
   }
 }
 export async function route(request, env, authorize = allowed) {
-  const { pathname, origin } = new URL(request.url);
+  const { pathname, origin, protocol } = new URL(request.url);
   const deny = () =>
     new Response(null, {
       status: 403,
@@ -83,9 +86,15 @@ export async function route(request, env, authorize = allowed) {
   const socketUpgrade =
     request.headers.get("Origin") === origin &&
     request.headers.get("Upgrade")?.toLowerCase() === "websocket";
-  if (pathname === "/api/assembly-live") {
+  if (pathname === publicStream) {
     if (!socketUpgrade) return deny();
-    return env.ROOM.getByName("site").fetch(request);
+    const uncounted = request.headers
+      .get("Cookie")
+      ?.split(/;\s*/)
+      .includes(presenceCookie);
+    const headers = new Headers(request.headers);
+    headers.set("X-Count-Site-Viewer", uncounted ? "0" : "1");
+    return env.ROOM.getByName("site").fetch(new Request(request, { headers }));
   }
   if (pathname === base + "/live") {
     if (!socketUpgrade) return deny();
@@ -98,10 +107,11 @@ export async function route(request, env, authorize = allowed) {
   if (
     ![base, base + "/", base + "/data", base + "/controls.js"].includes(
       pathname,
-    ) ||
-    !(await authorize(request, env))
+    )
   )
     return deny();
+  const expiresAt = await authorize(request, env);
+  if (!expiresAt) return deny();
   if (pathname === base + "/data")
     return env.ROOM.getByName("site").fetch(request);
   if (pathname === base + "/controls.js")
@@ -112,14 +122,15 @@ export async function route(request, env, authorize = allowed) {
       },
     });
   return new Response(
-    html.replace("/* tokens */", () => tokens + components),
+    html.replace("/* styles */", () => tokens + components + dashboardStyles),
     {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "private, no-store",
         "X-Robots-Tag": "noindex, nofollow",
         "Referrer-Policy": "no-referrer",
-        "Content-Security-Policy": `default-src 'none'; connect-src 'self' ${origin.replace(/^http/, "ws")}; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'`,
+        "Set-Cookie": `${presenceCookie}; Path=${publicStream}; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}; HttpOnly; SameSite=Strict${protocol === "https:" ? "; Secure" : ""}`,
+        "Content-Security-Policy": `default-src 'none'; connect-src 'self' ${origin.replace(/^http/, "ws")}; style-src 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'`,
       },
     },
   );
@@ -246,7 +257,7 @@ export class Presence extends DurableObject {
         (socket) =>
           socket !== closingSocket &&
           socket.readyState === WebSocket.OPEN &&
-          !this.ctx.getTags(socket).includes("dashboard"),
+          this.ctx.getTags(socket).length === 0,
       ).length;
     this.broadcast({ siteViewers }, dashboards);
   }
@@ -346,7 +357,7 @@ export class Presence extends DurableObject {
   }
   async fetch(request) {
     const { pathname } = new URL(request.url);
-    if (pathname === "/api/assembly-live" || pathname === base + "/live") {
+    if (pathname === publicStream || pathname === base + "/live") {
       const dashboard = pathname === base + "/live";
       const expiresAt = Number(request.headers.get("X-Visitor-Stream-Expires"));
       if (
@@ -355,7 +366,12 @@ export class Presence extends DurableObject {
       )
         return new Response(null, { status: 403 });
       const [client, server] = Object.values(new WebSocketPair());
-      this.ctx.acceptWebSocket(server, dashboard ? ["dashboard"] : []);
+      const tags = dashboard
+        ? ["dashboard"]
+        : request.headers.get("X-Count-Site-Viewer") === "0"
+          ? ["uncounted"]
+          : [];
+      this.ctx.acceptWebSocket(server, tags);
       if (dashboard) server.serializeAttachment({ assembly: false, expiresAt });
       else
         server.send(

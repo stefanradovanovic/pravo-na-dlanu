@@ -2,16 +2,18 @@ import { assemblyVotingWeek, votingDay } from "../src/lib/assembly-voting-week";
 import { snapshotUrl } from "../src/lib/assembly-snapshot-url";
 import { term } from "../content/assembly-directory.json";
 import { dailyLimits, validLimits } from "../convex/ratingContract";
-import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Button } from "../src/components/ui/button";
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+} from "../src/components/ui/field";
 import { Input } from "../src/components/ui/input";
 import { TimeInput } from "../src/components/ui/time-input";
 import { validSiteLimit } from "../src/lib/site-voting-usage";
 import {
   clock,
-  period,
   publicationLimit,
   statusAt,
   validSchedule,
@@ -78,7 +80,26 @@ function minutes(value) {
   const [h, m] = value.split(":").map(Number);
   return h * 60 + m;
 }
-function Hours({ settings, busy, save }) {
+function ControlCard({ id, title, description, feedback, children }) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="dashboard-card dashboard-control"
+    >
+      <div>
+        <h2 id={`${id}-title`}>{title}</h2>
+        {description && <p>{description}</p>}
+      </div>
+      {children}
+      <p className="dashboard-feedback" role="status">
+        {feedback}
+      </p>
+    </section>
+  );
+}
+
+function Hours({ settings, busy, save, feedback }) {
   const live = settings.schedule;
   const today = votingDay(settings.now).startsAt;
   const scheduled = live.on === today;
@@ -94,57 +115,53 @@ function Hours({ settings, busy, save }) {
     paused: scheduled && live.paused,
   };
   const valid = validSchedule(schedule);
+  const incomplete = form.start === null || form.end === null;
+  const invalidEnd = !incomplete && !valid;
   const changed =
     !scheduled || schedule.start !== live.start || schedule.end !== live.end;
   const state = statusAt(live, settings.now);
   return (
-    <section id="hours">
-      <div className="line">
-        <h2>Време гласања</h2>
-        <small>Српско време · само данас</small>
-      </div>
-      <p role="status">
+    <ControlCard
+      id="hours"
+      title="Време гласања"
+      description="Термин важи само данас · српско време"
+      feedback={feedback}
+    >
+      <p className="dashboard-inset" role="status">
         {settings.pending
           ? "Чекамо потврду система за гласање."
           : state.message}
       </p>
-      <div className="line">
-        <strong>{scheduled ? period(live) : "Нема термина"}</strong>
-        {scheduled && (
-          <>
-            <Button
-              type="button"
-              variant={live.paused ? "default" : "outline"}
-              disabled={busy}
-              onClick={() =>
-                save({
-                  ...settings,
-                  schedule: { ...live, paused: !live.paused },
-                })
-              }
-            >
-              {live.paused ? "Настави по распореду" : "Паузирај гласање"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={() =>
-                save({
-                  ...settings,
-                  schedule: { ...live, on: 0, paused: false },
-                })
-              }
-            >
-              Уклони термин
-            </Button>
-          </>
-        )}
-      </div>
-      <p>
-        Термин важи само данас. Сутра је гласање затворено док не закажете нови
-        термин. Наставак важи само у оквиру данашњег термина.
-      </p>
+      {scheduled && (
+        <div className="line">
+          <Button
+            type="button"
+            variant={live.paused ? "default" : "outline"}
+            disabled={busy}
+            onClick={() =>
+              save({
+                ...settings,
+                schedule: { ...live, paused: !live.paused },
+              })
+            }
+          >
+            {live.paused ? "Настави по распореду" : "Паузирај гласање"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              save({
+                ...settings,
+                schedule: { ...live, on: 0, paused: false },
+              })
+            }
+          >
+            Уклони термин
+          </Button>
+        </div>
+      )}
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -152,7 +169,7 @@ function Hours({ settings, busy, save }) {
             setEdit(null);
         }}
       >
-        <div className="voting-time-fields">
+        <div className="dashboard-field-pair">
           {["start", "end"].map((k) => (
             <Field key={k}>
               <FieldLabel>{k === "start" ? "Почетак" : "Крај"}</FieldLabel>
@@ -162,33 +179,35 @@ function Hours({ settings, busy, save }) {
                 required
                 value={form[k]}
                 disabled={busy}
+                aria-invalid={k === "end" && invalidEnd ? true : undefined}
                 aria-describedby="voting-time-help"
                 onValueChange={(value) => setEdit({ ...form, [k]: value })}
               />
             </Field>
           ))}
         </div>
-        <p id="voting-time-help">
-          {form.start === null || form.end === null
+        <p id="voting-time-help" data-invalid={invalidEnd || undefined}>
+          {incomplete
             ? "Унесите почетак и крај термина."
             : valid
               ? "Крај у 00:00 означава поноћ на крају дана."
               : "Крај мора бити после почетка истог дана или у поноћ."}
         </p>
-        <Button type="submit" disabled={busy || !valid || !changed}>
-          Закажи за данас
-        </Button>
-        {edit && (
-          <Button type="button" variant="ghost" onClick={() => setEdit(null)}>
-            Одустани
+        <div className="line dashboard-actions">
+          <Button type="submit" disabled={busy || !valid || !changed}>
+            Закажи за данас
           </Button>
-        )}
+          {edit && (
+            <Button type="button" variant="ghost" onClick={() => setEdit(null)}>
+              Одустани
+            </Button>
+          )}
+        </div>
       </form>
-      <p>Измене важе одмах. Обавештење за посетиоце прати распоред и паузу.</p>
-    </section>
+    </ControlCard>
   );
 }
-function SiteLimit({ settings, busy, save }) {
+function SiteLimit({ settings, busy, save, feedback }) {
   const usage = settings.siteUsage;
   const scheduled = settings.schedule.on === votingDay(settings.now).startsAt;
   const [draft, setDraft] = useState(null);
@@ -200,15 +219,11 @@ function SiteLimit({ settings, busy, save }) {
     validSiteLimit(limit) &&
     limit !== usage?.limit;
   return (
-    <section id="site-usage">
-      <div className="line">
-        <h2>Лимит гласања за цео сајт</h2>
-        <small>
-          {scheduled
-            ? period(settings.schedule) + " · српско време"
-            : "Нема термина"}
-        </small>
-      </div>
+    <ControlCard
+      id="site-usage"
+      title="Лимит гласања за цео сајт"
+      feedback={feedback}
+    >
       <dl className="usage-metrics">
         {[
           ["Прихваћене оцене", usage?.vote],
@@ -217,7 +232,7 @@ function SiteLimit({ settings, busy, save }) {
           ["Важећи лимит", usage?.limit],
           ["Преостало", usage?.remaining],
         ].map(([label, count]) => (
-          <div key={label}>
+          <div key={label} className="dashboard-usage-item">
             <dt>{label}</dt>
             <dd>{count === undefined ? "—" : votingCount.format(count)}</dd>
           </div>
@@ -245,42 +260,45 @@ function SiteLimit({ settings, busy, save }) {
             setDraft(null);
         }}
       >
-        <label htmlFor="site-limit">Заједнички лимит оцена и опомена</label>
-        <Input
-          id="site-limit"
-          type="number"
-          required
-          min="0"
-          step="1"
-          value={value}
-          disabled={busy || !scheduled}
-          aria-describedby="site-limit-help"
-          onValueChange={setDraft}
-        />
-        <p id="site-limit-help">
-          Гласање се затвара чим укупан број достигне лимит. Измена лимита чува
-          досадашњи збир. Виши лимит може да отвори гласање у текућем термину
-          ако гласање није паузирано. Сваки нови термин почиње са нулом и
-          подразумеваним лимитом.
-        </p>
-        <Button type="submit" disabled={busy || !canSave}>
-          Сачувај лимит за цео сајт
-        </Button>
-        {draft !== null && (
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => setDraft(null)}
-          >
-            Одустани
+        <Field className="dashboard-field-with-description">
+          <FieldLabel>Заједнички лимит оцена и опомена</FieldLabel>
+          <Input
+            className="dashboard-number-field"
+            id="site-limit"
+            type="number"
+            required
+            min="0"
+            step="1"
+            value={value}
+            disabled={busy || !scheduled}
+            onValueChange={setDraft}
+          />
+          <FieldDescription>
+            Кад збир достигне лимит, гласање се затвара. Повећање лимита чува
+            досадашњи збир и може поново да отвори гласање ако није паузирано.
+            Нови термин почиње са нулом и подразумеваним лимитом.
+          </FieldDescription>
+        </Field>
+        <div className="line dashboard-actions">
+          <Button type="submit" disabled={busy || !canSave}>
+            Сачувај лимит за цео сајт
           </Button>
-        )}
+          {draft !== null && (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setDraft(null)}
+            >
+              Одустани
+            </Button>
+          )}
+        </div>
       </form>
-    </section>
+    </ControlCard>
   );
 }
-function Limits({ settings, busy, save }) {
+function Limits({ settings, busy, save, feedback }) {
   const limits = settings.limits ?? dailyLimits;
   const [draft, setDraft] = useState(null);
   const form = draft ?? limits;
@@ -289,8 +307,12 @@ function Limits({ settings, busy, save }) {
   const changed =
     value.vote !== limits.vote || value.warning !== limits.warning;
   return (
-    <section id="limits">
-      <h2>Лимити по кориснику у једној рунди</h2>
+    <ControlCard
+      id="limits"
+      title="Лимити по кориснику"
+      description="Максималан број оцена и опомена у једној рунди."
+      feedback={feedback}
+    >
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -302,10 +324,10 @@ function Limits({ settings, busy, save }) {
             setDraft(null);
         }}
       >
-        <div className="line">
+        <div className="dashboard-field-pair">
           {["vote", "warning"].map((k) => (
-            <label key={k}>
-              {k === "vote" ? "Оцене" : "Опомене"}
+            <Field key={k}>
+              <FieldLabel>{k === "vote" ? "Оцене" : "Опомене"}</FieldLabel>
               <Input
                 type="number"
                 required
@@ -315,41 +337,46 @@ function Limits({ settings, busy, save }) {
                 disabled={busy}
                 onChange={(e) => setDraft({ ...form, [k]: e.target.value })}
               />
-            </label>
+            </Field>
           ))}
         </div>
         <p>
-          Нула искључује ту радњу. Измена важи одмах и за наредне рунде.
-          Лимити се обнављају када се гласање поново отвори.
+          Нула искључује ту радњу. Измена важи одмах и за наредне рунде. Лимити
+          се обнављају када се гласање поново отвори.
         </p>
         <p>
-          Исти посланик може да добије по једну оцену и опомену у једној рунди. Лимити
-          важе и за заједничку мрежу.
+          Исти посланик може да добије по једну оцену и опомену у једној рунди.
+          Лимити важе и за заједничку мрежу.
         </p>
-        <Button type="submit" disabled={busy || !valid || !changed}>
-          Сачувај лимите
-        </Button>
-        {draft && (
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => setDraft(null)}
-          >
-            Одустани
+        <div className="line dashboard-actions">
+          <Button type="submit" disabled={busy || !valid || !changed}>
+            Сачувај лимите
           </Button>
-        )}
+          {draft && (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setDraft(null)}
+            >
+              Одустани
+            </Button>
+          )}
+        </div>
       </form>
-    </section>
+    </ControlCard>
   );
 }
-function Controls({ settings }) {
+export function Controls({ settings }) {
   const [draft, setDraft] = useState(null);
   const [saving, setBusy] = useState(false);
-  const [status, setStatus] = useState("");
+  const [activity, setActivity] = useState(null);
   const busy = saving || settings.pending;
   const current = draft ? { ...settings, notice: draft.notice } : settings;
-  async function save(value) {
+  const feedback = (section) =>
+    activity?.section === section ? activity.message : "";
+  async function save(section, value) {
+    const setStatus = (message) => setActivity({ section, message });
     setBusy(true);
     setStatus("");
     try {
@@ -408,10 +435,19 @@ function Controls({ settings }) {
     }
   }
   return (
-    <>
-      <Hours settings={settings} busy={busy} save={save} />
-      <section id="publish">
-        <h2>Резултати</h2>
+    <div className="dashboard-controls">
+      <Hours
+        settings={settings}
+        busy={busy}
+        save={(value) => save("hours", value)}
+        feedback={feedback("hours")}
+      />
+      <ControlCard
+        id="publish"
+        title="Резултати"
+        description="Аутоматске и ручне објаве ранг-листе."
+        feedback={feedback("publish")}
+      >
         {!settings.pending && (
           <NextRefresh
             key={settings.schedule.revision}
@@ -429,34 +465,43 @@ function Controls({ settings }) {
             српско време
           </p>
         )}
-        <Button
-          type="button"
-          disabled={busy}
-          onClick={() =>
-            save({ operation: "publish", revision: settings.revision })
-          }
-        >
-          Објави резултате сада
-        </Button>
-      </section>
-      <p role="status">{status}</p>
+        <div className="line dashboard-actions">
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              save("publish", {
+                operation: "publish",
+                revision: settings.revision,
+              })
+            }
+          >
+            Објави резултате сада
+          </Button>
+        </div>
+      </ControlCard>
       <SiteLimit
         key={
           settings.schedule.windowId + ":" + votingDay(settings.now).startsAt
         }
         settings={settings}
         busy={busy}
-        save={save}
+        save={(value) => save("site-usage", value)}
+        feedback={feedback("site-usage")}
       />
-      <Limits settings={settings} busy={busy} save={save} />
-      <section id="message">
-        <h2>Обавештење о гласању</h2>
-        <p>
-          Прозор за гласање и екран на балкону приказују исту поруку. Време
-          гласања се приказује аутоматски. Овде додајте само посебно обавештење,
-          без понављања сатнице.
-        </p>
-        <p>
+      <Limits
+        settings={settings}
+        busy={busy}
+        save={(value) => save("limits", value)}
+        feedback={feedback("limits")}
+      />
+      <ControlCard
+        id="message"
+        title="Обавештење о гласању"
+        description="Иста порука се приказује у прозору за гласање и на екрану на балкону."
+        feedback={feedback("message")}
+      >
+        <p className="dashboard-inset">
           {[statusAt(settings.schedule, settings.now).message, settings.notice]
             .filter(Boolean)
             .join(" · ")}
@@ -464,19 +509,23 @@ function Controls({ settings }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            save(current);
+            save("message", current);
           }}
         >
-          <label htmlFor="notice">Нова порука</label>
-          <Input
-            id="notice"
-            maxLength={120}
-            value={current.notice}
-            disabled={busy}
-            onChange={(e) => setDraft({ ...current, notice: e.target.value })}
-          />
-          <small>{current.notice.length} / 120</small>
-          <div className="line">
+          <Field>
+            <FieldLabel>Нова порука</FieldLabel>
+            <Input
+              id="notice"
+              maxLength={120}
+              value={current.notice}
+              disabled={busy}
+              onChange={(e) => setDraft({ ...current, notice: e.target.value })}
+            />
+            <FieldDescription className="dashboard-character-count">
+              {current.notice.length} од 120 знакова
+            </FieldDescription>
+          </Field>
+          <div className="line dashboard-actions">
             <Button
               type="submit"
               disabled={
@@ -491,29 +540,22 @@ function Controls({ settings }) {
               type="button"
               variant="outline"
               disabled={busy || !settings.notice}
-              onClick={() => save({ ...settings, notice: "" })}
+              onClick={() => save("message", { ...settings, notice: "" })}
             >
               Уклони поруку
             </Button>
+            {draft && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setDraft(null)}
+              >
+                Одбаци нацрт
+              </Button>
+            )}
           </div>
-          {draft && (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setDraft(null)}
-            >
-              Одбаци нацрт
-            </Button>
-          )}
         </form>
-      </section>
-    </>
+      </ControlCard>
+    </div>
   );
 }
-const root = createRoot(document.getElementById("controls"));
-function render() {
-  if (window.dashboardSettings)
-    root.render(<Controls settings={window.dashboardSettings} />);
-}
-window.addEventListener("dashboard-settings", render);
-render();
