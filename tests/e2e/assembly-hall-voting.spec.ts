@@ -177,8 +177,12 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   const hallNotice = page.getByRole("dialog", {
     name: "Гласање у главној хали",
   });
+  const openNotice =
+    /Гласање за посланике је затворено · Гласајте за премијера\/премијерку у главном холу\.$/;
+  const finishedNotice = /Гласање је завршено\.$/;
   await expect(finalResults.getByRole("table")).toContainText(deputy.name);
   await expect(hallNotice).toHaveCount(0);
+  await expect(scene).toHaveAccessibleDescription(openNotice);
 
   const time = await page.evaluate(() => Date.now());
   await page.clock.fastForward(close + 601_000 - time);
@@ -198,18 +202,18 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await page.keyboard.press("Escape");
   await expect(hallNotice).toHaveCount(0);
 
-  const openNotice =
-    /Данашње гласање је завршено\. Гласајте за премијера\/премијерку у главном холу\.$/;
   await expect(scene).toHaveAccessibleDescription(openNotice);
   await expect(scene).toBeFocused();
   await scene.screenshot({
     path: testInfo.outputPath("assembly-voting-display.png"),
   });
   publish!({ ...poll, revision: 4, status: "paused", nextRefreshAt: null });
-  await expect(scene).toHaveAccessibleDescription(
-    /Данашње гласање је завршено\.$/,
-  );
+  await expect(scene).toHaveAccessibleDescription(finishedNotice);
   publish!({ ...poll, revision: 5 });
+  await expect(scene).toHaveAccessibleDescription(openNotice);
+  publish!({ ...poll, revision: 6, status: "finished", nextRefreshAt: null });
+  await expect(scene).toHaveAccessibleDescription(finishedNotice);
+  publish!({ ...poll, revision: 7 });
   await expect(scene).toHaveAccessibleDescription(openNotice);
 
   await chamber
@@ -242,6 +246,16 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
     .press("Enter");
   await expect(page).toHaveURL(/#centralni-hol$/);
   await expect(cards.getByText("Бојан · Гласова: 5")).toBeAttached();
-  await expect(hall.locator(".assembly-seat-scene")).toBeFocused();
+  const hallScene = hall.locator(".assembly-seat-scene");
+  await expect(hallScene).toBeFocused();
   await expect(hallNotice).toHaveCount(0);
+  publish!({ ...poll, revision: 2, status: "paused", nextRefreshAt: null });
+  await expect(hallScene).toHaveAccessibleDescription(
+    "Гласање је тренутно затворено.",
+  );
+  await hallScene.screenshot({
+    path: testInfo.outputPath("paused-hall-lcd.png"),
+  });
+  publish!({ ...poll, revision: 3 });
+  await expect(hallScene).toHaveAccessibleDescription(poll.question);
 });
