@@ -307,3 +307,42 @@ test("hall cards lift before selection and the closed vote button follows the ca
   await expect.poll(() => plaque.boundingBox()).toEqual(openingPlaque);
   await expect(page).toHaveURL(/#centralni-hol$/);
 });
+
+test("clicking the open doorway travels between rooms like the plaques", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await dismissVotingNotice({ page });
+  await page.goto("/institucije/skupstina#sala-3d");
+  const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
+  const hall = page.getByRole("dialog", { name: "Централни хол", exact: true });
+  const chamberScene = chamber.locator(".assembly-seat-scene");
+  const hallScene = hall.locator(".assembly-seat-scene");
+
+  await expect(chamber.getByRole("button", { name: "Главни хол" })).toBeVisible();
+  const chamberBounds = (await chamberScene.boundingBox())!;
+  const exit = { x: chamberBounds.width / 2, y: chamberBounds.height * 0.46 };
+  if (hasTouch) await chamberScene.tap({ position: exit });
+  else await chamberScene.click({ position: exit });
+  await expect(page).toHaveURL(/#centralni-hol$/);
+  await expect(hallScene).toBeFocused();
+  await expect(hallScene).not.toHaveAttribute("data-walking", "true");
+
+  // The hall's initial view faces the display. Turn toward the open doorway.
+  const plaque = hall.getByRole("button", { name: "Велика сала" });
+  await expect(plaque).toBeVisible();
+  const displayPlaqueBounds = await plaque.boundingBox();
+  for (let turn = 0; turn < 36; turn++) await hallScene.press("ArrowRight");
+  await expect(plaque).toBeVisible();
+  await expect.poll(() => plaque.boundingBox()).not.toEqual(displayPlaqueBounds);
+  const hallBounds = (await hallScene.boundingBox())!;
+  const entrance = { x: hallBounds.width / 2, y: hallBounds.height * 0.67 };
+  if (hasTouch) await hallScene.tap({ position: entrance });
+  else await hallScene.click({ position: entrance });
+  await expect(page).toHaveURL(/#sala-3d$/);
+  await expect(chamberScene).toBeFocused();
+  await expect(chamber).toHaveAccessibleDescription(
+    /Чупић Александар · Председавајући сто/,
+  );
+});

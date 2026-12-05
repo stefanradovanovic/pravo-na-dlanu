@@ -562,7 +562,7 @@ export function mountChamber(
   }
 
   function enterDoorway() {
-    if (doorwayMarker.hidden) return false;
+    if (onBalcony) return false;
     doorwayMarker.hidden = true;
     if (inHall) onHallExit("portal");
     else onEnterHall("portal");
@@ -1046,8 +1046,9 @@ export function mountChamber(
         activity.show(pending.increase, pending.layer);
     },
     hover(x?: number, y?: number) {
-      const rect = canvas.getBoundingClientRect();
-      if (x !== undefined && y !== undefined) {
+      const hasPointer = x !== undefined && y !== undefined;
+      if (hasPointer) {
+        const rect = canvas.getBoundingClientRect();
         raycaster.setFromCamera(
           new THREE.Vector2(
             (2 * (x - rect.left)) / rect.width - 1,
@@ -1056,13 +1057,20 @@ export function mountChamber(
           camera,
         );
       }
-      const ray = x === undefined || y === undefined ? null : raycaster.ray;
+      const ray = hasPointer ? raycaster.ray : null;
       const card = inHall
         ? hallCandidateCards?.hover(ray, selectedHallCandidate)
         : cards?.hover(ray);
-      canvas.style.cursor = card ? "pointer" : "";
+      const room = inHall ? hallRoom : chamberRoom;
+      const doorHit =
+        ray &&
+        !card &&
+        !onBalcony &&
+        room &&
+        doorway.hitsOpening(ray, room.opening);
+      canvas.style.cursor = card || doorHit ? "pointer" : "";
       requestDraw();
-      return card;
+      return doorHit ? "doorway" : card;
     },
     turn(horizontal: number, vertical: number) {
       interruptHallTravel();

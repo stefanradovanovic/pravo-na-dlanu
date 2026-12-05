@@ -434,24 +434,23 @@ export function SeatView({
   }
 
   function enterDoorway() {
-    if (!engine.current?.enterDoorway()) return false;
+    if (state !== "ready" || !engine.current?.enterDoorway()) return false;
     if (walking) pauseWalking();
     canvas.current?.focus({ preventScroll: true });
     return true;
   }
 
-  function enterDoorwayAt(x: number, y: number) {
+  function activateSceneAt(x: number, y: number, animate: boolean) {
     const marker = doorwayMarker.current;
-    if (!marker || marker.hidden) return false;
-    const bounds = marker.getBoundingClientRect();
-    if (
-      x < bounds.left ||
-      x > bounds.right ||
-      y < bounds.top ||
-      y > bounds.bottom
-    )
-      return false;
-    return enterDoorway();
+    if (marker && !marker.hidden) {
+      const { left, right, top, bottom } = marker.getBoundingClientRect();
+      if (x >= left && x <= right && y >= top && y <= bottom)
+        return enterDoorway();
+    }
+    const target = engine.current?.hover(x, y);
+    if (target === "doorway") return enterDoorway();
+    if (target || animate) visitSceneCard(target, animate);
+    return Boolean(target);
   }
 
   const syncMouseLock = useEffectEvent(() => {
@@ -742,15 +741,7 @@ export function SeatView({
               const rect = event.currentTarget.getBoundingClientRect();
               const x = rect.left + rect.width / 2;
               const y = rect.top + rect.height / 2;
-              if (enterDoorwayAt(x, y)) {
-                event.preventDefault();
-                return;
-              }
-              const deputy = engine.current?.hover(x, y);
-              if (deputy) {
-                event.preventDefault();
-                visitSceneCard(deputy, false);
-              }
+              if (activateSceneAt(x, y, false)) event.preventDefault();
               return;
             }
             if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -852,8 +843,7 @@ export function SeatView({
               locked && event.currentTarget.getBoundingClientRect();
             const x = bounds ? bounds.left + bounds.width / 2 : event.clientX;
             const y = bounds ? bounds.top + bounds.height / 2 : event.clientY;
-            if (locked && enterDoorwayAt(x, y)) return;
-            visitSceneCard(engine.current?.hover(x, y), true);
+            activateSceneAt(x, y, true);
           }}
           onLostPointerCapture={(event) => {
             if (drag.current?.id === event.pointerId) drag.current = null;

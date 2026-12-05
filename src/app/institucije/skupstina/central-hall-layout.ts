@@ -23,6 +23,7 @@ export const hallStartZ = 10.75;
 export const hallExitZ = hallHalfLength + 0.52;
 export const hallDoorOpening = {
   z: hallExitZ + 0.14,
+  entranceZ: hallHalfLength,
   floor: 0,
   width: chamberHallDoorHalfWidth * 2,
   height: chamberHallDoorHeight,

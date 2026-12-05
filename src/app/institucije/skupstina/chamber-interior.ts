@@ -1042,6 +1042,7 @@ export function buildInterior(
     balconyWalk,
     hallDoorOpening: {
       z: chamberHallThresholdZ + 0.14,
+      entranceZ: seatingCenterZ + lowerWall,
       floor: landingHeight,
       width: chamberHallDoorHalfWidth * 2,
       height: chamberHallDoorHeight,
