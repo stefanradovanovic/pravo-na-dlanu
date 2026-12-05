@@ -94,6 +94,7 @@ function update() {
     next.open = false;
     next.paused = true;
     next.scheduled = false;
+    next.finished = false;
     next.message = "Проверавамо време гласања. Покушајте поново ускоро.";
   }
   next.message = [next.message, notice].filter(Boolean).join(" · ");

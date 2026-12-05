@@ -31,6 +31,7 @@ import { isHallView } from "./use-chamber-view";
 import {
   hallAnnouncement,
   hallClosedAnnouncement,
+  hallPausedAnnouncement,
   hallPollCandidates,
   hallVoteInvitation,
   rankHallCandidates,
@@ -288,9 +289,11 @@ export function SeatView({
   const liveHall = hallVotingConfigured && !hallVotePreview;
   const hallVoting = useHallVoting(liveHall, inHall);
   const hallPoll = liveHall ? (hallVoting.poll ?? null) : undefined;
-  const hallQuestion =
-    hallPoll?.question ??
-    (hallPoll === null ? hallClosedAnnouncement : hallAnnouncement);
+  const hallDescription =
+    hallPoll?.status === "paused"
+      ? hallPausedAnnouncement
+      : (hallPoll?.question ??
+        (hallPoll === null ? hallClosedAnnouncement : hallAnnouncement));
   const hallResults = hallPollCandidates(occupants, hallPoll).map(
     ({ id, name }) => ({
       id,
@@ -352,17 +355,26 @@ export function SeatView({
     canvas,
   );
   const showSessionResults = !inHall && !fromDoor && sessionResults.visible;
+  const assemblyFinished = !assemblyVotingPaused && voting?.finished;
   const assemblyNotice = assemblyVotingPaused
     ? ""
     : (voting?.message.replace(
         /^Гласање је отворено до /,
         "Гласање у овој сали је отворено до ",
       ) ?? "");
-  const notice = hallOpen
-    ? [assemblyNotice.trimEnd().replace(/[^.!?…]$/, "$&."), hallVoteInvitation]
-        .filter(Boolean)
-        .join("\n")
-    : assemblyNotice;
+  let notice = assemblyNotice;
+  if (assemblyFinished) {
+    notice = hallOpen
+      ? `Гласање за посланике је затворено ·\n${hallVoteInvitation}`
+      : "Гласање је завршено.";
+  } else if (hallOpen) {
+    notice = [
+      assemblyNotice.trimEnd().replace(/[^.!?…]$/, "$&."),
+      hallVoteInvitation,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
   const showTicker = Boolean(notice);
   const sceneDescription = inHall
     ? tickerNoticeId
@@ -1050,7 +1062,7 @@ export function SeatView({
         {inHall && (
           <>
             <p id={tickerNoticeId} className="sr-only">
-              {hallQuestion}
+              {hallDescription}
             </p>
             {hallRefreshCaption && (
               <p className="sr-only">{hallRefreshCaption}</p>

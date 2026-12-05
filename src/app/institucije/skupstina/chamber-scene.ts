@@ -34,7 +34,7 @@ import {
   hallStartZ,
 } from "./central-hall-layout";
 import { mountHallCandidateCards } from "./hall-candidate-cards";
-import { hallPollCandidates } from "./hall-poll";
+import { hallPausedAnnouncement, hallPollCandidates } from "./hall-poll";
 import {
   hallInitialTicker,
   type HallPoll,
@@ -1025,7 +1025,10 @@ export function mountChamber(
       counts?: Readonly<Record<string, number>>,
     ) {
       const key = poll === null ? null : poll?.id;
-      hallNotice = poll?.ticker ?? hallInitialTicker;
+      hallNotice =
+        poll?.status === "paused"
+          ? hallPausedAnnouncement
+          : (poll?.ticker ?? hallInitialTicker);
       hallTicker?.setNotice(hallNotice);
       if (poll !== undefined) hallVoteCounts = counts ?? {};
       if (key !== hallPollKey) {

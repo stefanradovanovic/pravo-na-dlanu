@@ -97,6 +97,7 @@ export function statusAt(s: Schedule, now: number) {
       open: false,
       paused: false,
       scheduled: false,
+      finished: s.on === day.startsAt,
       until: day.endsAt,
       message:
         s.on === day.startsAt
@@ -109,6 +110,7 @@ export function statusAt(s: Schedule, now: number) {
       open: false,
       paused: false,
       scheduled: false,
+      finished: false,
       until: Math.min(next.end, s.fullUntil),
       message:
         "Гласање је затворено. Достигнут је лимит оцена и опомена за овај термин.",
@@ -133,6 +135,7 @@ export function statusAt(s: Schedule, now: number) {
     message,
     paused: s.paused,
     scheduled: !s.paused && !open,
+    finished: false,
   };
 }
 // Space the remaining slots across the remaining open minutes, including close.
