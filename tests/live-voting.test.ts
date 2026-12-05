@@ -23,6 +23,7 @@ const three = {
 test("the shared cap closes the active window", () => {
   const capped = { ...three, fullUntil: at(1440) };
   assert.equal(statusAt(capped, at(900)).open, false);
+  assert.equal(statusAt(capped, at(900)).scheduled, false);
   assert.match(
     statusAt(capped, at(900)).message,
     /лимит оцена и опомена за овај термин/,
@@ -44,12 +45,16 @@ test("the shared cap closes the active window", () => {
 
 test("Belgrade status follows the exact minute, pause and local midnight", () => {
   assert.equal(statusAt(three, at(855) - 1).open, false);
+  assert.equal(statusAt(three, at(855) - 1).scheduled, true);
   assert.match(statusAt(three, at(800)).message, /14:15.*17:15/);
   assert.equal(statusAt(three, at(855)).open, true);
+  assert.equal(statusAt(three, at(855)).scheduled, false);
   assert.equal(statusAt(three, at(1035) - 1).open, true);
   assert.equal(statusAt(three, at(1035)).open, false);
+  assert.equal(statusAt(three, at(1035)).scheduled, false);
   assert.match(statusAt(three, at(1035)).message, /завршено/);
   assert.equal(statusAt({ ...three, paused: true }, at(900)).open, false);
+  assert.equal(statusAt({ ...three, paused: true }, at(800)).scheduled, false);
   assert.ok(
     validSchedule({ on: midnight, start: 0, end: 1440, paused: false }),
   );

@@ -64,7 +64,10 @@ export function useChamberSessionResults(
   else if (open && introduction) setIntroduction(false);
 
   const timedResults = introduction === false && recent && end !== dismissedEnd;
-  const visible = timedResults || (ready && !open && introduction === true);
+  const showIntroduction = ready && !open && introduction === true;
+  const scheduledMessage =
+    showIntroduction && voting?.scheduled ? voting.message : undefined;
+  const visible = timedResults || showIntroduction;
   const autoClose = visible && (timedResults || !held);
   const deadline = timedResults ? expiresAt : undefined;
 
@@ -101,7 +104,15 @@ export function useChamberSessionResults(
     : data || failed
       ? "Резултати последње сесије тренутно нису доступни."
       : "Учитавање…";
-  return { visible, totals, status, panel, dismiss, holdIntroduction };
+  return {
+    visible,
+    totals,
+    status,
+    scheduledMessage,
+    panel,
+    dismiss,
+    holdIntroduction,
+  };
 }
 
 export function ChamberSessionResults({
@@ -112,60 +123,90 @@ export function ChamberSessionResults({
   members: RankingMember[];
 }) {
   const labelId = useId();
-  const { visible, totals, status, panel, dismiss, holdIntroduction } = session;
+  const {
+    visible,
+    totals,
+    status,
+    scheduledMessage,
+    panel,
+    dismiss,
+    holdIntroduction,
+  } = session;
 
   if (!visible) return null;
 
-  const ranked =
-    totals &&
-    rankSessionDeputies(
-      totals,
-      new Map(members.map(({ id, name }) => [id, name])),
-    );
+  const ranked = scheduledMessage
+    ? undefined
+    : totals &&
+      rankSessionDeputies(
+        totals,
+        new Map(members.map(({ id, name }) => [id, name])),
+      );
 
   return (
-    <section
-      className="assembly-session-results"
-      aria-labelledby={labelId}
-      data-session-results=""
-      ref={panel}
-      onPointerDown={holdIntroduction}
-      onWheel={holdIntroduction}
-      onScrollCapture={holdIntroduction}
-      onFocusCapture={holdIntroduction}
-    >
-      <div className="assembly-session-results-header">
-        <div className="min-w-0">
-          <h2 id={labelId}>Резултати последње сесије</h2>
-          <p className="assembly-session-results-note text-sm text-muted-foreground">
-            За информације о терминима гласања запратите профил{" "}
-            <a
-              className="text-link"
-              href="https://www.instagram.com/iamklara_/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              @iamklara_
-            </a>
-            .
-          </p>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Затвори резултате"
-          onClick={dismiss}
+    <div className="assembly-session-results-layer" data-session-results="">
+      <div
+        className="assembly-session-results-backdrop"
+        aria-hidden="true"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={dismiss}
+      />
+      <section
+        className="assembly-session-results"
+        aria-labelledby={labelId}
+        ref={panel}
+        onPointerDown={holdIntroduction}
+        onWheel={holdIntroduction}
+        onScrollCapture={holdIntroduction}
+        onFocusCapture={holdIntroduction}
+      >
+        <div
+          className="assembly-session-results-header"
+          data-scheduled={scheduledMessage ? "" : undefined}
         >
-          <X aria-hidden="true" />
-        </Button>
-      </div>
-      {ranked?.length ? (
-        <RankingTable ranked={ranked} showVoteCount={false} />
-      ) : (
-        <p role="status" className="text-sm text-muted-foreground">
-          {ranked ? "У овој сесији нема гласова ни опомена." : status}
-        </p>
-      )}
-    </section>
+          <h2 id={labelId}>
+            {scheduledMessage ? "Термин гласања" : "Резултати последње сесије"}
+          </h2>
+          <div className="assembly-session-results-copy">
+            {scheduledMessage && (
+              <p className="assembly-session-results-note text-sm">
+                {scheduledMessage}
+              </p>
+            )}
+            <p className="assembly-session-results-note text-sm text-muted-foreground">
+              За информације о терминима гласања запратите профил{" "}
+              <a
+                className="text-link"
+                href="https://www.instagram.com/iamklara_/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                @iamklara_
+              </a>
+              .
+            </p>
+          </div>
+          <div className="assembly-session-results-close">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={
+                scheduledMessage ? "Затвори обавештење" : "Затвори резултате"
+              }
+              onClick={dismiss}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+        {scheduledMessage ? null : ranked?.length ? (
+          <RankingTable ranked={ranked} showVoteCount={false} />
+        ) : (
+          <p role="status" className="text-sm text-muted-foreground">
+            {ranked ? "У овој сесији нема гласова ни опомена." : status}
+          </p>
+        )}
+      </section>
+    </div>
   );
 }
