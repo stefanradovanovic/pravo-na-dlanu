@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   defaultSchedule,
+  extendedRefreshMinutes,
   nextSlot,
   statusAt,
   validSchedule,
@@ -96,6 +97,21 @@ test("two, three, four and six hours distribute twelve slots through closing", (
   assert.equal(nextSlot({ ...three, paused: true }, midnight, 0), null);
 });
 
+test("an extended four-hour window keeps quarter-hour updates through midnight", () => {
+  const schedule = {
+    ...three,
+    start: 20 * 60,
+    end: 1440,
+    publicationInterval: extendedRefreshMinutes,
+  } as const;
+  let cursor = at(22 * 60 + 17);
+  for (let used = 9; used < 16; used++) {
+    cursor = nextSlot(schedule, cursor, used)!;
+    assert.equal(cursor, at(20 * 60 + (used + 1) * 15));
+  }
+  assert.equal(nextSlot(schedule, cursor, 16), null);
+});
+
 test("short sessions publish at closing, even when scheduled in the final minute", () => {
   for (const length of [1, 2, 5, 9, 10]) {
     const session = { ...three, start: 600, end: 600 + length };
@@ -107,7 +123,7 @@ test("short sessions publish at closing, even when scheduled in the final minute
   }
 });
 
-test("transactional schedule edits retain counters, reject paused votes and never replenish today's slots", async (t) => {
+test("transactional schedule edits retain usage and schedule extended updates past the ordinary limit", async (t) => {
   let now = at(800);
   t.mock.method(Date, "now", () => now);
   let row!: {
@@ -173,19 +189,30 @@ test("transactional schedule edits retain counters, reject paused votes and neve
   await change(ctx, { ...three, end: 1080, revision: 4 });
   await tick(ctx, previousClose);
   assert.equal(publications, 11);
-  assert.equal(row.control.next, at(1080));
-  now = row.control.next;
-  await tick(ctx, jobs.get(row.control.job));
-  assert.equal(publications, 12);
-  await change(ctx, { ...three, end: 1380, revision: 5 });
+  for (const slot of [1050, 1065, 1080]) {
+    assert.equal(row.control.next, at(slot));
+    now = row.control.next;
+    await tick(ctx, jobs.get(row.control.job));
+  }
+  assert.equal(publications, 14);
   assert.equal(row.control.next, null);
   now = at(1440 + 900);
   assert.deepEqual(await Reflect.get(saveRating, "_handler")(ctx, {}), {
     status: "unavailable",
   });
-  await change(ctx, { ...three, on: at(1440), revision: 6 });
+  await change(ctx, { ...three, on: at(1440), revision: 5 });
   now = row.control.next;
   await tick(ctx, jobs.get(row.control.job));
   assert.equal(row.control.used, 1);
   assert.equal(row.control.day, votingDay(now).startsAt);
+  const before = publications;
+  await change(ctx, {
+    ...three,
+    on: at(1440),
+    revision: 6,
+    publicationInterval: extendedRefreshMinutes,
+  });
+  assert.equal(publications, before);
+  assert.equal(row.control.used, 1);
+  assert.equal(row.control.next, at(1440 + 915));
 });

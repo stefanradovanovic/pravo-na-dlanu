@@ -100,6 +100,7 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
     },
     runMutation: async () => ({ ok: true }),
     scheduler: {
+      runAt: async () => "publication-job",
       runAfter: async (
         _delay: number,
         _fn: unknown,

@@ -51,10 +51,10 @@ transaction. Notice-only edits make no Convex calls.
 
 The vote mutation reads the persistent global allowance row, which also
 holds the schedule. The first migration carries over existing daily totals.
-The publication scheduler reserves at most 12 attempts per local day.
-Pausing an open window can use a slot for closing results. Rescheduling
-does not replenish the budget. After exhaustion results wait for the next
-explicitly scheduled window on a later day. Failed attempts consume a slot. Keep the control row on rollback to
+The publication scheduler reserves at most 12 attempts per local day for ordinary
+windows. Extended windows publish at 15-minute intervals from the scheduled start
+and at closing, even after those 12 attempts. Pausing can use a remaining ordinary
+publication for closing results. Failed attempts consume a slot. Keep the control row on rollback to
 preserve quotas. The existing writes kill switch remains an emergency stop.
 
 The dashboard shows the first refresh confirmed by the scheduler in Serbian
