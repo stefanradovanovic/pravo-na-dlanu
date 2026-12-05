@@ -105,10 +105,10 @@ export function mountChamber(
   sun.position.set(-10, 9.4, 3);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {
-    left: -22,
-    right: 22,
-    top: 17,
-    bottom: -17,
+    left: -gallery.edge - 3.25,
+    right: gallery.edge + 3.25,
+    top: gallery.edge - 1.75,
+    bottom: 1.75 - gallery.edge,
     near: 0.1,
     far: 46,
   });

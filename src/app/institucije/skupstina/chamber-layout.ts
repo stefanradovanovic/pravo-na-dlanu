@@ -5,9 +5,9 @@ export const frontWallZ = -9.55;
 export const frontChord = frontWallZ - seatingCenterZ;
 
 export const gallery = {
-  edge: 18.75,
-  rows: [20.65, 21.95, 23.25],
-  wall: 24.7,
+  edge: 21.45,
+  rows: [23.35, 24.65, 25.95],
+  wall: 27.4,
 };
 
 export const lowerChamberWall = gallery.edge + 1.22;
@@ -18,21 +18,27 @@ export const chamberHallThresholdZ = seatingCenterZ + lowerChamberWall + 0.54;
 // The circular gallery returns to the flat architectural screen at the dais.
 export const galleryHalfAngle = Math.acos(frontChord / gallery.edge);
 export const radians = Math.PI / 180;
-const sideAisleExpansion = 3;
+
+// One half of the floor, from the lateral seats to the central aisle.
+const sectorBounds = [
+  [67.25, 90],
+  [45.5, 61.75],
+  [23, 40],
+  [3, 17.5],
+];
+export const floorOuterAngle = sectorBounds[0][1];
+export const floorRowDepth = 1.8;
+export const chamberCardWidth = 0.55;
 
 // Signed angles follow the index order on both sides of the central aisle.
 export function floorSector(sector: number) {
   const side = sector < 4 ? 1 : -1;
-  const section = Math.min(sector, 7 - sector);
-  const start = 63 - section * 20;
-  const end = start + (section === 0 ? 26 : 17);
-  const inner = start + (section === 3 ? 0 : sideAisleExpansion / 2);
-  const outer = end - (section === 0 ? 0 : sideAisleExpansion / 2);
+  const [inner, outer] = sectorBounds[Math.min(sector, 7 - sector)];
   return { start: side * inner, sweep: side * (outer - inner) };
 }
 
 export function floorRadius(row: number) {
-  return 7.6 + row * 1.65;
+  return 9.25 + row * floorRowDepth;
 }
 export const rowRise = 0.23;
 

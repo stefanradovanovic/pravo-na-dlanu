@@ -22,8 +22,10 @@ import {
   chamberHallDoorHeight,
   chamberHallThresholdZ,
   floorDeskTop,
+  floorOuterAngle,
   floorPassages,
   floorRadius,
+  floorRowDepth,
   floorSector,
   frontChord,
   frontWallZ,
@@ -353,14 +355,16 @@ export function buildInterior(
   const disc = new THREE.CylinderGeometry(1, 1, 1, 144);
   const outerRadius = gallery.wall + 0.4;
   const frontWidth = 2 * Math.sqrt(outerRadius ** 2 - frontChord ** 2);
+  const panelPitch = 1.28;
+  const sidePanelCount = Math.floor(frontWidth / (2 * panelPitch)) - 3;
   origin(0, 0, seatingCenterZ);
   shape(disc, "rug", 0, -0.22, 0, outerRadius, 0.4, outerRadius);
   shape(disc, "ivory", 0, 12.64, 0, outerRadius, 0.4, outerRadius);
   origin(0, 0, frontWallZ);
   block("ivory", 0, 6.6, -0.32, frontWidth, 13.2, 0.5);
   block("walnut", 0, 2.15, 0.035, frontWidth, 4.34, 0.32);
-  for (let i = -15; i <= 15; i++) {
-    const x = i * 1.28;
+  for (let i = -sidePanelCount; i <= sidePanelCount; i++) {
+    const x = i * panelPitch;
     raisedPanel(x, 1.61, 0.19, 1.12, 2.72);
     raisedPanel(x, 3.61, 0.19, 1.12, 0.92);
   }
@@ -431,7 +435,7 @@ export function buildInterior(
   const arcade = gallery.edge + 0.34;
   const rearRow = Math.max(...rows.map((sector) => sector.length)) - 1;
   const landingHeight = rearRow * rowRise + 0.01;
-  const rearLanding = floorRadius(rearRow) + 0.83;
+  const rearLanding = floorRadius(rearRow) + floorRowDepth / 2;
   origin(0, 0, seatingCenterZ);
   function band(
     finish: Finish,
@@ -705,8 +709,9 @@ export function buildInterior(
 
   // The stepped presidium has pale desk tops and a separate curved rostrum below it.
   const presidiumTiers = Array.from({ length: 3 }, (_, tier) => ({
-    front: -3.95 - 0.93 * tier,
+    front: -2.76 - 1.55 * tier,
     width: 14.3 - tier * 0.28,
+    deck: 0.31 + tier * 0.3,
   }));
   presidiumTiers.forEach(({ front, width }, tier) => {
     const depth = 8.72 + front;
@@ -749,7 +754,6 @@ export function buildInterior(
       );
   }
   desk(0, 0.91, -6.37, 10.9);
-  for (const side of [-1, 1]) desk(side * 3.58, 0.31, -4.24, 4.86);
   for (let i = -5; i <= 5; i++) {
     const p = presidingSeat(i);
     origin(p.x, p.y, p.z, Math.PI);
@@ -757,13 +761,18 @@ export function buildInterior(
     origin(p.x, p.y + 0.793, -6.34, Math.PI);
     consoleUnit(0, 0, 0, 0.32);
   }
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 3; i++) {
-      const x = side * (2.14 + i * 1.45);
-      origin(x, 0.61, -5.04, Math.PI);
-      chair(0.54, 1.035);
-      origin(x, 1.105, -4.22, Math.PI);
-      consoleUnit(0, 0, 0, 0.37);
+  // Both tiers have matching five-seat desks on either side of the center steps.
+  for (const { front, deck } of presidiumTiers.slice(0, 2)) {
+    const deskZ = front - 0.5;
+    for (const centerX of [-3.92, 3.92]) {
+      desk(centerX, deck, deskZ, 4.6);
+      for (let seat = -2; seat <= 2; seat++) {
+        const x = centerX + seat * 0.92;
+        origin(x, deck, deskZ - 0.74, Math.PI);
+        chair(0.54, 1.035);
+        origin(x, deck + 0.793, deskZ, Math.PI);
+        consoleUnit(0, 0, 0, 0.37);
+      }
     }
   }
 
@@ -786,11 +795,11 @@ export function buildInterior(
       curveSegments: sweep <= 6 ? 2 : Math.max(24, Math.ceil(sweep / 3)),
     }).rotateX(-Math.PI / 2);
   }
-  origin(0, 0, -4.55);
+  origin(0, 0, -4.05);
   shape(curvedSlab(2.97, 3.21, 100, 0.18), "darkWood", 0, 0, 0, 1, 1, 1);
   shape(curvedSlab(3.03, 3.16, 100, 0.06), "molding", 0, 0.18, 0, 1, 1, 1);
-  desk(0, 0.24, -2.58, 1.89, 1.255);
-  const rostrum = { z: -2.91, inner: 0.67, outer: 1.09, sweep: 116 };
+  desk(0, 0.24, -2.08, 1.89, 1.255);
+  const rostrum = { z: -2.41, inner: 0.67, outer: 1.09, sweep: 116 };
   origin(0, 0, rostrum.z);
   shape(
     curvedSlab(rostrum.inner, 1.04, rostrum.sweep, 1.12),
@@ -955,11 +964,11 @@ export function buildInterior(
     for (let row = 0; row <= rearRow; row++) {
       const radius = floorRadius(row);
       const y = row * rowRise;
-      const landing = curvedSlab(radius - 0.82, radius + 0.83, width, y + 0.05);
-      const halfStep =
-        row > 0 && curvedSlab(radius - 1.23, radius - 0.82, width, rowRise / 2);
-      const nosing =
-        row > 0 && curvedSlab(radius - 1.23, radius - 1.18, width, 0.018);
+      const inner = radius - floorRowDepth / 2;
+      const tread = inner - floorRowDepth / 4;
+      const landing = curvedSlab(inner, inner + floorRowDepth, width, y + 0.05);
+      const halfStep = row > 0 && curvedSlab(tread, inner, width, rowRise / 2);
+      const nosing = row > 0 && curvedSlab(tread, tread + 0.05, width, 0.018);
       for (const { angle } of aisles) {
         origin(0, 0, seatingCenterZ, angle);
         shape(landing, "rug", 0, -0.04, 0, 1, 1, 1);
@@ -981,8 +990,8 @@ export function buildInterior(
       if (!bench) {
         bench = {
           step: curvedSlab(
-            radius - 0.82,
-            radius + 0.83,
+            radius - floorRowDepth / 2,
+            radius + floorRowDepth / 2,
             sweep,
             r * rowRise + 0.05,
           ),
@@ -1079,9 +1088,14 @@ export function buildInterior(
 
       if (radius >= rearLanding) return landingHeight;
       const aisles =
-        1 - THREE.MathUtils.smoothstep(Math.abs(angle), 1.53, 1.58);
+        1 -
+        THREE.MathUtils.smoothstep(
+          Math.abs(angle) / radians,
+          floorOuterAngle - 2,
+          floorOuterAngle + 1,
+        );
       const row = THREE.MathUtils.clamp(
-        (radius - floorRadius(0)) / (floorRadius(1) - floorRadius(0)),
+        (radius - floorRadius(0)) / floorRowDepth,
         0,
         rearRow,
       );

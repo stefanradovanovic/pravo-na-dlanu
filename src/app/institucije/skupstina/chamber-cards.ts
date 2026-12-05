@@ -4,6 +4,7 @@ import {
   type CardStats,
 } from "./deputy-ranking";
 import * as THREE from "three";
+import { chamberCardWidth } from "./chamber-layout";
 import {
   cardEdge,
   cardHeight,
@@ -170,7 +171,7 @@ export function addChamberCards(
     alphaTest: 0.4,
     alphaToCoverage: true,
   });
-  const width = 0.55,
+  const width = chamberCardWidth,
     height = (width * cardHeight) / cardWidth,
     halfDepth = 0.018;
   const rimMaterial = new THREE.MeshStandardMaterial({

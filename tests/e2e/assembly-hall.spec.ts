@@ -14,6 +14,7 @@ test("the central hall and Assembly share a walk-through doorway", async ({
     )
       renderingErrors.push(message.text());
   });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#centralni-hol");
   const hall = page.getByRole("dialog", { name: "Централни хол", exact: true });
   const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
@@ -32,6 +33,21 @@ test("the central hall and Assembly share a walk-through doorway", async ({
   await hall.getByRole("button", { name: "Шетња", exact: true }).click();
   const scene = page.locator("canvas[data-walking=true]");
   await expect(scene).toBeVisible();
+  const walk = (key: "w" | "s", steps: number) =>
+    scene.evaluate(
+      (canvas, { key, steps }) => {
+        canvas.focus({ preventScroll: true });
+        const startingRoom = location.hash;
+        const code = `Key${key.toUpperCase()}`;
+        // Each key press takes a fixed step regardless of the WebGL frame rate.
+        for (let i = 0; i < steps && location.hash === startingRoom; i++) {
+          const options = { key, code, bubbles: true };
+          canvas.dispatchEvent(new KeyboardEvent("keydown", options));
+          canvas.dispatchEvent(new KeyboardEvent("keyup", options));
+        }
+      },
+      { key, steps },
+    );
   const turnAround = () =>
     scene.evaluate((canvas) => {
       canvas.focus({ preventScroll: true });
@@ -52,16 +68,10 @@ test("the central hall and Assembly share a walk-through doorway", async ({
     path: hallDoorView,
   });
 
-  await page.keyboard.down("w");
-  try {
-    // Software WebGL can take longer to walk the full length of the hall.
-    await expect(page).toHaveURL(/#sala-3d$/, { timeout: 30_000 });
-    await expect(chamber).toBeVisible();
-  } finally {
-    await page.keyboard.up("w");
-  }
-  await expect(scene).toBeVisible();
-  for (let step = 0; step < 12; step++) await scene.press("w");
+  await walk("w", 72);
+  await expect(page).toHaveURL(/#sala-3d$/);
+  await expect(chamber).toBeVisible();
+  await walk("w", 12);
   await turnAround();
   const chamberDoorView = testInfo.outputPath(
     "hall-through-assembly-doors.png",
@@ -71,28 +81,15 @@ test("the central hall and Assembly share a walk-through doorway", async ({
     path: chamberDoorView,
   });
 
-  await page.keyboard.down("w");
-  try {
-    await expect(page).toHaveURL(/#centralni-hol$/);
-    await expect(hall).toBeVisible();
-  } finally {
-    await page.keyboard.up("w");
-  }
-  await expect(scene).toBeVisible();
+  await walk("w", 24);
+  await expect(page).toHaveURL(/#centralni-hol$/);
+  await expect(hall).toBeVisible();
 
   // Entering backwards preserves the viewing direction and lets W retrace the path.
-  await page.keyboard.down("s");
-  try {
-    await expect(page).toHaveURL(/#sala-3d$/);
-  } finally {
-    await page.keyboard.up("s");
-  }
-  await page.keyboard.down("w");
-  try {
-    await expect(page).toHaveURL(/#centralni-hol$/);
-  } finally {
-    await page.keyboard.up("w");
-  }
+  await walk("s", 4);
+  await expect(page).toHaveURL(/#sala-3d$/);
+  await walk("w", 4);
+  await expect(page).toHaveURL(/#centralni-hol$/);
   expect(renderingErrors).toEqual([]);
 });
 

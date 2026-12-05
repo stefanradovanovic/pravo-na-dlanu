@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   balconySeatAngle,
+  chamberCardWidth,
   chamberHallThresholdZ,
   floorDeskTop,
   floorPassages,
@@ -60,8 +61,8 @@ test("walking starts clear of the presidium desk and stops at its edge", () => {
   assert.ok(position.z > -6);
 });
 
-test("each widened aisle stays walkable while the curved desks block crossing", () => {
-  const walk = createChamberWalk(19.5, -7.95);
+test("each aisle stays walkable while the curved desks block crossing", () => {
+  const walk = createChamberFloorWalk();
   const first = floorRadius(0);
   for (let sector = 0; sector < 8; sector++) {
     const { start, sweep } = floorSector(sector);
@@ -79,16 +80,19 @@ test("each widened aisle stays walkable while the curved desks block crossing", 
   }
 
   assert.deepEqual(
-    floorPassages.map(({ angle }) => Math.round((angle / radians) * 2) / 2),
-    [-61.5, -41.5, -21.5, 0, 21.5, 41.5, 61.5],
+    floorPassages.map(({ angle }) => angle / radians),
+    [-64.5, -42.75, -20.25, 0, 20.25, 42.75, 64.5],
   );
   for (const { angle, sweepDegrees } of floorPassages) {
-    assert.equal(sweepDegrees, 6);
-    const start = radialPoint(6, angle);
-    const move = radialPoint(13, angle);
+    assert.equal(sweepDegrees, angle === 0 ? 6 : 5.5);
+    const start = radialPoint(first - 1.5, angle);
+    const move = radialPoint(floorRadius(6) - first + 2.5, angle);
     const position = { x: start.x, z: start.depth + seatingCenterZ };
     walk.move(position, move.x, move.depth);
-    assert.ok(Math.hypot(position.x, position.z - seatingCenterZ) > 18.99);
+    assert.ok(
+      Math.hypot(position.x, position.z - seatingCenterZ) >
+        floorRadius(6) + 0.99,
+    );
   }
 
   const { start, sweep } = floorSector(3);
@@ -98,6 +102,27 @@ test("each widened aisle stays walkable while the curved desks block crossing", 
   const towardDesk = radialPoint(-2, middle);
   walk.move(position, towardDesk.x, towardDesk.depth);
   assert.ok(Math.hypot(position.x, position.z - seatingCenterZ) > first - 0.02);
+});
+
+test("full-size deputy cards have clearance in every floor row", () => {
+  // Seat counts per row on one half of the mirrored Assembly map.
+  const rows = [
+    [6, 7, 7, 7, 8, 8, 4],
+    [3, 4, 5, 6, 7, 7, 8],
+    [4, 5, 5, 6, 7, 8, 9],
+    [3, 4, 5, 5, 6, 7, 8],
+  ];
+  rows.forEach((counts, sector) => {
+    const { sweep } = floorSector(sector);
+    counts.forEach((count, row) => {
+      const halfSeatAngle = (sweep * radians) / (2 * count);
+      const pitch = 2 * floorRadius(row) * Math.sin(halfSeatAngle);
+      assert.ok(
+        pitch >= chamberCardWidth + 0.06,
+        `Sector ${sector + 1}, row ${row + 1}`,
+      );
+    });
+  });
 });
 
 test("the seating row stays open for walking between desks", () => {
@@ -132,7 +157,9 @@ test("the balcony has a front walkway and stops at both edges", () => {
 
   const towardRailing = radialPoint(-1.2, balconySeatAngle);
   walk.move(position, towardRailing.x, towardRailing.depth);
-  assert.ok(Math.hypot(position.x, position.z - seatingCenterZ) < 19.7);
+  assert.ok(
+    Math.hypot(position.x, position.z - seatingCenterZ) < gallery.edge + 0.95,
+  );
 
   const rear = { x: 0, z: gallery.rows[2] + seatingCenterZ };
   walk.move(rear, 0, -10);
