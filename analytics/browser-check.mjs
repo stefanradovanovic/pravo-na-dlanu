@@ -161,6 +161,7 @@ try {
   await visitor.waitForFunction(
     () =>
       window.lastAssemblySchedule?.end === 1065 &&
+      window.lastAssemblySchedule.publicationInterval === 15 &&
       window.lastAssemblySchedule.extended,
   );
   assert.equal(

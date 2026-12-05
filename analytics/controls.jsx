@@ -65,7 +65,11 @@ function NextRefresh({ schedule, now }) {
   }, [next, retryMinute, revision]);
 
   let label = "Није заказано";
-  if (schedule.day === today && schedule.used >= publicationLimit)
+  if (
+    !schedule.publicationInterval &&
+    schedule.day === today &&
+    schedule.used >= publicationLimit
+  )
     label = "Дневни лимит је достигнут";
   else if (due) label = "Чека се потврда следећег термина";
   else if (active && next > now)
@@ -460,8 +464,9 @@ export function Controls({ settings }) {
           />
         )}
         <p>
-          Аутоматски се објављују највише 12 пута дневно. Ручна објава је
-          додатна и не мења распоред нити отвара гласање.
+          Током продуженог термина резултати се објављују на 15 минута и по
+          завршетку гласања. За остале термине има највише 12 аутоматских
+          објава дневно. Ручна објава је додатна.
         </p>
         {settings.publishedAt && (
           <p>

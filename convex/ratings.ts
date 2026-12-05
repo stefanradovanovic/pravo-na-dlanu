@@ -1,6 +1,7 @@
 import { signSnapshot } from "../src/lib/assembly-signature";
 import {
   defaultSchedule,
+  extendedRefreshMinutes,
   extendsVotingSchedule,
   nextSlot,
   publicationLimit,
@@ -1272,6 +1273,7 @@ const scheduleArgs = {
   end: v.number(),
   paused: v.boolean(),
   revision: v.number(),
+  publicationInterval: v.optional(v.literal(extendedRefreshMinutes)),
 };
 const resultValidator = v.object({
   ...scheduleArgs,
@@ -1289,6 +1291,9 @@ function summary(c: Control) {
     start,
     end,
     paused,
+    ...(c.publicationInterval && {
+      publicationInterval: c.publicationInterval,
+    }),
     revision,
     next,
     used,
@@ -1303,9 +1308,12 @@ async function plan(
   used: number,
   siteUsage: SiteUsageSnapshot,
   publishSlot: number | null,
+  scheduled = false,
 ) {
   const now = siteUsage.confirmedAt;
-  const publish = publishSlot !== null && used < publicationLimit;
+  const publish =
+    publishSlot !== null &&
+    (used < publicationLimit || (scheduled && schedule.publicationInterval));
   if (publish) used++;
   const anchor =
     publishSlot !== null && now - publishSlot < 60000 ? publishSlot : now;
@@ -1340,9 +1348,9 @@ export const changeSchedule = internalMutation({
   returns: resultValidator,
   handler: async (
     ctx,
-    { on, start, end, paused, revision },
+    { on, start, end, paused, revision, publicationInterval },
   ): Promise<ReturnType<typeof summary> & { siteUsage: SiteUsageSnapshot }> => {
-    const schedule = { on, start, end, paused };
+    const schedule: Schedule = { on, start, end, paused };
     if (
       !validSchedule(schedule) ||
       (on !== 0 && votingDay(on).startsAt !== on) ||
@@ -1402,8 +1410,23 @@ export const changeSchedule = internalMutation({
       if (job?.state.kind === "pending") await ctx.scheduler.cancel(old.job);
     }
     const used = old.day === day.startsAt ? old.used : 0;
-    const current = activeRound(row, now);
     const extending = extendsVotingSchedule(old, schedule);
+    const sameHours = on === old.on && start === old.start && end === old.end;
+    const adoptingInterval =
+      !!publicationInterval &&
+      sameHours &&
+      paused === old.paused &&
+      !old.publicationInterval;
+    if (extending || adoptingInterval || (sameHours && old.publicationInterval))
+      schedule.publicationInterval = extendedRefreshMinutes;
+    if (adoptingInterval) {
+      const siteUsage = siteUsageNow(row, now, day);
+      return {
+        ...(await plan(ctx, row._id, schedule, revision, used, siteUsage, null)),
+        siteUsage,
+      };
+    }
+    const current = activeRound(row, now);
     const oldPeriods = extending ? windows(old, on) : [];
     const roundKeys = windows(schedule, on).map(({ start, end }, index) => {
       if (current && start <= now && now < end) return current.key;
@@ -1486,11 +1509,20 @@ export const publicationTick = internalMutation({
     await plan(
       ctx,
       row._id,
-      { on: c.on, start: c.start, end: c.end, paused: c.paused },
+      {
+        on: c.on,
+        start: c.start,
+        end: c.end,
+        paused: c.paused,
+        ...(c.publicationInterval && {
+          publicationInterval: c.publicationInterval,
+        }),
+      },
       revision,
       used,
       siteUsageNow(row, now, day),
       slot,
+      true,
     );
     return null;
   },

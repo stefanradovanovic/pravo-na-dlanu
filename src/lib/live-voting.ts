@@ -1,8 +1,11 @@
 import initial from "./initial-assembly-hours.json";
 import { belgradeTimeAsUtc, minuteMs, votingDay } from "./assembly-voting-week";
 
+export const extendedRefreshMinutes = 15;
+
 export type Schedule = {
   extended?: boolean;
+  publicationInterval?: typeof extendedRefreshMinutes;
   fullUntil?: number;
   on?: number;
   start: number;
@@ -142,12 +145,22 @@ export function nextSlot(
   if (
     s.paused ||
     s.on !== votingDay(after).startsAt ||
-    used >= publicationLimit
+    (!s.publicationInterval && used >= publicationLimit)
   )
     return null;
   const remaining = publicationLimit - used,
     cursor = after;
   const remainingWindows = windows(s, cursor).filter((w) => w.end > cursor);
+  if (s.publicationInterval) {
+    const window = remainingWindows[0];
+    if (!window) return null;
+    const interval = s.publicationInterval * minuteMs;
+    const elapsed = Math.max(0, cursor - window.start);
+    return Math.min(
+      window.end,
+      window.start + (Math.floor(elapsed / interval) + 1) * interval,
+    );
+  }
   const close = remainingWindows.at(-1)?.end;
   // Always keep the closing publication, even if a session is opened or
   // resumed with less than one full minute left.

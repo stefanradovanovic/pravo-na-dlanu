@@ -10,9 +10,11 @@ import dashboardStyles from "./dashboard.css";
 import controls from "./controls.generated.mjs";
 import {
   defaultSchedule,
+  extendedRefreshMinutes,
   extendsVotingSchedule,
   validSchedule,
   votingWindowId,
+  windows,
 } from "../src/lib/live-voting.ts";
 import {
   defaultSiteLimit,
@@ -227,6 +229,30 @@ export class Presence extends DurableObject {
         schedule: { ...defaultSchedule, revision: initial.revision + 1 },
       });
     }
+    if (this.env.ASSEMBLY_CONTROL_KEY && !this.ctx.storage.kv.get("pending")) {
+      const now = Date.now();
+      const current = this.settings(now);
+      const { on, start, end, paused, extended, publicationInterval } =
+        current.schedule;
+      // Existing extended rounds already have an extension marker in the Worker.
+      if (
+        extended &&
+        !publicationInterval &&
+        on === votingDay(now).startsAt &&
+        windows(current.schedule, now).some((window) => window.end > now)
+      ) {
+        const revision = current.revision + 1;
+        this.ctx.storage.kv.put("pending", {
+          ...current,
+          revision,
+          operation: "refresh-cadence",
+          schedule: {
+            on, start, end, paused, revision,
+            publicationInterval: extendedRefreshMinutes,
+          },
+        });
+      }
+    }
     if (this.ctx.storage.kv.get("pending"))
       await this.syncSchedule().catch(() =>
         console.error("Voting schedule synchronization pending"),
@@ -267,11 +293,12 @@ export class Presence extends DurableObject {
   }
   publicState() {
     const { notice, schedule, limits, publishedAt } = this.settings();
+    const pending = this.ctx.storage.kv.get("pending");
     return {
       notice,
       schedule: { ...schedule, limits, publishedAt },
       now: Date.now(),
-      pending: !!this.ctx.storage.kv.get("pending"),
+      pending: !!pending && pending.operation !== "refresh-cadence",
     };
   }
   broadcast(
@@ -337,7 +364,17 @@ export class Presence extends DurableObject {
         pending.operation === "site-limit" || pending.operation === "limits"
           ? current.windowId
           : votingWindowId(current, schedule, now, pending.revision);
-      schedule = { ...schedule, windowId };
+      schedule = {
+        ...schedule,
+        windowId,
+        ...(extendsVotingSchedule(current, schedule) ||
+        (current.publicationInterval &&
+          current.on === schedule.on &&
+          current.start === schedule.start &&
+          current.end === schedule.end)
+          ? { publicationInterval: extendedRefreshMinutes }
+          : {}),
+      };
       const old = this.ctx.storage.kv.get("siteUsage");
       const usage = siteUsageAt(old, now, windowId, schedule.on);
       siteUsage = {

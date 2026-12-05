@@ -69,6 +69,7 @@ export default defineSchema({
         start: v.number(),
         end: v.number(),
         paused: v.boolean(),
+        publicationInterval: v.optional(v.literal(15)),
         revision: v.number(),
         day: v.number(),
         used: v.number(),
