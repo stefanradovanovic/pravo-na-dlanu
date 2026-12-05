@@ -118,15 +118,13 @@ export function mountChamber(
     z: seatingCenterZ + gallery.edge - 0.04,
     corniceMount: true,
   });
-  const ticker = assemblyVotingPaused
-    ? undefined
-    : mountVotingTicker(
-        scene,
-        activityLayer,
-        tickerNotice,
-        renderer.capabilities.maxTextureSize,
-        requestDraw,
-      );
+  const ticker = mountVotingTicker(
+    scene,
+    activityLayer,
+    tickerNotice,
+    renderer.capabilities.maxTextureSize,
+    requestDraw,
+  );
   const activity = mountChamberRatingActivity(activityLayer, requestDraw);
   let cards: ReturnType<typeof mountSeatCards> | undefined;
   const eye = new THREE.Vector3();
@@ -514,7 +512,7 @@ export function mountChamber(
     selectedHallCandidate = undefined;
     updateProjection();
     pausedWalking = false;
-    if (inHall) ticker?.pause();
+    if (inHall) ticker.pause();
     else {
       hallTicker?.pause();
       hallCandidateCards?.hover(null);
@@ -538,7 +536,7 @@ export function mountChamber(
     inHall = true;
     hallOverview = !fromChamberDoor;
     selectedHallCandidate = undefined;
-    ticker?.pause();
+    ticker.pause();
     onBalcony = false;
     walkingEyeHeight = hallEyeHeight;
     stopWalking();
@@ -795,7 +793,7 @@ export function mountChamber(
       : activity.worldGlows;
     const moving = cards.updateLift(cardMotionSeconds, glows, camera.position);
     cards.updateRatingGlows(glows);
-    const tickerDelay = ticker?.update(now, camera, {
+    const tickerDelay = ticker.update(now, camera, {
       settled: !travel && !turning && !walkingMotion,
       cardsMoving: moving,
       reduce: reducedMotion.matches,
@@ -874,7 +872,7 @@ export function mountChamber(
     if (!assemblyVotingPaused) updateClock();
     if (document.hidden) {
       window.clearTimeout(tickerTimer);
-      ticker?.pause();
+      ticker.pause();
       hallTicker?.pause();
     } else if (inHall) {
       requestDraw();
@@ -1002,8 +1000,8 @@ export function mountChamber(
       }
     },
     showTicker(visible: boolean, notice: string) {
-      ticker?.setNotice(notice);
-      ticker?.setVisible(visible);
+      ticker.setNotice(notice);
+      ticker.setVisible(visible);
       requestDraw();
     },
     updateStandings(
@@ -1114,7 +1112,7 @@ export function mountChamber(
       hallTicker?.dispose();
       hall?.dispose();
       interior.dispose();
-      ticker?.dispose();
+      ticker.dispose();
       sun.shadow.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

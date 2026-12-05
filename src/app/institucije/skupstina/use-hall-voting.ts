@@ -73,7 +73,8 @@ function formatCountdown(milliseconds: number) {
     .join(":");
 }
 
-export function useHallVoting(enabled: boolean) {
+export function useHallVoting(enabled: boolean, inHall: boolean) {
+  const votingEnabled = enabled && inHall;
   const [poll, setPoll] = useState<HallPoll | null>();
   const [cooldown, setCooldown] = useState<LocalCooldown | null>(null);
   const [now, setNow] = useState(Date.now);
@@ -107,7 +108,7 @@ export function useHallVoting(enabled: boolean) {
 
   const openPollId = poll?.status === "open" ? poll.id : undefined;
   useEffect(() => {
-    if (!enabled || !openPollId) return;
+    if (!votingEnabled || !openPollId) return;
     const request = new AbortController();
     void sendVote({ operation: "status" }, request.signal)
       .then((result) => {
@@ -131,22 +132,22 @@ export function useHallVoting(enabled: boolean) {
         /* The vote mutation still checks both identities. */
       });
     return () => request.abort();
-  }, [enabled, openPollId]);
+  }, [votingEnabled, openPollId]);
 
   const localUntil = cooldown?.localUntil ?? 0;
   const locked = localUntil > now;
   const nextRefreshAt = poll?.status === "open" ? poll.nextRefreshAt : null;
   useEffect(() => {
-    if (!enabled || (!locked && nextRefreshAt === null)) return;
+    if (!votingEnabled || (!locked && nextRefreshAt === null)) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(timer);
-  }, [enabled, locked, nextRefreshAt]);
+  }, [votingEnabled, locked, nextRefreshAt]);
   useEffect(() => {
-    if (!enabled) return;
+    if (!votingEnabled) return;
     const tick = () => setNow(Date.now());
     window.addEventListener("focus", tick);
     return () => window.removeEventListener("focus", tick);
-  }, [enabled]);
+  }, [votingEnabled]);
 
   function settle(
     attempt: VoteAttempt,
@@ -166,7 +167,7 @@ export function useHallVoting(enabled: boolean) {
     attempt.controller.abort();
     settle(attempt, false);
   });
-  useEffect(() => () => cancelPendingVote(), [enabled, openPollId]);
+  useEffect(() => () => cancelPendingVote(), [votingEnabled, openPollId]);
 
   async function submit(attempt: VoteAttempt, challenge?: string) {
     const { target, controller } = attempt;
@@ -226,7 +227,7 @@ export function useHallVoting(enabled: boolean) {
     onOptimistic: (target: Target) => void,
     onRollback: VoteAttempt["onRollback"],
   ) {
-    if (!enabled || activeAttempt.current) return;
+    if (!votingEnabled || activeAttempt.current) return;
     if (cooldown && cooldown.localUntil > Date.now()) {
       setNotice({ kind: "cooldown", cooldown });
       return;

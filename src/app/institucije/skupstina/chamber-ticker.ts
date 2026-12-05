@@ -38,18 +38,18 @@ function noticeTexture(
   const family = getComputedStyle(document.documentElement)
     .getPropertyValue("--type-ui")
     .trim();
-  const font = `650 13px ${family}`;
-  const text = message.toLocaleUpperCase("sr-Cyrl");
+  const lines = (scroll ? message.replaceAll("\n", " ") : message)
+    .toLocaleUpperCase("sr-Cyrl")
+    .split("\n");
+  const lineHeight = textureHeight / lines.length;
+  const font = `650 ${13 / lines.length}px ${family}`;
   ctx.font = font;
-  const {
-    actualBoundingBoxLeft: left,
-    actualBoundingBoxRight: right,
-    actualBoundingBoxAscent: ascent,
-    actualBoundingBoxDescent: descent,
-  } = ctx.measureText(text);
-  const ink = left + right;
+  const metrics = lines.map((line) => ctx.measureText(line));
+  const firstLine = metrics[0];
+  const firstLineWidth =
+    firstLine.actualBoundingBoxLeft + firstLine.actualBoundingBoxRight;
   const columns = scroll
-    ? Math.max(displayColumns, Math.ceil(ink) + 2 * padding)
+    ? Math.max(displayColumns, Math.ceil(firstLineWidth) + 2 * padding)
     : displayColumns;
   const resolution = Math.min(5, maxTextureSize / columns);
   screen.width = Math.round(columns * resolution);
@@ -58,14 +58,27 @@ function noticeTexture(
   ctx.fillStyle = "#100609";
   ctx.fillRect(0, 0, columns, textureHeight);
 
-  const textScale = scroll ? 1 : Math.min(1, (columns - 2 * padding) / ink);
   ctx.font = font;
   ctx.fillStyle = "#ff514b";
-  ctx.save();
-  ctx.translate((columns - ink * textScale) / 2 + left * textScale, 0);
-  ctx.scale(textScale, 1);
-  ctx.fillText(text, 0, (textureHeight + ascent - descent) / 2);
-  ctx.restore();
+  lines.forEach((line, index) => {
+    const {
+      actualBoundingBoxLeft: left,
+      actualBoundingBoxRight: right,
+      actualBoundingBoxAscent: ascent,
+      actualBoundingBoxDescent: descent,
+    } = metrics[index];
+    const ink = left + right;
+    const textScale = scroll ? 1 : Math.min(1, (columns - 2 * padding) / ink);
+    ctx.save();
+    ctx.translate((columns - ink * textScale) / 2 + left * textScale, 0);
+    ctx.scale(textScale, 1);
+    ctx.fillText(
+      line,
+      0,
+      index * lineHeight + (lineHeight + ascent - descent) / 2,
+    );
+    ctx.restore();
+  });
 
   if (scroll) {
     // The two half dots meet across the wrap between copies of the notice.

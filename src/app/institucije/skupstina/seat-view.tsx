@@ -28,6 +28,8 @@ import {
   hallAnnouncement,
   hallClosedAnnouncement,
   hallPollCandidates,
+  hallVoteInvitation,
+  rankHallCandidates,
   type HallCard,
 } from "./hall-poll";
 import {
@@ -271,12 +273,18 @@ export function SeatView({
   const hallVoteLocked = (hallPreviewVote?.expiresAt ?? 0) > 0;
   const hallVoteCounts = hallPreviewVote?.counts;
   const liveHall = hallVotingConfigured && !hallVotePreview;
-  const hallVoting = useHallVoting(inHall && liveHall);
+  const hallVoting = useHallVoting(liveHall, inHall);
   const hallPoll = liveHall ? (hallVoting.poll ?? null) : undefined;
   const hallQuestion =
     hallPoll?.question ??
     (hallPoll === null ? hallClosedAnnouncement : hallAnnouncement);
-  const hallOptions = hallPollCandidates(occupants, hallPoll);
+  const hallResults = hallPollCandidates(occupants, hallPoll).map(
+    ({ id, name }) => ({
+      id,
+      name,
+      votes: hallVoting.voteCounts?.[id] ?? hallVoteCounts?.[id] ?? 0,
+    }),
+  );
   const hallCountdown =
     hallVoting.locked &&
     hallPoll &&
@@ -298,15 +306,20 @@ export function SeatView({
     canvas,
   );
   const showSessionResults = !inHall && !fromDoor && sessionResults.visible;
-  const notice = voting?.message ?? "";
-  const showTicker = !!voting && !assemblyVotingPaused;
+  const assemblyNotice = assemblyVotingPaused ? "" : (voting?.message ?? "");
+  const hallOpen =
+    hallVotePreview || (!hallVoting.unavailable && hallPoll?.status === "open");
+  const notice = hallOpen
+    ? [assemblyNotice.trimEnd().replace(/[^.!?…]$/, "$&."), hallVoteInvitation]
+        .filter(Boolean)
+        .join("\n")
+    : assemblyNotice;
+  const showTicker = Boolean(notice);
   const sceneDescription = inHall
     ? tickerNoticeId
-    : showTicker
-      ? `${countdownId} ${tickerNoticeId}`
-      : assemblyVotingPaused
-        ? undefined
-        : countdownId;
+    : [!assemblyVotingPaused && countdownId, showTicker && tickerNoticeId]
+        .filter(Boolean)
+        .join(" ") || undefined;
   const engine = useRef<ReturnType<typeof mountChamber> | null>(null);
   const [hint, setHint] = useState<CardHint | null>(null);
   const pendingCardClick = useRef(false);
@@ -320,6 +333,13 @@ export function SeatView({
     "loading",
   );
   const [rankingOpen, setRankingOpen] = useState(false);
+  const hallRanking =
+    inHall && rankingOpen ? rankHallCandidates(hallResults) : [];
+  const hallRankingMessage = hallVoting.unavailable
+    ? "Ранг-листа није доступна."
+    : liveHall && hallVoting.poll === undefined
+      ? "Учитавање…"
+      : "Још нема гласова.";
   const [walkChoice, setWalkChoice] = useState<{
     selection: SeatViewSelection;
     mode: "seated" | "walking" | "paused";
@@ -945,12 +965,9 @@ export function SeatView({
               <p className="sr-only">{hallRefreshCaption}</p>
             )}
             <ul className="sr-only" aria-label="Кандидати у анкети">
-              {hallOptions.map(({ id, name }) => (
+              {hallResults.map(({ id, name, votes }) => (
                 <li key={id}>
-                  {name} · Гласова:{" "}
-                  {ratingNumber.format(
-                    hallVoting.voteCounts?.[id] ?? hallVoteCounts?.[id] ?? 0,
-                  )}
+                  {name} · Гласова: {ratingNumber.format(votes)}
                 </li>
               ))}
             </ul>
@@ -973,12 +990,12 @@ export function SeatView({
             <span id={countdownId} role="timer" className="sr-only">
               Ресет табеле за: <span ref={countdown} />
             </span>
-            {showTicker && (
-              <p id={tickerNoticeId} className="sr-only">
-                {notice || tickerNotice}
-              </p>
-            )}
           </>
+        )}
+        {!inHall && showTicker && (
+          <p id={tickerNoticeId} className="sr-only">
+            {notice}
+          </p>
         )}
         {!inHall && state === "ready" && (
           <section aria-label="Топ 5" className="sr-only">
@@ -1056,13 +1073,23 @@ export function SeatView({
                           <tr>
                             <th scope="col">Место</th>
                             <th scope="col">Учесник</th>
-                            <th scope="col">Гласови</th>
+                            <th scope="col" aria-sort="descending">Гласови</th>
                           </tr>
                         </thead>
                         <tbody>
-                          <tr>
-                            <td colSpan={3}>Још нема гласова.</td>
-                          </tr>
+                          {hallRanking.length > 0 ? (
+                            hallRanking.map(({ id, name, place, votes }) => (
+                              <tr key={id}>
+                                <td>{ratingNumber.format(place)}</td>
+                                <td>{name}</td>
+                                <td>{ratingNumber.format(votes)}</td>
+                              </tr>
+                            ))
+                          ) : (
+                            <tr>
+                              <td colSpan={3}>{hallRankingMessage}</td>
+                            </tr>
+                          )}
                         </tbody>
                       </table>
                     </div>
