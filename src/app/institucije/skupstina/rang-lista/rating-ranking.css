@@ -219,6 +219,24 @@
   text-align: center;
 }
 
+@media (width >= 48rem) {
+  .assembly-session-results:has(
+    > .assembly-session-results-header[data-scheduled]
+  ) {
+    max-inline-size: 26rem;
+  }
+
+  .assembly-session-results-header[data-scheduled] {
+    grid-template-areas:
+      ". title close"
+      "copy copy copy";
+
+    .assembly-session-results-note {
+      text-wrap: balance;
+    }
+  }
+}
+
 .assembly-session-results-header > h2 {
   grid-area: title;
 }
