@@ -3,6 +3,39 @@ import { dismissVotingNotice } from "./voting-notice";
 
 test.beforeEach(dismissVotingNotice);
 
+test("international support opens PayPal in a new tab", async ({
+  page,
+  context,
+  isMobile,
+}) => {
+  const destination = "https://paypal.me/klarapelhe";
+  await context.route(destination, (route) =>
+    route.fulfill({ body: "PayPal" }),
+  );
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  const support = page.locator("main").getByRole("button", { name: "Донирај" });
+  await support.press("Enter");
+
+  const dialog = page.getByRole("dialog", { name: "Подржи Право на длану" });
+  const link = dialog.getByRole("link", {
+    name: "Отвори PayPal у новој картици",
+  });
+  await expect(link).toHaveAttribute("href", destination);
+  await expect(link).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole("img", { name: /ИПС код/ })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(link).toBeFocused();
+  const [paypal] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.keyboard.press("Enter"),
+  ]);
+  await expect(paypal).toHaveURL(destination);
+  expect(await paypal.evaluate(() => window.opener)).toBeNull();
+  await paypal.close();
+  await expect(dialog).toBeVisible();
+});
+
 test("support works from the homepage and returns visitors to the chamber", async ({
   page,
   context,

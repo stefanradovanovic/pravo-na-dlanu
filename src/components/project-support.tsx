@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Heart } from "lucide-react";
+import { Copy, ExternalLink, Heart } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -68,6 +68,22 @@ export function SupportDialog({ children }: { children: ReactNode }) {
             бесплатан за све.
           </DialogDescription>
         </DialogHeader>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+          <p className="text-sm font-semibold">Подршка из иностранства</p>
+          <Button
+            render={
+              <a
+                href="https://paypal.me/klarapelhe"
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            }
+          >
+            Отвори PayPal
+            <span className="sr-only"> у новој картици</span>
+            <ExternalLink aria-hidden="true" />
+          </Button>
+        </div>
         <figure className="grid justify-items-center gap-3">
           {/* Hide only the uneven outer lines of the supplied screenshot. */}
           <div className="relative w-52 max-w-full overflow-hidden rounded-lg after:absolute after:inset-0 after:rounded-lg after:border-2 after:border-foreground">
