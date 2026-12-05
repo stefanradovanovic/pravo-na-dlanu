@@ -32,13 +32,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - For a new task branch based on `master`, use `git worktree add --no-track -b codex/<task> <path> origin/master`. Verify that the new worktree's `HEAD` matches the intended base commit.
 - For `gh` operations in that worktree, capture the selected account's token from `gh auth token --hostname github.com --user <login>` directly into the command process's `GH_TOKEN` environment variable. Keep the token out of output and files. Verify the login in that process with `gh api --hostname github.com user --jq .login` before using it. If verification fails or the login differs from the selected account, ask the user to sign in or choose another account before running the operation.
 - After confirming a pull request into `master` was merged, find the checkout on `master` with `git worktree list` and run `git pull --ff-only origin master` there. Verify that `master` and `origin/master` point to the same commit. If the update is blocked or the commits still differ, report the cause and preserve local changes and commits.
-- At the end of a turn that merges a pull request, ask whether to delete its local and remote branches whose current tips were included in the merge. Combine this with the preview question when both apply. Honor any branch cleanup decision the user already gave.
+- After merging a pull request into `master` and syncing the main checkout, clean up the task automatically unless the user asks to keep something. Stop this chat's preview processes and verify their ports are free. Check the local and remote branch tips against the merged pull request head before deleting them, including after a squash merge. Remove the task worktree once it has no local changes or unmerged work. Preserve shared servers, other worktrees, and branch tips that advanced after the merge.
 
 ## Local previews
 
 - After each update in a worktree, reuse the current chat's preview if it is already running from that worktree. Otherwise, check whether port 3000 is free and use it when available. If another process occupies port 3000, leave it running and check the next ports in order until you find a free one.
 - On Windows, start the preview from the current chat's worktree with `npm run dev -- --hostname 127.0.0.1 --port <port>` and keep track of the process. Verify that the preview responds and include its URL in the update summary every time. If the preview cannot start or respond, report the blocker in the summary.
-- If the chat's preview is running when you open or merge a pull request, ask at the end of the turn whether to stop it. Ask once if you open and merge in the same turn. Keep the preview available while awaiting the answer.
+- Keep the chat's preview available while the pull request is open. After merge, follow the cleanup rule in Git worktrees.
 - If the user asks to close the preview, stop the process started for this chat and verify that its port is free. Run shared development servers separately from chat previews.
 
 ## UI development
