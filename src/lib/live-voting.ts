@@ -2,6 +2,7 @@ import initial from "./initial-assembly-hours.json";
 import { belgradeTimeAsUtc, minuteMs, votingDay } from "./assembly-voting-week";
 
 export type Schedule = {
+  extended?: boolean;
   fullUntil?: number;
   on?: number;
   start: number;
@@ -117,7 +118,7 @@ export function statusAt(s: Schedule, now: number) {
   const message = s.paused
     ? "Гласање је привремено паузирано."
     : open
-      ? "Гласање је отворено до " + local(next.end) + "."
+      ? `${s.extended ? "Гласање је продужено до" : "Гласање је отворено до"} ${local(next.end)}.`
       : "Гласање је заказано за данас од " +
         local(next.start) +
         " до " +

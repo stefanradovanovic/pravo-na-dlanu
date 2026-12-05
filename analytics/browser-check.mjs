@@ -154,9 +154,15 @@ try {
   await page.getByText(/искоришћени лимити остају у истом термину/).waitFor();
   await page.getByRole("button", { name: "Продужи гласање" }).click();
   await page.waitForFunction(
-    () => window.confirmedSchedule?.schedule.end === 1065,
+    () =>
+      window.confirmedSchedule?.schedule.end === 1065 &&
+      window.confirmedSchedule.schedule.extended,
   );
-  await visitor.waitForFunction(() => window.lastAssemblySchedule?.end === 1065);
+  await visitor.waitForFunction(
+    () =>
+      window.lastAssemblySchedule?.end === 1065 &&
+      window.lastAssemblySchedule.extended,
+  );
   assert.equal(
     await page.evaluate(() => window.confirmedSchedule.schedule.windowId),
     previousWindow,
@@ -169,6 +175,10 @@ try {
   assert.equal(
     await page.evaluate(() => window.dashboardSettings.schedule.end),
     1440,
+  );
+  assert.equal(
+    await page.evaluate(() => window.dashboardSettings.schedule.extended),
+    undefined,
   );
   async function setLimits(vote, warning) {
     await page.locator("#limits input").first().fill(String(vote));
