@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 type DoorOpening = {
   z: number;
+  entranceZ: number;
   floor: number;
   width: number;
   height: number;
@@ -60,6 +61,8 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
   const frustum = new THREE.Frustum();
   const openingClip = new THREE.Plane(new THREE.Vector3(0, 0, -1));
   const clippingPlanes = [openingClip];
+  const entrancePlane = new THREE.Plane(new THREE.Vector3(0, 0, -1));
+  const entranceHit = new THREE.Vector3();
 
   return {
     attach(scene: THREE.Scene, opening: DoorOpening): Room {
@@ -71,6 +74,19 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
       const room = { scene, opening, window };
       rooms.push(room);
       return room;
+    },
+    hitsOpening(ray: THREE.Ray, opening: DoorOpening) {
+      if (ray.direction.z <= 0 || ray.origin.z >= opening.z) return false;
+      // Inside the doorway, aim at the passage ahead instead of the frame behind.
+      entrancePlane.constant =
+        ray.origin.z <= opening.entranceZ ? opening.entranceZ : opening.z;
+      const hit = ray.intersectPlane(entrancePlane, entranceHit);
+      return (
+        hit !== null &&
+        Math.abs(hit.x) <= opening.width / 2 &&
+        hit.y >= opening.floor &&
+        hit.y <= opening.floor + opening.height
+      );
     },
     update(
       camera: THREE.PerspectiveCamera,

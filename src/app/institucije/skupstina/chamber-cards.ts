@@ -36,9 +36,25 @@ export type CardTile = {
 };
 // Let the lower edge overlap the chair back so the card sits in the seat.
 const chairBackOverlap = 0.34;
+export const cardLiftHeight = 0.24;
+
+export function nextCardLift(
+  progress: number,
+  goal: number,
+  delta: number,
+  reduce: boolean,
+) {
+  return reduce || Math.abs(progress - goal) < 0.001
+    ? goal
+    : THREE.MathUtils.damp(progress, goal, 19, delta);
+}
 
 // The sheet supplies the front. All cards share the same solid edge and printed back.
-function createCardBody(width: number, height: number, halfDepth: number) {
+export function createCardBody(
+  width: number,
+  height: number,
+  halfDepth: number,
+) {
   const path = new THREE.Path();
   traceCardShield(path);
   const outline = path
@@ -82,7 +98,12 @@ function createCardBody(width: number, height: number, halfDepth: number) {
   return geometry;
 }
 
-function createRatingGlow(width: number, height: number, capacity: number) {
+export function createRatingGlow(
+  width: number,
+  height: number,
+  capacity: number,
+  strokeWidth = 24,
+) {
   const padding = 48;
   const canvas = document.createElement("canvas");
   canvas.width = cardWidth + 2 * padding;
@@ -92,7 +113,7 @@ function createRatingGlow(width: number, height: number, capacity: number) {
   ctx.beginPath();
   traceCardShield(ctx);
   ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 24;
+  ctx.lineWidth = strokeWidth;
   ctx.shadowColor = "#fff";
   ctx.shadowBlur = 32;
   ctx.stroke();
@@ -266,11 +287,14 @@ export function addChamberCards(
       const resting = new THREE.Quaternion().setFromAxisAngle(up, card.yaw);
       // Inside 1.5 scene units, cap the apparent size of the neighboring card.
       const cardScale = new THREE.Vector3().setScalar(
-        Math.min(1, Math.hypot(
-          card.x - viewer.x,
-          card.z - viewer.z,
-          "balcony" in card.seat ? card.y + card.chairHeight - viewer.y : 0,
-        ) / 1.5),
+        Math.min(
+          1,
+          Math.hypot(
+            card.x - viewer.x,
+            card.z - viewer.z,
+            "balcony" in card.seat ? card.y + card.chairHeight - viewer.y : 0,
+          ) / 1.5,
+        ),
       );
       const center = new THREE.Vector3(
         card.x,
@@ -359,7 +383,10 @@ export function addChamberCards(
   const byId = new Map(targets.map((item) => [item.card.id, item]));
   let ratingGlow: ReturnType<typeof createRatingGlow> | undefined;
   const glowColor = new THREE.Color();
-  function positionCardTop(item: (typeof targets)[number], position: THREE.Vector3) {
+  function positionCardTop(
+    item: (typeof targets)[number],
+    position: THREE.Vector3,
+  ) {
     bodies.getMatrixAt(item.instance, matrix);
     position.set(0, height / 2, halfDepth).applyMatrix4(matrix);
   }
@@ -378,7 +405,9 @@ export function addChamberCards(
         item.updateStats(cardStats(standings, item.card.id));
       redraw();
     },
-    updateRatingGlows(glows: Iterable<readonly [memberId: string, color: string]>) {
+    updateRatingGlows(
+      glows: Iterable<readonly [memberId: string, color: string]>,
+    ) {
       let count = 0;
       for (const [memberId, color] of glows) {
         const item = byId.get(memberId);
@@ -462,21 +491,19 @@ export function addChamberCards(
           }
         }
         if ((goal && walking) || resized) {
-          item.facing.setFromRotationMatrix(matrix.lookAt(eye, item.center, up));
+          item.facing.setFromRotationMatrix(
+            matrix.lookAt(eye, item.center, up),
+          );
         }
         if (!resized && item.progress === goal) continue;
-        const next =
-          reduce || Math.abs(item.progress - goal) < 0.001
-            ? goal
-            : THREE.MathUtils.damp(item.progress, goal, 19, delta);
+        const next = nextCardLift(item.progress, goal, delta, reduce);
         rotation.slerpQuaternions(item.resting, item.facing, next);
         matrix
           .makeRotationFromQuaternion(rotation)
           .scale(item.scale)
           .setPosition(
             item.center.x,
-            item.center.y +
-              (reduce ? 0 : 0.24 * next * item.scale.y),
+            item.center.y + (reduce ? 0 : cardLiftHeight * next * item.scale.y),
             item.center.z,
           );
         item.inverse.copy(matrix).invert();

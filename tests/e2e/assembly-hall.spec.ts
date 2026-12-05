@@ -124,6 +124,16 @@ test("both hall entries share the center view and both return plaques open Čupi
   await expect(hallScene).toHaveAccessibleDescription(
     "Ко ће бити премијер Републике Србије?",
   );
+  await expect(
+    hall
+      .getByRole("list", { name: "Кандидати у анкети" })
+      .getByRole("listitem"),
+  ).toHaveText([
+    "Спасојевић Бркић Весна · Гласова: 0",
+    "Гашић Југослав · Гласова: 0",
+    "Васиљевић Благојевић Милица · Гласова: 0",
+    "Фриц Сања · Гласова: 0",
+  ]);
   const tickerLayer = hall.locator(".assembly-ticker-layer");
   await expect(tickerLayer).toBeHidden();
   if (testInfo.project.use.hasTouch) {
@@ -182,6 +192,156 @@ test("both hall entries share the center view and both return plaques open Čupi
   if (testInfo.project.use.hasTouch) await chamberButton.tap();
   else await chamberButton.click();
   await expect(page).toHaveURL(/#sala-3d$/);
+  await expect(chamber).toHaveAccessibleDescription(
+    /Чупић Александар · Председавајући сто/,
+  );
+});
+
+test("hall cards lift before selection and the closed vote button follows the card perspective", async ({
+  page,
+  hasTouch,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/institucije/skupstina?lcd=static#centralni-hol");
+  const hall = page.getByRole("dialog", { name: "Централни хол", exact: true });
+  const scene = hall.locator('canvas[tabindex="0"]');
+  await expect(scene).toBeVisible();
+  const plaque = hall.getByRole("button", { name: "Велика сала", exact: true });
+  await expect(plaque).toBeVisible();
+  const openingPlaque = await plaque.boundingBox();
+  const vote = hall.getByRole("button", {
+    name: "Анкета није отворена",
+    exact: true,
+  });
+  await expect(vote).toBeHidden();
+  const bounds = (await scene.boundingBox())!;
+  const position = {
+    x: bounds.width * (hasTouch ? 0.38 : 0.45),
+    y: bounds.height * (hasTouch ? 0.59 : 0.64),
+  };
+
+  if (hasTouch) {
+    await scene.tap({ position });
+  } else {
+    const atRest = await scene.screenshot();
+    await scene.hover({ position });
+    await expect(scene).toHaveCSS("cursor", "pointer");
+    await expect(hall.getByRole("tooltip")).toHaveText("Гашић Југослав");
+    await expect
+      .poll(async () => (await scene.screenshot()).equals(atRest))
+      .toBe(false);
+    await scene.click({ position });
+  }
+
+  await expect(page).toHaveURL(/#centralni-hol$/);
+  await expect(vote).toBeVisible();
+  await expect(vote).toBeDisabled();
+  await expect(vote).toHaveCSS("opacity", "1");
+  const voteBounds = (await vote.boundingBox())!;
+  const selectedCard = { x: bounds.width / 2, y: bounds.height / 2 };
+  expect(voteBounds.y).toBeGreaterThan(bounds.y + selectedCard.y);
+  expect(voteBounds.x + voteBounds.width / 2).toBeCloseTo(
+    bounds.x + selectedCard.x,
+    0,
+  );
+  expect(voteBounds.width).toBeGreaterThan(hasTouch ? 145 : 200);
+  await hall.screenshot({
+    path: testInfo.outputPath("candidate-close-up.png"),
+  });
+
+  if (!hasTouch) {
+    await scene.hover({ position: selectedCard });
+    await expect(scene).toHaveCSS("cursor", "pointer");
+    await scene.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+    await expect(hall.getByRole("tooltip")).toBeHidden();
+    expect(await vote.boundingBox()).toEqual(voteBounds);
+  }
+  const buttonCenterX = voteBounds.x + voteBounds.width / 2;
+  const buttonCenterY = voteBounds.y + voteBounds.height / 2;
+  if (hasTouch) await page.touchscreen.tap(buttonCenterX, buttonCenterY);
+  else await page.mouse.click(buttonCenterX, buttonCenterY);
+  await expect(hall).toBeVisible();
+  await expect(vote).toBeVisible();
+
+  const perspective = () =>
+    vote.evaluate((button) => {
+      const marker = button.parentElement!;
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(marker).transform);
+      return {
+        horizontal: Math.abs(matrix.m14 * marker.clientWidth),
+        vertical: Math.abs(matrix.m24 * marker.clientHeight),
+      };
+    });
+  const horizontalPerspective = async () => (await perspective()).horizontal;
+  expect((await perspective()).vertical).toBeLessThan(0.001);
+  await expect.poll(horizontalPerspective).toBeCloseTo(0);
+  await scene.press("ArrowRight");
+  await expect.poll(horizontalPerspective).toBeGreaterThan(0.03);
+  await hall.screenshot({
+    path: testInfo.outputPath("candidate-at-angle.png"),
+  });
+  await scene.press("ArrowLeft");
+  await expect.poll(horizontalPerspective).toBeCloseTo(0);
+
+  if (hasTouch) await scene.tap({ position: selectedCard });
+  else await scene.click({ position: selectedCard });
+  await expect(vote).toBeHidden();
+  await expect.poll(() => plaque.boundingBox()).toEqual(openingPlaque);
+
+  const outsideCard = { x: bounds.width * 0.82, y: bounds.height * 0.82 };
+  if (hasTouch) {
+    await scene.tap({ position });
+    await expect(vote).toBeVisible();
+    await scene.tap({ position: outsideCard });
+  } else {
+    await scene.click({ position });
+    await expect(vote).toBeVisible();
+    await scene.click({ position: outsideCard });
+  }
+  await expect(vote).toBeHidden();
+  await expect.poll(() => plaque.boundingBox()).toEqual(openingPlaque);
+  await expect(page).toHaveURL(/#centralni-hol$/);
+});
+
+test("clicking the open doorway travels between rooms like the plaques", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await dismissVotingNotice({ page });
+  await page.goto("/institucije/skupstina#sala-3d");
+  const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
+  const hall = page.getByRole("dialog", { name: "Централни хол", exact: true });
+  const chamberScene = chamber.locator(".assembly-seat-scene");
+  const hallScene = hall.locator(".assembly-seat-scene");
+
+  await expect(chamber.getByRole("button", { name: "Главни хол" })).toBeVisible();
+  const chamberBounds = (await chamberScene.boundingBox())!;
+  const exit = { x: chamberBounds.width / 2, y: chamberBounds.height * 0.46 };
+  if (hasTouch) await chamberScene.tap({ position: exit });
+  else await chamberScene.click({ position: exit });
+  await expect(page).toHaveURL(/#centralni-hol$/);
+  await expect(hallScene).toBeFocused();
+  await expect(hallScene).not.toHaveAttribute("data-walking", "true");
+
+  // The hall's initial view faces the display. Turn toward the open doorway.
+  const plaque = hall.getByRole("button", { name: "Велика сала" });
+  await expect(plaque).toBeVisible();
+  const displayPlaqueBounds = await plaque.boundingBox();
+  for (let turn = 0; turn < 36; turn++) await hallScene.press("ArrowRight");
+  await expect(plaque).toBeVisible();
+  await expect.poll(() => plaque.boundingBox()).not.toEqual(displayPlaqueBounds);
+  const hallBounds = (await hallScene.boundingBox())!;
+  const entrance = { x: hallBounds.width / 2, y: hallBounds.height * 0.58 };
+  if (hasTouch) await hallScene.tap({ position: entrance });
+  else await hallScene.click({ position: entrance });
+  await expect(page).toHaveURL(/#sala-3d$/);
+  await expect(chamberScene).toBeFocused();
   await expect(chamber).toHaveAccessibleDescription(
     /Чупић Александар · Председавајући сто/,
   );

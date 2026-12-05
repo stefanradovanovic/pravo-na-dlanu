@@ -74,7 +74,7 @@ export function isCurrentDeputy(term: number, memberId: string) {
   return term === directory.term && memberNames.has(memberId);
 }
 
-function findGuest(ctx: QueryCtx, credentialHash: string) {
+export function findGuest(ctx: QueryCtx, credentialHash: string) {
   return ctx.db
     .query("ratingGuests")
     .withIndex("by_credential", (q) => q.eq("credentialHash", credentialHash))

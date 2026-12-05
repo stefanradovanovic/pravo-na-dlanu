@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type Ref,
 } from "react";
 import { useCardRatings, useTopDeputies } from "./card-ratings";
@@ -23,11 +24,25 @@ import { CardRatingActions, PausedVotingNotice } from "./member-rating";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
 import { isHallView } from "./use-chamber-view";
-import { hallAnnouncement } from "./central-hall-layout";
+import {
+  hallAnnouncement,
+  hallClosedAnnouncement,
+  hallPollCandidates,
+  type HallCard,
+} from "./hall-poll";
+import {
+  hallTurnstileKey,
+  hallVotingConfigured,
+  useHallVoting,
+} from "./use-hall-voting";
+import { hallVoteAction } from "../../../../convex/hallPollContract";
+import { Turnstile } from "./turnstile";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
 import { topDeputiesMessage, type RankingMember } from "./deputy-ranking";
 import { ratingNumber } from "./rating-client";
+import { useRecordedVoteHighlights } from "./recorded-vote-highlights";
+import { voteGlowColor } from "./vote-sparks";
 import {
   cardHeight,
   cardWidth,
@@ -63,6 +78,55 @@ import type {
 } from "./chamber-scene";
 
 const tickerNotice = "Гласање";
+const hallPreviewLockMs = 12_000;
+const hallPreviewStorageKey = "assembly-hall-vote-preview";
+const voteGlowStyle = {
+  "--assembly-vote-green": voteGlowColor,
+} as CSSProperties;
+type HallPreviewVote = {
+  candidateId: string;
+  expiresAt: number;
+  counts: Record<string, number>;
+};
+let lastHallPreviewVote: HallPreviewVote | null = null;
+
+function readHallPreviewVote() {
+  try {
+    const saved = JSON.parse(
+      sessionStorage.getItem(hallPreviewStorageKey) ?? "null",
+    );
+    if (
+      saved &&
+      typeof saved.candidateId === "string" &&
+      Number.isSafeInteger(saved.expiresAt)
+    ) {
+      const counts = Object.fromEntries(
+        Object.entries(saved.counts ?? {}).filter(
+          (entry): entry is [string, number] =>
+            typeof entry[1] === "number" &&
+            Number.isSafeInteger(entry[1]) &&
+            entry[1] >= 0,
+        ),
+      );
+      lastHallPreviewVote = {
+        candidateId: saved.candidateId,
+        expiresAt: saved.expiresAt,
+        counts,
+      };
+    }
+  } catch {
+    // Keep the in-page preview working when session storage is unavailable.
+  }
+  return (
+    lastHallPreviewVote && {
+      ...lastHallPreviewVote,
+      expiresAt:
+        lastHallPreviewVote.expiresAt > Date.now()
+          ? lastHallPreviewVote.expiresAt
+          : 0,
+    }
+  );
+}
 const lookPerPixel = 0.004;
 const arrowDirections: Partial<Record<string, WalkDirection>> = {
   ArrowUp: "forward",
@@ -110,16 +174,22 @@ function SelectedCardArtwork({
   activityRef,
   member,
   expanded,
+  voted,
   onToggle,
 }: {
   ref: Ref<HTMLDivElement>;
   activityRef: Ref<HTMLDivElement>;
   member: ChamberOccupant;
   expanded: boolean;
+  voted: boolean;
   onToggle: (animate: boolean) => void;
 }) {
   return (
-    <div className="assembly-seat-artwork" ref={ref}>
+    <div
+      className="assembly-seat-artwork"
+      data-assembly-voted={voted || undefined}
+      ref={ref}
+    >
       <canvas
         aria-hidden="true"
         className="assembly-seat-glow"
@@ -171,6 +241,7 @@ export function SeatView({
 }) {
   const ratings = useCardRatings();
   const topDeputies = useTopDeputies();
+  const recordedVotes = useRecordedVoteHighlights(term);
   const inHall = isHallView(seat);
   const fromDoor =
     seat.location === "rear-entrance" || seat.location === "hall-entrance";
@@ -187,6 +258,33 @@ export function SeatView({
   const previousCardBounds = useRef<DOMRect | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const doorwayMarker = useRef<HTMLDivElement>(null);
+  const hallVoteMarker = useRef<HTMLDivElement>(null);
+  const [hallVotePreview] = useState(
+    () =>
+      process.env.NODE_ENV === "development" &&
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).has("hall-vote-preview"),
+  );
+  const [hallPreviewVote, setHallPreviewVote] = useState(() =>
+    hallVotePreview ? readHallPreviewVote() : null,
+  );
+  const hallVoteLocked = (hallPreviewVote?.expiresAt ?? 0) > 0;
+  const hallVoteCounts = hallPreviewVote?.counts;
+  const liveHall = hallVotingConfigured && !hallVotePreview;
+  const hallVoting = useHallVoting(inHall && liveHall);
+  const hallPoll = liveHall ? (hallVoting.poll ?? null) : undefined;
+  const hallQuestion =
+    hallPoll?.question ??
+    (hallPoll === null ? hallClosedAnnouncement : hallAnnouncement);
+  const hallOptions = hallPollCandidates(occupants, hallPoll);
+  const hallCountdown =
+    hallVoting.locked &&
+    hallPoll &&
+    (hallPoll.status === "open" || hallPoll.status === "paused");
+  const hallRefreshCaption =
+    inHall && hallVoting.refreshTimer
+      ? `Пресек гласања: ${hallVoting.refreshTimer}`
+      : "";
   const activityLayer = useRef<HTMLDivElement>(null);
   const selectedActivity = useRef<HTMLDivElement>(null);
   const ratingDialogOpen = useRef(false);
@@ -272,6 +370,29 @@ export function SeatView({
     engine.current?.pauseWalking();
   }
 
+  function previewHallVote() {
+    if (!hallVotePreview || hallVoteLocked) return;
+    const candidateId = engine.current?.previewHallVote();
+    if (!candidateId) return;
+    lastHallPreviewVote = {
+      candidateId,
+      expiresAt: Date.now() + hallPreviewLockMs,
+      counts: {
+        ...hallVoteCounts,
+        [candidateId]: (hallVoteCounts?.[candidateId] ?? 0) + 1,
+      },
+    };
+    try {
+      sessionStorage.setItem(
+        hallPreviewStorageKey,
+        JSON.stringify(lastHallPreviewVote),
+      );
+    } catch {
+      // The preview still locks voting for this page.
+    }
+    setHallPreviewVote(lastHallPreviewVote);
+  }
+
   function visitCard(card: ChamberOccupant, animate: boolean) {
     if (!inHall && walkMode !== "seated" && card.id === seat.memberId) {
       leaveWalking("seated");
@@ -282,25 +403,54 @@ export function SeatView({
     onVisit(card, animate);
   }
 
+  function visitSceneCard(
+    card: ChamberOccupant | HallCard | undefined,
+    animate: boolean,
+  ) {
+    if (inHall) {
+      if (
+        engine.current?.visitHallCandidate(card?.id, animate) &&
+        walkMode !== "seated"
+      )
+        leaveWalking("seated");
+      return;
+    }
+    if (card && "seat" in card) visitCard(card, animate);
+  }
+
+  function voteInHall() {
+    if (!liveHall) {
+      previewHallVote();
+      return;
+    }
+    const optionId = engine.current?.hallSelection();
+    if (!optionId) return;
+    hallVoting.vote(
+      optionId,
+      (target) => engine.current?.showHallVote(target.optionId, target.pollId),
+      (target, ownOptionId) =>
+        engine.current?.rollbackHallVote(target.pollId, ownOptionId),
+    );
+  }
+
   function enterDoorway() {
-    if (!engine.current?.enterDoorway()) return false;
+    if (state !== "ready" || !engine.current?.enterDoorway()) return false;
     if (walking) pauseWalking();
     canvas.current?.focus({ preventScroll: true });
     return true;
   }
 
-  function enterDoorwayAt(x: number, y: number) {
+  function activateSceneAt(x: number, y: number, animate: boolean) {
     const marker = doorwayMarker.current;
-    if (!marker || marker.hidden) return false;
-    const bounds = marker.getBoundingClientRect();
-    if (
-      x < bounds.left ||
-      x > bounds.right ||
-      y < bounds.top ||
-      y > bounds.bottom
-    )
-      return false;
-    return enterDoorway();
+    if (marker && !marker.hidden) {
+      const { left, right, top, bottom } = marker.getBoundingClientRect();
+      if (x >= left && x <= right && y >= top && y <= bottom)
+        return enterDoorway();
+    }
+    const target = engine.current?.hover(x, y);
+    if (target === "doorway") return enterDoorway();
+    if (target || animate) visitSceneCard(target, animate);
+    return Boolean(target);
   }
 
   const syncMouseLock = useEffectEvent(() => {
@@ -382,13 +532,49 @@ export function SeatView({
     (mountedEngine: ReturnType<typeof mountChamber>) => {
       mountedEngine.showTicker(showTicker, notice);
       mountedEngine.updateStandings(ratings, topDeputies);
+      mountedEngine.updateVoteHighlights(recordedVotes);
+      mountedEngine.updateHallPoll(hallPoll, hallVoting.voteCounts);
+      mountedEngine.setHallRefreshCaption(hallRefreshCaption);
+      if (!liveHall) mountedEngine.updateHallVoteCounts(hallVoteCounts);
       if (inHall) mountedEngine.visitHall(fromDoor);
       else mountedEngine.visit(seat, seat.animateEntry, fromDoor);
+      mountedEngine.highlightHallVote(
+        liveHall
+          ? hallVoting.ownVote
+          : hallVoteLocked
+            ? hallPreviewVote?.candidateId
+            : undefined,
+      );
     },
   );
   useEffect(() => {
     engine.current?.showTicker(showTicker, notice);
   }, [showTicker, notice]);
+  useEffect(() => {
+    engine.current?.updateHallPoll(hallPoll, hallVoting.voteCounts);
+  }, [hallPoll, hallVoting.voteCounts]);
+  useEffect(() => {
+    engine.current?.setHallRefreshCaption(hallRefreshCaption);
+  }, [hallRefreshCaption]);
+  useEffect(() => {
+    if (liveHall)
+      engine.current?.highlightHallVote(
+        hallVoting.pendingVote?.optionId ?? hallVoting.ownVote,
+      );
+    else engine.current?.updateHallVoteCounts(hallVoteCounts);
+  }, [liveHall, hallVoting.ownVote, hallVoting.pendingVote, hallVoteCounts]);
+  useEffect(() => {
+    if (liveHall) return;
+    engine.current?.highlightHallVote(
+      hallVoteLocked ? hallPreviewVote?.candidateId : undefined,
+    );
+    if (!hallVoteLocked || !hallPreviewVote) return;
+    const timeout = window.setTimeout(
+      () => setHallPreviewVote((vote) => vote && { ...vote, expiresAt: 0 }),
+      Math.max(0, hallPreviewVote.expiresAt - Date.now()),
+    );
+    return () => window.clearTimeout(timeout);
+  }, [hallPreviewVote, hallVoteLocked, liveHall]);
   useEffect(() => {
     if (inHall) engine.current?.visitHall(fromDoor);
     else engine.current?.visit(seat, seat.animateEntry, fromDoor);
@@ -400,10 +586,12 @@ export function SeatView({
     const element = canvas.current;
     const activity = activityLayer.current;
     const marker = doorwayMarker.current;
-    if (!element || !activity || !marker) return;
+    const voteMarker = hallVoteMarker.current;
+    if (!element || !activity || !marker || !voteMarker) return;
     function lost(event: Event) {
       event.preventDefault();
       if (marker) marker.hidden = true;
+      if (voteMarker) voteMarker.hidden = true;
       setState("unavailable");
     }
     element.addEventListener("webglcontextlost", lost);
@@ -417,6 +605,7 @@ export function SeatView({
           artwork,
           activity,
           marker,
+          voteMarker,
           (next) =>
             setHint((previous) =>
               previous?.name === next?.name &&
@@ -449,6 +638,9 @@ export function SeatView({
   useEffect(() => {
     engine.current?.updateStandings(ratings, topDeputies);
   }, [ratings, topDeputies]);
+  useEffect(() => {
+    engine.current?.updateVoteHighlights(recordedVotes);
+  }, [recordedVotes]);
 
   useEffect(
     () =>
@@ -499,6 +691,7 @@ export function SeatView({
     >
       <DialogContent
         className="assembly-seat-view"
+        style={voteGlowStyle}
         data-theme="light"
         data-seat-view=""
         data-room={inHall ? "central-hall" : "chamber"}
@@ -548,15 +741,7 @@ export function SeatView({
               const rect = event.currentTarget.getBoundingClientRect();
               const x = rect.left + rect.width / 2;
               const y = rect.top + rect.height / 2;
-              if (enterDoorwayAt(x, y)) {
-                event.preventDefault();
-                return;
-              }
-              const deputy = engine.current?.hover(x, y);
-              if (deputy) {
-                event.preventDefault();
-                visitCard(deputy, false);
-              }
+              if (activateSceneAt(x, y, false)) event.preventDefault();
               return;
             }
             if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -658,14 +843,87 @@ export function SeatView({
               locked && event.currentTarget.getBoundingClientRect();
             const x = bounds ? bounds.left + bounds.width / 2 : event.clientX;
             const y = bounds ? bounds.top + bounds.height / 2 : event.clientY;
-            if (locked && enterDoorwayAt(x, y)) return;
-            const deputy = engine.current?.hover(x, y);
-            if (deputy) visitCard(deputy, true);
+            activateSceneAt(x, y, true);
           }}
           onLostPointerCapture={(event) => {
             if (drag.current?.id === event.pointerId) drag.current = null;
           }}
         />
+        <div ref={hallVoteMarker} className="assembly-hall-vote-marker" hidden>
+          {!hallVoteLocked && (
+            <Button
+              variant="outline"
+              className="w-full whitespace-normal disabled:opacity-100"
+              disabled={
+                liveHall
+                  ? hallVoting.pendingVote !== null ||
+                    hallVoting.unavailable ||
+                    (!hallCountdown && hallPoll?.status !== "open")
+                  : !hallVotePreview
+              }
+              onClick={voteInHall}
+            >
+              {hallCountdown
+                ? hallVoting.timer
+                : hallVoting.pendingVote
+                  ? "Бележи се глас…"
+                  : hallVotePreview || hallPoll?.status === "open"
+                    ? "Гласај"
+                    : hallPoll?.status === "paused"
+                      ? "Гласање је паузирано"
+                      : hallPoll?.status === "finished"
+                        ? "Анкета је завршена"
+                        : hallClosedAnnouncement}
+            </Button>
+          )}
+        </div>
+        {inHall && hallVotePreview && (
+          <span className="sr-only" role="status">
+            {hallVoteLocked ? "Пробни глас је забележен." : ""}
+          </span>
+        )}
+        {inHall && liveHall && hallVoting.verifying && hallTurnstileKey && (
+          <div className="assembly-hall-turnstile">
+            <Turnstile
+              siteKey={hallTurnstileKey}
+              action={hallVoteAction}
+              onFailure={hallVoting.failChallenge}
+              onToken={hallVoting.confirmChallenge}
+            />
+          </div>
+        )}
+        <Dialog
+          open={inHall && liveHall && hallVoting.notice !== null}
+          onOpenChange={(open) => {
+            if (!open) hallVoting.setNotice(null);
+          }}
+        >
+          {hallVoting.notice && (
+            <DialogContent className="text-center" initialFocus="content">
+              {hallVoting.notice.kind === "cooldown" ? (
+                <>
+                  <DialogTitle className="px-5">
+                    {hallVoting.notice.cooldown.source === "network"
+                      ? "Са ове мреже већ је забележен глас"
+                      : "Ваш глас је већ забележен"}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {hallVoting.locked
+                      ? `Можете поново гласати за ${hallVoting.timer}.`
+                      : "Сада можете поново гласати."}
+                  </DialogDescription>
+                </>
+              ) : (
+                <>
+                  <DialogTitle>Глас није забележен</DialogTitle>
+                  <DialogDescription>
+                    {hallVoting.notice.message}
+                  </DialogDescription>
+                </>
+              )}
+            </DialogContent>
+          )}
+        </Dialog>
         <div ref={doorwayMarker} className="assembly-doorway-marker" hidden>
           <Button
             variant="ghost"
@@ -679,9 +937,24 @@ export function SeatView({
           aria-hidden="true"
         />
         {inHall && (
-          <p id={tickerNoticeId} className="sr-only">
-            {hallAnnouncement}
-          </p>
+          <>
+            <p id={tickerNoticeId} className="sr-only">
+              {hallQuestion}
+            </p>
+            {hallRefreshCaption && (
+              <p className="sr-only">{hallRefreshCaption}</p>
+            )}
+            <ul className="sr-only" aria-label="Кандидати у анкети">
+              {hallOptions.map(({ id, name }) => (
+                <li key={id}>
+                  {name} · Гласова:{" "}
+                  {ratingNumber.format(
+                    hallVoting.voteCounts?.[id] ?? hallVoteCounts?.[id] ?? 0,
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         {!inHall && !assemblyVotingPaused && (
           <>
@@ -950,6 +1223,7 @@ export function SeatView({
                 activityRef={selectedActivity}
                 member={member}
                 expanded={expanded}
+                voted={recordedVotes.has(member.id)}
                 onToggle={toggleCardSize}
               />
               {deputy && (

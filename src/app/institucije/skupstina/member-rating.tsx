@@ -9,6 +9,7 @@ import {
 } from "./use-voting-hours";
 import { savedRanking, useAssemblySnapshot } from "./use-assembly-snapshot";
 import { previewRating } from "./local-standings";
+import { recordVoteHighlight } from "./recorded-vote-highlights";
 import { Check, Flag, LoaderCircle, Vote } from "lucide-react";
 import {
   startTransition,
@@ -50,10 +51,10 @@ import {
   ratingNumber,
 } from "./rating-client";
 import { Turnstile } from "./turnstile";
+import { guestCredential, readCredential } from "./guest-credential";
 import { useVotingWeek } from "./use-voting-week";
 import "./member-rating.css";
 
-const storageKey = "assembly-rating-guest";
 const confirmationDuration = 3_000;
 
 const newGuest: PrivateRating = {
@@ -176,27 +177,6 @@ function CooldownMessage({
       <p>Можете поново гласати у следећој рунди.</p>
     </div>
   );
-}
-
-function readCredential() {
-  try {
-    return localStorage.getItem(storageKey);
-  } catch {
-    return null;
-  }
-}
-
-async function guestCredential() {
-  function remember() {
-    const existing = readCredential();
-    if (existing) return existing;
-    const credential = crypto.randomUUID();
-    localStorage.setItem(storageKey, credential);
-    return credential;
-  }
-  return navigator.locks
-    ? navigator.locks.request(storageKey, remember)
-    : remember();
 }
 
 // Keep only the latest dialog read, in memory. Every submission is checked by Convex.
@@ -408,6 +388,12 @@ function RatingChoices({
       request.signal,
     ).catch(() => null);
     request.signal.removeEventListener("abort", cancel);
+    if (
+      response?.status === "ok" &&
+      score !== "warning" &&
+      !request.signal.aborted
+    )
+      recordVoteHighlight(term, memberId, response.rating.nextVoteAt);
     settle(
       response?.status === "ok"
         ? (response.recordedAt ?? votingNow())

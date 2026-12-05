@@ -10,6 +10,13 @@ import {
   type RatingResponse,
 } from "./ratingContract";
 import { isCurrentDeputy } from "./ratings";
+import {
+  hallPollControlPath,
+  hallVoteAction,
+  hallVotePath,
+  type HallPollCommand,
+  type HallVoteResult,
+} from "./hallPollContract";
 
 const turnstileVerifyUrl =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -141,6 +148,7 @@ async function ratingNetworkKey(
   request: Request,
   origin: string,
   secret: string | undefined,
+  scope = "assembly-daily-network",
 ) {
   if (!secret) return undefined;
   const { ip } = await ctx.meta.getRequestMetadata();
@@ -164,7 +172,7 @@ async function ratingNetworkKey(
   const signature = await crypto.subtle.sign(
     "HMAC",
     signingKey,
-    encoder.encode(JSON.stringify(["assembly-daily-network", network])),
+    encoder.encode(JSON.stringify([scope, network])),
   );
   return hex(signature);
 }
@@ -185,6 +193,7 @@ async function verifyChallenge(
   challenge: string,
   origin: string,
   secret: string,
+  action = assemblyRatingAction,
 ) {
   const localTest = isLocalTurnstileTest(secret, origin);
   if (
@@ -207,15 +216,169 @@ async function verifyChallenge(
     proof.action === undefined
   )
     return {};
-  if (
-    proof.hostname !== new URL(origin).hostname ||
-    proof.action !== assemblyRatingAction
-  )
+  if (proof.hostname !== new URL(origin).hostname || proof.action !== action)
     return null;
   return { hash: await hash(challenge) };
 }
 
 const http = httpRouter();
+
+http.route({
+  path: hallPollControlPath,
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const key = process.env.ASSEMBLY_CONTROL_KEY;
+    if (!key || request.headers.get("Authorization") !== "Bearer " + key)
+      return new Response(null, { status: 403 });
+    if (Number(request.headers.get("Content-Length")) > 8192)
+      return Response.json({ status: "invalid" }, { status: 400 });
+    const command = await request.json().catch(() => null);
+    const headers = { "Cache-Control": "no-store" };
+    if (!command || typeof command.operation !== "string")
+      return Response.json({ status: "invalid" }, { status: 400, headers });
+    if (command.operation === "list")
+      return Response.json(await ctx.runQuery(internal.hallPolls.list, {}), {
+        headers,
+      });
+    try {
+      const result = await ctx.runMutation(internal.hallPolls.manage, {
+        command: command as HallPollCommand,
+      });
+      return Response.json(result.status === "ok" ? result.data : result, {
+        status:
+          result.status === "ok"
+            ? 200
+            : result.status === "conflict"
+              ? 409
+              : 400,
+        headers,
+      });
+    } catch (error) {
+      console.error("Hall poll control request failed", error);
+      return Response.json({ status: "invalid" }, { status: 400, headers });
+    }
+  }),
+});
+
+http.route({
+  path: hallVotePath,
+  method: "OPTIONS",
+  handler: httpAction(async (_ctx, request) => {
+    const origin = allowedOrigin(request);
+    if (!origin) return new Response(null, { status: 403 });
+    return new Response(null, {
+      status: 204,
+      headers: {
+        ...cors(origin),
+        "Access-Control-Allow-Methods": "POST",
+        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Max-Age": "600",
+      },
+    });
+  }),
+});
+
+http.route({
+  path: hallVotePath,
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const origin = allowedOrigin(request);
+    if (!origin) return new Response(null, { status: 403 });
+    const resultStatus = {
+      ok: 200,
+      cooldown: 429,
+      challenge: 403,
+      limited: 429,
+      closed: 409,
+      invalid: 400,
+      unavailable: 503,
+    };
+    const reply = (result: HallVoteResult) =>
+      Response.json(
+        { ...result, serverNow: Date.now() },
+        {
+          status: resultStatus[result.status],
+          headers: cors(origin),
+        },
+      );
+    if (
+      request.headers
+        .get("Content-Type")
+        ?.split(";", 1)[0]
+        .trim()
+        .toLowerCase() !== "application/json" ||
+      Number(request.headers.get("Content-Length")) > 4096
+    )
+      return reply({ status: "invalid" });
+    const input = await request.json().catch(() => null);
+    if (
+      !input ||
+      typeof input.credential !== "string" ||
+      !credentialPattern.test(input.credential)
+    )
+      return reply({ status: "invalid" });
+    const cast = input.operation === "cast";
+    if (
+      (!cast && input.operation !== "status") ||
+      (cast &&
+        (typeof input.pollId !== "string" ||
+          input.pollId.length > 80 ||
+          typeof input.optionId !== "string" ||
+          !/^[1-8]$/.test(input.optionId) ||
+          (input.challenge !== undefined &&
+            (typeof input.challenge !== "string" ||
+              !input.challenge ||
+              input.challenge.length > 2048))))
+    )
+      return reply({ status: "invalid" });
+    try {
+      const secret = process.env.TURNSTILE_SECRET_KEY;
+      const networkKey = await ratingNetworkKey(
+        ctx,
+        request,
+        origin,
+        secret,
+        "hall-poll-network",
+      );
+      if (!networkKey || !secret) return reply({ status: "unavailable" });
+      const identity = {
+        credentialHash: await hash(input.credential),
+        networkKey,
+      };
+      if (!cast)
+        return reply({
+          status: "ok",
+          cooldown: await ctx.runQuery(internal.hallPolls.status, {
+            ...identity,
+            now: Date.now(),
+          }),
+        });
+      let proof;
+      if (input.challenge) {
+        if (!(await ctx.runMutation(internal.hallPolls.allowChallenge, {})))
+          return reply({ status: "limited" });
+        proof = await verifyChallenge(
+          input.challenge,
+          origin,
+          secret,
+          hallVoteAction,
+        );
+        if (!proof) return reply({ status: "challenge" });
+      }
+      return reply(
+        await ctx.runMutation(internal.hallPolls.cast, {
+          ...identity,
+          pollId: input.pollId,
+          optionId: input.optionId,
+          ...(proof && { proof }),
+        }),
+      );
+    } catch (error) {
+      console.error("Hall vote request failed", error);
+      return reply({ status: "unavailable" });
+    }
+  }),
+});
 
 http.route({
   path: "/assembly-control",
