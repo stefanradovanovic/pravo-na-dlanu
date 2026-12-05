@@ -1467,9 +1467,13 @@ test("Cloudflare time switches the scheduled intro, MP controls and closing resu
   // The device is three hours slow throughout the voting window.
   await page.clock.install({ time: new Date(openAt - 3 * 3600000 - 120000) });
   let current = schedule;
+  await page.routeWebSocket("**/api/assembly-live", () => {});
   await page.route("**/api/assembly-time", async (route) => {
     const now = await page.evaluate(() => Date.now());
-    await route.fulfill({ json: { schedule: current, now: now + 3 * 3600000 } });
+    await route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: { schedule: current, now: now + 3 * 3600000 },
+    });
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
