@@ -120,6 +120,113 @@ test("public rankings use the shared snapshot and display the local schedule", a
   expect(requests).toHaveLength(1);
 });
 
+test("the chamber displays the current ranking and countdown and zooms both LCDs", async ({
+  page,
+  hasTouch,
+}) => {
+  const windowLeader = directory.members[1];
+  const endsAt = openAt + (votingHours.close - votingHours.open) * 3600000;
+  await page.clock.setFixedTime(instant);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(
+    (names) => {
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
+        if (this.canvas.width === 768 && this.canvas.height === 320) {
+          if (names.includes(value))
+            document.documentElement.dataset.lcdLeader = value;
+          if (value === "Крај гласања за:" || value === "Ресет табеле за:")
+            document.documentElement.dataset.lcdCountdown = value;
+        }
+        return draw.call(this, value, ...args);
+      };
+    },
+    [deputy.name, windowLeader.name],
+  );
+  await page.route("**/api/assembly-results?*", (route) =>
+    route.fulfill({
+      json: {
+        term: directory.term,
+        weekStart,
+        firstWeek: weekStart,
+        updatedAt: instant,
+        intervalMinutes: 10,
+        archived: false,
+        profiles: [],
+        totals: [
+          {
+            memberId: deputy.id,
+            memberName: deputy.name,
+            count: 4,
+            sum: 40,
+            warnings: 0,
+          },
+        ],
+        votingWindow: {
+          startsAt: openAt,
+          endsAt,
+          totals: [
+            {
+              memberId: windowLeader.id,
+              memberName: windowLeader.name,
+              count: 2,
+              sum: 13,
+              warnings: 1,
+            },
+          ],
+        },
+      },
+    }),
+  );
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  const html = page.locator("html");
+  const scene = page.locator('canvas.assembly-seat-scene[tabindex="0"]');
+  await expect(html).toHaveAttribute("data-lcd-leader", windowLeader.name);
+  await expect(html).toHaveAttribute("data-lcd-countdown", "Крај гласања за:");
+  const timer = page.getByRole("timer");
+  await expect(timer).toContainText("00 секунди");
+  await page.clock.setFixedTime(instant + 1_000);
+  await expect(timer).toContainText("59 секунди");
+  await page.getByRole("button", { name: "Ранг-листа", exact: true }).click();
+  await expect(
+    page.getByRole("tabpanel", { name: "Тренутно" }).getByRole("row").nth(1),
+  ).toContainText(windowLeader.name);
+  await page.keyboard.press("Escape");
+
+  const clickScreen = async (x: number, y: number) => {
+    if (hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  };
+  const [left, right, center] = hasTouch
+    ? [[124, 278], [350, 257], [195, 422]]
+    : [[578, 239], [803, 215], [640, 360]];
+  for (const [display, position] of [
+    ["countdown", left],
+    ["ranking", right],
+  ] as const) {
+    await clickScreen(position[0], position[1]);
+    await expect(scene).toHaveAttribute("data-zoomed-display", display);
+    await expect(page.locator(".assembly-seat-view-footer")).toBeHidden();
+    await clickScreen(center[0], center[1]);
+    await expect(scene).not.toHaveAttribute("data-zoomed-display");
+    await expect(page.locator(".assembly-seat-view-footer")).toBeVisible();
+  }
+
+  await page.evaluate((schedule) => {
+    const now = Date.now();
+    const channel = new BroadcastChannel("assembly-schedule");
+    channel.postMessage({
+      now: now + 1,
+      received: now,
+      schedule: { ...schedule, paused: true },
+    });
+    channel.close();
+  }, schedule);
+  await expect(html).toHaveAttribute("data-lcd-leader", deputy.name);
+  await expect(html).toHaveAttribute("data-lcd-countdown", "Ресет табеле за:");
+});
+
 test("a two-minute session loads its closing results without waiting ten minutes", async ({
   page,
 }) => {
@@ -645,7 +752,10 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
           score: null,
           nextVoteAt:
             operation === "write" && score === 8 ? instant + 60_000 : null,
-          nextWarningAt: null,
+          nextWarningAt:
+            operation === "write" && score === "warning"
+              ? instant + 120_000
+              : null,
         },
         allowance: {
           vote: voteRemaining,
@@ -732,6 +842,12 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
   await expect(
     activity.locator('[data-rating-glow="warning"] [data-warning]'),
   ).toBeVisible();
+  const glow = artwork.locator(".assembly-seat-glow");
+  const warningFilter = await glow.evaluate((element) => getComputedStyle(element).filter);
+  await page.clock.fastForward(3_000);
+  await expect(activity.locator('[data-rating-glow="warning"]')).toHaveCount(0);
+  await expect(artwork).toHaveAttribute("data-assembly-warned", "true");
+  await expect(glow).toHaveCSS("filter", warningFilter);
   const rankingButton = page.getByRole("button", {
     name: "Ранг-листа",
     exact: true,
@@ -757,6 +873,12 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
   await expect(row.getByRole("cell")).toHaveText(windowExpected);
   await page.getByRole("tab", { name: "Ова недеља" }).click();
   await expect(row.getByRole("cell")).toHaveText(expected);
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  await expect(artwork).toHaveAttribute("data-assembly-warned", "true");
+  await expect(glow).toHaveCSS("filter", warningFilter);
+  await page.clock.fastForward(120_000);
+  await expect(artwork).not.toHaveAttribute("data-assembly-warned", "true");
 });
 
 test("saved standings survive an unavailable public endpoint only in their own week", async ({

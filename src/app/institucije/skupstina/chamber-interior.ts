@@ -12,7 +12,7 @@ import {
 } from "./deputy-card";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { breccia, timber, marble, wool } from "./chamber-textures";
-import { topDeputiesMessage, type TopDeputies } from "./deputy-ranking";
+import type { TopDeputies } from "./deputy-ranking";
 import { ratingNumber } from "./rating-client";
 import {
   balconyChairHeight,
@@ -851,6 +851,8 @@ export function buildInterior(
   const digitsFont = styles.getPropertyValue("--type-code").trim();
   const lcdWidth = 768;
   const lcdHeight = 320;
+  const screenWidth = 3.24;
+  const screenHeight = 1.35;
   const lcdLabel = "#c8d8d9";
   const lcdText = "#eef9f8";
   const decorations: THREE.Mesh[] = [];
@@ -878,8 +880,15 @@ export function buildInterior(
     map.minFilter = THREE.LinearFilter;
     const material = new THREE.MeshBasicMaterial({ map, toneMapped: false });
     block("black", x, 6.11, -8.85, 3.38, 1.51, 0.18);
-    decoration(new THREE.PlaneGeometry(3.24, 1.35), material, x, 6.11, -8.754);
+    const mesh = decoration(
+      new THREE.PlaneGeometry(screenWidth, screenHeight),
+      material,
+      x,
+      6.11,
+      -8.754,
+    );
     return {
+      mesh,
       paint(content: (ctx: CanvasRenderingContext2D) => void) {
         if (!ctx) return;
         ctx.fillStyle = "#101820";
@@ -1040,6 +1049,8 @@ export function buildInterior(
   return {
     walk,
     balconyWalk,
+    displays: { countdown: votingLcd.mesh, ranking: rankingLcd.mesh },
+    displaySize: { width: screenWidth, height: screenHeight },
     hallDoorOpening: {
       z: chamberHallThresholdZ + 0.14,
       entranceZ: seatingCenterZ + lowerWall,
@@ -1084,10 +1095,13 @@ export function buildInterior(
       }
       return Math.max(row * rowRise * aisles, dais);
     },
-    paintVotingCountdown(countdown: ReturnType<typeof formatVotingCountdown>) {
+    paintVotingCountdown(
+      title: string,
+      countdown: ReturnType<typeof formatVotingCountdown>,
+    ) {
       votingLcd.paint((ctx) => {
         ctx.font = `600 52px ${labelFont}`;
-        ctx.fillText("Ресет табеле за:", lcdWidth / 2, 60);
+        ctx.fillText(title, lcdWidth / 2, 60, lcdWidth - 80);
         countdown.forEach(({ label, value }, index) => {
           const x = lcdWidth / 2 + (index - 1) * 210;
           ctx.fillStyle = lcdLabel;
@@ -1099,22 +1113,27 @@ export function buildInterior(
         });
       });
     },
-    paintTopDeputies(deputies: TopDeputies) {
+    paintTopDeputies(deputies: TopDeputies, title: string, message?: string) {
       rankingLcd.paint((ctx) => {
+        if (title) {
+          ctx.font = `600 40px ${labelFont}`;
+          ctx.fillText(title, lcdWidth / 2, 48);
+        }
+
+        const center = title ? 188 : lcdHeight / 2;
         if (!deputies?.length) {
-          ctx.font = `500 36px ${labelFont}`;
-          ctx.fillText(
-            topDeputiesMessage(deputies)!,
-            lcdWidth / 2,
-            lcdHeight / 2,
-          );
+          if (message) {
+            ctx.font = `500 36px ${labelFont}`;
+            ctx.fillText(message, lcdWidth / 2, center, lcdWidth - 80);
+          }
           return;
         }
 
-        const firstRow = (lcdHeight - (deputies.length - 1) * 50) / 2;
+        const rowHeight = title ? 44 : 50;
+        const firstRow = center - ((deputies.length - 1) * rowHeight) / 2;
         ctx.fillStyle = lcdText;
         deputies.forEach(({ place, name, netPoints }, index) => {
-          const y = firstRow + index * 50;
+          const y = firstRow + index * rowHeight;
           ctx.textAlign = "left";
           ctx.font = `600 36px ${labelFont}`;
           ctx.fillText(`${place}.`, 43, y);

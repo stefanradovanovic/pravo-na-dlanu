@@ -1,4 +1,7 @@
-import { assemblyVotingPaused } from "../../../../convex/ratingContract";
+import {
+  assemblyVotingPaused,
+  type RatingKind,
+} from "../../../../convex/ratingContract";
 import {
   mergeRatingIncreases,
   type CardRatingSnapshot,
@@ -45,6 +48,7 @@ import {
   mountChamberRatingActivity,
   type SelectedRatingCard,
 } from "./chamber-rating-activity";
+import { votingNow } from "./use-voting-hours";
 export type {
   ChamberSeat,
   ChamberPlace,
@@ -67,6 +71,8 @@ export type WalkDirection = keyof typeof walkDirections;
 export type WalkVector = readonly [forward: number, right: number];
 export type CardHint = { name: string; x: number; y: number };
 export type DoorwayArrival = "walk" | "portal";
+const displayNames = ["countdown", "ranking"] as const;
+export type ChamberDisplay = (typeof displayNames)[number];
 
 export function mountChamber(
   canvas: HTMLCanvasElement,
@@ -111,6 +117,11 @@ export function mountChamber(
   scene.add(sun);
 
   const interior = buildInterior(scene, rows, requestDraw);
+  const panelDuration = getComputedStyle(canvas)
+    .getPropertyValue("--motion-duration-panel")
+    .trim();
+  const displayTravelMs =
+    parseFloat(panelDuration) * (panelDuration.endsWith("ms") ? 1 : 1000);
   const doorway = createDoorwayView(renderer);
   const chamberRoom = doorway.attach(scene, interior.hallDoorOpening);
   const chamberSign = mountDoorwaySign(scene, "ГЛАВНИ ХОЛ", {
@@ -126,6 +137,12 @@ export function mountChamber(
     requestDraw,
   );
   const activity = mountChamberRatingActivity(activityLayer, requestDraw);
+  const warningColorProbe = document.createElement("span");
+  warningColorProbe.hidden = true;
+  warningColorProbe.style.color = "var(--chart-1)";
+  activityLayer.append(warningColorProbe);
+  const warningGlowColor = getComputedStyle(warningColorProbe).color;
+  warningColorProbe.remove();
   let cards: ReturnType<typeof mountSeatCards> | undefined;
   const eye = new THREE.Vector3();
   const standingPoint = new THREE.Vector3();
@@ -146,7 +163,7 @@ export function mountChamber(
   let hallPollKey: string | null | undefined;
   let hallNotice = hallInitialTicker;
   let hallRefreshCaption = "";
-  let recordedVoteGlows = new Map<string, string>();
+  let recordedRatingGlows = new Map<string, string>();
   let onBalcony = false;
   let walkingEye: THREE.Vector3 | undefined;
   let pausedWalking = false;
@@ -163,6 +180,10 @@ export function mountChamber(
     frame = 0;
   let tickerTimer: number | undefined;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let zoomedDisplay: ChamberDisplay | undefined;
+  let displayTravel:
+    | { from: THREE.Vector3; heading: number; pitch: number; started: number }
+    | undefined;
   let travel:
     | {
         from: THREE.Vector3;
@@ -219,6 +240,45 @@ export function mountChamber(
   function stopWalking() {
     walkInputs.clear();
     joystickInput = undefined;
+  }
+
+  function resetDisplayZoom() {
+    zoomedDisplay = displayTravel = undefined;
+    delete canvas.dataset.zoomedDisplay;
+  }
+
+  function toggleDisplay(display: ChamberDisplay | undefined, animate: boolean) {
+    if (inHall || !cards || (!display && !zoomedDisplay)) return false;
+    const next = display === zoomedDisplay ? undefined : display;
+    resetDisplayZoom();
+    if (next) {
+      zoomedDisplay = next;
+      canvas.dataset.zoomedDisplay = next;
+      stopWalking();
+    }
+    if (animate && !reducedMotion.matches && displayTravelMs > 0) {
+      displayTravel = {
+        from: camera.position.clone(),
+        heading: camera.rotation.y,
+        pitch: camera.rotation.x,
+        started: performance.now(),
+      };
+    }
+    cards.hover(null);
+    showHint(null);
+    canvas.style.cursor = "";
+    requestDraw();
+    return true;
+  }
+
+  function displayAt() {
+    const display = displayNames.find(
+      (name) => raycaster.intersectObject(interior.displays[name]).length > 0,
+    );
+    if (!display) return undefined;
+    // A balcony, wall, or other part of the chamber can obscure the display.
+    const [hit] = raycaster.intersectObjects(scene.children, false);
+    return hit?.object === interior.displays[display] ? display : undefined;
   }
 
   function startCameraTravel(
@@ -295,7 +355,7 @@ export function mountChamber(
   }
 
   function stepMovement([forward, right]: WalkVector) {
-    if (!walkingEye) return;
+    if (!walkingEye || zoomedDisplay) return;
     cards?.hover(null);
     hallCandidateCards?.hover(null);
     canvas.style.cursor = "";
@@ -313,6 +373,7 @@ export function mountChamber(
       return;
     }
     arrivingFromDoor = undefined;
+    resetDisplayZoom();
     if (inHall) {
       hallTicker?.pause();
       activity.clear();
@@ -532,6 +593,7 @@ export function mountChamber(
       return;
     }
     arrivingFromDoor = undefined;
+    resetDisplayZoom();
     prepareHall();
     inHall = true;
     hallOverview = !fromChamberDoor;
@@ -757,6 +819,29 @@ export function mountChamber(
         viewPitch += (1 - t) * travel.pitchOffset;
       }
     }
+    if (zoomedDisplay) {
+      const halfField = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const { width, height } = interior.displaySize;
+      const distance = Math.max(
+        width / (2 * halfField * camera.aspect * 0.82),
+        height / (2 * halfField * 0.48),
+      );
+      camera.position.copy(interior.displays[zoomedDisplay].position);
+      camera.position.z += distance;
+      viewHeading = viewPitch = 0;
+    }
+    if (displayTravel) {
+      const elapsed = now - displayTravel.started;
+      if (elapsed >= displayTravelMs || reducedMotion.matches) {
+        displayTravel = undefined;
+      } else {
+        const t = THREE.MathUtils.smootherstep(elapsed, 0, displayTravelMs);
+        const turn = displayTravel.heading - viewHeading;
+        camera.position.lerp(displayTravel.from, 1 - t);
+        viewHeading += (1 - t) * Math.atan2(Math.sin(turn), Math.cos(turn));
+        viewPitch = THREE.MathUtils.lerp(displayTravel.pitch, viewPitch, t);
+      }
+    }
     camera.rotation.set(viewPitch, viewHeading, 0, "YXZ");
     if (inHall) {
       const moving = Boolean(travel) || turning || walkingMotion;
@@ -788,21 +873,28 @@ export function mountChamber(
       return;
     }
     if (!cards) return;
-    const glows = recordedVoteGlows.size
-      ? new Map([...recordedVoteGlows, ...activity.worldGlows])
+    const glows = recordedRatingGlows.size
+      ? new Map([...recordedRatingGlows, ...activity.worldGlows])
       : activity.worldGlows;
     const moving = cards.updateLift(cardMotionSeconds, glows, camera.position);
     cards.updateRatingGlows(glows);
+    const cameraMoving = Boolean(
+      travel || displayTravel || turning || walkingMotion,
+    );
     const tickerDelay = ticker.update(now, camera, {
-      settled: !travel && !turning && !walkingMotion,
+      settled: !cameraMoving,
       cardsMoving: moving,
       reduce: reducedMotion.matches,
     });
     // Limit fragment work during motion, then draw one sharp resting frame.
     // Only resize the WebGL buffer when the resolution actually changes.
-    renderFrame(Boolean(travel) || turning || walkingMotion);
-    positionCardHint(travel ? undefined : cards.hoveredCardTop(cardTop));
-    if (travel || turning || moving || walkingMotion) requestDraw();
+    renderFrame(cameraMoving);
+    positionCardHint(
+      travel || zoomedDisplay || displayTravel
+        ? undefined
+        : cards.hoveredCardTop(cardTop),
+    );
+    if (cameraMoving || moving) requestDraw();
     else if (tickerDelay !== undefined)
       tickerTimer = window.setTimeout(requestDraw, tickerDelay);
   }
@@ -853,19 +945,33 @@ export function mountChamber(
 
   let clockTimer: number;
   let week = assemblyVotingWeek(Date.now());
+  let votingEndsAt: number | undefined;
   function updateClock() {
     window.clearTimeout(clockTimer);
     if (document.hidden) return;
-    const now = Date.now();
+    const now = votingEndsAt === undefined ? Date.now() : votingNow();
     if (now < week.startsAt || now >= week.endsAt)
       week = assemblyVotingWeek(now);
-    const countdown = formatVotingCountdown(week.endsAt, now);
-    interior.paintVotingCountdown(countdown);
+    const title =
+      votingEndsAt === undefined ? "Ресет табеле за:" : "Крај гласања за:";
+    const seconds = Math.max(0, Math.ceil(((votingEndsAt ?? now) - now) / 1000));
+    const timePart = (part: number) => String(part).padStart(2, "0");
+    const countdown =
+      votingEndsAt === undefined
+        ? formatVotingCountdown(week.endsAt, now)
+        : [
+            { label: "сати", value: timePart(Math.floor(seconds / 3600)) },
+            { label: "минута", value: timePart(Math.floor(seconds / 60) % 60) },
+            { label: "секунди", value: timePart(seconds % 60) },
+          ];
+    interior.paintVotingCountdown(title, countdown);
     showCountdown(
-      countdown.map(({ value, label }) => `${value} ${label}`).join(", "),
+      `${title} ${countdown.map(({ value, label }) => `${value} ${label}`).join(", ")}`,
     );
     requestDraw();
-    clockTimer = window.setTimeout(updateClock, minuteMs - (now % minuteMs));
+    const interval = votingEndsAt === undefined ? minuteMs : 1000;
+    if (votingEndsAt === undefined || seconds > 0)
+      clockTimer = window.setTimeout(updateClock, interval - (now % interval));
   }
   function onVisibilityChange() {
     stopWalking();
@@ -886,6 +992,12 @@ export function mountChamber(
   return {
     visit,
     visitHall,
+    toggleDisplay,
+    setVotingDeadline(endsAt: number | undefined) {
+      if (votingEndsAt === endsAt) return;
+      votingEndsAt = endsAt;
+      updateClock();
+    },
     visitHallCandidate,
     previewHallVote() {
       const candidateId = selectedHallCandidate;
@@ -949,6 +1061,7 @@ export function mountChamber(
     },
     enterDoorway,
     pauseWalking() {
+      resetDisplayZoom();
       stopWalking();
       if (!walkingEye) return;
       eye.copy(walkingEye);
@@ -959,6 +1072,7 @@ export function mountChamber(
       requestDraw();
     },
     startWalking() {
+      resetDisplayZoom();
       interruptHallTravel();
       hallCandidateCards?.hover(null);
       const resuming = pausedWalking;
@@ -981,14 +1095,14 @@ export function mountChamber(
     walkInput(input: number | string, direction?: WalkDirection) {
       if (!direction) {
         walkInputs.delete(input);
-      } else if (walkingEye && !walkInputs.has(input)) {
+      } else if (walkingEye && !zoomedDisplay && !walkInputs.has(input)) {
         if (!walkInputs.size && !joystickInput) lastFrame = performance.now();
         walkInputs.set(input, direction);
         step(direction);
       }
     },
     steerJoystick(direction?: WalkVector, takeStep = false) {
-      if (!walkingEye) return;
+      if (!walkingEye || zoomedDisplay) return;
       if (direction && !joystickInput && !walkInputs.size) {
         lastFrame = performance.now();
         cards?.hover(null);
@@ -1004,22 +1118,25 @@ export function mountChamber(
       ticker.setVisible(visible);
       requestDraw();
     },
-    updateStandings(
-      next: CardRatingSnapshot | undefined,
-      topDeputies: TopDeputies,
-    ) {
+    updateStandings(next: CardRatingSnapshot | undefined) {
       if (ratings?.weekStart !== next?.weekStart) {
         deferredRating = undefined;
         if (!inHall) activity.clear();
       }
       ratings = next;
       cards?.updateStandings(next?.cards);
-      interior.paintTopDeputies(topDeputies);
       requestDraw();
     },
-    updateVoteHighlights(memberIds: ReadonlySet<string>) {
-      recordedVoteGlows = new Map(
-        Array.from(memberIds, (id) => [id, voteGlowColor]),
+    updateDisplayRanking(deputies: TopDeputies, title: string, message?: string) {
+      interior.paintTopDeputies(deputies, title, message);
+      requestDraw();
+    },
+    updateRatingHighlights(highlights: ReadonlyMap<string, RatingKind>) {
+      recordedRatingGlows = new Map(
+        Array.from(highlights, ([id, kind]) => [
+          id,
+          kind === "warning" ? warningGlowColor : voteGlowColor,
+        ]),
       );
       requestDraw();
     },
@@ -1056,6 +1173,14 @@ export function mountChamber(
         );
       }
       const ray = hasPointer ? raycaster.ray : null;
+      const display = ray && !inHall && (zoomedDisplay ?? displayAt());
+      if (display) {
+        cards?.hover(null);
+        canvas.style.cursor = zoomedDisplay ? "" : "zoom-in";
+        showHint(null);
+        requestDraw();
+        return display;
+      }
       const card = inHall
         ? hallCandidateCards?.hover(ray, selectedHallCandidate)
         : cards?.hover(ray);
@@ -1071,6 +1196,7 @@ export function mountChamber(
       return doorHit ? "doorway" : card;
     },
     turn(horizontal: number, vertical: number) {
+      if (zoomedDisplay) return;
       interruptHallTravel();
       cards?.hover(null);
       hallCandidateCards?.hover(null);
@@ -1094,6 +1220,7 @@ export function mountChamber(
       requestDraw();
     },
     dispose() {
+      resetDisplayZoom();
       doorwayMarker.hidden = true;
       hallVoteMarker.hidden = true;
       observer.disconnect();

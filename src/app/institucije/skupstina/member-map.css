@@ -135,6 +135,12 @@
 .assembly-seat-scene[data-walking] {
   cursor: none;
 }
+.assembly-seat-scene[data-zoomed-display] {
+  cursor: zoom-out;
+}
+.assembly-seat-scene[data-zoomed-display] ~ :is(.assembly-seat-view-footer, .assembly-walk-controls) {
+  visibility: hidden;
+}
 .assembly-seat-scene:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
@@ -192,6 +198,7 @@
   --assembly-rating-glow: var(--assembly-vote-green, var(--chart-2));
 }
 .assembly-rating-activity-anchor[data-rating-glow="warning"],
+.assembly-seat-artwork[data-assembly-warned],
 .assembly-seat-artwork:has(.assembly-rating-activity-anchor[data-rating-glow="warning"]) {
   --assembly-rating-glow: var(--chart-1);
 }
@@ -538,7 +545,7 @@
     drop-shadow(0 0 var(--space-2) var(--brand));
   opacity: 0.8;
 }
-.assembly-seat-artwork:is([data-assembly-voted], :has(.assembly-rating-activity-anchor[data-rating-glow]))
+.assembly-seat-artwork:is([data-assembly-voted], [data-assembly-warned], :has(.assembly-rating-activity-anchor[data-rating-glow]))
   > .assembly-seat-glow {
   filter:
     drop-shadow(

@@ -8,6 +8,7 @@ import { pausedRanking } from "./rating-client";
 import { useVotingWeek } from "./use-voting-week";
 import {
   rankDeputies,
+  topRankedDeputies,
   type CardRatingSnapshot,
   type CardStats,
   type RankingMember,
@@ -60,11 +61,7 @@ function StandingsData({
         { place, sum, count, warnings },
       ]),
     );
-    const topDeputies = ranked
-      .slice(0, 5)
-      .flatMap(({ memberId, name, place, netPoints }) =>
-        place === null ? [] : [{ memberId, name, place, netPoints }],
-      );
+    const topDeputies = topRankedDeputies(ranked);
     return { cards, topDeputies, weekStart };
   }, [members, totals, weekStart]);
   return <Standings value={standings}>{children}</Standings>;

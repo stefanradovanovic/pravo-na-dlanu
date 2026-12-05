@@ -6,6 +6,7 @@ import {
   useEffectEvent,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -19,7 +20,10 @@ import {
   ChamberVotingNotice,
   useChamberSessionResults,
 } from "./chamber-session-results";
-import { assemblyVotingPaused } from "../../../../convex/ratingContract";
+import {
+  assemblyVotingPaused,
+  type RatingKind,
+} from "../../../../convex/ratingContract";
 import { CardRatingActions, PausedVotingNotice } from "./member-rating";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
@@ -41,9 +45,16 @@ import { hallVoteAction } from "../../../../convex/hallPollContract";
 import { Turnstile } from "./turnstile";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
-import { topDeputiesMessage, type RankingMember } from "./deputy-ranking";
+import {
+  topDeputiesMessage,
+  topRankedDeputies,
+  type RankingMember,
+} from "./deputy-ranking";
+import { useAssemblySnapshot } from "./use-assembly-snapshot";
+import { useVotingWeek } from "./use-voting-week";
+import { useWindowRanking } from "./use-window-ranking";
 import { ratingNumber } from "./rating-client";
-import { useRecordedVoteHighlights } from "./recorded-vote-highlights";
+import { useRecordedRatingHighlights } from "./recorded-rating-highlights";
 import { voteGlowColor } from "./vote-sparks";
 import {
   cardHeight,
@@ -72,6 +83,7 @@ import {
 } from "@/components/ui/dialog";
 import type {
   CardHint,
+  ChamberDisplay,
   ChamberOccupant,
   ChamberPlace,
   DoorwayArrival,
@@ -176,20 +188,21 @@ function SelectedCardArtwork({
   activityRef,
   member,
   expanded,
-  voted,
+  highlight,
   onToggle,
 }: {
   ref: Ref<HTMLDivElement>;
   activityRef: Ref<HTMLDivElement>;
   member: ChamberOccupant;
   expanded: boolean;
-  voted: boolean;
+  highlight: RatingKind | undefined;
   onToggle: (animate: boolean) => void;
 }) {
   return (
     <div
       className="assembly-seat-artwork"
-      data-assembly-voted={voted || undefined}
+      data-assembly-voted={highlight === "vote" || undefined}
+      data-assembly-warned={highlight === "warning" || undefined}
       ref={ref}
     >
       <canvas
@@ -242,8 +255,8 @@ export function SeatView({
   onEnterHall: (arrival: DoorwayArrival) => void;
 }) {
   const ratings = useCardRatings();
-  const topDeputies = useTopDeputies();
-  const recordedVotes = useRecordedVoteHighlights(term);
+  const weeklyTopDeputies = useTopDeputies();
+  const recordedRatings = useRecordedRatingHighlights(term);
   const inHall = isHallView(seat);
   const fromDoor =
     seat.location === "rear-entrance" || seat.location === "hall-entrance";
@@ -300,6 +313,34 @@ export function SeatView({
   const countdownId = useId();
   const tickerNoticeId = useId();
   const voting = useVotingWindow();
+  const votingEndsAt =
+    !assemblyVotingPaused && voting?.open ? voting.until : undefined;
+  const weekStart = useVotingWeek();
+  const snapshot = useAssemblySnapshot(
+    term,
+    votingEndsAt !== undefined && !inHall ? weekStart : undefined,
+  );
+  const memberNames = useMemo(
+    () => new Map(members.map(({ id, name }) => [id, name])),
+    [members],
+  );
+  const windowRanking = useWindowRanking(
+    term,
+    memberNames,
+    snapshot,
+    votingEndsAt === undefined || inHall ? null : voting,
+  );
+  const windowTopDeputies = useMemo(
+    () => windowRanking.ranked && topRankedDeputies(windowRanking.ranked),
+    [windowRanking.ranked],
+  );
+  const rankingTitle = votingEndsAt === undefined ? "" : "Текући термин";
+  const topDeputies =
+    votingEndsAt === undefined ? weeklyTopDeputies : windowTopDeputies;
+  const rankingMessage =
+    votingEndsAt === undefined
+      ? topDeputiesMessage(weeklyTopDeputies)
+      : windowRanking.message;
   const sessionResults = useChamberSessionResults(
     term,
     assemblyVotingPaused ? null : voting,
@@ -469,6 +510,8 @@ export function SeatView({
     }
     const target = engine.current?.hover(x, y);
     if (target === "doorway") return enterDoorway();
+    if (target === "countdown" || target === "ranking")
+      return engine.current?.toggleDisplay(target, animate) ?? false;
     if (target || animate) visitSceneCard(target, animate);
     return Boolean(target);
   }
@@ -551,8 +594,14 @@ export function SeatView({
   const initializeView = useEffectEvent(
     (mountedEngine: ReturnType<typeof mountChamber>) => {
       mountedEngine.showTicker(showTicker, notice);
-      mountedEngine.updateStandings(ratings, topDeputies);
-      mountedEngine.updateVoteHighlights(recordedVotes);
+      mountedEngine.updateStandings(ratings);
+      mountedEngine.setVotingDeadline(votingEndsAt);
+      mountedEngine.updateDisplayRanking(
+        topDeputies,
+        rankingTitle,
+        rankingMessage,
+      );
+      mountedEngine.updateRatingHighlights(recordedRatings);
       mountedEngine.updateHallPoll(hallPoll, hallVoting.voteCounts);
       mountedEngine.setHallRefreshCaption(hallRefreshCaption);
       if (!liveHall) mountedEngine.updateHallVoteCounts(hallVoteCounts);
@@ -656,11 +705,21 @@ export function SeatView({
   }, [rows, occupants]);
 
   useEffect(() => {
-    engine.current?.updateStandings(ratings, topDeputies);
-  }, [ratings, topDeputies]);
+    engine.current?.updateStandings(ratings);
+  }, [ratings]);
   useEffect(() => {
-    engine.current?.updateVoteHighlights(recordedVotes);
-  }, [recordedVotes]);
+    engine.current?.setVotingDeadline(votingEndsAt);
+  }, [votingEndsAt]);
+  useEffect(() => {
+    engine.current?.updateDisplayRanking(
+      topDeputies,
+      rankingTitle,
+      rankingMessage,
+    );
+  }, [topDeputies, rankingTitle, rankingMessage]);
+  useEffect(() => {
+    engine.current?.updateRatingHighlights(recordedRatings);
+  }, [recordedRatings]);
 
   useEffect(
     () =>
@@ -698,6 +757,10 @@ export function SeatView({
           if (showSessionResults && !sessionResults.showNotice) {
             details.cancel();
             sessionResults.dismiss();
+            return;
+          }
+          if (engine.current?.toggleDisplay(undefined, false)) {
+            details.cancel();
             return;
           }
           if (walking) {
@@ -750,7 +813,16 @@ export function SeatView({
                   : "Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
           }
           aria-describedby={state === "ready" ? sceneDescription : undefined}
+          aria-keyshortcuts={inHall ? undefined : "1 2"}
           onKeyDown={(event) => {
+            if (
+              event.key === "Escape" &&
+              engine.current?.toggleDisplay(undefined, false)
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              return;
+            }
             if (walking && event.key === "Escape" && !showSessionResults) {
               event.preventDefault();
               event.stopPropagation();
@@ -765,6 +837,17 @@ export function SeatView({
               return;
             }
             if (event.altKey || event.ctrlKey || event.metaKey) return;
+            const display: ChamberDisplay | undefined =
+              event.key === "1"
+                ? "countdown"
+                : event.key === "2"
+                  ? "ranking"
+                  : undefined;
+            if (display && !inHall) {
+              event.preventDefault();
+              if (!event.repeat) engine.current?.toggleDisplay(display, false);
+              return;
+            }
             const direction = walkKeys[event.code];
             if (walking && direction) {
               event.preventDefault();
@@ -987,9 +1070,12 @@ export function SeatView({
                 />
               </>
             )}
-            <span id={countdownId} role="timer" className="sr-only">
-              Ресет табеле за: <span ref={countdown} />
-            </span>
+            <span
+              id={countdownId}
+              ref={countdown}
+              role="timer"
+              className="sr-only"
+            />
           </>
         )}
         {!inHall && showTicker && (
@@ -998,7 +1084,14 @@ export function SeatView({
           </p>
         )}
         {!inHall && state === "ready" && (
-          <section aria-label="Топ 5" className="sr-only">
+          <section
+            aria-label={rankingTitle ? `Топ 5 · ${rankingTitle}` : "Топ 5"}
+            className="sr-only"
+          >
+            <p>
+              Притисните 1 за приближавање бројача или 2 за ранг-листу.
+              Поновите тастер за повратак.
+            </p>
             {topDeputies?.length ? (
               <ul>
                 {topDeputies.map(({ memberId, name, place, netPoints }) => (
@@ -1009,7 +1102,7 @@ export function SeatView({
                 ))}
               </ul>
             ) : (
-              <p>{topDeputiesMessage(topDeputies)}</p>
+              <p>{rankingMessage}</p>
             )}
           </section>
         )}
@@ -1250,7 +1343,7 @@ export function SeatView({
                 activityRef={selectedActivity}
                 member={member}
                 expanded={expanded}
-                voted={recordedVotes.has(member.id)}
+                highlight={recordedRatings.get(member.id)}
                 onToggle={toggleCardSize}
               />
               {deputy && (
