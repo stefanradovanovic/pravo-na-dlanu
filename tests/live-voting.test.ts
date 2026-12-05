@@ -61,6 +61,13 @@ test("Belgrade status follows the exact minute, pause and local midnight", () =>
   assert.ok(!validSchedule({ ...three, end: three.start }));
   assert.ok(!validSchedule({ ...three, start: 1.5 }));
 });
+test("an extension to midnight displays 00:00 and keeps the midnight cutoff", () => {
+  const extended = { ...three, end: 1440, extended: true };
+  const open = statusAt(extended, at(1439));
+  assert.equal(open.message, "Гласање је продужено до 00:00.");
+  assert.equal(open.until, at(1440));
+  assert.equal(statusAt(extended, at(1440)).open, false);
+});
 test("spring skips missing minutes and autumn represents both occurrences", () => {
   const s = { start: 135, end: 165, paused: false };
   assert.deepEqual(windows(s, Date.parse("2026-03-29T12:00Z")), []);
