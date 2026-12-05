@@ -10,6 +10,11 @@ export const gallery = {
   wall: 24.7,
 };
 
+export const lowerChamberWall = gallery.edge + 1.22;
+export const chamberHallDoorHalfWidth = 0.88;
+export const chamberHallDoorHeight = 2.14;
+export const chamberHallThresholdZ = seatingCenterZ + lowerChamberWall + 0.54;
+
 // The circular gallery returns to the flat architectural screen at the dais.
 export const galleryHalfAngle = Math.acos(frontChord / gallery.edge);
 export const radians = Math.PI / 180;
@@ -32,7 +37,11 @@ export function floorRadius(row: number) {
 export const rowRise = 0.23;
 
 export function floorDeskTop(radius: number, sectorSweep: number) {
-  return { inner: radius - 0.8, outer: radius - 0.23, sweep: sectorSweep + 0.2 };
+  return {
+    inner: radius - 0.8,
+    outer: radius - 0.23,
+    sweep: sectorSweep + 0.2,
+  };
 }
 
 const sectors = Array.from({ length: 8 }, (_, index) => {

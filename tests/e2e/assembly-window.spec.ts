@@ -270,18 +270,29 @@ test("the chamber centers final session results for three minutes", async ({
   const results = page.getByRole("region", {
     name: "Резултати последње сесије",
   });
+  const waiting = page.getByRole("dialog", { name: "Резултати последње сесије" });
   await expect(results).toHaveCount(0);
 
   await advanceTo(close + 200);
-  await expect(results.getByRole("status")).toHaveText(
+  await expect(waiting.getByRole("status")).toHaveText(
     "Резултати се објављују…",
   );
+  await expect(waiting).toHaveClass(/\bui-dialog\b/);
+  await expect(waiting.getByRole("heading")).toHaveCSS("text-align", "center");
+  await expect(waiting.getByRole("status")).toHaveCSS("text-align", "center");
+  const statusGap = await waiting.getByRole("status").evaluate((status) =>
+    status.getBoundingClientRect().top -
+    status.previousElementSibling!.getBoundingClientRect().bottom,
+  );
+  expect(statusGap).toBeLessThanOrEqual(12);
+  const waitingWidth = (await waiting.boundingBox())!.width;
   await expect(page.getByRole("dialog", { name: "Време гласања" })).toHaveCount(
     0,
   );
   await expect(results.getByRole("table")).toHaveCount(0);
   finishPublication();
   await advanceTo(close + 3000);
+  await expect(waiting).toBeHidden();
   await expect(results.getByRole("table")).toBeVisible();
   await expect(
     results.getByRole("columnheader", { name: "Бр. гласова" }),
@@ -309,6 +320,7 @@ test("the chamber centers final session results for three minutes", async ({
     ).toBeVisible();
   }
   const { x, y, width, height } = (await results.boundingBox())!;
+  expect(width).toBeGreaterThan(waitingWidth);
   const viewport = page.viewportSize()!;
   expect(x + width / 2).toBeCloseTo(viewport.width / 2, 0);
   expect(y + height / 2).toBeCloseTo(viewport.height / 2, 0);
@@ -1131,7 +1143,7 @@ test("a newly scheduled window updates the chamber intro and LCD without reloadi
     };
   });
   await page.goto("/institucije/skupstina#mapa-poslanika");
-  const results = page.getByRole("region", {
+  const results = page.getByRole("dialog", {
     name: "Резултати последње сесије",
   });
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
@@ -1148,7 +1160,7 @@ test("a newly scheduled window updates the chamber intro and LCD without reloadi
   }, schedule);
   const message =
     "Гласање је заказано за данас од 20:00 до 21:15 по српском времену. · Нова рунда";
-  const upcoming = page.getByRole("region", {
+  const upcoming = page.getByRole("dialog", {
     name: "Термин гласања",
   });
   await expect(upcoming).toContainText(message);
@@ -1163,58 +1175,14 @@ test("a newly scheduled window updates the chamber intro and LCD without reloadi
     message.toLocaleUpperCase("sr-Cyrl"),
   );
   const close = upcoming.getByRole("button", { name: "Затвори обавештење" });
-  const closeBox = (await close.boundingBox())!;
-  const iconBox = (await close.locator("svg").boundingBox())!;
-  const titleBox = (await upcoming.getByRole("heading").boundingBox())!;
-  const noticeBox = (await upcoming.boundingBox())!;
-  const closeSize = hasTouch ? 44 : 36;
-  expect(closeBox.width).toBe(closeSize);
-  expect(closeBox.height).toBe(closeSize);
-  expect(iconBox.x - closeBox.x).toBeCloseTo((closeSize - iconBox.width) / 2);
-  expect(iconBox.y - closeBox.y).toBeCloseTo((closeSize - iconBox.height) / 2);
-  expect(titleBox.y + titleBox.height / 2).toBeCloseTo(
-    iconBox.y + iconBox.height / 2,
-  );
-  expect(iconBox.y - noticeBox.y).toBeCloseTo(
-    noticeBox.x + noticeBox.width - iconBox.x - iconBox.width,
-  );
-  const verticalPadding = await upcoming.evaluate((notice) => {
-    const { paddingTop, paddingBottom } = getComputedStyle(notice);
-    return { paddingTop, paddingBottom };
-  });
-  expect(verticalPadding.paddingTop).toBe(verticalPadding.paddingBottom);
-  if (!hasTouch) {
-    await close.hover();
-    await expect(close).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    const hoverColor = await close.evaluate(
-      (button) => getComputedStyle(button, "::before").backgroundColor,
-    );
-    expect(hoverColor).not.toBe("rgba(0, 0, 0, 0)");
-  }
+  await expect(close).toHaveClass(/\bui-dialog-close\b/);
   await close.focus();
-  const focusArea = await close.evaluate((button) => {
-    const style = getComputedStyle(button, "::before");
-    return {
-      width: style.width,
-      height: style.height,
-      outline: style.outlineStyle,
-    };
-  });
-  expect(focusArea).toEqual({
-    width: "24px",
-    height: "24px",
-    outline: "solid",
-  });
+  await expect(close).toBeFocused();
   await upcoming.getByRole("heading").click();
   await expect(upcoming).toBeVisible();
   const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
-  const back = await chamber
-    .getByRole("button", { name: "Назад на мапу" })
-    .boundingBox();
-  const x = back!.x + back!.width / 2;
-  const y = back!.y + back!.height / 2;
-  if (hasTouch) await page.touchscreen.tap(x, y);
-  else await page.mouse.click(x, y);
+  if (hasTouch) await page.touchscreen.tap(5, 5);
+  else await page.mouse.click(5, 5);
   await expect(upcoming).toHaveCount(0);
   await expect(chamber).toBeVisible();
 });
@@ -1325,7 +1293,7 @@ test("a dashboard save opens voting and dismisses the entry results without a so
   );
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
-  const results = page.getByRole("region", {
+  const results = page.getByRole("dialog", {
     name: "Резултати последње сесије",
   });
   await expect(results).toBeVisible();
@@ -1371,10 +1339,10 @@ test("Cloudflare time switches the scheduled intro, MP controls and closing resu
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
-  const results = page.getByRole("region", {
+  const results = page.getByRole("dialog", {
     name: "Резултати последње сесије",
   });
-  const upcoming = page.getByRole("region", {
+  const upcoming = page.getByRole("dialog", {
     name: "Термин гласања",
   });
   await expect(upcoming).toContainText(

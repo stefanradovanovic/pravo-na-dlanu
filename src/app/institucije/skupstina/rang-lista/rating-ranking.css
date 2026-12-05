@@ -209,32 +209,12 @@
   column-gap: var(--space-3);
 }
 
-.assembly-session-results-header[data-scheduled] {
-  grid-template-columns: var(--session-title-line-height) minmax(0, 1fr) var(
-      --session-title-line-height
-    );
-  grid-template-areas:
-    ". title close"
-    ". copy .";
-  text-align: center;
+.assembly-voting-notice > .ui-dialog-header {
+  padding-inline: var(--space-6);
 }
 
-@media (width >= 48rem) {
-  .assembly-session-results:has(
-    > .assembly-session-results-header[data-scheduled]
-  ) {
-    max-inline-size: 26rem;
-  }
-
-  .assembly-session-results-header[data-scheduled] {
-    grid-template-areas:
-      ". title close"
-      "copy copy copy";
-
-    .assembly-session-results-note {
-      text-wrap: balance;
-    }
-  }
+.assembly-voting-notice > .ui-dialog-header:has(+ [role="status"]) {
+  margin-block-end: var(--space-2);
 }
 
 .assembly-session-results-header > h2 {

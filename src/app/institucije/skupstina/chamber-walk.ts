@@ -1,23 +1,58 @@
-import { radialPoint, seatingCenterZ } from "./chamber-layout";
+import {
+  chamberHallDoorHalfWidth,
+  chamberHallThresholdZ,
+  frontWallZ,
+  lowerChamberWall,
+  radialPoint,
+  seatingCenterZ,
+} from "./chamber-layout";
 
 type Position = { x: number; z: number };
 
 const clearance = 0.22;
 
+export function createChamberFloorWalk() {
+  return createChamberWalk(
+    lowerChamberWall - 0.45,
+    frontWallZ + 1.6,
+    0,
+    (x, z) =>
+      Math.abs(x) < chamberHallDoorHalfWidth - 0.26 &&
+      z >= seatingCenterZ + lowerChamberWall - 0.55 &&
+      z <= chamberHallThresholdZ + 0.35,
+  );
+}
+
 export function createChamberWalk(
   outerRadius: number,
   front: number,
   innerRadius = 0,
+  doorway?: (x: number, z: number) => boolean,
+) {
+  return createWalkArea(
+    (x, z) => {
+      const radius = Math.hypot(x, z - seatingCenterZ);
+      return (
+        (z >= front && radius >= innerRadius && radius <= outerRadius) ||
+        Boolean(doorway?.(x, z))
+      );
+    },
+    {
+      x: 0,
+      z: innerRadius ? seatingCenterZ + (innerRadius + outerRadius) / 2 : 0,
+    },
+  );
+}
+
+export function createWalkArea(
+  isWithinBounds: (x: number, z: number) => boolean,
+  fallback: Position,
 ) {
   const obstacles: ((x: number, z: number) => boolean)[] = [];
 
   function canStand(x: number, z: number) {
-    const radius = Math.hypot(x, z - seatingCenterZ);
     return (
-      z >= front &&
-      radius >= innerRadius &&
-      radius <= outerRadius &&
-      !obstacles.some((overlaps) => overlaps(x, z))
+      isWithinBounds(x, z) && !obstacles.some((overlaps) => overlaps(x, z))
     );
   }
 
@@ -33,7 +68,9 @@ export function createChamberWalk(
     },
     addColumn(x: number, z: number, radius: number) {
       const limit = (radius + clearance) ** 2;
-      obstacles.push((pointX, pointZ) => (pointX - x) ** 2 + (pointZ - z) ** 2 < limit);
+      obstacles.push(
+        (pointX, pointZ) => (pointX - x) ** 2 + (pointZ - z) ** 2 < limit,
+      );
     },
     addCurvedDesk(
       z: number,
@@ -48,7 +85,9 @@ export function createChamberWalk(
         if (radius < inner - clearance || radius > outer + clearance)
           return false;
         const angle = Math.atan2(x, depth) - centerAngle;
-        const separation = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
+        const separation = Math.abs(
+          Math.atan2(Math.sin(angle), Math.cos(angle)),
+        );
         return separation < sweep / 2 + Math.asin(clearance / radius);
       });
     },
@@ -67,8 +106,8 @@ export function createChamberWalk(
           return;
         }
       }
-      position.x = 0;
-      position.z = innerRadius ? seatingCenterZ + (innerRadius + outerRadius) / 2 : 0;
+      position.x = fallback.x;
+      position.z = fallback.z;
     },
     move(position: Position, dx: number, dz: number) {
       // Subdivide fast moves so they cannot cross a desk between checks.

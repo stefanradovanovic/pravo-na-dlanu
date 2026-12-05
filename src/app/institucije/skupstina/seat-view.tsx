@@ -15,12 +15,14 @@ import { DeputyCardArt } from "./deputy-card-art";
 import { ChamberTouchControls } from "./chamber-touch-controls";
 import {
   ChamberSessionResults,
+  ChamberVotingNotice,
   useChamberSessionResults,
 } from "./chamber-session-results";
 import { assemblyVotingPaused } from "../../../../convex/ratingContract";
 import { CardRatingActions, PausedVotingNotice } from "./member-rating";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
+import { isHallView } from "./use-chamber-view";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
 import { topDeputiesMessage, type RankingMember } from "./deputy-ranking";
@@ -54,6 +56,7 @@ import type {
   CardHint,
   ChamberOccupant,
   ChamberPlace,
+  DoorwayArrival,
   mountChamber,
   WalkDirection,
 } from "./chamber-scene";
@@ -89,6 +92,7 @@ export type SeatViewSelection = ChamberPlace & {
   memberId?: string;
   trigger: HTMLElement | SVGRectElement;
   animateEntry: boolean;
+  location?: "hall" | "hall-entrance" | "rear-entrance";
 };
 
 function paintGlowMask(canvas: HTMLCanvasElement | null) {
@@ -151,6 +155,8 @@ export function SeatView({
   term,
   onClose,
   onVisit,
+  onHallExit,
+  onEnterHall,
 }: {
   seat: SeatViewSelection;
   rows: number[][];
@@ -159,10 +165,17 @@ export function SeatView({
   term: number;
   onClose: () => void;
   onVisit: (card: ChamberOccupant, animateEntry: boolean) => void;
+  onHallExit: (arrival: DoorwayArrival) => void;
+  onEnterHall: (arrival: DoorwayArrival) => void;
 }) {
   const ratings = useCardRatings();
   const topDeputies = useTopDeputies();
-  const member = occupants.find(({ id }) => id === seat.memberId);
+  const inHall = isHallView(seat);
+  const fromDoor =
+    seat.location === "rear-entrance" || seat.location === "hall-entrance";
+  const member = inHall
+    ? undefined
+    : occupants.find(({ id }) => id === seat.memberId);
   const deputy = member && isDeputyCard(member) ? member : undefined;
   const selectedMemberId = deputy?.id;
   const [expandedSeat, setExpandedSeat] = useState<SeatViewSelection | null>(
@@ -172,6 +185,7 @@ export function SeatView({
   const artwork = useRef<HTMLDivElement>(null);
   const previousCardBounds = useRef<DOMRect | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const doorwayMarker = useRef<HTMLDivElement>(null);
   const activityLayer = useRef<HTMLDivElement>(null);
   const selectedActivity = useRef<HTMLDivElement>(null);
   const ratingDialogOpen = useRef(false);
@@ -184,6 +198,7 @@ export function SeatView({
     assemblyVotingPaused ? null : voting,
     canvas,
   );
+  const showSessionResults = !inHall && !fromDoor && sessionResults.visible;
   const notice = voting?.message ?? "";
   const showTicker = !!voting && !assemblyVotingPaused;
   const engine = useRef<ReturnType<typeof mountChamber> | null>(null);
@@ -198,8 +213,18 @@ export function SeatView({
   const [state, setState] = useState<"loading" | "ready" | "unavailable">(
     "loading",
   );
-  const [walkingFrom, setWalkingFrom] = useState<SeatViewSelection | null>(null);
-  const walking = walkingFrom === seat && state === "ready";
+  const [rankingOpen, setRankingOpen] = useState(false);
+  const [walkChoice, setWalkChoice] = useState<{
+    selection: SeatViewSelection;
+    mode: "seated" | "walking" | "paused";
+  }>();
+  const walkMode =
+    walkChoice?.selection === seat
+      ? walkChoice.mode
+      : fromDoor
+        ? "walking"
+        : "seated";
+  const walking = state === "ready" && walkMode === "walking";
   const hadMouseLock = useRef(false);
   const mouseLockAttempt = useRef(0);
   const [mouseCapture, setMouseCapture] = useState<
@@ -207,8 +232,8 @@ export function SeatView({
   >("idle");
   const mousePosition = useRef<{ x: number; y: number } | null>(null);
 
-  function leaveWalking() {
-    setWalkingFrom(null);
+  function leaveWalking(mode: "paused" | "seated") {
+    setWalkChoice({ selection: seat, mode });
     hadMouseLock.current = false;
     mouseLockAttempt.current++;
     setMouseCapture("idle");
@@ -234,18 +259,40 @@ export function SeatView({
     }
   }
 
-  function returnToSeat(animate: boolean) {
-    leaveWalking();
-    engine.current?.visit(seat, animate);
+  function pauseWalking() {
+    leaveWalking("paused");
+    engine.current?.pauseWalking();
   }
 
   function visitCard(card: ChamberOccupant, animate: boolean) {
-    if (walking && card.id === seat.memberId) {
-      returnToSeat(animate);
+    if (!inHall && walkMode !== "seated" && card.id === seat.memberId) {
+      leaveWalking("seated");
+      engine.current?.visit(seat, animate);
       return;
     }
-    if (walking) leaveWalking();
+    if (walking) leaveWalking("seated");
     onVisit(card, animate);
+  }
+
+  function enterDoorway() {
+    if (!engine.current?.enterDoorway()) return false;
+    if (walking) pauseWalking();
+    canvas.current?.focus({ preventScroll: true });
+    return true;
+  }
+
+  function enterDoorwayAt(x: number, y: number) {
+    const marker = doorwayMarker.current;
+    if (!marker || marker.hidden) return false;
+    const bounds = marker.getBoundingClientRect();
+    if (
+      x < bounds.left ||
+      x > bounds.right ||
+      y < bounds.top ||
+      y > bounds.bottom
+    )
+      return false;
+    return enterDoorway();
   }
 
   const syncMouseLock = useEffectEvent(() => {
@@ -256,7 +303,7 @@ export function SeatView({
       return;
     }
     if (!locked && hadMouseLock.current) {
-      returnToSeat(false);
+      pauseWalking();
       return;
     }
     hadMouseLock.current = locked;
@@ -321,28 +368,34 @@ export function SeatView({
     return () => animation.cancel();
   }, [expanded, seat]);
 
+  const enterChamber = useEffectEvent(onHallExit);
+  const enterHall = useEffectEvent(onEnterHall);
   const initializeView = useEffectEvent(
     (mountedEngine: ReturnType<typeof mountChamber>) => {
       mountedEngine.showTicker(showTicker, notice);
       mountedEngine.updateStandings(ratings, topDeputies);
-      mountedEngine.visit(seat, seat.animateEntry);
+      if (inHall) mountedEngine.visitHall(fromDoor);
+      else mountedEngine.visit(seat, seat.animateEntry, fromDoor);
     },
   );
   useEffect(() => {
     engine.current?.showTicker(showTicker, notice);
   }, [showTicker, notice]);
   useEffect(() => {
-    engine.current?.visit(seat, seat.animateEntry);
+    if (inHall) engine.current?.visitHall(fromDoor);
+    else engine.current?.visit(seat, seat.animateEntry, fromDoor);
     ratingDialogOpen.current = false;
-  }, [seat]);
+  }, [seat, inHall, fromDoor]);
 
   useEffect(() => {
     let mounted = true;
     const element = canvas.current;
     const activity = activityLayer.current;
-    if (!element || !activity) return;
+    const marker = doorwayMarker.current;
+    if (!element || !activity || !marker) return;
     function lost(event: Event) {
       event.preventDefault();
+      if (marker) marker.hidden = true;
       setState("unavailable");
     }
     element.addEventListener("webglcontextlost", lost);
@@ -355,6 +408,7 @@ export function SeatView({
           occupants,
           artwork,
           activity,
+          marker,
           (next) =>
             setHint((previous) =>
               previous?.name === next?.name &&
@@ -367,6 +421,8 @@ export function SeatView({
             if (countdown.current) countdown.current.textContent = remaining;
           },
           tickerNotice,
+          (arrival) => enterChamber(arrival),
+          (arrival) => enterHall(arrival),
         );
         initializeView(engine.current);
         setState("ready");
@@ -414,14 +470,19 @@ export function SeatView({
       open
       onOpenChange={(open, details) => {
         if (!open && details.reason === "escape-key") {
-          if (sessionResults.visible) {
+          if (rankingOpen) {
+            details.cancel();
+            setRankingOpen(false);
+            return;
+          }
+          if (showSessionResults && !sessionResults.showNotice) {
             details.cancel();
             sessionResults.dismiss();
             return;
           }
           if (walking) {
             details.cancel();
-            returnToSeat(false);
+            pauseWalking();
             return;
           }
         }
@@ -432,6 +493,7 @@ export function SeatView({
         className="assembly-seat-view"
         data-theme="light"
         data-seat-view=""
+        data-room={inHall ? "central-hall" : "chamber"}
         showCloseButton={false}
         initialFocus="content"
         onClickCapture={(event) => {
@@ -456,30 +518,39 @@ export function SeatView({
           ref={canvas}
           tabIndex={state === "ready" ? 0 : -1}
           aria-label={
-            walking
-              ? "Шетња по сали. Крећите се палицом или тастерима W, A, S и D. Померајте миш, превуците сцену или користите стрелице за окретање. Притисните Escape или дугме Шетња по сали за повратак. Кликните на картицу или притисните Enter за поглед са тог седишта."
-              : "Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
+            inHall
+              ? walking
+                ? "Шетња по централном холу. Крећите се палицом или тастерима W, A, S и D. Отворена врата наспрам застава воде у Велику салу."
+                : "Поглед на централни хол. Отворена врата наспрам застава воде у Велику салу."
+              : walking
+                ? "Шетња по сали. Крећите се палицом или тастерима W, A, S и D. Померајте миш, превуците сцену или користите стрелице за окретање. Притисните Escape или дугме Шетња да станете на тренутном месту. Кликните на картицу или притисните Enter за поглед са тог седишта."
+                : walkMode === "paused"
+                  ? "Поглед са места где сте завршили шетњу. Стрелицама окрените поглед или притисните дугме Шетња да наставите."
+                  : "Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
           }
           aria-describedby={
-            !assemblyVotingPaused && state === "ready"
+            !inHall && !assemblyVotingPaused && state === "ready"
               ? showTicker
                 ? `${countdownId} ${tickerNoticeId}`
                 : countdownId
               : undefined
           }
           onKeyDown={(event) => {
-            if (walking && event.key === "Escape" && !sessionResults.visible) {
+            if (walking && event.key === "Escape" && !showSessionResults) {
               event.preventDefault();
               event.stopPropagation();
-              returnToSeat(false);
+              pauseWalking();
               return;
             }
             if (event.key === "Enter") {
               const rect = event.currentTarget.getBoundingClientRect();
-              const deputy = engine.current?.hover(
-                rect.left + rect.width / 2,
-                rect.top + rect.height / 2,
-              );
+              const x = rect.left + rect.width / 2;
+              const y = rect.top + rect.height / 2;
+              if (enterDoorwayAt(x, y)) {
+                event.preventDefault();
+                return;
+              }
+              const deputy = engine.current?.hover(x, y);
               if (deputy) {
                 event.preventDefault();
                 visitCard(deputy, false);
@@ -490,7 +561,8 @@ export function SeatView({
             const direction = walkKeys[event.code];
             if (walking && direction) {
               event.preventDefault();
-              engine.current?.walkInput(event.code, direction);
+              if (!event.repeat)
+                engine.current?.walkInput(event.code, direction);
               return;
             }
             const look = arrowDirections[event.key];
@@ -580,28 +652,44 @@ export function SeatView({
             const locked = document.pointerLockElement === event.currentTarget;
             if (!locked && !pendingCardClick.current) return;
             pendingCardClick.current = false;
-            const bounds = locked && event.currentTarget.getBoundingClientRect();
-            const deputy = engine.current?.hover(
-              bounds ? bounds.left + bounds.width / 2 : event.clientX,
-              bounds ? bounds.top + bounds.height / 2 : event.clientY,
-            );
+            const bounds =
+              locked && event.currentTarget.getBoundingClientRect();
+            const x = bounds ? bounds.left + bounds.width / 2 : event.clientX;
+            const y = bounds ? bounds.top + bounds.height / 2 : event.clientY;
+            if (locked && enterDoorwayAt(x, y)) return;
+            const deputy = engine.current?.hover(x, y);
             if (deputy) visitCard(deputy, true);
           }}
           onLostPointerCapture={(event) => {
             if (drag.current?.id === event.pointerId) drag.current = null;
           }}
         />
+        <div ref={doorwayMarker} className="assembly-doorway-marker" hidden>
+          <Button
+            variant="ghost"
+            aria-label={inHall ? "Велика сала" : "Главни хол"}
+            onClick={enterDoorway}
+          />
+        </div>
         <div
           ref={activityLayer}
           className="assembly-chamber-rating-activity"
           aria-hidden="true"
         />
-        {!assemblyVotingPaused && (
+        {!inHall && !assemblyVotingPaused && (
           <>
-            <ChamberSessionResults
-              members={members}
-              session={sessionResults}
-            />
+            {!fromDoor && (
+              <>
+                <ChamberVotingNotice
+                  session={sessionResults}
+                  returnFocus={canvas}
+                />
+                <ChamberSessionResults
+                  members={members}
+                  session={sessionResults}
+                />
+              </>
+            )}
             <span id={countdownId} role="timer" className="sr-only">
               Ресет табеле за: <span ref={countdown} />
             </span>
@@ -612,7 +700,7 @@ export function SeatView({
             )}
           </>
         )}
-        {state === "ready" && (
+        {!inHall && state === "ready" && (
           <section aria-label="Топ 5" className="sr-only">
             {topDeputies?.length ? (
               <ul>
@@ -649,13 +737,12 @@ export function SeatView({
         )}
         <div
           className="assembly-seat-view-header"
-          data-occupied={member ? "" : undefined}
+          data-occupied={
+            member || inHall || walkMode === "paused" ? "" : undefined
+          }
         >
           <SupportBanner />
-          <nav
-            className="assembly-seat-nav"
-            aria-label="Навигација у сали"
-          >
+          <nav className="assembly-seat-nav" aria-label="Навигација у сали">
             <DialogClose
               render={
                 <Button
@@ -671,7 +758,7 @@ export function SeatView({
             {state === "ready" && (
               <SeatSearch occupants={occupants} onVisit={visitCard} />
             )}
-            <Sheet>
+            <Sheet open={rankingOpen} onOpenChange={setRankingOpen}>
               <SheetTrigger render={<Button size="sm" variant="outline" />}>
                 <ListOrdered /> Ранг-листа
               </SheetTrigger>
@@ -680,37 +767,59 @@ export function SeatView({
                 className="assembly-seat-ranking"
                 initialFocus="content"
               >
-                <RatingRanking
-                  term={term}
-                  members={members}
-                  heading={<SheetTitle>Ранг-листа</SheetTitle>}
-                  renderName={(id, name) => {
-                    const occupant = occupants.find((card) => card.id === id);
-                    if (!occupant || state !== "ready") return name;
-                    return (
-                      <SheetClose
-                        className="text-link text-start"
-                        onClick={() => visitCard(occupant, true)}
-                      >
-                        {name}
-                      </SheetClose>
-                    );
-                  }}
-                />
+                {inHall ? (
+                  <>
+                    <SheetTitle>Ранг-листа централног хола</SheetTitle>
+                    <div className="assembly-ranking-scroll">
+                      <table className="assembly-ranking">
+                        <thead>
+                          <tr>
+                            <th scope="col">Место</th>
+                            <th scope="col">Учесник</th>
+                            <th scope="col">Гласови</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td colSpan={3}>Још нема гласова.</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                ) : (
+                  <RatingRanking
+                    term={term}
+                    members={members}
+                    heading={<SheetTitle>Ранг-листа</SheetTitle>}
+                    renderName={(id, name) => {
+                      const occupant = occupants.find((card) => card.id === id);
+                      if (!occupant || state !== "ready") return name;
+                      return (
+                        <SheetClose
+                          className="text-link text-start"
+                          onClick={() => visitCard(occupant, true)}
+                        >
+                          {name}
+                        </SheetClose>
+                      );
+                    }}
+                  />
+                )}
               </SheetContent>
             </Sheet>
             {state === "ready" && (
               <Button
                 size="sm"
                 variant={walking ? "default" : "outline"}
-                aria-label="Шетња по сали"
+                aria-label="Шетња"
                 aria-pressed={walking}
                 onClick={(event) => {
                   if (walking) {
-                    returnToSeat(event.detail > 0);
+                    pauseWalking();
                   } else {
                     engine.current?.startWalking();
-                    setWalkingFrom(seat);
+                    setWalkChoice({ selection: seat, mode: "walking" });
                     setExpandedSeat(null);
                     const element = canvas.current;
                     element?.focus({ preventScroll: true });
@@ -720,7 +829,8 @@ export function SeatView({
                         : "";
                     if (
                       pointerType === "mouse" ||
-                      (!pointerType && matchMedia("(any-pointer: fine)").matches)
+                      (!pointerType &&
+                        matchMedia("(any-pointer: fine)").matches)
                     ) {
                       captureMouse(element);
                     }
@@ -728,20 +838,30 @@ export function SeatView({
                 }}
               >
                 <Footprints aria-hidden="true" />{" "}
-                <span className="assembly-nav-label">Шетња по сали</span>
+                <span className="assembly-nav-label">Шетња</span>
               </Button>
             )}
             <ProjectSupport labeled />
           </nav>
-          <div className={member ? "sr-only" : undefined}>
-            <DialogTitle>Поглед са седишта</DialogTitle>
+          <div
+            className={
+              member || inHall || walkMode === "paused" ? "sr-only" : undefined
+            }
+          >
+            <DialogTitle>
+              {inHall ? "Централни хол" : "Поглед са седишта"}
+            </DialogTitle>
             <DialogDescription>
-              {member && `${member.name} · `}
-              {"bench" in seat
-                ? `Председавајући сто · место ${seat.bench + 6}`
-                : "balcony" in seat
-                  ? "Балкон · први ред"
-                  : `Сектор ${seat.sector + 1} · ред ${seat.row + 1} · место ${seat.index + 1}`}
+              {member && walkMode !== "paused" && `${member.name} · `}
+              {inHall
+                ? "Отворена врата наспрам застава воде у Велику салу."
+                : walkMode === "paused"
+                  ? "Шетња је заустављена на тренутном месту."
+                  : "bench" in seat
+                    ? `Председавајући сто · место ${seat.bench + 6}`
+                    : "balcony" in seat
+                      ? "Балкон · први ред"
+                      : `Сектор ${seat.sector + 1} · ред ${seat.row + 1} · место ${seat.index + 1}`}
             </DialogDescription>
           </div>
         </div>
@@ -778,9 +898,9 @@ export function SeatView({
               <Button
                 size="icon"
                 variant="outline"
-                aria-label="Повратак на седиште (Esc)"
+                aria-label="Заврши шетњу (Esc)"
                 onClick={() => {
-                  returnToSeat(false);
+                  pauseWalking();
                   canvas.current?.focus({ preventScroll: true });
                 }}
               >
@@ -795,18 +915,22 @@ export function SeatView({
             />
             <p>
               <span className="assembly-walk-keyboard">
-                W A S D за кретање. Миш или стрелице за окретање. Esc за повратак на седиште.
+                W A S D за кретање. Миш или стрелице за окретање. Esc за крај
+                шетње.
               </span>
               <span className="assembly-walk-touch">
                 Палица за кретање. Превуците сцену за окретање.
               </span>
             </p>
             {mouseCapture === "unavailable" && (
-              <p>За непрекидно окретање мишем, отворите салу у спољном прегледачу.</p>
+              <p>
+                За непрекидно окретање мишем, отворите салу у спољном
+                прегледачу.
+              </p>
             )}
           </div>
         )}
-        {member && !walking && (
+        {member && walkMode === "seated" && (
           <div className="assembly-seat-view-footer">
             <section
               key={member.id}
@@ -834,7 +958,7 @@ export function SeatView({
             </section>
           </div>
         )}
-        {assemblyVotingPaused && <PausedVotingNotice />}
+        {!inHall && assemblyVotingPaused && <PausedVotingNotice />}
       </DialogContent>
     </Dialog>
   );

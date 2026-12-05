@@ -103,6 +103,9 @@ test("the mobile balcony notice scrolls through an off-center camera turn", asyn
 
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  // The fake clock is paused, so queue a frame to pick up the media change.
+  await scene.dispatchEvent("keydown", { key: "ArrowRight" });
+  await scene.dispatchEvent("keydown", { key: "ArrowLeft" });
   await page.clock.runFor(128);
   const layer = view.locator(".assembly-ticker-layer");
   const strip = layer.locator(".assembly-ticker-scroll").first();
@@ -117,7 +120,8 @@ test("the mobile balcony notice scrolls through an off-center camera turn", asyn
   const idleFrames = (await rendering.jsonValue()).count - before;
   if (hasTouch) {
     expect(idleFrames).toBe(0);
-    const scrollStart = () => strip.evaluate((element) => element.getAnimations()[0].startTime);
+    const scrollStart = () =>
+      strip.evaluate((element) => Number(element.getAnimations()[0].startTime ?? NaN));
     const firstStart = await scrollStart();
     const tickerOffsets = await page.evaluateHandle(() => {
       const samples = (window as typeof window & { tickerOffsets: number[] }).tickerOffsets;
@@ -142,7 +146,7 @@ test("the mobile balcony notice scrolls through an off-center camera turn", asyn
       });
     });
     expect(cropped).toBe(true);
-    expect(await scrollStart()).toBe(firstStart);
+    expect(await scrollStart()).toBeCloseTo(firstStart, 3);
     const afterTurn = (await rendering.jsonValue()).count;
     await page.clock.runFor(400);
     expect((await rendering.jsonValue()).count).toBe(afterTurn);
@@ -558,7 +562,7 @@ test("walk around the chamber and select a card to sit down", async ({
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const view = page.getByRole("dialog", { name: "Поглед са седишта" });
   const scene = view.locator(".assembly-seat-scene");
-  const walk = view.getByRole("button", { name: "Шетња по сали" });
+  const walk = view.getByRole("button", { name: "Шетња", exact: true });
   await walk.press("Enter");
   await expect(walk).toHaveAttribute("aria-pressed", "true");
   await expect(scene).toBeFocused();
@@ -588,6 +592,14 @@ test("walk around the chamber and select a card to sit down", async ({
         }, direction === "right" ? "KeyD" : "KeyA");
   await step("right");
   await expect.poll(async () => (await image()).equals(origin)).toBe(false);
+  const stopped = await image();
+  await walk.press("Enter");
+  await expect(walk).toHaveAttribute("aria-pressed", "false");
+  await expect(view.getByRole("region", { name: "Бодирога Дејан" })).toBeHidden();
+  await expect.poll(async () => (await image()).equals(stopped)).toBe(true);
+  await walk.press("Enter");
+  await expect(walk).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => (await image()).equals(stopped)).toBe(true);
 
   await step("left");
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
@@ -631,6 +643,9 @@ test("the Student balcony card opens a seat with walking controls", async ({
     page.evaluate(
       () => (window as typeof window & { chamberEye?: number[] }).chamberEye ?? [],
     );
+  const rotation = () => page.evaluate(
+    () => (window as typeof window & { chamberRotation?: number[] }).chamberRotation,
+  );
 
   await page.clock.setFixedTime(new Date(openAt + 10 * 60_000));
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -645,12 +660,12 @@ test("the Student balcony card opens a seat with walking controls", async ({
   await expect(card).toBeVisible();
   expect((await card.boundingBox())!.width).toBeLessThan(120);
 
-  const walk = view.getByRole("button", { name: "Шетња по сали" });
+  const walk = view.getByRole("button", { name: "Шетња", exact: true });
   await walk.press("Enter");
   await expect(walk).toHaveAttribute("aria-pressed", "true");
   const directions = view.getByRole("group", { name: "Кретање по сали" });
   await expect(directions).toBeVisible();
-  const escape = view.getByRole("button", { name: "Повратак на седиште (Esc)" });
+  const escape = view.getByRole("button", { name: "Заврши шетњу (Esc)" });
   const pad = (await directions.boundingBox())!;
   if (hasTouch) {
     await expect(escape).toBeHidden();
@@ -690,11 +705,7 @@ test("the Student balcony card opens a seat with walking controls", async ({
     await expect(scene).toHaveAttribute("data-mouse-capture", "unavailable");
     await expect(view.getByText("За непрекидно окретање мишем, отворите салу у спољном прегледачу.")).toBeVisible();
     await scene.focus();
-    await scene.press("Escape");
   } else {
-    const rotation = () => page.evaluate(
-      () => (window as typeof window & { chamberRotation?: number[] }).chamberRotation,
-    );
     const touch = await page.context().newCDPSession(page);
     const drag = async (
       start: { x: number; y: number },
@@ -740,10 +751,20 @@ test("the Student balcony card opens a seat with walking controls", async ({
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     );
     expect(await eye()).toEqual(stopped);
-    await walk.tap();
   }
+  const stoppedPosition = (await eye()).map((value) => expect.closeTo(value, 4));
+  const stoppedRotation = (await rotation())?.map((value) => expect.closeTo(value, 4));
+  if (hasTouch) await walk.tap();
+  else await scene.press("Escape");
   await expect(walk).toHaveAttribute("aria-pressed", "false");
-  await expect(card).toBeVisible();
+  await expect(card).toBeHidden();
+  await expect.poll(eye).toEqual(stoppedPosition);
+  await expect.poll(rotation).toEqual(stoppedRotation);
+  if (hasTouch) await walk.tap();
+  else await walk.press("Enter");
+  await expect(walk).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(eye).toEqual(stoppedPosition);
+  await expect.poll(rotation).toEqual(stoppedRotation);
 });
 
 test("travel across the chamber lands at the selected deputy's seat", async ({

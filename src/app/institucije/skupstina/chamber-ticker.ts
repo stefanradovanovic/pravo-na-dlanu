@@ -5,10 +5,10 @@ import { mountTickerLayer } from "./chamber-ticker-layer";
 
 const radius = gallery.edge - 0.13;
 const elevation = 4.66;
-const sweep = THREE.MathUtils.degToRad(24);
-const displayHeight = 0.57;
-const rows = 15;
-const displayColumns = Math.round((radius * sweep * rows) / displayHeight);
+const sweep = THREE.MathUtils.degToRad(21);
+const displayHeight = 0.5;
+const textureHeight = 15;
+const displayColumns = Math.round((radius * sweep * textureHeight) / displayHeight);
 const padding = 12;
 const drawIntervalMs = 1_000 / 30;
 const columnsPerMs = displayColumns / 4_500;
@@ -27,91 +27,55 @@ function arc(radius: number, height: number, angle: number) {
   ).translate(0, elevation, seatingCenterZ);
 }
 
-function ledTile(pitch: number, stops: readonly (readonly [number, string])[]) {
-  const tile = document.createElement("canvas");
-  tile.width = tile.height = pitch;
-  const ctx = tile.getContext("2d")!;
-  const half = pitch / 2;
-  const lens = ctx.createRadialGradient(half, half, 0, half, half, half);
-  for (const [position, color] of stops) lens.addColorStop(position, color);
-  ctx.fillStyle = lens;
-  ctx.fillRect(0, 0, pitch, pitch);
-  return tile;
-}
-
 function noticeTexture(
   message: string,
   maxTextureSize: number,
   scroll: boolean,
 ) {
-  const caption = document.createElement("canvas");
-  const mask = caption.getContext("2d", { willReadFrequently: true })!;
+  const screen = document.createElement("canvas");
+  const ctx = screen.getContext("2d")!;
   const family = getComputedStyle(document.documentElement)
     .getPropertyValue("--type-ui")
     .trim();
-  const font = `650 14px ${family}`;
+  const font = `650 13px ${family}`;
   const text = message.toLocaleUpperCase("sr-Cyrl");
-  mask.font = font;
+  ctx.font = font;
   const {
     actualBoundingBoxLeft: left,
     actualBoundingBoxRight: right,
     actualBoundingBoxAscent: ascent,
     actualBoundingBoxDescent: descent,
-  } = mask.measureText(text);
+  } = ctx.measureText(text);
   const ink = left + right;
   const columns = scroll
     ? Math.max(displayColumns, Math.ceil(ink) + 2 * padding)
     : displayColumns;
-  const scale = scroll ? 1 : Math.min(1, (columns - 2 * padding) / ink);
-  caption.width = columns;
-  caption.height = rows;
-  mask.font = font;
-  mask.fillStyle = "#fff";
-  mask.setTransform(
-    scale,
-    0,
-    0,
-    1,
-    (columns - ink * scale) / 2 + left * scale,
-    0,
-  );
-  mask.fillText(text, 0, Math.floor((rows + ascent - descent) / 2));
-  mask.resetTransform();
+  const resolution = Math.min(5, maxTextureSize / columns);
+  screen.width = Math.round(columns * resolution);
+  screen.height = Math.max(1, Math.round(textureHeight * resolution));
+  ctx.scale(screen.width / columns, screen.height / textureHeight);
+  ctx.fillStyle = "#100609";
+  ctx.fillRect(0, 0, columns, textureHeight);
+
+  const textScale = scroll ? 1 : Math.min(1, (columns - 2 * padding) / ink);
+  ctx.font = font;
+  ctx.fillStyle = "#ff514b";
+  ctx.save();
+  ctx.translate((columns - ink * textScale) / 2 + left * textScale, 0);
+  ctx.scale(textScale, 1);
+  ctx.fillText(text, 0, (textureHeight + ascent - descent) / 2);
+  ctx.restore();
+
   if (scroll) {
     // The two half dots meet across the wrap between copies of the notice.
-    const dotRadius = 2.25;
-    mask.beginPath();
+    const dotRadius = 1.5;
+    const centerY = textureHeight / 2;
+    ctx.beginPath();
     for (const x of [0, columns]) {
-      mask.moveTo(x + dotRadius, rows / 2);
-      mask.arc(x, rows / 2, dotRadius, 0, Math.PI * 2);
+      ctx.moveTo(x + dotRadius, centerY);
+      ctx.arc(x, centerY, dotRadius, 0, Math.PI * 2);
     }
-    mask.fill();
-  }
-
-  const pitch = Math.min(5, Math.max(1, Math.floor(maxTextureSize / columns)));
-  const screen = document.createElement("canvas");
-  screen.width = columns * pitch;
-  screen.height = rows * pitch;
-  const pixels = screen.getContext("2d")!;
-  const unlit = ledTile(pitch, [
-    [0, "#241116"],
-    [0.48, "#190b0e"],
-    [1, "#100609"],
-  ]);
-  const lit = ledTile(pitch, [
-    [0, "#fff0ef"],
-    [0.26, "#ff7a74"],
-    [0.53, "#ff342e"],
-    [0.76, "#cb1119"],
-    [0.93, "#560b17"],
-    [1, "#100609"],
-  ]);
-  const { data } = mask.getImageData(0, 0, columns, rows);
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < columns; col++) {
-      const alpha = data[(row * columns + col) * 4 + 3];
-      pixels.drawImage(alpha >= 128 ? lit : unlit, col * pitch, row * pitch);
-    }
+    ctx.fill();
   }
 
   const texture = new THREE.CanvasTexture(screen);

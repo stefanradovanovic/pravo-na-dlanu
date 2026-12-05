@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Minus, Plus, RotateCcw, UserRound } from "lucide-react";
+import { Box, DoorOpen, Minus, Plus, RotateCcw, UserRound } from "lucide-react";
 import Link from "next/link";
 import { presidingIds, speakerId } from "@/lib/assembly-presidium";
 import {
@@ -20,7 +20,7 @@ import { MemberRating } from "./member-rating";
 import { DeputyCardArt } from "./deputy-card-art";
 import { balconyGuest, type DeputyCard } from "./deputy-card";
 import { SeatView } from "./seat-view";
-import { useChamberView } from "./use-chamber-view";
+import { isHallView, useChamberView } from "./use-chamber-view";
 import type { ChamberSeat } from "./chamber-scene";
 import "./member-map.css";
 
@@ -598,7 +598,10 @@ export function MemberMap({
     }
     return placed;
   }, [areas, groups]);
-  const chamberOccupants = useMemo(() => [...occupants, balconyGuest], [occupants]);
+  const chamberOccupants = useMemo(
+    () => [...occupants, balconyGuest],
+    [occupants],
+  );
   const speaker = occupants.find(({ id }) => id === speakerId);
   const getDefaultSeat = useCallback(() => {
     const map = mapRef.current;
@@ -611,7 +614,7 @@ export function MemberMap({
       animateEntry: false,
     };
   }, [speaker]);
-  const { view, open, visit, close } = useChamberView(
+  const { view, open, close } = useChamberView(
     enableSeatView || Boolean(openChamberRef),
     getDefaultSeat,
   );
@@ -944,19 +947,37 @@ export function MemberMap({
       {view && (
         <SeatView
           onVisit={(card, animateEntry) => {
-            if (card.id === view.memberId) return;
+            if (!isHallView(view) && card.id === view.memberId) return;
             const trigger = mapBodyRef.current?.querySelector<HTMLInputElement>(
               `.member-seat input[value="${CSS.escape(card.id)}"]`,
             );
             if (trigger && !trigger.disabled) onSelect(card.id);
-            visit({
+            open({
               ...card.seat,
               memberId: card.id,
               trigger:
                 enableSeatView && trigger && !trigger.disabled
                   ? trigger
                   : view.trigger,
-              animateEntry,
+              animateEntry: !isHallView(view) && animateEntry,
+            });
+          }}
+          onHallExit={(arrival) => {
+            if (!isHallView(view)) return;
+            const destination = getDefaultSeat();
+            if (destination)
+              open({
+                ...destination,
+                trigger: view.trigger,
+                location: arrival === "walk" ? "rear-entrance" : undefined,
+              });
+          }}
+          onEnterHall={(arrival) => {
+            if (isHallView(view)) return;
+            open({
+              ...view,
+              location: arrival === "walk" ? "hall-entrance" : "hall",
+              animateEntry: false,
             });
           }}
           seat={view}
@@ -1043,6 +1064,24 @@ export function MemberMap({
           <div className="member-map-tools">
             <div className="member-map-actions">
               {enableSeatView && <AssemblyChamberButton onOpen={openChamber} />}
+              {enableSeatView && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  data-assembly-hall-entry=""
+                  onClick={(event) => {
+                    const destination = getDefaultSeat();
+                    if (destination)
+                      open({
+                        ...destination,
+                        trigger: event.currentTarget,
+                        location: "hall",
+                      });
+                  }}
+                >
+                  <DoorOpen aria-hidden="true" /> Централни хол
+                </Button>
+              )}
               <Link
                 className={buttonVariants({
                   variant: "outline",

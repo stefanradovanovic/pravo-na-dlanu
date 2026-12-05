@@ -12,10 +12,13 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  closeLabel = "Затвори",
   ...props
 }: Omit<ComponentProps<typeof Primitive.DialogContent>, "children"> & {
   children?: ReactNode;
-} & { showCloseButton?: boolean }) {
+  showCloseButton?: boolean;
+  closeLabel?: string;
+}) {
   return (
     <>
       <Primitive.DialogBackdrop className="ui-overlay" />
@@ -30,7 +33,7 @@ function DialogContent({
               buttonVariants({ variant: "ghost", size: "icon" }),
               "ui-dialog-close",
             )}
-            aria-label="Затвори"
+            aria-label={closeLabel}
           >
             <X />
           </Primitive.DialogClose>
