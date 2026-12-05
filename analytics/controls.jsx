@@ -452,28 +452,9 @@ export function Controls({ settings }) {
       />
       <ControlCard
         id="publish"
-        title="Резултати"
-        description="Аутоматске и ручне објаве ранг-листе."
+        title="Резултати Велике сале"
         feedback={feedback("publish")}
       >
-        {!settings.pending && (
-          <NextRefresh
-            key={settings.schedule.revision}
-            schedule={settings.schedule}
-            now={settings.now}
-          />
-        )}
-        <p>
-          Током продуженог термина резултати се објављују на 15 минута и по
-          завршетку гласања. За остале термине има највише 12 аутоматских
-          објава дневно. Ручна објава је додатна.
-        </p>
-        {settings.publishedAt && (
-          <p>
-            Последња ручна објава · {refreshTime.format(settings.publishedAt)} ·
-            српско време
-          </p>
-        )}
         <div className="line dashboard-actions">
           <Button
             type="button"
@@ -485,9 +466,27 @@ export function Controls({ settings }) {
               })
             }
           >
-            Објави резултате сада
+            Објави пресек сада
           </Button>
         </div>
+        {!settings.pending && (
+          <NextRefresh
+            key={settings.schedule.revision}
+            schedule={settings.schedule}
+            now={settings.now}
+          />
+        )}
+        <p>
+          Током продуженог термина резултати се објављују на 15 минута и по
+          завршетку гласања. За остале термине има највише 12 аутоматских
+          објава дневно. Ручни пресек задржава распоред наредних објава.
+        </p>
+        {settings.publishedAt && (
+          <p>
+            Последњи ручни пресек · {refreshTime.format(settings.publishedAt)} ·
+            српско време
+          </p>
+        )}
       </ControlCard>
       <SiteLimit
         key={
