@@ -136,7 +136,7 @@ test("short sessions publish at closing, even when scheduled in the final minute
 test("transactional schedule edits retain usage and schedule extended updates past the ordinary limit", async (t) => {
   let now = at(800);
   t.mock.method(Date, "now", () => now);
-  let row!: {
+  let row!: Record<string, unknown> & {
     control: { job: string; next: number; used: number; day: number };
   };
   const jobs = new Map<string, unknown>();
@@ -225,4 +225,64 @@ test("transactional schedule edits retain usage and schedule extended updates pa
   assert.equal(publications, before);
   assert.equal(row.control.used, 1);
   assert.equal(row.control.next, at(1440 + 915));
+
+  const tomorrow = { ...three, on: at(1440) };
+  now = row.control.next;
+  await tick(ctx, jobs.get(row.control.job));
+  const beforeChange = publications;
+  Object.assign(row, {
+    counterDay: votingDay(now).endsAt,
+    counterWindow: Reflect.get(row.control, "windowId"),
+    vote: 75,
+    warning: 12,
+  });
+  const { control: old, ...votingState } = row;
+  const previousJob = jobs.get(old.job);
+  const update = { ...tomorrow, revision: 7, refreshMinutes: 30 };
+  await assert.rejects(change(ctx, { ...update, refreshMinutes: 15.5 }));
+  await assert.rejects(change(ctx, { ...update, end: tomorrow.end + 1 }));
+  const saved = await change(ctx, update);
+  assert.equal(saved.refreshMinutes, 30);
+  assert.equal(saved.next, at(1440 + 945));
+  assert.equal(saved.windowId, Reflect.get(old, "windowId"));
+  assert.equal(saved.siteUsage.vote, 75);
+  assert.equal(saved.siteUsage.warning, 12);
+  const { control: current, ...preserved } = row;
+  assert.deepEqual(preserved, votingState);
+  assert.equal(current.used, old.used);
+  assert.equal(jobs.has(old.job), false);
+  assert.equal((await change(ctx, update)).next, current.next);
+  await tick(ctx, previousJob);
+  assert.equal(publications, beforeChange);
+
+  const faster = await change(ctx, {
+    ...tomorrow,
+    revision: 8,
+    refreshMinutes: 15,
+  });
+  assert.equal(faster.next, at(1440 + 930));
+  now = faster.next;
+  await tick(ctx, jobs.get(row.control.job));
+  assert.equal(publications, beforeChange + 1);
+  assert.equal(row.control.next, at(1440 + 945));
+  const extended = await change(ctx, {
+    ...tomorrow,
+    end: tomorrow.end + 4,
+    revision: 9,
+  });
+  assert.equal(extended.refreshMinutes, 15);
+  assert.equal(nextSlot(extended, at(1440 + 1035), 12), at(1440 + 1039));
+  now = extended.next;
+  const dueJob = jobs.get(row.control.job);
+  const reset = await change(ctx, {
+    ...tomorrow,
+    end: tomorrow.end + 4,
+    revision: 10,
+    refreshMinutes: null,
+  });
+  await tick(ctx, dueJob);
+  assert.equal(publications, beforeChange + 2);
+  assert.equal(reset.next, at(1440 + 960));
+  assert.equal(reset.refreshMinutes, undefined);
+  assert.equal(reset.publicationInterval, extendedRefreshMinutes);
 });

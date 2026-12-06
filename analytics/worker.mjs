@@ -12,6 +12,8 @@ import {
   defaultSchedule,
   extendedRefreshMinutes,
   extendsVotingSchedule,
+  nextSlot,
+  validRefreshMinutes,
   validSchedule,
   votingWindowId,
   windows,
@@ -298,7 +300,10 @@ export class Presence extends DurableObject {
       notice,
       schedule: { ...schedule, limits, publishedAt },
       now: Date.now(),
-      pending: !!pending && pending.operation !== "refresh-cadence",
+      pending:
+        !!pending &&
+        pending.operation !== "refresh-cadence" &&
+        pending.operation !== "refresh-interval",
     };
   }
   broadcast(
@@ -355,6 +360,7 @@ export class Presence extends DurableObject {
     const pending = this.ctx.storage.kv.get("pending");
     if (!pending) return;
     let schedule = pending.schedule;
+    const changingInterval = pending.operation === "refresh-interval";
     let siteUsage;
     let applied = true;
     if (this.env.LOCAL_PREVIEW === "1") {
@@ -375,6 +381,20 @@ export class Presence extends DurableObject {
           ? { publicationInterval: extendedRefreshMinutes }
           : {}),
       };
+      const refreshMinutes = changingInterval
+        ? pending.refreshMinutes
+        : current.refreshMinutes;
+      if (refreshMinutes != null) schedule.refreshMinutes = refreshMinutes;
+      if (changingInterval || (!pending.operation && refreshMinutes != null)) {
+        const day = votingDay(now).startsAt;
+        const used = current.day === day ? current.used : 0;
+        schedule = {
+          ...schedule,
+          day,
+          used,
+          next: nextSlot(schedule, now, used),
+        };
+      }
       const old = this.ctx.storage.kv.get("siteUsage");
       const usage = siteUsageAt(old, now, windowId, schedule.on);
       siteUsage = {
@@ -424,9 +444,18 @@ export class Presence extends DurableObject {
         siteUsage = ack.siteUsage;
         applied = ack.applied;
       } else {
-        const ack = await this.control({ ...schedule, operation: "schedule" });
+        const ack = await this.control({
+          ...schedule,
+          operation: "schedule",
+          ...(changingInterval && { refreshMinutes: pending.refreshMinutes }),
+        });
         ({ siteUsage, ...schedule } = ack);
-        if (!validSchedule(schedule) || schedule.revision !== pending.revision)
+        if (
+          !validSchedule(schedule) ||
+          schedule.revision !== pending.revision ||
+          (changingInterval &&
+            (schedule.refreshMinutes ?? null) !== pending.refreshMinutes)
+        )
           throw Error("Invalid acknowledgement");
       }
     }
@@ -581,6 +610,31 @@ export class Presence extends DurableObject {
           notice: current.notice,
           operation: "limits",
           limits: { vote, warning },
+        });
+        try {
+          await this.syncSchedule();
+        } catch {
+          return new Response(null, { status: 503 });
+        }
+      } else if (data.operation === "refresh-interval") {
+        if (
+          data.refreshMinutes !== null &&
+          !validRefreshMinutes(data.refreshMinutes)
+        )
+          return new Response(null, { status: 400 });
+        const schedule = current.schedule;
+        this.ctx.storage.kv.put("pending", {
+          ...saved,
+          notice: current.notice,
+          operation: "refresh-interval",
+          refreshMinutes: data.refreshMinutes,
+          schedule: {
+            on: schedule.on,
+            start: schedule.start,
+            end: schedule.end,
+            paused: schedule.paused,
+            revision,
+          },
         });
         try {
           await this.syncSchedule();

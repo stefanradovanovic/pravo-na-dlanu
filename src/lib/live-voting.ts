@@ -2,10 +2,22 @@ import initial from "./initial-assembly-hours.json";
 import { belgradeTimeAsUtc, minuteMs, votingDay } from "./assembly-voting-week";
 
 export const extendedRefreshMinutes = 15;
+export const minRefreshMinutes = 10;
+export const maxRefreshMinutes = 180;
+
+export function validRefreshMinutes(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= minRefreshMinutes &&
+    value <= maxRefreshMinutes
+  );
+}
 
 export type Schedule = {
   extended?: boolean;
   publicationInterval?: typeof extendedRefreshMinutes;
+  refreshMinutes?: number;
   fullUntil?: number;
   on?: number;
   start: number;
@@ -44,6 +56,10 @@ export const defaultSchedule: Schedule = {
   paused: false,
 };
 export const publicationLimit = 12;
+export function fixedRefreshMinutes(s: Schedule) {
+  return s.refreshMinutes ?? s.publicationInterval;
+}
+
 export function validSchedule(s: unknown): s is Schedule {
   const v = s as Schedule;
   return (
@@ -54,7 +70,8 @@ export function validSchedule(s: unknown): s is Schedule {
     v.start >= 0 &&
     v.end <= 1440 &&
     v.start < v.end &&
-    typeof v.paused === "boolean"
+    typeof v.paused === "boolean" &&
+    (v.refreshMinutes === undefined || validRefreshMinutes(v.refreshMinutes))
   );
 }
 export function clock(m: number) {
@@ -143,19 +160,20 @@ export function nextSlot(
   after: number,
   used: number,
 ): number | null {
+  const fixedMinutes = fixedRefreshMinutes(s);
   if (
     s.paused ||
     s.on !== votingDay(after).startsAt ||
-    (!s.publicationInterval && used >= publicationLimit)
+    (!fixedMinutes && used >= publicationLimit)
   )
     return null;
   const remaining = publicationLimit - used,
     cursor = after;
   const remainingWindows = windows(s, cursor).filter((w) => w.end > cursor);
-  if (s.publicationInterval) {
+  if (fixedMinutes) {
     const window = remainingWindows[0];
     if (!window) return null;
-    const interval = s.publicationInterval * minuteMs;
+    const interval = fixedMinutes * minuteMs;
     const elapsed = Math.max(0, cursor - window.start);
     return Math.min(
       window.end,
