@@ -143,6 +143,11 @@ function readHallPreviewVote() {
   );
 }
 const lookPerPixel = 0.004;
+const hallSwipeIntentPx = 8;
+const hallSwipeDistancePx = 48;
+const hallSwipeFlickDistancePx = 20;
+const hallSwipeFlickSpeed = 0.45;
+const hallSwipeFlickWindowMs = 80;
 const arrowDirections: Partial<Record<string, WalkDirection>> = {
   ArrowUp: "forward",
   ArrowLeft: "left",
@@ -383,12 +388,20 @@ export function SeatView({
         .join(" ") || undefined;
   const engine = useRef<ReturnType<typeof mountChamber> | null>(null);
   const [hint, setHint] = useState<CardHint | null>(null);
+  const [hallCandidate, setHallCandidate] = useState<string>();
   const pendingCardClick = useRef(false);
   const drag = useRef<{
     id: number;
     x: number;
     y: number;
     travel: number;
+    hallSwipe?: {
+      startX: number;
+      startY: number;
+      lastMove: number;
+      velocity: number;
+      axis?: "swipe" | "look";
+    };
   } | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "unavailable">(
     "loading",
@@ -705,6 +718,7 @@ export function SeatView({
           (remaining) => {
             if (countdown.current) countdown.current.textContent = remaining;
           },
+          setHallCandidate,
           tickerNotice,
           (arrival) => enterChamber(arrival),
           (arrival) => enterHall(arrival),
@@ -902,6 +916,18 @@ export function SeatView({
               travel: 0,
               x: event.clientX,
               y: event.clientY,
+              hallSwipe:
+                inHall &&
+                walkMode === "seated" &&
+                event.pointerType === "touch" &&
+                engine.current?.canSwipeHallCandidates()
+                  ? {
+                      startX: event.clientX,
+                      startY: event.clientY,
+                      lastMove: event.timeStamp,
+                      velocity: 0,
+                    }
+                  : undefined,
             };
           }}
           onMouseMove={(event) => {
@@ -932,16 +958,37 @@ export function SeatView({
               return;
             }
             if (prev.id !== event.pointerId) return;
-            prev.travel += Math.hypot(
-              event.clientX - prev.x,
-              event.clientY - prev.y,
-            );
-            engine.current?.turn(
-              (event.clientX - prev.x) * lookPerPixel,
-              (event.clientY - prev.y) * lookPerPixel,
-            );
+            const dx = event.clientX - prev.x;
+            const dy = event.clientY - prev.y;
+            prev.travel += Math.hypot(dx, dy);
             prev.x = event.clientX;
             prev.y = event.clientY;
+            const swipe = prev.hallSwipe;
+            if (swipe && swipe.axis !== "look") {
+              const offsetX = event.clientX - swipe.startX;
+              const offsetY = event.clientY - swipe.startY;
+              const elapsed = event.timeStamp - swipe.lastMove;
+              if (elapsed > 0) swipe.velocity = dx / elapsed;
+              swipe.lastMove = event.timeStamp;
+              if (!swipe.axis) {
+                if (Math.hypot(offsetX, offsetY) < hallSwipeIntentPx) return;
+                swipe.axis =
+                  Math.abs(offsetX) > Math.abs(offsetY) &&
+                  engine.current?.startHallCandidateSwipe()
+                    ? "swipe"
+                    : "look";
+              }
+              if (swipe.axis === "swipe") {
+                engine.current?.moveHallCandidateSwipe(offsetX);
+                return;
+              }
+              engine.current?.turn(
+                offsetX * lookPerPixel,
+                offsetY * lookPerPixel,
+              );
+              return;
+            }
+            engine.current?.turn(dx * lookPerPixel, dy * lookPerPixel);
           }}
           onPointerLeave={() => {
             mousePosition.current = null;
@@ -954,8 +1001,25 @@ export function SeatView({
             }
             const prev = drag.current;
             if (prev?.id !== event.pointerId) return;
-            pendingCardClick.current = prev.travel < 5;
             drag.current = null;
+            const swipe = prev.hallSwipe;
+            if (swipe?.axis === "swipe") {
+              const offset = event.clientX - swipe.startX;
+              const speed =
+                event.timeStamp - swipe.lastMove <= hallSwipeFlickWindowMs
+                  ? Math.max(-2, Math.min(2, swipe.velocity))
+                  : 0;
+              const flick =
+                Math.abs(offset) >= hallSwipeFlickDistancePx &&
+                speed * Math.sign(offset) >= hallSwipeFlickSpeed;
+              const direction =
+                Math.abs(offset) >= hallSwipeDistancePx || flick
+                  ? -Math.sign(offset)
+                  : 0;
+              engine.current?.endHallCandidateSwipe(direction, speed);
+              return;
+            }
+            pendingCardClick.current = prev.travel < 5;
           }}
           onClick={(event) => {
             const locked = document.pointerLockElement === event.currentTarget;
@@ -968,7 +1032,11 @@ export function SeatView({
             activateSceneAt(x, y, true);
           }}
           onLostPointerCapture={(event) => {
-            if (drag.current?.id === event.pointerId) drag.current = null;
+            const prev = drag.current;
+            if (prev?.id !== event.pointerId) return;
+            drag.current = null;
+            if (prev.hallSwipe?.axis === "swipe")
+              engine.current?.endHallCandidateSwipe(0, 0);
           }}
         />
         <div ref={hallVoteMarker} className="assembly-hall-vote-marker" hidden>
@@ -1062,6 +1130,9 @@ export function SeatView({
           <>
             <p id={tickerNoticeId} className="sr-only">
               {hallDescription}
+            </p>
+            <p className="sr-only" role="status">
+              {hallCandidate && `Изабрана картица: ${hallCandidate}`}
             </p>
             {hallRefreshCaption && (
               <p className="sr-only">{hallRefreshCaption}</p>

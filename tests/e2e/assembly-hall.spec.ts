@@ -305,6 +305,66 @@ test("hall cards lift before selection and the closed vote button follows the ca
   await expect(page).toHaveURL(/#centralni-hol$/);
 });
 
+test("swiping a hall candidate close-up follows the card order on touch", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(!hasTouch, "Requires touch input.");
+  await page.goto("/institucije/skupstina?lcd=static#centralni-hol");
+  const hall = page.getByRole("dialog", { name: "Централни хол", exact: true });
+  const scene = hall.locator('canvas[tabindex="0"]');
+  const selection = hall.getByText(/^Изабрана картица:/);
+  const vote = hall.getByRole("button", { name: "Анкета није отворена" });
+  await expect(scene).toBeVisible();
+  const bounds = (await scene.boundingBox())!;
+  await scene.tap({
+    position: { x: bounds.width * 0.38, y: bounds.height * 0.59 },
+  });
+  const touch = await page.context().newCDPSession(page);
+  const x = Math.round(bounds.x + bounds.width / 2);
+  const y = Math.round(bounds.y + bounds.height / 2);
+  async function swipe(dx: number, cancel = false) {
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    for (const fraction of [0.25, 0.5, 1]) {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + dx * fraction, y }],
+      });
+    }
+    await expect(vote).toBeHidden();
+    await touch.send("Input.dispatchTouchEvent", {
+      type: cancel ? "touchCancel" : "touchEnd",
+      touchPoints: [],
+    });
+  }
+  async function expectCandidate(name: string) {
+    await expect(selection).toHaveText(`Изабрана картица: ${name}`);
+    await expect(vote).toBeVisible();
+  }
+
+  await expectCandidate("Гашић Југослав");
+  await swipe(-112);
+  await expectCandidate("Васиљевић Благојевић Милица");
+  await swipe(112, true);
+  await expectCandidate("Васиљевић Благојевић Милица");
+  await swipe(112);
+  await expectCandidate("Гашић Југослав");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await swipe(112);
+  await expectCandidate("Спасојевић Бркић Весна");
+  await swipe(112);
+  await expectCandidate("Спасојевић Бркић Весна");
+  await swipe(-16);
+  await expectCandidate("Спасојевић Бркић Весна");
+
+  await page.touchscreen.tap(x, y);
+  await expect(vote).toBeHidden();
+  await expect(selection).toHaveCount(0);
+});
+
 test("clicking the open doorway travels between rooms like the plaques", async ({
   page,
   hasTouch,
