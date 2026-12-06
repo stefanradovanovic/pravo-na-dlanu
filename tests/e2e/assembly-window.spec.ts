@@ -653,6 +653,88 @@ test("manual publication refreshes an open ranking with no automatic slot", asyn
   await expect(warnings).toHaveText("54");
 });
 
+test("the ranking drawer refreshes when its countdown outruns the scheduled fetch", async ({
+  page,
+  hasTouch,
+}) => {
+  const slot = instant + 600_000;
+  const deadline = slot + 90_000;
+  await page.clock.install({ time: instant });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.routeWebSocket("**/api/assembly-live", () => {});
+  await page.addInitScript((deadline) => {
+    const setTimeout = window.setTimeout.bind(window);
+    // Simulate mobile timer deferral without delaying the visible countdown.
+    Object.defineProperty(window, "setTimeout", {
+      value(callback: TimerHandler, delay?: number, ...args: unknown[]) {
+        const deferred =
+          delay !== undefined && Math.abs(Date.now() + delay - deadline) < 50;
+        return setTimeout(callback, deferred ? delay + 60_000 : delay, ...args);
+      },
+    });
+  }, deadline);
+  let published = false;
+  let requests = 0;
+  await page.route("**/api/assembly-results?*", (route) => {
+    requests++;
+    const totals = [
+      {
+        memberId: deputy.id,
+        memberName: deputy.name,
+        count: published ? 2 : 1,
+        sum: published ? 13 : 5,
+        warnings: 0,
+      },
+    ];
+    return route.fulfill({
+      json: {
+        term: directory.term,
+        weekStart,
+        firstWeek: weekStart,
+        archived: false,
+        intervalMinutes: 10,
+        updatedAt: published ? slot : instant,
+        nextAt: published ? slot + 600_000 : slot,
+        profiles: [],
+        totals,
+        votingWindow: {
+          startsAt: openAt,
+          endsAt: openAt + (schedule.end - schedule.start) * 60_000,
+          totals,
+        },
+      },
+    });
+  });
+
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
+  const ranking = page.getByRole("button", { name: "Ранг-листа", exact: true });
+  if (hasTouch) await ranking.tap();
+  else await ranking.press("Enter");
+  const drawer = page.getByRole("dialog", { name: "Ранг-листа", exact: true });
+  const countdown = drawer.getByRole("timer");
+  const points = drawer
+    .getByRole("row")
+    .filter({ hasText: deputy.name })
+    .getByRole("cell")
+    .nth(2);
+  await expect(points).toHaveText("5");
+  await expect(countdown).toHaveText(/^Следеће освежавање/);
+  expect(requests).toBe(1);
+
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.fastForward(deadline + 1000 - now);
+  await expect(countdown).toHaveText("Освежавање резултата…");
+  await expect.poll(() => requests, { timeout: 3_000 }).toBe(2);
+  await expect(points).toHaveText("5");
+
+  published = true;
+  await page.clock.runFor(6000);
+  await expect(points).toHaveText("13");
+  await expect(countdown).toHaveText(/^Следеће освежавање/);
+  expect(requests).toBe(3);
+});
+
 test("published standings update silently on reload and on schedule", async ({
   page,
 }) => {

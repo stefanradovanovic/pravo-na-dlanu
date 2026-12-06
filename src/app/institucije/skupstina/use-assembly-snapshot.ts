@@ -26,6 +26,7 @@ type State = {
   lastWindow?: LastWindowSnapshot;
   failed?: boolean;
   nextRefreshAt?: number;
+  refreshIfDue?: () => void;
 };
 const empty: State = {};
 const server = () => empty;
@@ -42,10 +43,12 @@ function createFeed(
   let request: AbortController | undefined;
   let stopped = false;
   let timer: number;
+  let scheduledAt: number | undefined;
   const backup =
     archived || closingAt !== undefined ? undefined : savedRanking(term, week);
   let state: State = backup
     ? {
+        refreshIfDue,
         failed: true,
         data: {
           term,
@@ -58,7 +61,7 @@ function createFeed(
           profiles: [],
         },
       }
-    : empty;
+    : { refreshIfDue };
   async function read(source: string): Promise<State> {
     const controller = new AbortController();
     request = controller;
@@ -123,13 +126,14 @@ function createFeed(
       delay === null || stopped
         ? undefined
         : Math.min(2147483647, Math.max(0, delay));
-    if (wait !== undefined) timer = window.setTimeout(refresh, wait);
     const now = Date.now();
+    scheduledAt = wait === undefined ? undefined : now + wait;
+    if (wait !== undefined) timer = window.setTimeout(refresh, wait);
     const nextRefreshAt =
-      !archived && wait !== undefined
+      !archived && scheduledAt !== undefined
         ? waiting
           ? Math.min(state.nextRefreshAt ?? now, now)
-          : now + wait
+          : scheduledAt
         : undefined;
     if (state.nextRefreshAt !== nextRefreshAt)
       state = { ...state, nextRefreshAt };
@@ -158,6 +162,7 @@ function createFeed(
   async function refresh() {
     if (request || stopped) return;
     window.clearTimeout(timer);
+    scheduledAt = undefined;
     const retrying = attempted && state.failed;
     attempted = true;
     let delay = 120000;
@@ -171,7 +176,7 @@ function createFeed(
       if (stopped) return;
       const { data, lastWindow } = result;
       state = data
-        ? { data, nextRefreshAt: state.nextRefreshAt }
+        ? { data, nextRefreshAt: state.nextRefreshAt, refreshIfDue }
         : { ...state, lastWindow, failed: true };
     } catch {
       if (stopped) return;
@@ -228,18 +233,19 @@ function createFeed(
     }
     scheduleRefresh(!archived || !state.data ? delay : null);
   }
-  function refreshWhenVisible() {
+  function refreshIfDue() {
+    // The displayed deadline stays expired while short retries are pending.
     if (
       !document.hidden &&
-      state.nextRefreshAt !== undefined &&
-      state.nextRefreshAt <= Date.now()
+      scheduledAt !== undefined &&
+      scheduledAt <= Date.now()
     )
       void refresh();
   }
   if (!archived) {
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-    window.addEventListener("pageshow", refreshWhenVisible);
-    window.addEventListener("online", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshIfDue);
+    window.addEventListener("pageshow", refreshIfDue);
+    window.addEventListener("online", refreshIfDue);
   }
   if (closingAt !== undefined) {
     scheduleRefresh(Math.max(0, closingAt + 2000 - votingNow()));
@@ -260,9 +266,9 @@ function createFeed(
           stopped = true;
           request?.abort();
           unsubscribe?.();
-          document.removeEventListener("visibilitychange", refreshWhenVisible);
-          window.removeEventListener("pageshow", refreshWhenVisible);
-          window.removeEventListener("online", refreshWhenVisible);
+          document.removeEventListener("visibilitychange", refreshIfDue);
+          window.removeEventListener("pageshow", refreshIfDue);
+          window.removeEventListener("online", refreshIfDue);
           window.clearTimeout(timer);
           feeds.delete(url);
         }
