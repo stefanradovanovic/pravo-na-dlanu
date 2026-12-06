@@ -60,6 +60,8 @@ const sightlineTargetHeight = 1.3;
 const defaultHallOverviewZ = -2.2;
 const hallOverviewPitch = 0.07;
 const hallOverviewMinHorizontalFov = 48;
+const hallSwipeSettleMs = 300;
+const hallSwipeDamping = 25;
 const walkSpeed = 4;
 const walkLookSettleMs = 120;
 const walkDirections = {
@@ -85,6 +87,7 @@ export function mountChamber(
   hallVoteMarker: HTMLDivElement,
   showHint: (hint: CardHint | null) => void,
   showCountdown: (countdown: string) => void,
+  showHallCandidate: (name: string | undefined) => void,
   tickerNotice: string,
   onHallExit: (arrival: DoorwayArrival) => void,
   onEnterHall: (arrival: DoorwayArrival) => void,
@@ -157,6 +160,9 @@ export function mountChamber(
   let inHall = false;
   let hallOverview = false;
   let selectedHallCandidate: string | undefined;
+  let hallSwipe:
+    | { index: number; originX: number; worldPerPixel: number }
+    | undefined;
   let votedHallCandidate: string | undefined;
   let hallVoteStartedAt: number | undefined;
   let hallVoteCounts: Readonly<Record<string, number>> = {};
@@ -195,6 +201,7 @@ export function mountChamber(
         lift: number;
         duration: number;
         elapsed: number;
+        swipeVelocityX?: number;
       }
     | undefined;
   let lastFrame = performance.now();
@@ -291,6 +298,7 @@ export function mountChamber(
     turn: number,
     tilt: number,
     liftFromSeat = false,
+    swipeVelocityX?: number,
   ) {
     const distance = from.distanceTo(eye);
     travel = {
@@ -298,8 +306,12 @@ export function mountChamber(
       headingOffset: Math.atan2(Math.sin(turn), Math.cos(turn)),
       pitchOffset: tilt,
       lift: liftFromSeat ? Math.min(1.65, distance * 0.12) : 0,
-      duration: 450 + Math.min(450, distance * 20),
+      duration:
+        swipeVelocityX === undefined
+          ? 450 + Math.min(450, distance * 20)
+          : hallSwipeSettleMs,
       elapsed: 0,
+      swipeVelocityX,
     };
   }
 
@@ -386,7 +398,7 @@ export function mountChamber(
     }
     inHall = false;
     hallOverview = false;
-    selectedHallCandidate = undefined;
+    selectHallCandidate(undefined);
     walkingEyeHeight = viewerEyeHeight;
     camera.fov = 52;
     updateProjection();
@@ -479,12 +491,19 @@ export function mountChamber(
     );
   }
 
-  function visitHallCandidate(
+  function selectHallCandidate(candidateId: string | undefined) {
+    hallSwipe = undefined;
+    if (candidateId === selectedHallCandidate) return;
+    selectedHallCandidate = candidateId;
+    showHallCandidate(hallOptions.find(({ id }) => id === candidateId)?.name);
+  }
+
+  function focusHallCandidate(
     candidateId: string | undefined,
     animate: boolean,
+    swipe?: { from: THREE.Vector3; velocityX: number },
   ) {
     if (!inHall || !hallCandidateCards) return false;
-    if (candidateId === selectedHallCandidate) candidateId = undefined;
     if (candidateId) {
       if (!hallCandidateCards.cardCameraTarget(candidateId, cardTop))
         return false;
@@ -499,7 +518,7 @@ export function mountChamber(
       eye.set(0, hallEyeHeight, hallOverviewZ());
       level = hallOverviewPitch;
     }
-    selectedHallCandidate = candidateId;
+    selectHallCandidate(candidateId);
     heading = 0;
     yaw = pitch = targetYaw = targetPitch = 0;
     turning = false;
@@ -509,9 +528,11 @@ export function mountChamber(
     travel = undefined;
     if (animate && !reducedMotion.matches) {
       startCameraTravel(
-        camera.position.clone(),
+        swipe?.from ?? camera.position.clone(),
         camera.rotation.y,
         camera.rotation.x - level,
+        false,
+        swipe?.velocityX,
       );
     }
     hallCandidateCards.hover(null);
@@ -520,6 +541,55 @@ export function mountChamber(
     lastFrame = performance.now();
     requestDraw();
     return true;
+  }
+
+  function canSwipeHallCandidates() {
+    return (
+      inHall && selectedHallCandidate !== undefined && hallOptions.length > 1
+    );
+  }
+
+  function startHallCandidateSwipe() {
+    if (!canSwipeHallCandidates() || !selectedHallCandidate) return false;
+    const index = hallOptions.findIndex(
+      ({ id }) => id === selectedHallCandidate,
+    );
+    if (
+      index === -1 ||
+      !hallCandidateCards?.cardCameraTarget(selectedHallCandidate, cardTop)
+    )
+      return false;
+    // Pick up a swipe from the pose that is already on screen.
+    interruptHallTravel();
+    targetYaw = yaw;
+    targetPitch = pitch;
+    turning = false;
+    hallSwipe = {
+      index,
+      originX: eye.x,
+      worldPerPixel:
+        (2 * (eye.z - cardTop.z)) /
+        (viewportWidth * camera.projectionMatrix.elements[0]),
+    };
+    return true;
+  }
+
+  function moveHallCandidateSwipe(offsetX: number) {
+    if (!hallSwipe) return;
+    const { index, originX, worldPerPixel } = hallSwipe;
+    const neighbor = hallOptions[index - Math.sign(offsetX)];
+    eye.x = originX - offsetX * worldPerPixel * (neighbor ? 1 : 0.2);
+    requestDraw();
+  }
+
+  function endHallCandidateSwipe(direction: number, velocity: number) {
+    if (!hallSwipe) return;
+    const next = hallOptions[hallSwipe.index + direction];
+    focusHallCandidate(next?.id ?? selectedHallCandidate, true, {
+      from: eye.clone(),
+      velocityX:
+        next && direction ? -velocity * hallSwipe.worldPerPixel * 1000 : 0,
+    });
   }
 
   function prepareHall() {
@@ -575,7 +645,7 @@ export function mountChamber(
     heading += Math.PI;
     inHall = !inHall;
     hallOverview = false;
-    selectedHallCandidate = undefined;
+    selectHallCandidate(undefined);
     updateProjection();
     pausedWalking = false;
     if (inHall) ticker.pause();
@@ -602,7 +672,7 @@ export function mountChamber(
     prepareHall();
     inHall = true;
     hallOverview = !fromChamberDoor;
-    selectedHallCandidate = undefined;
+    selectHallCandidate(undefined);
     ticker.pause();
     onBalcony = false;
     walkingEyeHeight = hallEyeHeight;
@@ -677,6 +747,7 @@ export function mountChamber(
     if (
       !inHall ||
       travel ||
+      hallSwipe ||
       !selectedHallCandidate ||
       !hallCandidateCards?.voteButtonTopEdge(
         selectedHallCandidate,
@@ -824,6 +895,16 @@ export function mountChamber(
           travel.duration,
         );
         camera.position.lerpVectors(travel.from, eye, t);
+        if (travel.swipeVelocityX !== undefined) {
+          // Critically damped spring with the finger's release velocity.
+          const seconds = travel.elapsed / 1000;
+          const displacement = travel.from.x - eye.x;
+          camera.position.x =
+            eye.x +
+            (displacement +
+              (travel.swipeVelocityX + hallSwipeDamping * displacement) * seconds) *
+              Math.exp(-hallSwipeDamping * seconds);
+        }
         camera.position.y += 4 * t * (1 - t) * travel.lift;
         viewHeading += (1 - t) * travel.headingOffset;
         viewPitch += (1 - t) * travel.pitchOffset;
@@ -869,11 +950,11 @@ export function mountChamber(
             : now - hallVoteStartedAt,
         ) ?? false;
       const tickerDelay = hallTicker?.update(now, camera, {
-        settled: !moving && walkLookDelay <= 0,
+        settled: !moving && !hallSwipe && walkLookDelay <= 0,
         cardsMoving: lifting || bursting,
         reduce: reducedMotion.matches,
       });
-      renderFrame(moving || bursting || walkLookDelay > 0);
+      renderFrame(moving || !!hallSwipe || bursting || walkLookDelay > 0);
       positionCardHint(
         travel ? undefined : hallCandidateCards?.hoveredCardTop(cardTop),
       );
@@ -1020,10 +1101,20 @@ export function mountChamber(
       votingEndsAt = endsAt;
       updateClock();
     },
-    visitHallCandidate,
+    visitHallCandidate(candidateId: string | undefined, animate: boolean) {
+      return focusHallCandidate(
+        candidateId === selectedHallCandidate ? undefined : candidateId,
+        animate,
+      );
+    },
+    canSwipeHallCandidates,
+    startHallCandidateSwipe,
+    moveHallCandidateSwipe,
+    endHallCandidateSwipe,
     previewHallVote() {
       const candidateId = selectedHallCandidate;
-      if (!inHall || travel || !candidateId || votedHallCandidate) return;
+      if (!inHall || travel || hallSwipe || !candidateId || votedHallCandidate)
+        return;
       showHallVote(candidateId);
       return candidateId;
     },
@@ -1040,7 +1131,7 @@ export function mountChamber(
       hall?.setRefreshCaption(caption);
     },
     hallSelection() {
-      return inHall && !travel ? selectedHallCandidate : undefined;
+      return inHall && !travel && !hallSwipe ? selectedHallCandidate : undefined;
     },
     updateHallPoll(
       poll: HallPoll | null | undefined,
@@ -1099,6 +1190,7 @@ export function mountChamber(
     startWalking() {
       resetDisplayZoom();
       interruptHallTravel();
+      hallSwipe = undefined;
       hallCandidateCards?.hover(null);
       const resuming = pausedWalking;
       pausedWalking = false;
