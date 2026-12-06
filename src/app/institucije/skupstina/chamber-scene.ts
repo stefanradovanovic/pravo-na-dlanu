@@ -61,6 +61,7 @@ const defaultHallOverviewZ = -2.2;
 const hallOverviewPitch = 0.07;
 const hallOverviewMinHorizontalFov = 48;
 const walkSpeed = 4;
+const walkLookSettleMs = 120;
 const walkDirections = {
   forward: [1, 0],
   backward: [-1, 0],
@@ -169,6 +170,8 @@ export function mountChamber(
   let pausedWalking = false;
   const walkInputs = new Map<number | string, WalkDirection>();
   let walkingEyeHeight = viewerEyeHeight;
+  let walkLookChanged = false;
+  let walkLookUntil = 0;
   let joystickInput: WalkVector | undefined;
   let heading = 0,
     level = 0,
@@ -178,7 +181,7 @@ export function mountChamber(
     targetPitch = 0,
     turning = false,
     frame = 0;
-  let tickerTimer: number | undefined;
+  let idleDrawTimer: number | undefined;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let zoomedDisplay: ChamberDisplay | undefined;
   let displayTravel:
@@ -240,6 +243,8 @@ export function mountChamber(
   function stopWalking() {
     walkInputs.clear();
     joystickInput = undefined;
+    walkLookChanged = false;
+    walkLookUntil = 0;
   }
 
   function resetDisplayZoom() {
@@ -770,6 +775,11 @@ export function mountChamber(
     frame = 0;
     if (!cards && !inHall) return;
     const now = performance.now();
+    if (walkLookChanged) {
+      walkLookUntil = now + walkLookSettleMs;
+      walkLookChanged = false;
+    }
+    const walkLookDelay = walkLookUntil - now;
     const delta = Math.max(0, now - lastFrame);
     const cardMotionSeconds = Math.max(1 / 120, Math.min(delta / 1000, 1 / 30));
     lastFrame = now;
@@ -863,13 +873,12 @@ export function mountChamber(
         cardsMoving: lifting || bursting,
         reduce: reducedMotion.matches,
       });
-      renderFrame(moving || bursting);
+      renderFrame(moving || bursting || walkLookDelay > 0);
       positionCardHint(
         travel ? undefined : hallCandidateCards?.hoveredCardTop(cardTop),
       );
       if (moving || lifting || bursting) requestDraw();
-      else if (tickerDelay !== undefined)
-        tickerTimer = window.setTimeout(requestDraw, tickerDelay);
+      else scheduleIdleFrame(tickerDelay, walkLookDelay);
       return;
     }
     if (!cards) return;
@@ -888,16 +897,29 @@ export function mountChamber(
     });
     // Limit fragment work during motion, then draw one sharp resting frame.
     // Only resize the WebGL buffer when the resolution actually changes.
-    renderFrame(cameraMoving);
+    renderFrame(cameraMoving || walkLookDelay > 0);
     positionCardHint(
       travel || zoomedDisplay || displayTravel
         ? undefined
         : cards.hoveredCardTop(cardTop),
     );
     if (cameraMoving || moving) requestDraw();
-    else if (tickerDelay !== undefined)
-      tickerTimer = window.setTimeout(requestDraw, tickerDelay);
+    else scheduleIdleFrame(tickerDelay, walkLookDelay);
   }
+
+  function scheduleIdleFrame(
+    tickerDelay: number | undefined,
+    walkLookDelay: number,
+  ) {
+    // Restore full resolution after a pause in look input even if the ticker is idle.
+    const delay =
+      walkLookDelay > 0
+        ? Math.min(tickerDelay ?? walkLookDelay, walkLookDelay)
+        : tickerDelay;
+    if (delay !== undefined)
+      idleDrawTimer = window.setTimeout(requestDraw, delay);
+  }
+
   function positionCardHint(hovered?: { name: string }) {
     if (hovered) {
       cardTop.project(camera);
@@ -912,7 +934,7 @@ export function mountChamber(
     }
   }
   function requestDraw() {
-    window.clearTimeout(tickerTimer);
+    window.clearTimeout(idleDrawTimer);
     if (!frame) frame = requestAnimationFrame(draw);
   }
   function updateProjection() {
@@ -977,10 +999,10 @@ export function mountChamber(
     stopWalking();
     if (!assemblyVotingPaused) updateClock();
     if (document.hidden) {
-      window.clearTimeout(tickerTimer);
+      window.clearTimeout(idleDrawTimer);
       ticker.pause();
       hallTicker?.pause();
-    } else if (inHall) {
+    } else {
       requestDraw();
     }
   }
@@ -1206,12 +1228,14 @@ export function mountChamber(
       canvas.style.cursor = "";
       targetYaw += horizontal;
       if (walkingEye) {
-        yaw = targetYaw;
-        pitch = targetPitch = THREE.MathUtils.clamp(
+        targetPitch = THREE.MathUtils.clamp(
           targetPitch + vertical,
           -1.35 - level,
           1.35 - level,
         );
+        walkLookChanged ||= yaw !== targetYaw || pitch !== targetPitch;
+        yaw = targetYaw;
+        pitch = targetPitch;
       } else {
         targetPitch = THREE.MathUtils.clamp(
           targetPitch + vertical,
@@ -1231,7 +1255,7 @@ export function mountChamber(
       window.removeEventListener("blur", stopWalking);
       reducedMotion.removeEventListener("change", requestDraw);
       window.clearTimeout(clockTimer);
-      window.clearTimeout(tickerTimer);
+      window.clearTimeout(idleDrawTimer);
       cancelAnimationFrame(frame);
       activity.clear();
       cards?.dispose();
