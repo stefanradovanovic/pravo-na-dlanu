@@ -43,7 +43,7 @@ try {
   await save(allDay, "Пробно обавештење");
   await page.goto(origin + "/institucije/skupstina#mapa-poslanika");
   const modal = page.getByRole("dialog", { name: "Време гласања" });
-  const message = "Гласање је отворено до 24:00. · Пробно обавештење";
+  const message = "Гласање је отворено до 00:00. · Пробно обавештење";
   await expect(modal).toBeHidden();
   await expect(page.getByRole("button", { name: "Време гласања" })).toHaveCount(
     0,
@@ -162,7 +162,7 @@ try {
     await expect(vote).toBeVisible();
     await expect(warning).toBeVisible();
     await confirm({ ...counts, vote: 3000, confirmedAt: Date.now() });
-    await expect(balcony).toHaveText("Гласање је отворено до 24:00.");
+    await expect(balcony).toHaveText("Гласање је отворено до 00:00.");
 
     await dashboard.getByRole("button", { name: "Паузирај гласање" }).click();
     await expect(
@@ -186,7 +186,7 @@ try {
     await page.bringToFront();
     await expect(vote).toBeVisible();
     await confirm({ ...counts, vote: 3000, confirmedAt: Date.now() });
-    await expect(balcony).toHaveText("Гласање је отворено до 24:00.");
+    await expect(balcony).toHaveText("Гласање је отворено до 00:00.");
     await dashboard.close();
   }
   console.log(

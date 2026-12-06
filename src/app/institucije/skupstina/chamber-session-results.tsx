@@ -17,7 +17,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { minuteMs, votingDay } from "@/lib/assembly-voting-week";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  assemblyResultsDuration,
+  isClosingSnapshot,
+  type AssemblySnapshot,
+} from "@/lib/assembly-snapshot";
+import { assemblyVotingWeek, votingDay } from "@/lib/assembly-voting-week";
 import { windows } from "@/lib/live-voting";
 import { rankSessionDeputies, type RankingMember } from "./deputy-ranking";
 import { RankingTable } from "./rang-lista/rating-ranking";
@@ -25,7 +31,6 @@ import { useAssemblySnapshot } from "./use-assembly-snapshot";
 import { votingNow, type useVotingWindow } from "./use-voting-hours";
 import { useVotingWeek } from "./use-voting-week";
 
-const resultsDuration = 10 * minuteMs;
 const introductionDuration = 7000;
 let dismissedIntroduction = false;
 let dismissedResultsEnd = 0;
@@ -54,7 +59,7 @@ export function useChamberSessionResults(
     : scheduledWindows.findLast(({ end }) => end <= now)?.end;
   const publishedEnd = session && session.endsAt <= now ? session.endsAt : 0;
   const end = Math.max(scheduledEnd ?? 0, publishedEnd);
-  const expiresAt = end + resultsDuration;
+  const expiresAt = end + assemblyResultsDuration;
   const ready = Boolean(voting && !voting.checking);
   const open = voting?.open ?? false;
   const recent =
@@ -67,12 +72,8 @@ export function useChamberSessionResults(
     (schedule?.on !== day.startsAt ||
       !scheduledWindows.some(({ end }) => end > now)) &&
     hallOpen !== false;
-  const totals =
-    snapshot &&
-    session?.endsAt === end &&
-    (snapshot.asOf ?? snapshot.updatedAt) >= end
-      ? session.totals
-      : undefined;
+  const closingWeek = end > 0 ? assemblyVotingWeek(end - 1) : undefined;
+  const weeklyClose = recent && closingWeek?.endsAt === end;
   const panel = useRef<HTMLElement>(null);
   const [introduction, setIntroduction] = useState<boolean | null>(() =>
     dismissedIntroduction ? false : null,
@@ -94,6 +95,24 @@ export function useChamberSessionResults(
   else if ((open || showHallNotice) && introduction) setIntroduction(false);
 
   const timedResults = recent && end !== dismissedEnd;
+  const currentFinal = isClosingSnapshot(snapshot, end) ? snapshot : undefined;
+  const currentWeeklyFinal =
+    data?.weekStart === closingWeek?.startsAt && isClosingSnapshot(data, end)
+      ? data
+      : undefined;
+  const needsClosingSnapshot =
+    timedResults && (weeklyClose ? !currentWeeklyFinal : !currentFinal);
+  const { data: closingData } = useAssemblySnapshot(
+    term,
+    needsClosingSnapshot ? closingWeek?.startsAt : undefined,
+    false,
+    needsClosingSnapshot ? end : undefined,
+  );
+  const closingFinal = isClosingSnapshot(closingData, end)
+    ? closingData
+    : undefined;
+  const totals = (closingFinal ?? currentFinal)?.votingWindow.totals;
+  const weeklyTotals = (closingFinal ?? currentWeeklyFinal)?.totals;
   const showIntroduction =
     ready && !open && !recent && !replacesIntroduction && introduction === true;
   const scheduledMessage =
@@ -101,7 +120,8 @@ export function useChamberSessionResults(
   const visible = timedResults || showIntroduction || showHallNotice;
   const showNotice =
     showHallNotice ||
-    (visible && (Boolean(scheduledMessage) || totals === undefined));
+    (visible &&
+      (Boolean(scheduledMessage) || (!weeklyClose && totals === undefined)));
 
   function holdIntroduction() {
     if (introduction && !held) setHeld(true);
@@ -161,6 +181,9 @@ export function useChamberSessionResults(
     visible,
     showNotice,
     showHallNotice,
+    end,
+    weeklyClose,
+    weeklyTotals,
     totals,
     status,
     scheduledMessage,
@@ -168,6 +191,25 @@ export function useChamberSessionResults(
     dismiss,
     holdIntroduction,
   };
+}
+
+function SessionRanking({
+  totals,
+  names,
+  emptyMessage,
+}: {
+  totals?: AssemblySnapshot["totals"];
+  names: ReadonlyMap<string, string>;
+  emptyMessage: string;
+}) {
+  const ranked = totals && rankSessionDeputies(totals, names);
+  if (ranked?.length)
+    return <RankingTable ranked={ranked} showVoteCount={false} />;
+  return (
+    <p role="status" className="text-sm text-muted-foreground">
+      {ranked ? emptyMessage : "Резултати се објављују…"}
+    </p>
+  );
 }
 
 function VotingProfileLink() {
@@ -277,14 +319,27 @@ export function ChamberSessionResults({
   members: RankingMember[];
 }) {
   const labelId = useId();
-  const { visible, totals, showNotice, panel, dismiss, holdIntroduction } =
-    session;
-
-  if (!visible || showNotice || !totals) return null;
-
-  const ranked = rankSessionDeputies(
+  const {
+    visible,
     totals,
-    new Map(members.map(({ id, name }) => [id, name])),
+    weeklyClose,
+    weeklyTotals,
+    end,
+    showNotice,
+    panel,
+    dismiss,
+    holdIntroduction,
+  } = session;
+
+  if (!visible || showNotice) return null;
+
+  const names = new Map(members.map(({ id, name }) => [id, name]));
+  const dailyRanking = (
+    <SessionRanking
+      totals={totals}
+      names={names}
+      emptyMessage="У овој сесији нема гласова ни опомена."
+    />
   );
 
   return (
@@ -305,7 +360,9 @@ export function ChamberSessionResults({
         onFocusCapture={holdIntroduction}
       >
         <div className="assembly-session-results-header">
-          <h2 id={labelId}>Резултати последње сесије</h2>
+          <h2 id={labelId}>
+            {weeklyClose ? "Резултати гласања" : "Резултати последње сесије"}
+          </h2>
           <div className="assembly-session-results-copy">
             <p className="assembly-session-results-note text-sm text-muted-foreground">
               <VotingProfileLink />
@@ -322,12 +379,33 @@ export function ChamberSessionResults({
             </Button>
           </div>
         </div>
-        {ranked.length ? (
-          <RankingTable ranked={ranked} showVoteCount={false} />
+        {weeklyClose ? (
+          <Tabs
+            key={end}
+            defaultValue="week"
+            className="assembly-ranking-views assembly-session-results-tabs"
+          >
+            <TabsList
+              variant="line"
+              className="assembly-ranking-tabs"
+              aria-label="Период резултата"
+            >
+              <TabsTrigger value="week">Недељни победник</TabsTrigger>
+              <TabsTrigger value="session">Данашња сесија</TabsTrigger>
+            </TabsList>
+            <TabsContent value="week" className="assembly-ranking-wrap">
+              <SessionRanking
+                totals={weeklyTotals}
+                names={names}
+                emptyMessage="Ове недеље нема гласова ни опомена."
+              />
+            </TabsContent>
+            <TabsContent value="session" className="assembly-ranking-wrap">
+              {dailyRanking}
+            </TabsContent>
+          </Tabs>
         ) : (
-          <p role="status" className="text-sm text-muted-foreground">
-            У овој сесији нема гласова ни опомена.
-          </p>
+          dailyRanking
         )}
       </section>
     </div>

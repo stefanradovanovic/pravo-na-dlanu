@@ -394,8 +394,7 @@ export function SeatView({
     "loading",
   );
   const [rankingOpen, setRankingOpen] = useState(false);
-  const hallRanking =
-    inHall && rankingOpen ? rankHallCandidates(hallResults) : [];
+  const hallRanking = inHall ? rankHallCandidates(hallResults) : [];
   const hallRankingMessage = hallVoting.unavailable
     ? "Ранг-листа није доступна."
     : liveHall && hallVoting.poll === undefined

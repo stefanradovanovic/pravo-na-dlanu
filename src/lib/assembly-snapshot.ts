@@ -41,4 +41,17 @@ export const snapshotSchema = z.object({
   profiles: z.array(score),
 });
 export type AssemblySnapshot = z.infer<typeof snapshotSchema>;
+export const assemblyResultsDuration = 10 * 60_000;
+
+export function isClosingSnapshot<
+  T extends AssemblySnapshot | LastWindowSnapshot,
+>(
+  data: T | undefined,
+  end: number,
+): data is T & { votingWindow: LastWindowSnapshot["votingWindow"] } {
+  return (
+    data?.votingWindow?.endsAt === end && (data.asOf ?? data.updatedAt) >= end
+  );
+}
+
 export { snapshotPath, snapshotUrl } from "./assembly-snapshot-url";

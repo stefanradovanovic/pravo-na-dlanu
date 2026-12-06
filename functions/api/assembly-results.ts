@@ -5,6 +5,8 @@ import {
   publicationDue,
 } from "../../src/lib/assembly-voting-hours";
 import {
+  assemblyResultsDuration,
+  isClosingSnapshot,
   lastWindowSchema,
   snapshotSchema,
 } from "../../src/lib/assembly-snapshot";
@@ -12,8 +14,12 @@ import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week";
 
 type Env = {
   ASSEMBLY_RESULTS?: {
-    get(key: string): Promise<string | null>;
-    put(key: string, value: string): Promise<void>;
+    get(key: string, options?: { cacheTtl: number }): Promise<string | null>;
+    put(
+      key: string,
+      value: string,
+      options?: { expirationTtl: number },
+    ): Promise<void>;
   };
   ASSEMBLY_PUBLIC_KEY?: string;
 };
@@ -23,6 +29,10 @@ function error(status: number) {
     status,
     headers: { "Cache-Control": "no-store" },
   });
+}
+
+function closingKey(term: number, end: number) {
+  return term + "/close/" + end;
 }
 
 // Only the scheduled publisher contacts Convex. A cache miss never triggers a database read.
@@ -51,8 +61,26 @@ export async function onRequest({
     return error(400);
   const key = term + "/" + period + "/" + week;
   const lastWindowKey = term + "/last-window";
+  const end = assemblyVotingWeek(week).endsAt;
+  const close = params.has("close") ? Number(params.get("close")) : undefined;
+  const now = Date.now();
+  if (
+    close !== undefined &&
+    (request.method !== "GET" ||
+      period !== "current" ||
+      !Number.isSafeInteger(close) ||
+      close <= week ||
+      close > end ||
+      close > now ||
+      close + assemblyResultsDuration <= now)
+  )
+    return error(400);
   if (request.method === "GET") {
-    const json = await kv.get(key);
+    const closing =
+      close === undefined
+        ? null
+        : await kv.get(closingKey(term, close), { cacheTtl: 30 });
+    const json = closing ?? (await kv.get(key));
     if (!json) {
       // The new week may have no published standings yet.
       const lastWindow =
@@ -72,7 +100,11 @@ export async function onRequest({
         "Content-Type": "application/json; charset=utf-8",
         "Access-Control-Allow-Origin": siteOrigin.origin,
         "Cache-Control":
-          period === "archive" ? "public, max-age=3600" : "public, max-age=60",
+          close !== undefined
+            ? "no-store"
+            : period === "archive"
+              ? "public, max-age=3600"
+              : "public, max-age=60",
       },
     });
   }
@@ -99,7 +131,26 @@ export async function onRequest({
     data.archived !== (period === "archive")
   )
     return error(400);
-  await kv.put(key, JSON.stringify(data));
+  const json = JSON.stringify(data);
+  const sessionEnd = data.votingWindow?.endsAt;
+  // A separate key avoids reading the live snapshot cached before closing.
+  const storeClosing =
+    !data.archived &&
+    sessionEnd !== undefined &&
+    sessionEnd > week &&
+    sessionEnd <= end &&
+    isClosingSnapshot(data, sessionEnd) &&
+    data.updatedAt < sessionEnd + assemblyResultsDuration;
+  await Promise.all([
+    kv.put(key, json),
+    storeClosing
+      ? kv
+          .put(closingKey(term, sessionEnd), json, { expirationTtl: 3600 })
+          .catch(() => {
+            console.error("Assembly closing snapshot cache write failed");
+          })
+      : undefined,
+  ]);
   // Advance only after a completed week has been stored. Retry gaps on the next run.
   const cursor = term + "/next-archive";
   if (data.archived) {
@@ -126,7 +177,6 @@ export async function onRequest({
   const next = Number(await kv.get(cursor)) || data.firstWeek;
   // Reuse the closing totals for the archive and prepare an empty Monday.
   // This keeps the week selector available before the first Monday publication.
-  const end = assemblyVotingWeek(week).endsAt;
   if (
     data.closingWeek ??
     (publicationDue(data.updatedAt, data.intervalMinutes) &&

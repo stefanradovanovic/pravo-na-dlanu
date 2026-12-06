@@ -5,6 +5,8 @@ import { currentVoting, subscribeVoting, votingNow } from "./use-voting-hours";
 import { siteOrigin } from "@/lib/social-metadata";
 import { useCallback, useSyncExternalStore } from "react";
 import {
+  assemblyResultsDuration,
+  isClosingSnapshot,
   lastWindowSchema,
   snapshotSchema,
   snapshotUrl,
@@ -34,12 +36,14 @@ function createFeed(
   term: number,
   week: number,
   archived: boolean,
+  closingAt: number | undefined,
 ) {
   const listeners = new Set<() => void>();
   let request: AbortController | undefined;
   let stopped = false;
   let timer: number;
-  const backup = archived ? undefined : savedRanking(term, week);
+  const backup =
+    archived || closingAt !== undefined ? undefined : savedRanking(term, week);
   let state: State = backup
     ? {
         failed: true,
@@ -176,6 +180,15 @@ function createFeed(
       request = undefined;
     }
     const now = votingNow();
+    if (closingAt !== undefined) {
+      const ready = isClosingSnapshot(state.data, closingAt);
+      const remaining = closingAt + assemblyResultsDuration - now;
+      const retryDelay = now - closingAt < 30_000 ? 2000 : 10_000;
+      scheduleRefresh(
+        ready || remaining <= 0 ? null : Math.min(retryDelay, remaining),
+      );
+      return;
+    }
     const planned = publication(state.data);
     const manualPending =
       publishedAt > (state.data?.updatedAt ?? 0) && now - publishedAt < 300000;
@@ -224,11 +237,19 @@ function createFeed(
       void refresh();
   }
   if (!archived) {
-    unsubscribe = subscribeVoting(changed);
     document.addEventListener("visibilitychange", refreshWhenVisible);
-    changed();
+    window.addEventListener("pageshow", refreshWhenVisible);
+    window.addEventListener("online", refreshWhenVisible);
   }
-  void refresh();
+  if (closingAt !== undefined) {
+    scheduleRefresh(Math.max(0, closingAt + 2000 - votingNow()));
+  } else {
+    if (!archived) {
+      unsubscribe = subscribeVoting(changed);
+      changed();
+    }
+    void refresh();
+  }
   return {
     read: () => state,
     subscribe(notify: () => void) {
@@ -240,6 +261,8 @@ function createFeed(
           request?.abort();
           unsubscribe?.();
           document.removeEventListener("visibilitychange", refreshWhenVisible);
+          window.removeEventListener("pageshow", refreshWhenVisible);
+          window.removeEventListener("online", refreshWhenVisible);
           window.clearTimeout(timer);
           feeds.delete(url);
         }
@@ -252,20 +275,23 @@ export function useAssemblySnapshot(
   term: number,
   week: number | undefined,
   archived = false,
+  closingAt?: number,
 ) {
   const url =
-    week === undefined ? undefined : snapshotUrl(term, week, archived);
+    week === undefined
+      ? undefined
+      : snapshotUrl(term, week, archived, closingAt);
   const subscribe = useCallback(
     (notify: () => void) => {
       if (!url || week === undefined) return () => {};
       let feed = feeds.get(url);
       if (!feed) {
-        feed = createFeed(url, term, week, archived);
+        feed = createFeed(url, term, week, archived, closingAt);
         feeds.set(url, feed);
       }
       return feed.subscribe(notify);
     },
-    [url, term, week, archived],
+    [url, term, week, archived, closingAt],
   );
   return useSyncExternalStore(
     subscribe,

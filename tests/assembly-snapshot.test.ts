@@ -16,7 +16,10 @@ import { onRequest } from "../functions/api/assembly-results";
 import { publishSnapshot, snapshotRows } from "../convex/ratings";
 import directory from "../content/assembly-directory.json" with { type: "json" };
 import { assemblyVotingWeek } from "../src/lib/assembly-voting-week";
-import { snapshotUrl } from "../src/lib/assembly-snapshot";
+import {
+  snapshotUrl,
+  type AssemblySnapshot,
+} from "../src/lib/assembly-snapshot";
 
 const now = Date.parse("2026-12-10T17:00:00Z");
 const week = assemblyVotingWeek(now).startsAt;
@@ -56,7 +59,7 @@ function fixture() {
         origin + snapshotUrl(term, archived ? previous : week, archived),
       ),
     );
-  return { serve, get };
+  return { serve, get, values };
 }
 
 test("only authenticated, matching public snapshots replace the last good copy", async () => {
@@ -96,6 +99,55 @@ test("only authenticated, matching public snapshots replace the last good copy",
   assert.equal(result.privateField, undefined);
   assert.deepEqual(result.profiles, rows.profiles);
   assert.deepEqual(result.totals, rows.totals);
+});
+
+test("a midnight closing snapshot is available while the live key still serves pre-close data", async (t) => {
+  const { serve, get, values } = fixture();
+  const close = assemblyVotingWeek(week).endsAt;
+  t.mock.method(Date, "now", () => close + 1000);
+  const liveUrl = origin + snapshotUrl(term, week, false);
+  const finalUrl = origin + snapshotUrl(term, week, false, close);
+  const initial = {
+    ...rows,
+    term,
+    weekStart: week,
+    updatedAt: close - 30_000,
+    intervalMinutes: 10,
+    archived: false,
+    votingWindow: {
+      startsAt: close - 6 * 60 * 60_000,
+      endsAt: close,
+      totals: [],
+    },
+  } satisfies AssemblySnapshot;
+  const put = async (snapshot: AssemblySnapshot) => {
+    const body = JSON.stringify(snapshot);
+    return serve(
+      new Request(liveUrl, {
+        method: "PUT",
+        headers: { "X-Assembly-Signature": await signSnapshot(body, secret) },
+        body,
+      }),
+    );
+  };
+  assert.equal((await put(initial)).status, 200);
+  assert.equal(values.has(`${term}/close/${close}`), false);
+  const final = {
+    ...initial,
+    updatedAt: close + 100,
+    closingWeek: true,
+    votingWindow: { ...initial.votingWindow, totals: rows.totals },
+  };
+  assert.equal((await put(final)).status, 200);
+  values.set(`${term}/current/${week}`, JSON.stringify(initial));
+  assert.equal((await (await get()).json()).updatedAt, initial.updatedAt);
+  const closingResponse = await serve(new Request(finalUrl));
+  assert.equal(closingResponse.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await closingResponse.json(), final);
+  const monday = await serve(
+    new Request(origin + snapshotUrl(term, close, false)),
+  );
+  assert.deepEqual((await monday.json()).totals, []);
 });
 
 test("manual publication writes one signed current snapshot outside voting without changing the automatic plan", async (t) => {

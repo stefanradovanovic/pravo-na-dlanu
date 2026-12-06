@@ -4,6 +4,7 @@ import {
   defaultSchedule,
   extendedRefreshMinutes,
   nextSlot,
+  period,
   statusAt,
   validSchedule,
   windows,
@@ -68,6 +69,15 @@ test("an extension to midnight displays 00:00 and keeps the midnight cutoff", ()
   assert.equal(open.message, "Гласање је продужено до 00:00.");
   assert.equal(open.until, at(1440));
   assert.equal(statusAt(extended, at(1440)).open, false);
+});
+
+test("regular voting through midnight shows 00:00 before and during voting", () => {
+  const schedule = { ...three, start: 18 * 60, end: 1440 };
+  assert.equal(period(schedule), "18:00–00:00");
+  assert.match(statusAt(schedule, at(1000)).message, /18:00 до 00:00/);
+  assert.match(statusAt(schedule, at(1439)).message, /до 00:00\./);
+  assert.equal(statusAt(schedule, at(1439)).until, at(1440));
+  assert.equal(statusAt(schedule, at(1440)).open, false);
 });
 test("spring skips missing minutes and autumn represents both occurrences", () => {
   const s = { start: 135, end: 165, paused: false };

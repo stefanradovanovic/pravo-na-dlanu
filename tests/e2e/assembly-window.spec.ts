@@ -490,6 +490,112 @@ test("the chamber centers final session results for ten minutes", async ({
   await expect(results).toHaveCount(0);
 });
 
+test("Sunday midnight opens the weekly winner and today's results for ten minutes", async ({
+  page,
+}) => {
+  const close = Date.parse("2026-12-06T23:00:00Z");
+  const sunday = close - 86_400_000;
+  const week = assemblyVotingWeek(close - 1).startsAt;
+  const start = sunday + 18 * 3_600_000;
+  const row = (member: typeof deputy) => ({
+    memberId: member.id,
+    memberName: member.name,
+    count: 1,
+    sum: 10,
+    warnings: 0,
+  });
+  const dailyWinner = directory.members[1];
+  let published = false;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: new Date(close - 60_000) });
+  await page.routeWebSocket("**/api/assembly-live", () => {});
+  await page.route("**/api/assembly-time", async (route) =>
+    route.fulfill({
+      json: {
+        now: await page.evaluate(() => Date.now()),
+        schedule: {
+          on: sunday,
+          start: 18 * 60,
+          end: 1440,
+          paused: false,
+          revision: 1,
+          next: close,
+        },
+      },
+    }),
+  );
+  await page.route("**/api/assembly-results?*", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const requested = Number(params.get("week"));
+    const closing = params.get("close") === String(close) && published;
+    return route.fulfill({
+      json: {
+        term: directory.term,
+        firstWeek: week,
+        weekStart: requested,
+        archived: false,
+        intervalMinutes: 10,
+        profiles: [],
+        updatedAt: closing ? close + 1000 : close - 30_000,
+        nextAt: closing ? null : close,
+        totals: requested === week ? [row(deputy)] : [],
+        ...(requested === week && {
+          votingWindow: {
+            startsAt: start,
+            endsAt: close,
+            totals: closing ? [row(dailyWinner)] : [],
+          },
+        }),
+      },
+    });
+  });
+  async function advanceTo(target: number) {
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.fastForward(Math.max(0, target - now));
+  }
+  await page.goto("/institucije/skupstina?lcd=static#sala-3d");
+  const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(
+    chamber.locator(".assembly-seat-scene"),
+  ).toHaveAccessibleDescription(/до 00:00\./);
+  const results = chamber.getByRole("region", { name: "Резултати гласања" });
+  await expect(results).toHaveCount(0);
+
+  await advanceTo(close + 200);
+  const weeklyTab = results.getByRole("tab", { name: "Недељни победник" });
+  const dailyTab = results.getByRole("tab", { name: "Данашња сесија" });
+  await expect(weeklyTab).toHaveAttribute("aria-selected", "true");
+  await expect(results.getByRole("status")).toHaveText(
+    "Резултати се објављују…",
+  );
+  const firstRead = page.waitForResponse((response) =>
+    response.url().includes(`close=${close}`),
+  );
+  await advanceTo(close + 2400);
+  await firstRead;
+  await expect(results.getByRole("table")).toHaveCount(0);
+  published = true;
+  await advanceTo(close + 4800);
+  const weeklyPanel = results.getByRole("tabpanel", {
+    name: "Недељни победник",
+  });
+  await expect(
+    weeklyPanel.getByRole("rowheader", { name: deputy.name }),
+  ).toBeVisible();
+  await weeklyTab.press("ArrowRight");
+  await expect(dailyTab).toHaveAttribute("aria-selected", "true");
+  const dailyPanel = results.getByRole("tabpanel", { name: "Данашња сесија" });
+  await expect(
+    dailyPanel.getByRole("rowheader", { name: dailyWinner.name }),
+  ).toBeVisible();
+  await expect(weeklyPanel).toBeHidden();
+
+  await advanceTo(close + 599_000);
+  await expect(results).toBeVisible();
+  await advanceTo(close + 600_200);
+  await expect(results).toHaveCount(0);
+});
+
 test("manual publication refreshes an open ranking with no automatic slot", async ({
   page,
 }) => {
