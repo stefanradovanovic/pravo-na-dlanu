@@ -183,8 +183,9 @@ function createFeed(
     if (closingAt !== undefined) {
       const ready = isClosingSnapshot(state.data, closingAt);
       const remaining = closingAt + assemblyResultsDuration - now;
+      const retryDelay = now - closingAt < 30_000 ? 2000 : 10_000;
       scheduleRefresh(
-        ready || remaining <= 0 ? null : Math.min(2000, remaining),
+        ready || remaining <= 0 ? null : Math.min(retryDelay, remaining),
       );
       return;
     }
