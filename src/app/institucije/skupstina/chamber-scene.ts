@@ -869,7 +869,7 @@ export function mountChamber(
             : now - hallVoteStartedAt,
         ) ?? false;
       const tickerDelay = hallTicker?.update(now, camera, {
-        settled: !moving,
+        settled: !moving && walkLookDelay <= 0,
         cardsMoving: lifting || bursting,
         reduce: reducedMotion.matches,
       });
@@ -891,7 +891,7 @@ export function mountChamber(
       travel || displayTravel || turning || walkingMotion,
     );
     const tickerDelay = ticker.update(now, camera, {
-      settled: !cameraMoving,
+      settled: !cameraMoving && walkLookDelay <= 0,
       cardsMoving: moving,
       reduce: reducedMotion.matches,
     });

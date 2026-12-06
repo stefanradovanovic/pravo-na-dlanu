@@ -25,6 +25,7 @@ export function DeputyCardArt({
   className?: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const paintedCard = useRef<CanvasRenderingContext2D | null>(null);
   const stats = cardStats(useCardStandings(), card.id);
   const currentStats = useEffectEvent(() => stats);
   useEffect(() => {
@@ -53,6 +54,7 @@ export function DeputyCardArt({
           portrait,
           bottomRadius,
         );
+        paintedCard.current = ctx;
       };
       observer = new ResizeObserver(draw);
       observer.observe(canvas);
@@ -65,16 +67,18 @@ export function DeputyCardArt({
     });
     return () => {
       active = false;
+      paintedCard.current = null;
       observer?.disconnect();
     };
   }, [card, detailed]);
   useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
+    const ctx = paintedCard.current;
     if (ctx && isDeputyCard(card)) paintCardStats(ctx, stats);
   }, [card, stats]);
 
   return (
     <canvas
+      key={card.id}
       ref={ref}
       className={className}
       role="img"

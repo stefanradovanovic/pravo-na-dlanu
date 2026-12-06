@@ -116,6 +116,12 @@ test("the mobile balcony notice scrolls through an off-center camera turn", asyn
     const initial = await transform();
     await expect.poll(transform).not.toEqual(initial);
   }
+  // Keep idle samples between countdown ticks, which legitimately redraw the scene.
+  const settleAfterTick = async () => {
+    const milliseconds = await page.evaluate(() => Date.now() % 1000);
+    await page.clock.runFor(1032 - milliseconds);
+  };
+  if (hasTouch) await settleAfterTick();
   const before = (await rendering.jsonValue()).count;
   await page.clock.runFor(400);
   const idleFrames = (await rendering.jsonValue()).count - before;
@@ -148,6 +154,7 @@ test("the mobile balcony notice scrolls through an off-center camera turn", asyn
     });
     expect(cropped).toBe(true);
     expect(await scrollStart()).toBeCloseTo(firstStart, 3);
+    await settleAfterTick();
     const afterTurn = (await rendering.jsonValue()).count;
     await page.clock.runFor(400);
     expect((await rendering.jsonValue()).count).toBe(afterTurn);
@@ -157,6 +164,30 @@ test("the mobile balcony notice scrolls through an off-center camera turn", asyn
   } else {
     expect(idleFrames).toBeGreaterThan(1);
   }
+});
+
+test("mobile free look uses the in-scene notice until the camera settles", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(!hasTouch || assemblyVotingPaused);
+  await page.clock.install({ time: openAt + 10 * 60_000 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(chamberUrl);
+  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await view.getByRole("button", { name: "Шетња", exact: true }).tap();
+  const scene = view.locator("canvas[data-walking=true]");
+  const layer = view.locator(".assembly-ticker-layer");
+  await expect(layer).toBeVisible();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await page.clock.runFor(1200);
+  await expect(layer).toBeVisible();
+
+  await scene.dispatchEvent("keydown", { key: "ArrowRight" });
+  await page.clock.runFor(32);
+  await expect(layer).toBeHidden();
+  await page.clock.runFor(240);
+  await expect(layer).toBeVisible();
 });
 
 test("the chamber countdown rolls over at Belgrade midnight", async ({
