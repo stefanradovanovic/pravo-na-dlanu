@@ -15,8 +15,12 @@ import { validSiteLimit } from "../src/lib/site-voting-usage";
 import {
   clock,
   extendsVotingSchedule,
+  fixedRefreshMinutes,
+  maxRefreshMinutes,
+  minRefreshMinutes,
   publicationLimit,
   statusAt,
+  validRefreshMinutes,
   validSchedule,
 } from "../src/lib/live-voting";
 
@@ -66,7 +70,7 @@ function NextRefresh({ schedule, now }) {
 
   let label = "Није заказано";
   if (
-    !schedule.publicationInterval &&
+    !fixedRefreshMinutes(schedule) &&
     schedule.day === today &&
     schedule.used >= publicationLimit
   )
@@ -78,6 +82,56 @@ function NextRefresh({ schedule, now }) {
     <p role="status">
       Следеће ажурирање резултата · <strong>{label}</strong>
     </p>
+  );
+}
+function RefreshInterval({ settings, busy, save }) {
+  const saved = settings.schedule.refreshMinutes ?? null;
+  const [draft, setDraft] = useState(null);
+  const value = draft ?? (saved === null ? "" : String(saved));
+  const interval = value === "" ? null : Number(value);
+  const canSave =
+    !busy &&
+    interval !== saved &&
+    (interval === null || validRefreshMinutes(interval));
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (!canSave) return;
+        const saved = await save({
+          operation: "refresh-interval",
+          revision: settings.revision,
+          notice: settings.notice,
+          schedule: settings.schedule,
+          refreshMinutes: interval,
+        });
+        if (saved) setDraft(null);
+      }}
+    >
+      <Field className="dashboard-field-with-description">
+        <FieldLabel>Пресек гласања (минути)</FieldLabel>
+        <Input
+          className="dashboard-number-field"
+          type="number"
+          min={minRefreshMinutes}
+          max={maxRefreshMinutes}
+          step="1"
+          placeholder="Аутоматски"
+          disabled={busy}
+          value={value}
+          onValueChange={setDraft}
+        />
+        <FieldDescription>
+          Унесите {minRefreshMinutes}–{maxRefreshMinutes} минута. Празно поље
+          враћа аутоматски распоред.
+        </FieldDescription>
+      </Field>
+      <div className="line">
+        <Button type="submit" variant="outline" disabled={!canSave}>
+          Сачувај интервал
+        </Button>
+      </div>
+    </form>
   );
 }
 function minutes(value) {
@@ -455,6 +509,11 @@ export function Controls({ settings }) {
         title="Резултати Велике сале"
         feedback={feedback("publish")}
       >
+        <RefreshInterval
+          settings={settings}
+          busy={busy}
+          save={(value) => save("publish", value)}
+        />
         <div className="line dashboard-actions">
           <Button
             type="button"
@@ -476,11 +535,12 @@ export function Controls({ settings }) {
             now={settings.now}
           />
         )}
-        <p>
-          Током продуженог термина резултати се објављују на 15 минута и по
-          завршетку гласања. За остале термине има највише 12 аутоматских
-          објава дневно. Ручни пресек задржава распоред наредних објава.
-        </p>
+        {settings.schedule.refreshMinutes === undefined && (
+          <p>
+            Аутоматски распоред има највише 12 објава дневно. За продужени
+            термин објаве су на 15 минута и по завршетку гласања.
+          </p>
+        )}
         {settings.publishedAt && (
           <p>
             Последњи ручни пресек · {refreshTime.format(settings.publishedAt)} ·

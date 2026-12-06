@@ -401,6 +401,7 @@ http.route({
       limit,
       windowId,
       publicationInterval,
+      refreshMinutes,
     } = await request.json();
     if (operation === "publish") {
       const publishedAt = await ctx.runAction(
@@ -434,6 +435,7 @@ http.route({
         paused,
         revision,
         publicationInterval,
+        refreshMinutes,
       },
     );
     return Response.json(

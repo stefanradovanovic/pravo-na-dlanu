@@ -3,10 +3,12 @@ import {
   defaultSchedule,
   extendedRefreshMinutes,
   extendsVotingSchedule,
+  fixedRefreshMinutes,
   nextSlot,
   publicationLimit,
   statusAt,
   validSchedule,
+  validRefreshMinutes,
   votingWindowId,
   windows,
   type Schedule,
@@ -1277,6 +1279,7 @@ const scheduleArgs = {
 };
 const resultValidator = v.object({
   ...scheduleArgs,
+  refreshMinutes: v.optional(v.number()),
   windowId: v.number(),
   next: v.union(v.number(), v.null()),
   used: v.number(),
@@ -1294,6 +1297,7 @@ function summary(c: Control) {
     ...(c.publicationInterval && {
       publicationInterval: c.publicationInterval,
     }),
+    ...(c.refreshMinutes !== undefined && { refreshMinutes: c.refreshMinutes }),
     revision,
     next,
     used,
@@ -1308,12 +1312,12 @@ async function plan(
   used: number,
   siteUsage: SiteUsageSnapshot,
   publishSlot: number | null,
-  scheduled = false,
+  fixedSlot = false,
 ) {
   const now = siteUsage.confirmedAt;
   const publish =
     publishSlot !== null &&
-    (used < publicationLimit || (scheduled && schedule.publicationInterval));
+    (used < publicationLimit || fixedSlot);
   if (publish) used++;
   const anchor =
     publishSlot !== null && now - publishSlot < 60000 ? publishSlot : now;
@@ -1344,15 +1348,19 @@ async function plan(
 }
 
 export const changeSchedule = internalMutation({
-  args: scheduleArgs,
+  args: {
+    ...scheduleArgs,
+    refreshMinutes: v.optional(v.union(v.number(), v.null())),
+  },
   returns: resultValidator,
   handler: async (
     ctx,
-    { on, start, end, paused, revision, publicationInterval },
+    { on, start, end, paused, revision, publicationInterval, refreshMinutes },
   ): Promise<ReturnType<typeof summary> & { siteUsage: SiteUsageSnapshot }> => {
     const schedule: Schedule = { on, start, end, paused };
     if (
       !validSchedule(schedule) ||
+      (refreshMinutes != null && !validRefreshMinutes(refreshMinutes)) ||
       (on !== 0 && votingDay(on).startsAt !== on) ||
       !Number.isSafeInteger(revision) ||
       revision < 0
@@ -1367,7 +1375,8 @@ export const changeSchedule = internalMutation({
       if (
         start !== defaultSchedule.start ||
         end !== defaultSchedule.end ||
-        paused
+        paused ||
+        refreshMinutes !== undefined
       )
         throw Error("Initialize the voting schedule first");
       const old = await ctx.db
@@ -1396,12 +1405,15 @@ export const changeSchedule = internalMutation({
       };
     }
     const old = row.control!;
+    const sameHours = on === old.on && start === old.start && end === old.end;
+    const sameWindow = sameHours && paused === old.paused;
+    if (refreshMinutes !== undefined && !sameWindow)
+      throw Error("Cannot change voting hours and refresh interval together");
     if (
       revision === old.revision &&
-      on === old.on &&
-      start === old.start &&
-      end === old.end &&
-      paused === old.paused
+      sameWindow &&
+      (refreshMinutes === undefined ||
+        refreshMinutes === (old.refreshMinutes ?? null))
     )
       return { ...summary(old), siteUsage: siteUsageNow(row, now, day) };
     if (revision <= old.revision) throw Error("Outdated schedule");
@@ -1411,18 +1423,33 @@ export const changeSchedule = internalMutation({
     }
     const used = old.day === day.startsAt ? old.used : 0;
     const extending = extendsVotingSchedule(old, schedule);
-    const sameHours = on === old.on && start === old.start && end === old.end;
     const adoptingInterval =
       !!publicationInterval &&
-      sameHours &&
-      paused === old.paused &&
+      sameWindow &&
       !old.publicationInterval;
     if (extending || adoptingInterval || (sameHours && old.publicationInterval))
       schedule.publicationInterval = extendedRefreshMinutes;
-    if (adoptingInterval) {
+    const customInterval =
+      refreshMinutes === undefined ? old.refreshMinutes : refreshMinutes;
+    if (customInterval != null) schedule.refreshMinutes = customInterval;
+    if (adoptingInterval || refreshMinutes !== undefined) {
       const siteUsage = siteUsageNow(row, now, day);
+      // A publication already due keeps its slot even if the interval changes.
+      const overdue =
+        refreshMinutes !== undefined && old.next !== null && old.next <= now
+          ? old.next
+          : null;
       return {
-        ...(await plan(ctx, row._id, schedule, revision, used, siteUsage, null)),
+        ...(await plan(
+          ctx,
+          row._id,
+          schedule,
+          revision,
+          used,
+          siteUsage,
+          overdue,
+          !!fixedRefreshMinutes(old),
+        )),
         siteUsage,
       };
     }
@@ -1517,12 +1544,15 @@ export const publicationTick = internalMutation({
         ...(c.publicationInterval && {
           publicationInterval: c.publicationInterval,
         }),
+        ...(c.refreshMinutes !== undefined && {
+          refreshMinutes: c.refreshMinutes,
+        }),
       },
       revision,
       used,
       siteUsageNow(row, now, day),
       slot,
-      true,
+      !!fixedRefreshMinutes(c),
     );
     return null;
   },

@@ -51,9 +51,13 @@ transaction. Notice-only edits make no Convex calls.
 
 The vote mutation reads the persistent global allowance row, which also
 holds the schedule. The first migration carries over existing daily totals.
-The publication scheduler reserves at most 12 attempts per local day for ordinary
-windows. Extended windows publish at 15-minute intervals from the scheduled start
-and at closing, even after those 12 attempts. Pausing can use a remaining ordinary
+The default schedule reserves at most 12 attempts per local day for ordinary
+windows. Extended windows default to 15-minute intervals from the scheduled start
+and at closing, even after those 12 attempts. In **Резултати Велике сале**, save an
+interval of 10–180 minutes to use a fixed schedule through closing. The setting
+persists across windows and takes precedence over both defaults. Clear the field
+and save to restore the default schedule. The refresh interval keeps the current
+window, results and spent allowances. Pausing can use a remaining ordinary
 publication for closing results. Failed attempts consume a slot. Keep the control row on rollback to
 preserve quotas. The existing writes kill switch remains an emergency stop.
 

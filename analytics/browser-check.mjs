@@ -192,6 +192,29 @@ try {
     await page.evaluate(() => window.dashboardSettings.schedule),
     scheduledBeforePublish,
   );
+  const cadence = results.getByRole("spinbutton", { name: "Пресек гласања (минути)" });
+  const saveCadence = results.getByRole("button", { name: "Сачувај интервал" });
+  assert.equal(await cadence.inputValue(), "");
+  await cadence.fill("9");
+  assert.ok(await saveCadence.isDisabled());
+  await cadence.fill("15");
+  await cadence.press("Enter");
+  await visitor.waitForFunction(() => window.lastAssemblySchedule.refreshMinutes === 15);
+  await page.reload();
+  await cadence.waitFor();
+  assert.equal(await cadence.inputValue(), "15");
+  const cadenceSaved = await page.evaluate(() => window.dashboardSettings);
+  for (const key of ["windowId", "on", "start", "end", "paused"])
+    assert.equal(cadenceSaved.schedule[key], scheduledBeforePublish[key]);
+  assert.equal(cadenceSaved.siteUsage.limit, 1234);
+  assert.ok(cadenceSaved.publishedAt > previouslyPublished);
+  await page.evaluate(() => {
+    window.scheduleChannel = new BroadcastChannel("assembly-schedule");
+    window.scheduleChannel.onmessage = ({ data }) => { window.confirmedSchedule = data; };
+  });
+  await cadence.fill("");
+  await saveCadence.click();
+  await visitor.waitForFunction(() => window.lastAssemblySchedule.refreshMinutes === undefined);
   await schedule("18:00", "00:00");
   assert.equal(
     await page.evaluate(() => window.dashboardSettings.schedule.end),
