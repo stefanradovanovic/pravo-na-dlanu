@@ -3,6 +3,7 @@ export function snapshotUrl(
   term: number,
   weekStart: number,
   archived: boolean,
+  closingAt?: number,
 ) {
   return (
     snapshotPath +
@@ -11,6 +12,7 @@ export function snapshotUrl(
       term: String(term),
       week: String(weekStart),
       period: archived ? "archive" : "current",
+      ...(closingAt !== undefined && { close: String(closingAt) }),
     })
   );
 }

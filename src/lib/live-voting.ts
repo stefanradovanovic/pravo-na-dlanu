@@ -59,7 +59,7 @@ export function validSchedule(s: unknown): s is Schedule {
 }
 export function clock(m: number) {
   return (
-    String(Math.floor(m / 60)).padStart(2, "0") +
+    String(Math.floor(m / 60) % 24).padStart(2, "0") +
     ":" +
     String(m % 60).padStart(2, "0")
   );
@@ -117,9 +117,7 @@ export function statusAt(s: Schedule, now: number) {
     };
   const until = s.paused ? next.end : open ? next.end : next.start;
   const local = (at: number) =>
-    at === day.endsAt && !s.extended
-      ? "24:00"
-      : clock(Math.floor((belgradeTimeAsUtc(at) % 86400000) / minuteMs));
+    clock(Math.floor((belgradeTimeAsUtc(at) % 86400000) / minuteMs));
   const message = s.paused
     ? "Гласање је привремено паузирано."
     : open

@@ -146,12 +146,29 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
     deputy.name,
     "2",
   ]);
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      value: "hidden",
+      configurable: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
   publish!({
     ...poll,
     resultsVersion: 2,
     options: poll.options.map((option) =>
       option.id === "1" ? { ...option, votes: 6 } : option,
     ),
+  });
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      value: "visible",
+      configurable: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    );
   });
   await expect(cells).toHaveText([
     "1",
@@ -167,6 +184,11 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await ranking.screenshot({ path: testInfo.outputPath("hall-ranking.png") });
   await page.keyboard.press("Escape");
   await expect(rankingButton).toBeFocused();
+  await rankingButton.click();
+  await expect(
+    ranking.getByRole("row", { name: `1 ${deputy.name} 6` }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
 
   await page.goto(`${assembly}?lcd=static#sala-3d`);
   const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
