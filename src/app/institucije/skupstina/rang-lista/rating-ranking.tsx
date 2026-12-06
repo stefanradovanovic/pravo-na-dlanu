@@ -193,18 +193,24 @@ function memberLink(memberId: string, name: string) {
   );
 }
 
-function RefreshCountdown({ at }: { at?: number }) {
+function RefreshCountdown({
+  at,
+  onElapsed,
+}: {
+  at: number;
+  onElapsed?: () => void;
+}) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    if (at === undefined) return;
-    const timer = window.setInterval(() => {
+    function tick() {
       const time = Date.now();
-      setNow(time);
-      if (time >= at) window.clearInterval(timer);
-    }, 1000);
+      setNow(Math.min(time, at));
+      if (time >= at) onElapsed?.();
+    }
+    tick();
+    const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
-  }, [at]);
-  if (at === undefined) return null;
+  }, [at, onElapsed]);
   const seconds = Math.max(0, Math.ceil((at - now) / 1000));
   const minutes = Math.floor(seconds / 60);
   const remaining = `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
@@ -361,7 +367,11 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
               )}
               {nextRefreshAt !== undefined && (
                 <div inert={view === "history"}>
-                  <RefreshCountdown key={nextRefreshAt} at={nextRefreshAt} />
+                  <RefreshCountdown
+                    key={nextRefreshAt}
+                    at={nextRefreshAt}
+                    onElapsed={current.refreshIfDue}
+                  />
                 </div>
               )}
             </div>
