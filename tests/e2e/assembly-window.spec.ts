@@ -1569,8 +1569,12 @@ test("grades used on another deputy are disabled for the rest of the round", asy
   await expect(saved.getByText("Оцене 11 од 12")).toBeVisible();
   await saved.getByRole("button", { name: "У реду" }).click();
 
+  await page.getByRole("button", { name: "Назад на мапу" }).click();
   await page.getByRole("radio", { name: deputy.name, exact: true }).press("Enter");
   await vote.click();
+  await expect(
+    page.getByRole("dialog", { name: "Оцена рада" }).getByText(deputy.name),
+  ).toBeVisible();
   await expect(five).toBeDisabled();
   await expect(five).toHaveCSS("opacity", "0.45");
   await five.press("Enter");
