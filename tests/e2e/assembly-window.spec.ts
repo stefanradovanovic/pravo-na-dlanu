@@ -1509,6 +1509,77 @@ test("a newly scheduled window updates the chamber intro and LCD without reloadi
   await expect(chamber).toBeVisible();
 });
 
+test("grades used on another deputy are disabled for the rest of the round", async ({
+  page,
+}) => {
+  test.skip(!process.env.ASSEMBLY_DIALOG_FIXTURE, "Requires voting configuration");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime(new Date(instant));
+  await page.routeWebSocket("**/api/assembly-live", () => {});
+  await page.addInitScript(() =>
+    localStorage.setItem("assembly-rating-guest", crypto.randomUUID()),
+  );
+  const usedScores: number[] = [];
+  const submitted: number[] = [];
+  await page.route("**/assembly-ratings", async (route) => {
+    const headers = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Methods": "OPTIONS,POST",
+    };
+    if (route.request().method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers });
+    const { operation, score } = route.request().postDataJSON();
+    if (operation === "write") {
+      submitted.push(score);
+      usedScores.push(score);
+    }
+    return route.fulfill({
+      headers,
+      json: {
+        status: "ok",
+        rating: {
+          registered: true,
+          score: null,
+          nextVoteAt: null,
+          nextWarningAt: null,
+        },
+        allowance: {
+          limits: { vote: 12, warning: 5 },
+          vote: 12 - usedScores.length,
+          warning: 5,
+          full: false,
+          resetsAt: schedule.on + 86400000,
+          usedScores,
+        },
+      },
+    });
+  });
+
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
+  const grades = page.getByRole("toolbar", { name: "Оцена од 1 до 12" });
+  const five = grades.getByRole("button", { name: "5", exact: true });
+  await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
+  await vote.click();
+  await expect(grades.getByRole("button")).toHaveCount(12);
+  await expect(page.getByText(/Оцене 12\/12 · Опомене 5\/5/)).toBeVisible();
+  await five.click();
+  const saved = page.getByRole("dialog", { name: "Глас је забележен" });
+  await expect(saved.getByText("Оцене 11 од 12")).toBeVisible();
+  await saved.getByRole("button", { name: "У реду" }).click();
+
+  await page.getByRole("radio", { name: deputy.name, exact: true }).press("Enter");
+  await vote.click();
+  await expect(five).toBeDisabled();
+  await expect(five).toHaveCSS("opacity", "0.45");
+  await five.press("Enter");
+  expect(submitted).toEqual([5]);
+  await grades.getByRole("button", { name: "12", exact: true }).click();
+  await expect(saved.getByText("Оцене 10 од 12")).toBeVisible();
+  expect(submitted).toEqual([5, 12]);
+});
+
 test("personal limits name the round and leave the other action available", async ({
   page,
 }) => {

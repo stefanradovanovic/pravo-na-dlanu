@@ -53,7 +53,12 @@ export default defineSchema({
     counterDay: v.optional(v.number()),
     counterWindow: v.optional(v.number()),
     limits: v.optional(
-      v.object({ vote: v.number(), warning: v.number(), revision: v.number() }),
+      v.object({
+        vote: v.number(),
+        warning: v.number(),
+        revision: v.number(),
+        setAt: v.optional(v.number()),
+      }),
     ),
     siteLimit: v.optional(
       v.object({
@@ -81,6 +86,7 @@ export default defineSchema({
     // Browser and network lists are scoped to one voting window.
     voted: v.optional(v.array(v.string())),
     warned: v.optional(v.array(v.string())),
+    usedScores: v.optional(v.array(v.number())),
   }).index("by_expiry_key", ["expiresAt", "key"]),
   ratingNetworkCooldowns: defineTable({
     ...votingWeek,

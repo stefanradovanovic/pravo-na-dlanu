@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
-import { ratingScores } from "../../../../../convex/ratingContract";
+import { ratingScoresAt } from "../../../../../convex/ratingContract";
 
 import { pausedRanking, ratingNumber } from "../rating-client";
 import {
@@ -28,13 +28,11 @@ import "./rating-ranking.css";
 const averageRatingFormat = new Intl.NumberFormat("sr-Cyrl-RS", {
   maximumFractionDigits: 2,
 });
-const highestRating = Math.max(...ratingScores);
-const highestRatingLabel = averageRatingFormat.format(highestRating);
-
-function formatAverageRating(sum: number, count: number) {
+function formatAverageRating(sum: number, count: number, highestRating: number) {
   if (count === 0) return "—";
   const average = sum / count;
   const rounded = averageRatingFormat.format(average);
+  const highestRatingLabel = averageRatingFormat.format(highestRating);
   return average < highestRating && rounded === highestRatingLabel
     ? `< ${highestRatingLabel}`
     : rounded;
@@ -65,17 +63,20 @@ type RankingProps = {
 
 export function RankingTable({
   ranked,
+  ratingTime,
   renderName,
   markWinners = true,
   showVoteCount = true,
   details,
 }: {
   ranked: ReturnType<typeof rankDeputies>;
+  ratingTime: number;
   renderName?: RankingProps["renderName"];
   markWinners?: boolean;
   showVoteCount?: boolean;
   details?: ReactNode;
 }) {
+  const highestRating = Math.max(...ratingScoresAt(ratingTime));
   const scrollRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const [overflow, setOverflow] = useState({
@@ -169,7 +170,7 @@ export function RankingTable({
                     </td>
                     <td>{ratingNumber.format(sum)}</td>
                     <td>{ratingNumber.format(warnings)}</td>
-                    <td>{formatAverageRating(sum, count)}</td>
+                    <td>{formatAverageRating(sum, count, highestRating)}</td>
                     {showVoteCount && <td>{ratingNumber.format(count)}</td>}
                   </tr>
                 );
@@ -230,11 +231,13 @@ function RefreshCountdown({
 
 function WeeklyRanking({
   ranked,
+  ratingTime,
   failed,
   empty,
   renderName,
 }: {
   ranked?: ReturnType<typeof rankDeputies>;
+  ratingTime: number;
   failed?: boolean;
   empty: string;
   renderName: NonNullable<RankingProps["renderName"]>;
@@ -249,7 +252,13 @@ function WeeklyRanking({
     );
   }
   if (!ranked.length) return <p role="status">{empty}</p>;
-  return <RankingTable ranked={ranked} renderName={renderName} />;
+  return (
+    <RankingTable
+      ranked={ranked}
+      renderName={renderName}
+      ratingTime={ratingTime}
+    />
+  );
 }
 
 function RankingContent({ term, members, heading, renderName }: RankingProps) {
@@ -393,6 +402,7 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
         {session.ranked ? (
           <RankingTable
             ranked={session.ranked}
+            ratingTime={sessionPeriod?.startsAt ?? currentWeek ?? 0}
             renderName={rankingName}
             markWinners={session.final}
             details={sessionDetails}
@@ -404,6 +414,7 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
       <TabsContent value="weekly" className="assembly-ranking-content">
         <WeeklyRanking
           ranked={totals && rankDeputies(members, totals)}
+          ratingTime={currentWeek ?? 0}
           failed={current.failed}
           empty="Нема посланика за приказ."
           renderName={rankingName}
@@ -413,6 +424,7 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
         {selectedWeek ? (
           <WeeklyRanking
             key={selectedWeek}
+            ratingTime={Number(selectedWeek)}
             ranked={
               archivedTotals &&
               rankDeputies(
@@ -457,6 +469,7 @@ export function RatingRanking(props: RankingProps) {
         </p>
         <RankingTable
           ranked={rankDeputies(members, totals)}
+          ratingTime={weekStart}
           renderName={(id, name) =>
             currentIds.has(id)
               ? (props.renderName ?? memberLink)(id, name)

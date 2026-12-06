@@ -48,6 +48,7 @@ function respond(origin: string, response: RatingResponse) {
     "network-cooldown": 429,
     limited: 429,
     "daily-limit": 429,
+    "score-used": 409,
     challenge: 403,
     invalid: 400,
     unavailable: 503,
@@ -120,7 +121,7 @@ function parseRequest(value: unknown): RatingRequest | null {
   }
   if (
     operation !== "write" ||
-    (score !== null && score !== "warning" && !isRatingScore(score))
+    (score !== null && score !== "warning" && !isRatingScore(score, Date.now()))
   )
     return null;
   if (

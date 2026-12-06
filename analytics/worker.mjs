@@ -1,5 +1,5 @@
 import { votingDay } from "../src/lib/assembly-voting-week.ts";
-import { dailyLimits, validLimits } from "../convex/ratingContract.ts";
+import { ratingLimitsAt, validLimits } from "../convex/ratingContract.ts";
 import { hallPollControlPath } from "../convex/hallPollContract.ts";
 import { DurableObject } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -281,7 +281,7 @@ export class Presence extends DurableObject {
           : undefined;
     return {
       notice: saved?.notice ?? "",
-      limits: saved?.limits ?? dailyLimits,
+      limits: ratingLimitsAt(now, saved?.limits),
       publishedAt: this.ctx.storage.kv.get("publishedAt") ?? null,
       revision: saved?.revision ?? 0,
       siteUsage,
@@ -609,7 +609,7 @@ export class Presence extends DurableObject {
           ...saved,
           notice: current.notice,
           operation: "limits",
-          limits: { vote, warning },
+          limits: { vote, warning, setAt: Date.now() },
         });
         try {
           await this.syncSchedule();

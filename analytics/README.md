@@ -72,8 +72,10 @@ job intact and broadcasts the publication time to connected pages. Failed
 manual requests are never automatically retried. Check the ranking timestamp
 before repeating a request whose outcome is unclear.
 
-Per-window vote and warning limits default to 10 and 5. The owner may set either
-to zero. Changes persist across days and reuse the existing allowance row.
+Per-window grade and warning limits default to 12 and 5 from December 7, 2026
+in Serbian time. Each browser can give each grade from 1 to 12 once per window.
+The owner may set either limit to zero. Changes persist across days and reuse
+the existing allowance row.
 Changing either limit during voting applies it to the counts already spent.
 To extend the same round, leave its start time and set a later end time in
 **Време гласања**, then select **Продужи гласање**. The extension keeps the
