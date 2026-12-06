@@ -29,6 +29,7 @@ export function positionAcrossDoor(
 
 export function createDoorwayView(renderer: THREE.WebGLRenderer) {
   const buffer = new THREE.WebGLRenderTarget(1, 1);
+  buffer.scissorTest = true;
   const viewport = new THREE.Vector2();
   const geometry = new THREE.PlaneGeometry(1, 1);
   const material = new THREE.ShaderMaterial({
@@ -59,10 +60,48 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
   );
   const viewProjection = new THREE.Matrix4();
   const frustum = new THREE.Frustum();
+  const corner = new THREE.Vector4();
+  const openingScissor = new THREE.Vector4();
   const openingClip = new THREE.Plane(new THREE.Vector3(0, 0, -1));
   const clippingPlanes = [openingClip];
   const entrancePlane = new THREE.Plane(new THREE.Vector3(0, 0, -1));
   const entranceHit = new THREE.Vector3();
+
+  function projectOpening(opening: DoorOpening, width: number, height: number) {
+    let left = width;
+    let right = 0;
+    let bottom = height;
+    let top = 0;
+    for (const x of [-opening.width / 2, opening.width / 2]) {
+      for (const y of [opening.floor, opening.floor + opening.height]) {
+        corner.set(x, y, opening.z, 1).applyMatrix4(viewProjection);
+        if (corner.w <= 0) {
+          // The opening crosses the camera plane, where projecting corners is unsafe.
+          openingScissor.set(0, 0, width, height);
+          return true;
+        }
+        const pixelX = ((corner.x / corner.w + 1) * width) / 2;
+        const pixelY = ((corner.y / corner.w + 1) * height) / 2;
+        left = Math.min(left, pixelX);
+        right = Math.max(right, pixelX);
+        bottom = Math.min(bottom, pixelY);
+        top = Math.max(top, pixelY);
+      }
+    }
+    if (right <= 0 || left >= width || top <= 0 || bottom >= height)
+      return false;
+
+    // Include one extra texel for linear filtering at the edge of the doorway.
+    const x = Math.max(0, Math.floor(left) - 1);
+    const y = Math.max(0, Math.floor(bottom) - 1);
+    openingScissor.set(
+      x,
+      y,
+      Math.min(width, Math.ceil(right) + 1) - x,
+      Math.min(height, Math.ceil(top) + 1) - y,
+    );
+    return true;
+  }
 
   return {
     attach(scene: THREE.Scene, opening: DoorOpening): Room {
@@ -106,13 +145,18 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
       )
         return;
 
-      const destination = otherRoom();
       renderer.getDrawingBufferSize(viewport);
       const scale = Math.min(1, 900 / Math.max(viewport.x, viewport.y));
       const width = Math.max(1, Math.round(viewport.x * scale));
       const height = Math.max(1, Math.round(viewport.y * scale));
+      if (!projectOpening(source.opening, width, height)) return;
+
+      const destination = otherRoom();
       if (width !== buffer.width || height !== buffer.height)
         buffer.setSize(width, height);
+      // Shade only across the opening. The full viewport keeps the texture
+      // aligned with the screen coordinates used by the doorway shader.
+      buffer.scissor.copy(openingScissor);
 
       // The half turn matches the two outward-facing doorways and preserves parallax.
       destinationCamera.copy(camera, false);

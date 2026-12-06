@@ -15,6 +15,7 @@ test.beforeEach(async ({ page }) => {
 const outside = new Date(openAt - 3_600_000);
 import { assemblyVotingPaused } from "../../convex/ratingContract";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { gallery, seatingCenterZ } from "../../src/app/institucije/skupstina/chamber-layout";
 import { dismissVotingNotice } from "./voting-notice";
 
 test.beforeEach(dismissVotingNotice);
@@ -683,7 +684,7 @@ test("the Student balcony card opens a seat with walking controls", async ({
   await expect(card).toBeHidden();
   await expect.poll(async () => {
     const [x, y, z] = await eye();
-    return y > 6 && Math.hypot(x, z + 2) < 20.2;
+    return y > 6 && Math.hypot(x, z - seatingCenterZ) < gallery.rows[0];
   }).toBe(true);
   const start = await eye();
   const forward = directions.getByRole("button", { name: "Напред" });
