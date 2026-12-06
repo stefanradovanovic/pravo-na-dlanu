@@ -17,6 +17,7 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CardRatings } from "./card-ratings";
 import { MemberRating } from "./member-rating";
+import { PersonalRatingBoard } from "./personal-rating-board";
 import { DeputyCardArt } from "./deputy-card-art";
 import { balconyGuest, type DeputyCard } from "./deputy-card";
 import { SeatView } from "./seat-view";
@@ -1045,7 +1046,9 @@ export function MemberMap({
             !event.defaultPrevented &&
             !(
               event.target instanceof Element &&
-              event.target.closest("[data-assembly-rating-dialog]")
+              event.target.closest(
+                "[data-assembly-rating-dialog], [data-assembly-board-dialog]",
+              )
             )
           ) {
             event.preventDefault();
@@ -1092,6 +1095,7 @@ export function MemberMap({
               >
                 Ранг-листа
               </Link>
+              {enableSeatView && <PersonalRatingBoard members={members} />}
             </div>
             {controls}
           </div>

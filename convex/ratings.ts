@@ -49,6 +49,7 @@ import {
   validLimits,
   type Allowance,
   type PrivateRating,
+  type RatingBoard,
   type RatingChoice,
   type RatingCooldown,
   type RatingResponse,
@@ -705,6 +706,48 @@ function activeRound(row: Doc<"dailyVoting"> | null, now: number) {
   return { end: periods[index].end, key: row?.roundKeys?.[index] ?? null };
 }
 
+async function readDailyCounter(ctx: QueryCtx, expiresAt: number, key: string) {
+  return {
+    key,
+    row: await ctx.db
+      .query("dailyVoting")
+      .withIndex("by_expiry_key", (q) =>
+        q.eq("expiresAt", expiresAt).eq("key", key),
+      )
+      .unique(),
+  };
+}
+
+function roundPrefix(round: NonNullable<ReturnType<typeof activeRound>>) {
+  return round.key ? "round:" + round.key + ":" : "";
+}
+
+export const privateRatingBoard = internalQuery({
+  args: { credentialHash: v.string(), now: v.number() },
+  returns: v.object({
+    endsAt: v.union(v.number(), v.null()),
+    grades: v.array(v.object({ score: v.number(), memberId: v.string() })),
+  }),
+  handler: async (ctx, { credentialHash, now }): Promise<RatingBoard> => {
+    if (now < singleUseRatingsStart) return { endsAt: null, grades: [] };
+    const round = activeRound(await globalControl(ctx), now);
+    if (!round) return { endsAt: null, grades: [] };
+    const { row } = await readDailyCounter(
+      ctx,
+      votingDay(now).endsAt,
+      roundPrefix(round) + "browser:" + credentialHash,
+    );
+    const scores = row?.usedScores ?? [];
+    // A round that predates the grade rollout can have earlier votes without a grade slot.
+    const members = scores.length ? row?.voted?.slice(-scores.length) : [];
+    const grades = scores.flatMap((score, index) => {
+      const memberId = members?.[index];
+      return memberId ? [{ score, memberId }] : [];
+    });
+    return { endsAt: round.end, grades };
+  },
+});
+
 async function dailyUsage(
   ctx: QueryCtx,
   credentialHash: string,
@@ -718,16 +761,8 @@ async function dailyUsage(
   const round = activeRound(row, now);
   const windowEnd = round?.end ?? expiresAt;
   const legacy = round !== null && round.key === null;
-  const prefix = round?.key ? "round:" + round.key + ":" : "";
-  const read = async (key: string) => ({
-    key,
-    row: await ctx.db
-      .query("dailyVoting")
-      .withIndex("by_expiry_key", (q) =>
-        q.eq("expiresAt", expiresAt).eq("key", key),
-      )
-      .unique(),
-  });
+  const prefix = round ? roundPrefix(round) : "";
+  const read = (key: string) => readDailyCounter(ctx, expiresAt, key);
   const [browser, network, global] = await Promise.all([
     round ? read(prefix + "browser:" + credentialHash) : { key: "", row: null },
     round ? read(prefix + "network:" + networkKey) : { key: "", row: null },

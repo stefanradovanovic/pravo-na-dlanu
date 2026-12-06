@@ -41,15 +41,16 @@ import {
   type RatingChoice,
   type RatingCooldown,
   type RatingKind,
-  type RatingRequest,
   type RatingResponse,
 } from "../../../../convex/ratingContract";
 import type { Member } from "./member-map";
 import { warningPointPenaltyLabel } from "./deputy-ranking";
 import {
+  notifyRatingBoard,
   pausedRanking,
   ratingConfiguration as configuration,
   ratingNumber,
+  ratingRequest,
 } from "./rating-client";
 import { Turnstile } from "./turnstile";
 import { guestCredential, readCredential } from "./guest-credential";
@@ -224,30 +225,6 @@ function dialogRead(
   return response;
 }
 
-async function ratingRequest(
-  endpoint: URL,
-  body: RatingRequest,
-  signal?: AbortSignal,
-): Promise<RatingResponse> {
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  if (signal?.aborted) abort();
-  const timeout = window.setTimeout(abort, 15_000);
-  signal?.addEventListener("abort", abort, { once: true });
-  try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-    return await response.json();
-  } finally {
-    window.clearTimeout(timeout);
-    signal?.removeEventListener("abort", abort);
-  }
-}
-
 function PublishedRating({
   term,
   memberId,
@@ -390,6 +367,7 @@ function RatingChoices({
       request.signal,
     ).catch(() => null);
     request.signal.removeEventListener("abort", cancel);
+    if (response?.status === "ok" && score !== "warning") notifyRatingBoard();
     if (response?.status === "ok" && !request.signal.aborted)
       recordRatingHighlight(
         term,

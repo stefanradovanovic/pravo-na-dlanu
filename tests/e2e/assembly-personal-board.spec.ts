@@ -1,0 +1,214 @@
+import { expect, test } from "@playwright/test";
+import directory from "../../content/assembly-directory.json" with { type: "json" };
+import { assemblyVotingPaused } from "../../convex/ratingContract";
+
+const assemblyPath = "/institucije/skupstina#mapa-poslanika";
+const instant = Date.parse("2026-12-10T15:00:00+01:00");
+const sessionEnd = instant + 120_000;
+const deputy = directory.members.find(({ id }) => id === "1460")!;
+const credentialKey = "assembly-rating-guest";
+
+test("a personal board shows confirmed grades, survives reload, and resets with the round", async ({
+  page,
+  context,
+  hasTouch,
+}) => {
+  test.skip(
+    assemblyVotingPaused || !process.env.ASSEMBLY_DIALOG_FIXTURE,
+    "Requires voting configuration.",
+  );
+  const observer = await context.newPage();
+  if (hasTouch) await observer.setViewportSize({ width: 320, height: 720 });
+  await observer.clock.install({ time: instant });
+  await page.clock.setFixedTime(instant);
+  for (const tab of [page, observer]) {
+    await tab.emulateMedia({ reducedMotion: "reduce" });
+    await tab.routeWebSocket("**/api/assembly-live", () => {});
+    await tab.route("**/api/assembly-time", (route) =>
+      route.fulfill({
+        headers: { "Access-Control-Allow-Origin": "*" },
+        json: {
+          now: instant,
+          schedule: {
+            on: Date.parse("2026-12-10T00:00:00+01:00"),
+            start: 14 * 60,
+            end: 16 * 60,
+            paused: false,
+            windowId: 1,
+          },
+        },
+      }),
+    );
+  }
+  const gradesByBrowser = new Map<
+    string,
+    { score: number; memberId: string }[]
+  >();
+  let writeCount = 0;
+  let boardReads = 0;
+  let roundEnded = false;
+  const headers = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Methods": "OPTIONS,POST",
+  };
+  await context.route("**/assembly-ratings", async (route) => {
+    if (route.request().method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers });
+    const { operation, score, memberId, credential } = route
+      .request()
+      .postDataJSON();
+    const grades = gradesByBrowser.get(credential) ?? [];
+    if (operation === "board") {
+      boardReads++;
+      return route.fulfill({
+        headers,
+        json: {
+          status: "ok",
+          now: roundEnded ? sessionEnd : instant,
+          endsAt: roundEnded ? null : sessionEnd,
+          grades: roundEnded ? [] : grades,
+        },
+      });
+    }
+    if (operation === "write") {
+      if (++writeCount === 1)
+        return route.fulfill({
+          status: 503,
+          headers,
+          json: { status: "unavailable" },
+        });
+      grades.push({ score, memberId });
+      gradesByBrowser.set(credential, grades);
+    }
+    return route.fulfill({
+      headers,
+      json: {
+        status: "ok",
+        rating: {
+          registered: true,
+          score: null,
+          nextVoteAt: null,
+          nextWarningAt: null,
+        },
+        allowance: {
+          limits: { vote: 12, warning: 5 },
+          vote: 12 - grades.length,
+          warning: 5,
+          usedScores: grades.map(({ score }) => score),
+          resetsAt: sessionEnd,
+          full: false,
+        },
+      },
+    });
+  });
+
+  await observer.bringToFront();
+  await Promise.all([
+    observer.waitForResponse("**/api/assembly-time"),
+    observer.goto(assemblyPath),
+  ]);
+  const boardTrigger = observer.getByRole("button", {
+    name: "Моје оцене",
+    exact: true,
+  });
+  const board = observer.getByRole("dialog", {
+    name: "Моје оцене",
+    exact: true,
+  });
+  const slots = board
+    .getByRole("list", { name: "Оцене од 12 до 1" })
+    .getByRole("listitem");
+  const best = slots.first();
+  await boardTrigger.press("Enter");
+  await expect(board).toBeVisible();
+  await expect(slots).toHaveCount(12);
+  await expect(board.getByText("Слободна", { exact: true })).toHaveCount(12);
+  await expect(best).toContainText("Оцена 12");
+  await expect(slots.last()).toContainText("Оцена 1");
+  expect(
+    await observer.evaluate((key) => localStorage.getItem(key), credentialKey),
+  ).toBeNull();
+  expect(boardReads).toBe(0);
+  await observer.keyboard.press("Escape");
+  await expect(board).toBeHidden();
+  await expect(boardTrigger).toBeFocused();
+
+  await page.bringToFront();
+  await Promise.all([
+    page.waitForResponse("**/api/assembly-time"),
+    page.goto(assemblyPath),
+  ]);
+  const credential = await page.evaluate((key) => {
+    const credential = crypto.randomUUID();
+    localStorage.setItem(key, credential);
+    return credential;
+  }, credentialKey);
+  await boardTrigger.click();
+  await expect(board.getByRole("status")).toHaveText("0 од 12 оцена додељено");
+  await page
+    .getByRole("radio", { name: deputy.name, exact: true })
+    .press("Enter");
+  const seat = page.getByRole("dialog", { name: "Поглед са седишта" });
+  const seatBoard = seat.getByRole("button", {
+    name: "Моје оцене",
+    exact: true,
+  });
+  await seatBoard.click();
+  await expect(page.getByRole("dialog", { name: "Моје оцене" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(seat).toBeVisible();
+  await expect(seatBoard).toBeFocused();
+
+  const vote = seat.getByRole("button", { name: "Оцени рад", exact: true });
+  const choices = page.getByRole("dialog", { name: "Оцена рада", exact: true });
+  const grade = choices.getByRole("button", { name: "12", exact: true });
+  await vote.click();
+  await expect(choices.getByText(/Оцене 12\/12 · Опомене 5\/5/)).toBeVisible();
+  await grade.click();
+  await expect(choices.getByRole("alert")).toContainText("Покушајте поново");
+  await expect(best.getByText("Слободна")).toBeVisible();
+  await grade.click();
+  await expect(board.getByRole("status")).toHaveText("1 од 12 оцена додељено");
+  await expect(best.getByText(deputy.name, { exact: true })).toBeVisible();
+  await expect(best.locator("img")).toHaveAttribute(
+    "src",
+    `/assembly/portraits/${deputy.id}.jpg`,
+  );
+  await expect(best.locator("img")).toHaveJSProperty("complete", true);
+  expect(
+    await best
+      .locator("img")
+      .evaluate((image) => (image as HTMLImageElement).naturalWidth),
+  ).toBeGreaterThan(0);
+  await expect(slots.last()).toBeInViewport();
+  expect(await board.evaluate((element) => element.scrollWidth)).toBe(
+    await board.evaluate((element) => element.clientWidth),
+  );
+
+  await page.goto("/institucije/skupstina/rang-lista");
+  await observer.bringToFront();
+  await Promise.all([
+    observer.waitForResponse("**/api/assembly-time"),
+    observer.reload(),
+  ]);
+  await boardTrigger.click();
+  await expect(best).toContainText(deputy.name);
+  expect(
+    await observer.evaluate((key) => localStorage.getItem(key), credentialKey),
+  ).toBe(credential);
+  await page.evaluate(
+    (key) => localStorage.setItem(key, crypto.randomUUID()),
+    credentialKey,
+  );
+  await expect(board.getByRole("status")).toHaveText("0 од 12 оцена додељено");
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+    key: credentialKey,
+    value: credential,
+  });
+  await expect(best).toContainText(deputy.name);
+
+  roundEnded = true;
+  await observer.clock.fastForward(sessionEnd - instant + 100);
+  await expect(board.getByText("Слободна", { exact: true })).toHaveCount(12);
+});

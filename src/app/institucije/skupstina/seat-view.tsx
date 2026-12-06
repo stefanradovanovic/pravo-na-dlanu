@@ -25,6 +25,8 @@ import {
   type RatingKind,
 } from "../../../../convex/ratingContract";
 import { CardRatingActions, PausedVotingNotice } from "./member-rating";
+import type { Member } from "./member-map";
+import { PersonalRatingBoard } from "./personal-rating-board";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
 import { isHallView } from "./use-chamber-view";
@@ -49,7 +51,6 @@ import { RatingRanking } from "./rang-lista/rating-ranking";
 import {
   topDeputiesMessage,
   topRankedDeputies,
-  type RankingMember,
 } from "./deputy-ranking";
 import { useAssemblySnapshot } from "./use-assembly-snapshot";
 import { useVotingWeek } from "./use-voting-week";
@@ -253,7 +254,7 @@ export function SeatView({
   seat: SeatViewSelection;
   rows: number[][];
   occupants: ChamberOccupant[];
-  members: RankingMember[];
+  members: Pick<Member, "id" | "name" | "photoUrl">[];
   term: number;
   onClose: () => void;
   onVisit: (card: ChamberOccupant, animateEntry: boolean) => void;
@@ -1245,6 +1246,7 @@ export function SeatView({
             {state === "ready" && (
               <SeatSearch occupants={occupants} onVisit={visitCard} />
             )}
+            {!inHall && <PersonalRatingBoard members={members} />}
             <Sheet open={rankingOpen} onOpenChange={setRankingOpen}>
               <SheetTrigger render={<Button size="sm" variant="outline" />}>
                 <ListOrdered /> Ранг-листа
