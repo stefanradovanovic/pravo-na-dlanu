@@ -1,3 +1,14 @@
+.ui-dialog.assembly-standings-dialog {
+  padding: calc(var(--space-4) + var(--space-1));
+  font-size: var(--text-body);
+}
+
+@media (max-width: 30rem) {
+  .ui-dialog.assembly-standings-dialog {
+    padding: calc(var(--space-3) + var(--space-1) / 2);
+  }
+}
+
 .assembly-ranking-content,
 .assembly-ranking-wrap {
   display: flex;
@@ -31,30 +42,21 @@
   padding: var(--space-1) 0;
 }
 
-.assembly-ranking-heading,
-.assembly-ranking-meta {
+.assembly-ranking-heading {
   display: grid;
   gap: var(--space-1);
-}
-
-.assembly-ranking-heading {
   flex-shrink: 0;
 }
 
-.assembly-ranking-period {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  min-block-size: 1lh;
-}
-
-.assembly-ranking-period > * {
-  grid-area: 1 / 1;
+.assembly-ranking-countdowns {
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
 }
 
 .assembly-ranking-archive-picker {
   position: relative;
-  justify-self: start;
+  align-self: flex-start;
   gap: var(--space-1);
   min-inline-size: 0;
   max-inline-size: 100%;
@@ -84,10 +86,6 @@
   .assembly-ranking-archive-picker:hover {
     text-decoration: underline;
   }
-}
-
-.assembly-ranking-meta [inert] {
-  visibility: hidden;
 }
 
 .assembly-ranking-wrap {
@@ -130,7 +128,9 @@
 }
 
 .assembly-ranking {
+  --assembly-ranking-divider: var(--border);
   inline-size: 100%;
+  border-block-end: 1px solid var(--assembly-ranking-divider);
   border-collapse: separate;
   border-spacing: 0;
   font-variant-numeric: tabular-nums;
@@ -138,13 +138,26 @@
 
 .assembly-ranking :is(th, td) {
   padding: var(--space-2);
-  border-block-end: 1px solid var(--border);
+  border-block-end: 1px solid var(--assembly-ranking-divider);
   text-align: start;
 }
 
+.assembly-standings-dialog .assembly-ranking,
+.assembly-ranking:has(.assembly-ranking-portrait) {
+  --assembly-ranking-divider: color-mix(
+    in srgb,
+    var(--brand) 18%,
+    var(--border)
+  );
+}
+
+.assembly-standings-dialog .assembly-ranking :is(th, td),
 .assembly-ranking:has(.assembly-ranking-portrait) :is(th, td) {
-  padding-block: var(--space-1);
-  border-block-end-color: color-mix(in srgb, var(--brand) 18%, var(--border));
+  padding-block: calc(var(--space-1) + var(--space-1) / 4);
+}
+
+.assembly-ranking tbody tr:last-child > :is(th, td) {
+  border-block-end-color: transparent;
 }
 
 .assembly-ranking :is(th, td):first-child {

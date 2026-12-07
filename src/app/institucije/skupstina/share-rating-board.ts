@@ -65,7 +65,7 @@ async function boardImage(grades: ShareableGrade[]) {
     context.font = `${name ? 600 : 400} 30px ${ui}`;
     context.fillStyle = name ? "#282824" : "#686b60";
     context.textAlign = "left";
-    context.fillText(name ?? "-", portrait ? 140 : 80, top + 54, 750);
+    context.fillText(name ?? "—", portrait ? 140 : 80, top + 54, 750);
   }
 
   context.font = `600 28px ${ui}`;

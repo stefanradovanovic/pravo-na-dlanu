@@ -401,11 +401,6 @@
 .assembly-seat-ranking .ui-dialog-title {
   padding-inline-end: var(--control-height);
 }
-@media (max-width: 30rem) {
-  .assembly-seat-ranking {
-    padding-inline: var(--space-3);
-  }
-}
 .assembly-walk-controls,
 .assembly-seat-view-footer {
   inset-block-end: 0;

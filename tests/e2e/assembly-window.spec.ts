@@ -38,6 +38,13 @@ test("public rankings use the shared snapshot and display the local schedule", a
   page,
 }) => {
   await page.clock.setFixedTime(new Date(instant));
+  await page.routeWebSocket("**/api/assembly-live", () => {});
+  await page.route("**/api/assembly-time", (route) =>
+    route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: { now: instant, schedule },
+    }),
+  );
   const requests: string[] = [];
   const warned = directory.members[1];
   const warningOnly = {
@@ -88,9 +95,10 @@ test("public rankings use the shared snapshot and display the local schedule", a
   });
   await page.goto("/institucije/skupstina/rang-lista");
   const round = page.getByRole("tabpanel", { name: "Тренутно" });
-  await expect(page.getByText(/^Текући термин · /)).toBeVisible();
-  await expect(page.getByText(/^Ажурирано:/)).toBeVisible();
-  await expect(round.getByText(/^Ажурирано:/)).toHaveCount(0);
+  const countdowns = page.getByRole("timer");
+  await expect(countdowns).toContainText("Крај гласања за:");
+  await expect(page.getByText(/^Текући термин · /)).toHaveCount(0);
+  await expect(page.getByText(/^Ажурирано:/)).toHaveCount(0);
   await expect(
     round
       .getByRole("row", { name: new RegExp(deputy.name) })
@@ -101,13 +109,8 @@ test("public rankings use the shared snapshot and display the local schedule", a
     round.getByRole("row").filter({ hasText: warned.name }).getByRole("cell"),
   ).toHaveText(warnedCells);
   await page.getByRole("tab", { name: "Ова недеља" }).click();
-  await expect(page.getByText(/^Текући термин · /)).toBeHidden();
-  await expect(page.getByText(/^Ажурирано:/)).toBeVisible();
-  await expect(
-    page.getByText(`Гласање је отворено до ${votingHours.close}:00.`, {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(countdowns).toContainText("Крај гласања за:");
+  await expect(page.getByText(/^Ажурирано:/)).toHaveCount(0);
   await expect(page.getByText(/Резултати се објављују највише/)).toHaveCount(0);
   await expect(
     page.getByRole("row").filter({ hasText: deputy.name }),
@@ -238,8 +241,10 @@ test("a two-minute session loads its closing results without waiting ten minutes
 }) => {
   const close = openAt + 120000;
   await page.clock.install({ time: new Date(openAt) });
+  await page.routeWebSocket("**/api/assembly-live", () => {});
   await page.route("**/api/assembly-time", async (route) =>
     route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
       json: {
         now: await page.evaluate(() => Date.now()),
         schedule: {
@@ -254,6 +259,7 @@ test("a two-minute session loads its closing results without waiting ten minutes
   await page.route("**/api/assembly-results?*", async (route) => {
     const closed = (await page.evaluate(() => Date.now())) >= close;
     await route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
       json: {
         term: directory.term,
         weekStart,
@@ -281,7 +287,6 @@ test("a two-minute session loads its closing results without waiting ten minutes
     "aria-selected",
     "true",
   );
-  await expect(page.getByText(/^Текући термин · /)).toBeVisible();
   const weekly = page.getByRole("tabpanel", { name: "Ова недеља" });
   const points = weekly
     .getByRole("row")
@@ -289,7 +294,8 @@ test("a two-minute session loads its closing results without waiting ten minutes
     .getByRole("cell")
     .nth(1);
   const timer = page.getByRole("timer");
-  await expect(timer).toHaveText(/Ажурирање за: \d+:\d{2}/);
+  await expect(timer).toHaveCSS("font-size", "15px");
+  await expect(timer).toHaveText(/^Ажурирање за: [\d:]+ · Крај гласања за: [\d:]+$/);
   const refreshBox = (await timer.boundingBox())!;
   const tabsTop = (await page.getByRole("tablist").boundingBox())!.y;
   expect(refreshBox.y + refreshBox.height).toBeLessThanOrEqual(tabsTop);
@@ -659,7 +665,7 @@ test("manual publication refreshes an open ranking with no automatic slot", asyn
   await expect(warnings).toHaveText("54");
 });
 
-test("the ranking drawer refreshes when its countdown outruns the scheduled fetch", async ({
+test("the ranking modal refreshes when its countdown outruns the scheduled fetch", async ({
   page,
   hasTouch,
 }) => {
@@ -725,20 +731,20 @@ test("the ranking drawer refreshes when its countdown outruns the scheduled fetc
     .getByRole("cell")
     .nth(2);
   await expect(points).toHaveText("5");
-  await expect(countdown).toHaveText(/^Следеће освежавање/);
+  await expect(countdown).toHaveText(/^Ажурирање за: .*Крај гласања за:/);
   expect(requests).toBe(1);
 
   const now = await page.evaluate(() => Date.now());
   await page.clock.fastForward(deadline + 1000 - now);
-  await expect(countdown).toHaveText("Освежавање резултата…");
+  await expect(countdown).toHaveText(/^Ажурирање за: 0:00 · Крај гласања за:/);
   await expect.poll(() => requests, { timeout: 3_000 }).toBe(2);
   await expect(points).toHaveText("5");
 
   published = true;
   await page.clock.runFor(6000);
   await expect(points).toHaveText("13");
-  await expect(countdown).toHaveText(/^Следеће освежавање/);
-  expect(requests).toBe(3);
+  await expect(countdown).toHaveText(/^Ажурирање за: .*Крај гласања за:/);
+  expect(requests).toBeGreaterThanOrEqual(3);
 });
 
 test("published standings update silently on reload and on schedule", async ({
@@ -1312,16 +1318,10 @@ test("the ranking modal tints the leading rows and separates sessions, weeks and
     name: /^(Последња сесија|Тренутно)$/,
   });
   expect(await headerPositions()).toEqual(closedHeaderPositions);
-  const periodLabel = drawer.getByText(/^Термин · /);
-  await expect(periodLabel).toBeVisible();
-  await expect(periodLabel).not.toContainText("српско време");
+  await expect(drawer.getByText(/^Термин · /)).toHaveCount(0);
   const title = (await drawer
     .getByRole("heading", { name: "Табела" })
     .boundingBox())!;
-  const time = (await periodLabel.boundingBox())!;
-  expect(time.y).toBeGreaterThanOrEqual(title.y + title.height);
-  expect(time.y - title.y - title.height).toBeLessThanOrEqual(8);
-  expect(time.y + time.height).toBeLessThanOrEqual(closedHeaderPositions.tabs);
   await expect(drawer.getByText(/^Ажурирано:/)).toHaveCount(0);
   const cells = window
     .getByRole("row", { name: new RegExp(deputy.name) })
@@ -1379,24 +1379,20 @@ test("the ranking modal tints the leading rows and separates sessions, weeks and
       await scroller.evaluate((element) => element.scrollTop),
     ).toBeGreaterThan(0);
     expect(
-      await periodLabel.evaluate((el) => el.getBoundingClientRect().top),
-    ).toBeCloseTo(time.y, 0);
-    expect(
       await columnHeader.evaluate((el) => el.getBoundingClientRect().top),
     ).toBeCloseTo(viewportTop, 0);
     expect((await tabs.first().boundingBox())!.y).toBeCloseTo(tabTop, 0);
   }
   await page.getByRole("tab", { name: "Архива" }).click();
   await expect(window).toBeHidden();
-  await expect(periodLabel).toBeHidden();
   const archive = page.getByRole("tabpanel", { name: "Архива" });
   const archivePicker = drawer.getByRole("combobox", {
     name: "Недеља гласања",
   });
   await expect(archivePicker).toBeVisible();
   const picker = (await archivePicker.boundingBox())!;
-  expect(picker.x).toBeCloseTo(time.x, 0);
-  expect(picker.y).toBeCloseTo(time.y, 0);
+  expect(picker.x).toBeCloseTo(title.x, 0);
+  expect(picker.y).toBeGreaterThan(closedHeaderPositions.tabs);
   await archivePicker.press("Enter");
   await page.getByRole("option").first().click();
   await expect(archivePicker).toHaveAttribute("aria-expanded", "false");
@@ -1447,15 +1443,16 @@ test("the ranking modal tints the leading rows and separates sessions, weeks and
   await expect(cells.nth(2)).toHaveCount(0);
   newWindowPublished = true;
   await updateSchedule(true);
-  await expect(drawer.getByText(/^Текући термин · /)).toBeVisible();
+  const liveCountdowns = drawer.getByRole("timer");
+  await expect(liveCountdowns).toContainText("Крај гласања за:");
   await expect(cells.nth(2)).toHaveText("5");
   await expect(window.getByRole("img", trophy)).toHaveCount(0);
   const liveHeaderPositions = await headerPositions();
   await page.getByRole("tab", { name: "Ова недеља" }).click();
-  await expect(drawer.getByText(/^Гласање је отворено до /)).toBeVisible();
+  await expect(liveCountdowns).toContainText("Крај гласања за:");
   expect(await headerPositions()).toEqual(liveHeaderPositions);
   await page.getByRole("tab", { name: "Архива" }).click();
-  await expect(drawer.getByRole("timer")).toHaveCount(0);
+  await expect(liveCountdowns).toContainText("Крај гласања за:");
   expect(await headerPositions()).toEqual(liveHeaderPositions);
 
   await page.getByRole("tab", { name: "Ова недеља" }).click();

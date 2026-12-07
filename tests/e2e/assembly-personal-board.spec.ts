@@ -128,7 +128,8 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
     "Поена",
   ]);
   await expect(slots).toHaveCount(12);
-  await expect(board.getByText("-", { exact: true })).toHaveCount(12);
+  await expect(boardTable).toHaveCSS("border-bottom-width", "1px");
+  await expect(board.getByText("—", { exact: true })).toHaveCount(12);
   await expect(best.getByRole("cell")).toHaveText("12");
   await expect(best.getByRole("cell")).toHaveCSS("text-align", "center");
   await expect(slots.last().getByRole("cell")).toHaveText("1");
@@ -227,7 +228,7 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   expect(gapBelow).toBeCloseTo(gapAbove, 0);
   await grade.click();
   await expect(choices.getByRole("alert")).toContainText("Покушајте поново");
-  await expect(best.getByText("-", { exact: true })).toBeVisible();
+  await expect(best.getByText("—", { exact: true })).toBeVisible();
   await grade.click();
   await expect(choices).toBeHidden();
   await expect(vote).toBeFocused();
@@ -238,6 +239,10 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   await expect(best.getByText(deputy.name, { exact: true })).toBeVisible();
   await expect(best.getByRole("cell")).toHaveText("12");
   await expect(best.getByRole("rowheader")).toHaveText(deputy.name);
+  expect((await best.boundingBox())!.height).toBeCloseTo(
+    (await slots.last().boundingBox())!.height,
+    0,
+  );
   await expect(best.locator("img")).toHaveAttribute(
     "src",
     `/assembly/portraits/${deputy.id}.jpg`,
@@ -318,5 +323,5 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
 
   roundEnded = true;
   await observer.clock.fastForward(sessionEnd - instant + 100);
-  await expect(board.getByText("-", { exact: true })).toHaveCount(12);
+  await expect(board.getByText("—", { exact: true })).toHaveCount(12);
 });

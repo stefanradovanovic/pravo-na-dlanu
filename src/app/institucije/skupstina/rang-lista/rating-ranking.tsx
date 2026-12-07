@@ -1,6 +1,6 @@
 "use client";
 
-import { useVotingWindow } from "../use-voting-hours";
+import { useVotingWindow, votingNow } from "../use-voting-hours";
 import { useAssemblySnapshot } from "../use-assembly-snapshot";
 import { useLocalStandings } from "../local-standings";
 import { Trophy } from "lucide-react";
@@ -44,17 +44,6 @@ function formatAverageRating(
 const weekDate = new Intl.DateTimeFormat("sr-Cyrl-RS", {
   timeZone: "Europe/Belgrade",
   dateStyle: "medium",
-});
-const localTime = new Intl.DateTimeFormat("sr-Cyrl-RS", {
-  timeZone: "Europe/Belgrade",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-const updateTime = new Intl.DateTimeFormat("sr-Cyrl-RS", {
-  timeZone: "Europe/Belgrade",
-  dateStyle: "short",
-  timeStyle: "short",
 });
 
 type RankingProps = {
@@ -164,36 +153,49 @@ function memberLink(memberId: string, name: string) {
   );
 }
 
-function RefreshCountdown({
-  at,
-  onElapsed,
+function countdown(milliseconds: number) {
+  const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const remainder = String(seconds % 60).padStart(2, "0");
+  if (minutes < 60) return `${minutes}:${remainder}`;
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}:${remainder}`;
+}
+
+function RankingCountdowns({
+  refreshAt,
+  endsAt,
+  refresh,
 }: {
-  at: number;
-  onElapsed?: () => void;
+  refreshAt?: number;
+  endsAt: number;
+  refresh?: () => void;
 }) {
-  const [now, setNow] = useState(Date.now);
+  const [clock, setClock] = useState(() => ({
+    local: Date.now(),
+    voting: votingNow(),
+  }));
   useEffect(() => {
     function tick() {
-      const time = Date.now();
-      setNow(Math.min(time, at));
-      if (time >= at) onElapsed?.();
+      const local = Date.now();
+      setClock({ local, voting: votingNow() });
+      if (refreshAt !== undefined && local >= refreshAt) refresh?.();
     }
     tick();
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
-  }, [at, onElapsed]);
-  const seconds = Math.max(0, Math.ceil((at - now) / 1000));
-  const minutes = Math.floor(seconds / 60);
-  const remaining = `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+  }, [refreshAt, refresh]);
   return (
-    <p role="timer">
-      {seconds ? (
-        <>
-          Ажурирање за: <span className="tabular-nums">{remaining}</span>
-        </>
-      ) : (
-        "Освежавање резултата…"
-      )}
+    <p
+      role="timer"
+      className="assembly-ranking-countdowns ui-dialog-description"
+    >
+      Ажурирање за:{" "}
+      <span className="tabular-nums">
+        {refreshAt === undefined ? "—" : countdown(refreshAt - clock.local)}
+      </span>
+      {" · "}
+      Крај гласања за:{" "}
+      <span className="tabular-nums">{countdown(endsAt - clock.voting)}</span>
     </p>
   );
 }
@@ -247,13 +249,6 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
     <p role="status">{session.message}</p>
   );
   const sessionPeriod = session.period;
-  const weeklyStatus =
-    voting?.open && current.data ? voting.message : undefined;
-  const nextRefreshAt = voting?.open ? current.nextRefreshAt : undefined;
-  const sessionUpdatedAt = voting?.open ? session.updatedAt : undefined;
-  const weeklyUpdatedAt = voting?.open ? current.data?.updatedAt : undefined;
-  const updatedAt = view === "window" ? sessionUpdatedAt : weeklyUpdatedAt;
-  const updateTimeForLayout = updatedAt ?? sessionUpdatedAt ?? weeklyUpdatedAt;
   const firstVotingWeek =
     current.data?.firstWeek ?? current.lastWindow?.firstWeek;
   const options = useMemo(() => {
@@ -273,11 +268,7 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
   }, [firstVotingWeek, currentWeek]);
 
   const selectedWeek = archiveWeek ?? options[0]?.value;
-  const hasPeriodRow = Boolean(sessionPeriod || weeklyStatus || selectedWeek);
-  const hasHeadingDetails =
-    hasPeriodRow ||
-    updateTimeForLayout !== undefined ||
-    nextRefreshAt !== undefined;
+  const votingEndsAt = voting?.open ? voting.until : undefined;
   const archive = useAssemblySnapshot(
     term,
     view === "history" && selectedWeek ? Number(selectedWeek) : undefined,
@@ -296,64 +287,15 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
       onValueChange={setSelectedView}
       className="assembly-ranking-content assembly-ranking-views"
     >
-      {(heading || hasHeadingDetails) && (
+      {(heading || votingEndsAt !== undefined) && (
         <div className="assembly-ranking-heading">
           {heading}
-          {hasHeadingDetails && (
-            <div className="assembly-ranking-meta text-sm text-muted-foreground">
-              {hasPeriodRow && (
-                <div className="assembly-ranking-period">
-                  {sessionPeriod && (
-                    <p inert={view !== "window"}>
-                      {voting?.open ? "Текући термин" : "Термин"} ·{" "}
-                      {weekDate.format(sessionPeriod.startsAt)} ·{" "}
-                      {localTime.format(sessionPeriod.startsAt)}–
-                      {localTime.format(sessionPeriod.endsAt)}
-                    </p>
-                  )}
-                  {weeklyStatus && (
-                    <p inert={view !== "weekly"}>{weeklyStatus}</p>
-                  )}
-                  {view === "history" && selectedWeek && (
-                    <Select
-                      items={options}
-                      value={selectedWeek}
-                      onValueChange={(value) => {
-                        if (value !== null) setArchiveWeek(value);
-                      }}
-                    >
-                      <SelectTrigger
-                        aria-label="Недеља гласања"
-                        className="assembly-ranking-archive-picker"
-                      >
-                        <SelectValue className="min-w-0 truncate" />
-                      </SelectTrigger>
-                      <SelectContent alignItemWithTrigger={false}>
-                        {options.map(({ value, label }) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
-              )}
-              {updateTimeForLayout !== undefined && (
-                <p inert={view === "history" || updatedAt === undefined}>
-                  Ажурирано: {updateTime.format(updateTimeForLayout)}.
-                </p>
-              )}
-              {nextRefreshAt !== undefined && (
-                <div inert={view === "history"}>
-                  <RefreshCountdown
-                    key={nextRefreshAt}
-                    at={nextRefreshAt}
-                    onElapsed={current.refreshIfDue}
-                  />
-                </div>
-              )}
-            </div>
+          {votingEndsAt !== undefined && (
+            <RankingCountdowns
+              endsAt={votingEndsAt}
+              refreshAt={current.nextRefreshAt}
+              refresh={current.refreshIfDue}
+            />
           )}
         </div>
       )}
@@ -391,6 +333,29 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
         />
       </TabsContent>
       <TabsContent value="history" className="assembly-ranking-content">
+        {selectedWeek && (
+          <Select
+            items={options}
+            value={selectedWeek}
+            onValueChange={(value) => {
+              if (value !== null) setArchiveWeek(value);
+            }}
+          >
+            <SelectTrigger
+              aria-label="Недеља гласања"
+              className="assembly-ranking-archive-picker"
+            >
+              <SelectValue className="min-w-0 truncate" />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {options.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         {selectedWeek ? (
           <WeeklyRanking
             key={selectedWeek}

@@ -1274,7 +1274,7 @@ export function SeatView({
                 <span>Табела</span>
               </DialogTrigger>
               <DialogContent
-                className="assembly-seat-ranking"
+                className="assembly-standings-dialog assembly-seat-ranking"
                 initialFocus="content"
               >
                 {inHall ? (

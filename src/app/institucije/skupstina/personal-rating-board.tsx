@@ -201,8 +201,13 @@ function BoardSlots({
                   </span>
                 ) : (
                   <>
-                    <span className="assembly-board-empty" aria-hidden="true">
-                      -
+                    <span
+                      className="assembly-ranking-person"
+                      aria-hidden="true"
+                    >
+                      <span className="assembly-ranking-portrait assembly-board-empty">
+                        —
+                      </span>
                     </span>
                     {board?.checked && (
                       <span className="sr-only">Слободна оцена</span>
@@ -257,7 +262,7 @@ export function PersonalRatingBoard({
         <span>{chamber ? "Оцене" : "Моје оцене"}</span>
       </DialogTrigger>
       <DialogContent
-        className="assembly-board-dialog"
+        className="assembly-standings-dialog assembly-board-dialog"
         data-assembly-board-dialog=""
         initialFocus="content"
         finalFocus={() => trigger.current}
