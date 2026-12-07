@@ -24,6 +24,9 @@ export const pollOption = v.object({
   portraitId: v.optional(v.id("_storage")),
 });
 export const pollFields = {
+  openedAt: v.optional(v.number()),
+  endsAt: v.optional(v.number()),
+  scheduledAt: v.optional(v.number()),
   revision: v.number(),
   question: v.string(),
   ticker: v.string(),
@@ -50,7 +53,16 @@ export const adminState = v.object({
 const adminTarget = { pollId: v.string(), revision: v.number() };
 export const adminCommand = v.union(
   v.object({
+    ...adminTarget,
+    operation: v.literal("schedule"),
+    endsAt: v.optional(v.number()),
+    scheduledAt: v.union(v.number(), v.null()),
+  }),
+  v.object({
     operation: v.literal("create"),
+    timing: v.optional(
+      v.object({ scheduledAt: v.number(), endsAt: v.number() }),
+    ),
     question: v.string(),
     ticker: v.string(),
     options: v.array(

@@ -84,12 +84,23 @@ export type HallPoll = {
   winnerIds: string[];
   refreshMinutes: number;
   refreshedAt: number | null;
+  openedAt?: number;
+  endsAt?: number;
+  scheduledAt?: number;
   nextRefreshAt: number | null;
 };
 
 export type HallPollCommand =
   | {
+      operation: "schedule";
+      pollId: string;
+      revision: number;
+      endsAt?: number;
+      scheduledAt: number | null;
+    }
+  | {
       operation: "create";
+      timing?: { scheduledAt: number; endsAt: number };
       question: string;
       ticker: string;
       options: HallPollOptionInput[];

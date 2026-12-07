@@ -104,6 +104,26 @@ export function windows(s: Schedule, time: number) {
   return result;
 }
 export function statusAt(s: Schedule, now: number) {
+  if (s.on && s.on > now) {
+    const date = new Intl.DateTimeFormat("sr-Cyrl-RS", {
+      timeZone: "Europe/Belgrade",
+      dateStyle: "medium",
+    }).format(s.on);
+    return {
+      open: false,
+      paused: s.paused,
+      scheduled: !s.paused,
+      finished: false,
+      until: s.on,
+      message:
+        (s.paused ? "Паузирано" : "Заказано") +
+        " · " +
+        date +
+        " · " +
+        period(s) +
+        " · српско време",
+    };
+  }
   const day = votingDay(now),
     next =
       s.on === day.startsAt
@@ -160,6 +180,10 @@ export function nextSlot(
   after: number,
   used: number,
 ): number | null {
+  if (s.on && s.on > after) {
+    after = s.on;
+    used = 0;
+  }
   const fixedMinutes = fixedRefreshMinutes(s);
   if (
     s.paused ||

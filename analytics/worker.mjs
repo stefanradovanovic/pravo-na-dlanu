@@ -1,6 +1,9 @@
 import { votingDay } from "../src/lib/assembly-voting-week.ts";
 import { ratingLimitsAt, validLimits } from "../convex/ratingContract.ts";
-import { hallPollControlPath, pollRequestLimit } from "../convex/hallPollContract.ts";
+import {
+  hallPollControlPath,
+  pollRequestLimit,
+} from "../convex/hallPollContract.ts";
 import { DurableObject } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import html from "./dashboard.html";
@@ -73,7 +76,10 @@ export async function route(request, env, authorize = allowed) {
       return new Response(null, { status: 413, headers });
     const body =
       request.method === "GET"
-        ? JSON.stringify({ operation: "list", room: searchParams.get("room") ?? undefined })
+        ? JSON.stringify({
+            operation: "list",
+            room: searchParams.get("room") ?? undefined,
+          })
         : await request.text();
     if (new TextEncoder().encode(body).byteLength > pollRequestLimit)
       return new Response(null, { status: 413, headers });
@@ -217,6 +223,41 @@ export class Presence extends DurableObject {
     )
       this.broadcast();
   }
+  async advanceCalendar() {
+    const kv = this.ctx.storage.kv;
+    const now = Date.now();
+    const current = this.settings(now);
+    if (kv.get("pending")) {
+      await this.ctx.storage.setAlarm(now + 15000);
+      return;
+    }
+    if (!current.queue.length) return;
+    const end =
+      current.schedule.on &&
+      windows(current.schedule, current.schedule.on).at(-1)?.end;
+    if (end > now) {
+      await this.ctx.storage.setAlarm(end);
+      return;
+    }
+    const remaining = current.queue.filter(
+      (item) => windows(item, item.on).at(-1)?.end > now,
+    );
+    const [next, ...queue] = remaining;
+    if (!next) {
+      kv.delete("queue");
+      return;
+    }
+    const revision = current.revision + 1;
+    kv.put("pending", {
+      revision,
+      notice: current.notice,
+      limits: current.limits,
+      queue,
+      schedule: { ...next, revision },
+    });
+    await this.ctx.storage.setAlarm(now + 15000);
+    await this.syncSchedule();
+  }
   async syncPendingSchedule() {
     // Retire undated schedules and cancel any recurring publication job.
     if (
@@ -249,16 +290,22 @@ export class Presence extends DurableObject {
           revision,
           operation: "refresh-cadence",
           schedule: {
-            on, start, end, paused, revision,
+            on,
+            start,
+            end,
+            paused,
+            revision,
             publicationInterval: extendedRefreshMinutes,
           },
         });
       }
     }
+
     if (this.ctx.storage.kv.get("pending"))
       await this.syncSchedule().catch(() =>
         console.error("Voting schedule synchronization pending"),
       );
+    await this.advanceCalendar();
   }
   settings(now = Date.now()) {
     const saved = this.ctx.storage.kv.get("settings");
@@ -280,6 +327,7 @@ export class Presence extends DurableObject {
           ? legacyFullUntil
           : undefined;
     return {
+      queue: this.ctx.storage.kv.get("queue") ?? [],
       notice: saved?.notice ?? "",
       limits: ratingLimitsAt(now, saved?.limits),
       publishedAt: this.ctx.storage.kv.get("publishedAt") ?? null,
@@ -476,7 +524,12 @@ export class Presence extends DurableObject {
     if (validSiteUsage(siteUsage)) this.cacheSiteUsage(siteUsage);
     const { revision, notice, limits } = pending;
     this.ctx.storage.kv.put("settings", { revision, notice, limits, schedule });
+    if (pending.queue) this.ctx.storage.kv.put("queue", pending.queue);
     this.ctx.storage.kv.delete("pending");
+    if (this.ctx.storage.kv.get("queue")?.length) {
+      const end = schedule.on && windows(schedule, schedule.on).at(-1)?.end;
+      await this.ctx.storage.setAlarm(Math.max(Date.now() + 1, end || 0));
+    }
     this.broadcast();
     return applied;
   }
@@ -566,11 +619,51 @@ export class Presence extends DurableObject {
       if (!validSchedule(data.schedule))
         return new Response(null, { status: 400 });
       const revision = current.revision + 1;
+      let queue = current.queue;
+      if (data.operation === "calendar") {
+        if (!Array.isArray(data.calendar))
+          return new Response(null, { status: 400 });
+        const items = [];
+        for (const item of data.calendar) {
+          if (
+            !validSchedule(item) ||
+            item.on < votingDay(Date.now()).startsAt ||
+            item.on > 253402214400000 ||
+            votingDay(item.on).startsAt !== item.on ||
+            windows(item, item.on).length !== 1 ||
+            windows(item, item.on)[0].end <= Date.now()
+          )
+            return new Response(null, { status: 400 });
+          const { on, start, end, paused } = item;
+          items.push({ on, start, end, paused });
+        }
+        items.sort((a, b) => a.on - b.on || a.start - b.start);
+        if (
+          items.some(
+            (item, i) =>
+              i && item.on === items[i - 1].on && item.start < items[i - 1].end,
+          )
+        )
+          return new Response(null, { status: 409 });
+        data.schedule = items[0] ?? {
+          ...current.schedule,
+          on: 0,
+          paused: false,
+        };
+        queue = items.slice(1);
+      }
       const { on, start, end, paused } = data.schedule;
+      if (
+        queue.length &&
+        (on > queue[0].on || (on === queue[0].on && end > queue[0].start))
+      )
+        return new Response(null, { status: 409 });
       if (
         on !== current.schedule.on &&
         on !== 0 &&
-        on !== votingDay(Date.now()).startsAt
+        (on < votingDay(Date.now()).startsAt ||
+          on > 253402214400000 ||
+          votingDay(on).startsAt !== on)
       )
         return new Response(null, { status: 409 });
       const saved = {
@@ -649,15 +742,20 @@ export class Presence extends DurableObject {
       ) {
         this.ctx.storage.kv.put("pending", {
           ...saved,
+          queue,
           schedule: { on, start, end, paused, revision },
         });
+        await this.ctx.storage.setAlarm(Date.now() + 15000);
         try {
           await this.syncSchedule();
         } catch {
           return new Response(null, { status: 503 });
         }
       } else {
+        if (data.operation === "calendar")
+          this.ctx.storage.kv.put("queue", queue);
         this.ctx.storage.kv.put("settings", saved);
+        await this.advanceCalendar();
         this.broadcast();
       }
       return Response.json(
@@ -713,6 +811,7 @@ export class Presence extends DurableObject {
     this.webSocketClose(socket);
   }
   async alarm() {
+    await this.syncPendingSchedule();
     // Let previously collected visitor reports expire on their original schedule.
     const sql = this.ctx.storage.sql;
     if (
@@ -725,7 +824,12 @@ export class Presence extends DurableObject {
       return;
     sql.exec("DELETE FROM recent WHERE at <= ?", Date.now() - 1800000);
     if (sql.exec("SELECT 1 FROM recent LIMIT 1").toArray().length)
-      await this.ctx.storage.setAlarm(Date.now() + 300000);
+      await this.ctx.storage.setAlarm(
+        Math.min(
+          (await this.ctx.storage.getAlarm()) ?? Infinity,
+          Date.now() + 300000,
+        ),
+      );
   }
 }
 export default worker;

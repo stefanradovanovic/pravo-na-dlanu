@@ -1,4 +1,8 @@
-import { assemblyVotingWeek, votingDay } from "../src/lib/assembly-voting-week";
+import {
+  assemblyVotingWeek,
+  votingDay,
+  votingDate,
+} from "../src/lib/assembly-voting-week";
 import { snapshotUrl } from "../src/lib/assembly-snapshot-url";
 import { term } from "../content/assembly-directory.json";
 import { dailyLimits, validLimits } from "../convex/ratingContract";
@@ -10,7 +14,7 @@ import {
   FieldLabel,
 } from "../src/components/ui/field";
 import { Input } from "../src/components/ui/input";
-import { TimeInput } from "../src/components/ui/time-input";
+import { Calendar, ScheduleFields, slotFrom } from "./schedule";
 import { validSiteLimit } from "../src/lib/site-voting-usage";
 import {
   clock,
@@ -21,7 +25,7 @@ import {
   publicationLimit,
   statusAt,
   validRefreshMinutes,
-  validSchedule,
+  windows,
 } from "../src/lib/live-voting";
 
 const refreshTime = new Intl.DateTimeFormat("sr-Cyrl-RS", {
@@ -36,7 +40,7 @@ const votingCount = new Intl.NumberFormat("sr-Cyrl-RS");
 function NextRefresh({ schedule, now }) {
   const [next, setNext] = useState(schedule.next);
   const today = votingDay(now).startsAt;
-  const active = schedule.on === today && !schedule.paused;
+  const active = schedule.on >= today && !schedule.paused;
   const due = active && Number.isSafeInteger(next) && next <= now;
   const retryMinute = due ? Math.floor(now / 60000) : null;
   const revision = schedule.revision;
@@ -71,6 +75,7 @@ function NextRefresh({ schedule, now }) {
   let label = "Није заказано";
   if (
     !fixedRefreshMinutes(schedule) &&
+    schedule.on === today &&
     schedule.day === today &&
     schedule.used >= publicationLimit
   )
@@ -134,11 +139,6 @@ function RefreshInterval({ settings, busy, save }) {
     </form>
   );
 }
-function minutes(value) {
-  if (value === null) return NaN;
-  const [h, m] = value.split(":").map(Number);
-  return h * 60 + m;
-}
 function ControlCard({ id, title, description, feedback, children }) {
   return (
     <section
@@ -161,103 +161,119 @@ function ControlCard({ id, title, description, feedback, children }) {
 function Hours({ settings, busy, save, feedback }) {
   const live = settings.schedule;
   const today = votingDay(settings.now).startsAt;
-  const scheduled = live.on === today;
+  const slots = [live, ...(settings.queue ?? [])].filter(
+    (s) => s.on && windows(s, s.on).at(-1)?.end > settings.now,
+  );
+  const id = (s) => [s.on, s.start, s.end].join("-");
+  const [selected, select] = useState(null);
   const [edit, setEdit] = useState(null);
+  const target =
+    selected === "new"
+      ? null
+      : (slots.find((s) => id(s) === selected) ?? slots[0]);
+  const source = target ?? live;
   const form = edit ?? {
-    start: clock(live.start),
-    end: clock(live.end % 1440),
+    date: votingDate(target?.on ?? today),
+    start: clock(source.start),
+    end: clock(source.end % 1440),
   };
-  const schedule = {
-    start: minutes(form.start),
-    end: form.end === "00:00" ? 1440 : minutes(form.end),
-    on: today,
-    paused: scheduled && live.paused,
+  const parsed = slotFrom(form);
+  const schedule = parsed && {
+    ...parsed.slot,
+    paused: target?.paused ?? false,
   };
-  const valid = validSchedule(schedule);
-  const incomplete = form.start === null || form.end === null;
-  const invalidEnd = !incomplete && !valid;
-  const changed =
-    !scheduled || schedule.start !== live.start || schedule.end !== live.end;
-  const extending = valid && extendsVotingSchedule(live, schedule);
-  const state = statusAt(live, settings.now);
+  const others = slots.filter((s) => s !== target);
+  const overlap =
+    schedule &&
+    others.some(
+      (s) =>
+        s.on === schedule.on &&
+        s.start < schedule.end &&
+        schedule.start < s.end,
+    );
+  const extending =
+    schedule && target === live && extendsVotingSchedule(live, schedule);
+  const valid =
+    schedule &&
+    parsed.end > settings.now &&
+    schedule.on >= today &&
+    !overlap &&
+    (!target || id(schedule) !== id(target));
+  function choose(key) {
+    select(key);
+    setEdit(null);
+  }
+  async function update(calendar, next = null) {
+    if (await save({ ...settings, operation: "calendar", calendar }))
+      choose(next);
+  }
+  const items = slots.map((s) => {
+    const ranges = windows(s, s.on);
+    return {
+      id: id(s),
+      start: ranges[0].start,
+      end: ranges.at(-1).end,
+      title: "Гласање",
+      paused: s.paused,
+      slot: s,
+    };
+  });
   return (
-    <ControlCard
-      id="hours"
-      title="Време гласања"
-      description="Термин важи само данас · српско време"
-      feedback={feedback}
-    >
+    <ControlCard id="hours" title="Време гласања" feedback={feedback}>
       <p className="dashboard-inset" role="status">
         {settings.pending
           ? "Чекамо потврду система за гласање."
-          : state.message}
+          : statusAt(live, settings.now).message}
       </p>
-      {scheduled && (
-        <div className="line">
-          <Button
-            type="button"
-            variant={live.paused ? "default" : "outline"}
-            disabled={busy}
-            onClick={() =>
-              save({
-                ...settings,
-                schedule: { ...live, paused: !live.paused },
-              })
-            }
-          >
-            {live.paused ? "Настави по распореду" : "Паузирај гласање"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={() =>
-              save({
-                ...settings,
-                schedule: { ...live, on: 0, paused: false },
-              })
-            }
-          >
-            Уклони термин
-          </Button>
-        </div>
+      <Calendar
+        items={items}
+        now={settings.now}
+        busy={busy}
+        edit={(item) => choose(item.id)}
+        remove={(item) => update(slots.filter((s) => s !== item.slot))}
+      />
+      {slots.length > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy}
+          onClick={() => choose("new")}
+        >
+          Нови термин
+        </Button>
       )}
       <form
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          if (valid && changed && (await save({ ...settings, schedule })))
-            setEdit(null);
+          if (valid) update([...others, schedule], id(schedule));
         }}
       >
-        <div className="dashboard-field-pair">
-          {["start", "end"].map((k) => (
-            <Field key={k}>
-              <FieldLabel>{k === "start" ? "Почетак" : "Крај"}</FieldLabel>
-              <TimeInput
-                hourCycle={24}
-                locale="sr-Cyrl-RS"
-                required
-                value={form[k]}
-                disabled={busy}
-                aria-invalid={k === "end" && invalidEnd ? true : undefined}
-                aria-describedby="voting-time-help"
-                onValueChange={(value) => setEdit({ ...form, [k]: value })}
-              />
-            </Field>
-          ))}
-        </div>
-        <p id="voting-time-help" data-invalid={invalidEnd || undefined}>
-          {incomplete
-            ? "Унесите почетак и крај термина."
-            : invalidEnd
-              ? "Крај мора бити после почетка истог дана или у поноћ."
-              : extending
-                ? "Досадашњи гласови, опомене и искоришћени лимити остају у истом термину."
-                : "Крај у 00:00 означава поноћ на крају дана."}
-        </p>
+        <h3>{target ? "Измена термина" : "Нови термин"}</h3>
+        <ScheduleFields
+          form={form}
+          change={setEdit}
+          busy={busy}
+          now={settings.now}
+        />
+        {parsed && parsed.end <= settings.now && (
+          <p role="alert">Изаберите термин који се још није завршио.</p>
+        )}
+        {overlap && <p role="alert">Термин се преклапа са другим гласањем.</p>}
+        {extending && (
+          <p>
+            Досадашњи гласови, опомене и искоришћени лимити остају у истом
+            термину.
+          </p>
+        )}
         <div className="line dashboard-actions">
-          <Button type="submit" disabled={busy || !valid || !changed}>
-            {extending ? "Продужи гласање" : "Закажи за данас"}
+          <Button type="submit" disabled={busy || !valid}>
+            {extending
+              ? "Продужи гласање"
+              : target
+                ? "Сачувај термин"
+                : schedule?.on === today
+                  ? "Закажи за данас"
+                  : "Закажи гласање"}
           </Button>
           {edit && (
             <Button type="button" variant="ghost" onClick={() => setEdit(null)}>
@@ -266,6 +282,31 @@ function Hours({ settings, busy, save, feedback }) {
           )}
         </div>
       </form>
+      {target && (
+        <div className="line">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              update(
+                [...others, { ...target, paused: !target.paused }],
+                id(target),
+              )
+            }
+          >
+            {target.paused ? "Настави по распореду" : "Паузирај гласање"}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => update(others)}
+          >
+            Уклони термин
+          </Button>
+        </div>
+      )}
     </ControlCard>
   );
 }
@@ -429,7 +470,7 @@ function Limits({ settings, busy, save, feedback }) {
     </ControlCard>
   );
 }
-export function Controls({ settings }) {
+export function Controls({ settings, section }) {
   const [draft, setDraft] = useState(null);
   const [saving, setBusy] = useState(false);
   const [activity, setActivity] = useState(null);
@@ -497,8 +538,13 @@ export function Controls({ settings }) {
     }
   }
   return (
-    <div className="dashboard-controls">
+    <div className="dashboard-controls" data-section={section}>
       <Hours
+        key={[
+          settings.schedule.on,
+          settings.schedule.start,
+          settings.schedule.end,
+        ].join("-")}
         settings={settings}
         busy={busy}
         save={(value) => save("hours", value)}

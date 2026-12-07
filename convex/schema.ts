@@ -11,6 +11,7 @@ export default defineSchema({
     room: v.optional(v.literal("office")),
   })
     .index("by_status_and_next_refresh_at", ["status", "nextRefreshAt"])
+    .index("by_room_and_schedule", ["room", "scheduledAt"])
     .index("by_room", ["room"]),
   hallPollTotals: defineTable({
     pollId: v.id("hallPolls"),

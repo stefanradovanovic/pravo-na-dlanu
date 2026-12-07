@@ -114,7 +114,7 @@ try {
         body: outputFiles[0].text,
       }),
     );
-    await dashboard.goto(admin);
+    await dashboard.goto(admin+"#site-usage");
     const section = dashboard.locator("#site-usage");
     const limitInput = section.getByLabel("Заједнички лимит оцена и опомена");
     const saveCap = section.getByRole("button", {
@@ -146,6 +146,7 @@ try {
     await expect(modal).toContainText("лимит оцена и опомена за овај термин");
 
     async function updateCap(limit, remaining) {
+      await dashboard.getByRole("link",{name:"Лимит сајта"}).click();
       await limitInput.fill(String(limit));
       await saveCap.click();
       await expect(section.locator("dd")).toHaveText([
@@ -164,6 +165,7 @@ try {
     await confirm({ ...counts, vote: 3000, confirmedAt: Date.now() });
     await expect(balcony).toHaveText("Гласање је отворено до 00:00.");
 
+    await dashboard.getByRole("link",{name:"Време гласања"}).click();
     await dashboard.getByRole("button", { name: "Паузирај гласање" }).click();
     await expect(
       dashboard.getByRole("button", { name: "Настави по распореду" }),
@@ -173,6 +175,7 @@ try {
     await expect(modal).toContainText("Гласање је привремено паузирано.");
     await expect(vote).toHaveCount(0);
     await expect(warning).toHaveCount(0);
+    await dashboard.getByRole("link",{name:"Време гласања"}).click();
     await dashboard.getByRole("button", { name: "Уклони термин" }).click();
     await expect(limitInput).toBeDisabled();
     await dashboard.getByRole("button", { name: "Закажи за данас" }).click();

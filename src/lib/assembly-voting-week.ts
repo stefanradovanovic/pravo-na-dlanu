@@ -32,6 +32,25 @@ export function votingDay(timestamp: number) {
   };
 }
 
+export function votingDate(timestamp: number) {
+  return new Date(belgradeTimeAsUtc(timestamp)).toISOString().slice(0, 10);
+}
+
+export function votingMidnight(date: string) {
+  const noon = Date.parse(date + "T12:00Z");
+  return Number.isFinite(noon) && votingDate(noon) === date
+    ? votingDay(noon).startsAt
+    : NaN;
+}
+
+// Choose the first occurrence during the autumn clock change. Reject skipped minutes.
+export function votingInstant(value: string) {
+  const wall = Date.parse(value + ":00Z");
+  return [wall - 7200000, wall - 3600000].find(
+    (t) => Number.isFinite(t) && belgradeTimeAsUtc(t) === wall,
+  );
+}
+
 export function assemblyVotingWeek(timestamp: number) {
   const localDate = Math.floor(belgradeTimeAsUtc(timestamp) / dayMs) * dayMs;
   const daysSinceMonday = (new Date(localDate).getUTCDay() + 6) % 7;

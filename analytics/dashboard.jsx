@@ -5,12 +5,18 @@ import {
   ChartNoAxesColumnIncreasing,
   Clock,
   Gauge,
-  LayoutDashboard,
   Megaphone,
   Scale,
   Users,
   Vote,
 } from "lucide-react";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "../src/components/ui/select";
 import { buttonVariants } from "../src/components/ui/button";
 import { votingDay } from "../src/lib/assembly-voting-week";
 import { period, statusAt } from "../src/lib/live-voting";
@@ -21,55 +27,53 @@ const number = new Intl.NumberFormat("sr-Cyrl-RS");
 const analyticsUrl =
   "https://analytics.google.com/analytics/web/#/a335039124p567197254/realtime/pages";
 const sections = [
-  { id: "overview", label: "Преглед", icon: LayoutDashboard },
   { id: "hours", label: "Време гласања", icon: Clock },
-  { id: "publish", label: "Резултати Велике сале", icon: ChartNoAxesColumnIncreasing },
+  {
+    id: "publish",
+    label: "Резултати",
+    icon: ChartNoAxesColumnIncreasing,
+  },
   { id: "site-usage", label: "Лимит сајта", icon: Gauge },
   { id: "limits", label: "Лимити по кориснику", icon: Users },
   { id: "message", label: "Обавештење", icon: Megaphone },
-  { id: "hall-polls", label: "Анкете у холу", icon: Vote },
-  { id: "office-polls", label: "Анкете у кабинету", icon: Vote },
 ];
 
-function Sidebar({ ready }) {
-  const [section, setSection] = useState(() => location.hash.slice(1));
-  useEffect(() => {
-    const onHashChange = () => setSection(location.hash.slice(1));
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
-
+const rooms = [
+  { id: "hours", label: "Велика сала", icon: Scale },
+  { id: "hall-polls", label: "Централни хол", icon: Users },
+  { id: "office-polls", label: "Кабинет председника", icon: Vote },
+];
+const roomOptions = rooms.map(({ id, label }) => ({ value: id, label }));
+function navigate(id) {
+  if (location.hash === "#" + id) return;
+  history.pushState(null, "", "#" + id);
+  window.dispatchEvent(new Event("hashchange"));
+}
+function Navigation({ items, active, label }) {
   return (
-    <aside className="dashboard-sidebar">
-      <div className="dashboard-brand">
-        <span className="dashboard-brand-mark">
-          <Scale size={19} />
-        </span>
-        <span>
-          <strong>Право на длану</strong>
-          <small>Администрација</small>
-        </span>
-      </div>
-      <nav aria-label="Одељци контролне табле">
-        <ul>
-          {(ready ? sections : sections.slice(0, 1)).map(
-            ({ id, label, icon: Icon }) => (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  aria-current={
-                    (section || "overview") === id ? "location" : undefined
-                  }
-                >
-                  <Icon size={17} aria-hidden="true" />
-                  {label}
-                </a>
-              </li>
-            ),
-          )}
-        </ul>
-      </nav>
-    </aside>
+    <nav aria-label={label} className="dashboard-nav">
+      {items.map(({ id, label, icon: Icon }) => (
+        <a
+          key={id}
+          href={"#" + id}
+          onClick={(event) => {
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            event.preventDefault();
+            navigate(id);
+          }}
+          aria-current={active === id ? "location" : undefined}
+        >
+          <Icon size={16} aria-hidden="true" />
+          {label}
+        </a>
+      ))}
+    </nav>
   );
 }
 
@@ -106,7 +110,9 @@ function Overview({ settings, viewers, viewerStatus }) {
         ? "Отворено"
         : state.paused
           ? "Паузирано"
-          : "Затворено";
+          : state.scheduled
+            ? "Заказано"
+            : "Затворено";
 
   return (
     <dl className="dashboard-metrics">
@@ -125,7 +131,7 @@ function Overview({ settings, viewers, viewerStatus }) {
         </a>
       </Metric>
       <Metric
-        label="Гласање данас"
+        label="Гласање"
         value={votingStatus}
         description={
           settings?.pending
@@ -133,7 +139,7 @@ function Overview({ settings, viewers, viewerStatus }) {
             : scheduled
               ? `${period(settings.schedule)} · српско време`
               : settings
-                ? "Нема заказаног термина."
+                ? state.message
                 : "Учитавање распореда…"
         }
         icon={Vote}
@@ -216,6 +222,11 @@ function Dashboard() {
   const [stale, setStale] = useState(false);
   const viewers = useSiteViewers();
   const ready = Boolean(settings);
+  const [hash, setHash] = useState(() => location.hash.slice(1));
+  const section = [...sections, ...rooms].some((item) => item.id === hash)
+    ? hash
+    : "hours";
+  const room = rooms.find((item) => item.id === section) ?? rooms[0];
 
   useEffect(() => {
     let busy = false;
@@ -261,33 +272,69 @@ function Dashboard() {
   }, []);
 
   useEffect(() => {
-    if (ready && location.hash) {
-      document.getElementById(location.hash.slice(1))?.scrollIntoView();
-    }
-  }, [ready]);
-
+    const change = () => setHash(location.hash.slice(1));
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
   return (
     <div className="dashboard-shell">
-      <Sidebar ready={ready} />
+      <aside className="dashboard-sidebar">
+        <div className="dashboard-brand">
+          <Scale size={20} />
+          <strong>Право на длану</strong>
+        </div>
+        <div className="room-picker">
+          <span>Просторија</span>
+          <Select
+            value={room.id}
+            items={roomOptions}
+            onValueChange={(id) => {
+              if (id) navigate(id);
+            }}
+          >
+            <SelectTrigger aria-label="Просторија">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {rooms.map(({ id, label }) => (
+                <SelectItem key={id} value={id}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </aside>
       <main className="dashboard-main" id="overview">
-        <h1>Контролна табла</h1>
-        <p className="dashboard-intro">
-          Посете сајту и управљање гласањем у Скупштини.
-        </p>
-        <Overview settings={settings} {...viewers} />
+        <p>Контролна табла</p>
+        <h1>{room.label}</h1>
+        {room.id === "hours" && (
+          <>
+            <Navigation
+              items={sections}
+              active={section}
+              label="Одељци контролне табле"
+            />
+          </>
+        )}
         {stale && (
           <p className="dashboard-alert" role="status">
             Веза је прекинута. Подешавања могу бити застарела. Покушавамо
             поново.
           </p>
         )}
-        {ready ? (
-          <Controls settings={settings} />
+        {room.id !== "hours" ? (
+          <HallPollControls
+            serverNow={settings?.now}
+            key={room.id}
+            room={room.id === "office-polls" ? "office" : "hall"}
+          />
+        ) : ready ? (
+          <Controls settings={settings} section={section} />
         ) : (
           !stale && <p role="status">Учитавање подешавања…</p>
         )}
-        <HallPollControls />
-        <HallPollControls room="office" />
+        {room.id === "hours" && <Overview settings={settings} {...viewers} />}
       </main>
     </div>
   );

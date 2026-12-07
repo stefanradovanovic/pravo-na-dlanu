@@ -53,6 +53,9 @@ function publication(ctx: QueryCtx, room: PollRoom) {
 async function asPublic(ctx: QueryCtx, poll: Doc<"hallPolls">) {
   return {
     id: poll._id,
+    openedAt: poll.openedAt,
+    endsAt: poll.endsAt,
+    scheduledAt: poll.scheduledAt,
     revision: poll.revision,
     question: poll.question,
     ticker: poll.ticker,
@@ -143,9 +146,20 @@ async function listPolls(ctx: QueryCtx, room: PollRoom) {
       .order("desc")
       .take(20),
   ]);
+  // Keep upcoming drafts manageable even after newer polls push them out of recent history.
+  const upcoming = ctx.db
+    .query("hallPolls")
+    .withIndex("by_room_and_schedule", (q) =>
+      q
+        .eq("room", room === "office" ? "office" : undefined)
+        .gte("scheduledAt", Date.now()),
+    );
+  const recent = new Set(polls.map((poll) => poll._id));
+  for await (const poll of upcoming)
+    if (!recent.has(poll._id)) polls.push(poll);
   if (published && !polls.some((poll) => poll._id === published.pollId)) {
     const current = await ctx.db.get("hallPolls", published.pollId);
-    if (current) polls.unshift(current);
+    if (current) polls.push(current);
   }
   return {
     currentId: published?.pollId ?? null,
@@ -189,6 +203,159 @@ function readPortrait(value: string) {
   } catch {
     return null;
   }
+}
+
+async function finishPoll(ctx: MutationCtx, poll: Doc<"hallPolls">) {
+  const revision = poll.revision + 1;
+  const options = await publishedOptions(ctx, poll);
+  const best = Math.max(...options.map(({ votes }) => votes));
+  const winners = best ? options.filter(({ votes }) => votes === best) : [];
+  const ticker =
+    winners.length === 0
+      ? "Гласање је завршено без гласова."
+      : winners.length === 1
+        ? `Победник: ${winners[0].label} · Гласова: ${best}`
+        : `Изједначено · ${winners.map(({ label }) => label).join(" · ")} · По ${best} гласова`;
+  await ctx.db.patch("hallPolls", poll._id, {
+    status: "finished",
+    revision,
+    winnerIds: winners.map(({ id }) => id),
+    ticker,
+    options,
+    resultsVersion: (poll.resultsVersion ?? 0) + 1,
+    refreshedAt: Date.now(),
+    nextRefreshAt: null,
+  });
+}
+export const closeScheduled = internalMutation({
+  args: { pollId: v.id("hallPolls"), dueAt: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { pollId, dueAt }) => {
+    const poll = await ctx.db.get("hallPolls", pollId);
+    if (
+      poll?.endsAt === dueAt &&
+      (poll.status === "open" || poll.status === "paused")
+    )
+      await finishPoll(ctx, poll);
+    return null;
+  },
+});
+
+async function activate(
+  ctx: MutationCtx,
+  poll: Doc<"hallPolls">,
+  open: boolean,
+) {
+  const room = poll.room ?? "hall",
+    revision = poll.revision + 1;
+  const published = await publication(ctx, room);
+  if (!published) {
+    await ctx.db.insert("hallPublication", {
+      key: room === "office" ? "office" : "current",
+      pollId: poll._id,
+    });
+  } else if (published.pollId !== poll._id) {
+    const previous = await ctx.db.get("hallPolls", published.pollId);
+    if (previous?.status === "open" || previous?.status === "paused") {
+      if (!previous.endsAt || previous.endsAt > Date.now()) return false;
+      await finishPoll(ctx, previous);
+    }
+    await ctx.db.patch("hallPublication", published._id, {
+      pollId: poll._id,
+    });
+  }
+  if (open) {
+    const nextRefreshAt = await scheduleNext(
+      ctx,
+      poll._id,
+      poll.refreshMinutes,
+    );
+    await ctx.db.patch("hallPolls", poll._id, {
+      status: "open",
+      openedAt: poll.scheduledAt ?? Date.now(),
+      scheduledAt: undefined,
+      revision,
+      nextRefreshAt,
+    });
+  } else {
+    await ctx.db.patch("hallPolls", poll._id, { revision });
+  }
+  return true;
+}
+
+export const openScheduled = internalMutation({
+  args: { pollId: v.id("hallPolls"), dueAt: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { pollId, dueAt }) => {
+    const poll = await ctx.db.get("hallPolls", pollId);
+    if (
+      poll?.status === "draft" &&
+      poll.scheduledAt === dueAt &&
+      (!poll.endsAt || poll.endsAt > Date.now())
+    )
+      await activate(ctx, poll, true);
+    return null;
+  },
+});
+
+async function checkWindow(
+  ctx: MutationCtx,
+  room: PollRoom,
+  dueAt: number,
+  end: number | undefined,
+  pollId?: Id<"hallPolls">,
+) {
+  if (
+    !Number.isSafeInteger(dueAt) ||
+    dueAt <= Date.now() ||
+    dueAt > 253402214400000
+  )
+    return { status: "invalid" as const };
+
+  if (
+    !end ||
+    !Number.isSafeInteger(end) ||
+    end <= dueAt ||
+    end > 253402214400000
+  )
+    return { status: "invalid" as const };
+  const published = await publication(ctx, room);
+  const running =
+    published && (await ctx.db.get("hallPolls", published.pollId));
+  if (
+    running &&
+    (running.status === "open" || running.status === "paused") &&
+    running.endsAt &&
+    running.endsAt > dueAt
+  )
+    return { status: "conflict" as const };
+  const others = ctx.db
+    .query("hallPolls")
+    .withIndex("by_room_and_schedule", (q) =>
+      q
+        .eq("room", room === "office" ? "office" : undefined)
+        .gte("scheduledAt", Date.now())
+        .lt("scheduledAt", end),
+    );
+  for await (const other of others)
+    if (other._id !== pollId && (!other.endsAt || other.endsAt > dueAt))
+      return { status: "conflict" as const };
+  return null;
+}
+async function schedulePoll(
+  ctx: MutationCtx,
+  pollId: Id<"hallPolls">,
+  dueAt: number,
+  end: number,
+) {
+  await ctx.scheduler.runAt(end, internal.hallPolls.closeScheduled, {
+    pollId,
+    dueAt: end,
+  });
+  await ctx.scheduler.runAt(dueAt, internal.hallPolls.openScheduled, {
+    pollId,
+    dueAt,
+  });
 }
 
 export const manage = internalMutation({
@@ -249,6 +416,16 @@ export const manage = internalMutation({
           votes: 0,
         });
       }
+      const timing = command.timing;
+      if (timing) {
+        const failure = await checkWindow(
+          ctx,
+          room,
+          timing.scheduledAt,
+          timing.endsAt,
+        );
+        if (failure) return failure;
+      }
       const options = await Promise.all(
         candidates.map(async ({ portrait, ...option }) => ({
           ...option,
@@ -256,6 +433,7 @@ export const manage = internalMutation({
         })),
       );
       const pollId = await ctx.db.insert("hallPolls", {
+        ...timing,
         ...(room === "office" && { room }),
         question,
         ticker,
@@ -268,6 +446,8 @@ export const manage = internalMutation({
         resultsVersion: 0,
         nextRefreshAt: null,
       });
+      if (timing)
+        await schedulePoll(ctx, pollId, timing.scheduledAt, timing.endsAt);
       await ctx.db.insert("hallPollTotals", {
         pollId,
         counts: options.map(() => 0),
@@ -310,34 +490,28 @@ export const manage = internalMutation({
         (command.operation === "open" ||
           (room === "office" && command.operation === "show-candidates"))
       ) {
-        const published = await publication(ctx, room);
-        if (!published) {
-          await ctx.db.insert("hallPublication", {
-            key: room === "office" ? "office" : "current",
-            pollId: poll._id,
-          });
-        } else if (published.pollId !== poll._id) {
-          const previous = await ctx.db.get("hallPolls", published.pollId);
-          if (previous?.status === "open" || previous?.status === "paused")
-            return { status: "conflict" as const };
-          await ctx.db.patch("hallPublication", published._id, {
-            pollId: poll._id,
-          });
-        }
-        if (command.operation === "open") {
-          const nextRefreshAt = await scheduleNext(
+        if (command.operation === "open" && poll.scheduledAt)
+          return { status: "conflict" as const };
+        if (!(await activate(ctx, poll, command.operation === "open")))
+          return { status: "conflict" as const };
+      } else if (command.operation === "schedule" && poll.status === "draft") {
+        const dueAt = command.scheduledAt;
+        if (dueAt !== null) {
+          const failure = await checkWindow(
             ctx,
+            room,
+            dueAt,
+            command.endsAt,
             poll._id,
-            poll.refreshMinutes,
           );
-          await ctx.db.patch("hallPolls", poll._id, {
-            status: "open",
-            revision,
-            nextRefreshAt,
-          });
-        } else {
-          await ctx.db.patch("hallPolls", poll._id, { revision });
+          if (failure) return failure;
+          await schedulePoll(ctx, poll._id, dueAt, command.endsAt!);
         }
+        await ctx.db.patch("hallPolls", poll._id, {
+          revision,
+          endsAt: dueAt === null ? undefined : command.endsAt,
+          scheduledAt: dueAt ?? undefined,
+        });
       } else if (command.operation === "pause" && poll.status === "open") {
         await ctx.db.patch("hallPolls", poll._id, {
           status: "paused",
@@ -359,27 +533,7 @@ export const manage = internalMutation({
         command.operation === "finish" &&
         (poll.status === "open" || poll.status === "paused")
       ) {
-        const options = await publishedOptions(ctx, poll);
-        const best = Math.max(...options.map(({ votes }) => votes));
-        const winners = best
-          ? options.filter(({ votes }) => votes === best)
-          : [];
-        const ticker =
-          winners.length === 0
-            ? "Гласање је завршено без гласова."
-            : winners.length === 1
-              ? `Победник: ${winners[0].label} · Гласова: ${best}`
-              : `Изједначено · ${winners.map(({ label }) => label).join(" · ")} · По ${best} гласова`;
-        await ctx.db.patch("hallPolls", poll._id, {
-          status: "finished",
-          revision,
-          winnerIds: winners.map(({ id }) => id),
-          ticker,
-          options,
-          resultsVersion: (poll.resultsVersion ?? 0) + 1,
-          refreshedAt: Date.now(),
-          nextRefreshAt: null,
-        });
+        await finishPoll(ctx, poll);
       } else return { status: "conflict" as const };
     }
     return { status: "ok" as const, data: await listPolls(ctx, room) };
@@ -490,7 +644,12 @@ export const cast = internalMutation({
   ) => {
     const id = ctx.db.normalizeId("hallPolls", pollId);
     const poll = id && (await ctx.db.get("hallPolls", id));
-    if (!poll || (poll.room ?? "hall") !== room || poll.status !== "open")
+    if (
+      !poll ||
+      (poll.room ?? "hall") !== room ||
+      poll.status !== "open" ||
+      (poll.endsAt && poll.endsAt <= Date.now())
+    )
       return { status: "closed" as const };
     const optionIndex = poll.options.findIndex(
       (option) => option.id === optionId,

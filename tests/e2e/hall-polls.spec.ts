@@ -47,9 +47,9 @@ test("the office dashboard publishes new and reused cards and keeps voting separ
   };
   await command({ operation: "open", pollId: hallId, revision: 0 });
   try {
-    await page.goto(dashboardUrl);
+    await page.goto(dashboardUrl + "#office-polls");
     const admin = page.getByRole("region", {
-      name: "Анкете у Кабинету председника",
+      name: "Анкете",
     });
     await admin.getByRole("button", { name: "Нова анкета" }).click();
     await admin.getByLabel("Питање").fill("Проба гласања у кабинету");
@@ -265,8 +265,8 @@ test("Hall voting enforces the hourly lock and publishes and finishes independen
   };
   expect([undefined, "finished"]).toContain((await getCurrent())?.status);
 
-  await page.goto(dashboardUrl);
-  const admin = page.getByRole("region", { name: "Анкете у Централном холу" });
+  await page.goto(dashboardUrl + "#hall-polls");
+  const admin = page.getByRole("region", { name: "Анкете" });
   await admin.getByRole("button", { name: "Нова анкета" }).click();
   await admin
     .getByRole("button", { name: "Учитај предлог за премијера" })
@@ -284,6 +284,7 @@ test("Hall voting enforces the hourly lock and publishes and finishes independen
     admin.getByRole("button", { name: "Паузирај гласање" }),
   ).toBeVisible();
   const poll = await getCurrent();
+  await admin.getByText("Обавештење", {exact:true}).click();
   await admin
     .getByLabel("Текст за ЛЦД екран")
     .fill(hallInitialTicker + " · Пробна анкета");
@@ -399,6 +400,7 @@ test("Hall voting enforces the hourly lock and publishes and finishes independen
 
   await expect(localCount).toBeAttached();
   expect((await getCurrent()).options[1].votes).toBe(0);
+  await admin.getByText("Резултати", {exact:true}).click();
   await admin.getByLabel("Пресек гласања (минути)").fill("3");
   await admin.getByRole("button", { name: "Сачувај интервал" }).click();
   await expect(
