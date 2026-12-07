@@ -6,7 +6,6 @@ import {
   useEffectEvent,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -51,13 +50,7 @@ import { readStandingsPreview } from "./standings-preview";
 import { RatingRanking } from "./rang-lista/rating-ranking";
 import { StandingsDialog } from "./rang-lista/standings-dialog";
 import { RankedStandingsTable } from "./rang-lista/standings-table";
-import {
-  topDeputiesMessage,
-  topRankedDeputies,
-} from "./deputy-ranking";
-import { useAssemblySnapshot } from "./use-assembly-snapshot";
-import { useVotingWeek } from "./use-voting-week";
-import { useWindowRanking } from "./use-window-ranking";
+import { topDeputiesMessage } from "./deputy-ranking";
 import { ratingNumber } from "./rating-client";
 import { useRecordedRatingHighlights } from "./recorded-rating-highlights";
 import { voteGlowColor } from "./vote-sparks";
@@ -278,7 +271,7 @@ export function SeatView({
   onEnterHall: (arrival: DoorwayArrival) => void;
 }) {
   const ratings = useCardRatings();
-  const weeklyTopDeputies = useTopDeputies();
+  const topDeputies = useTopDeputies();
   const recordedRatings = useRecordedRatingHighlights(term);
   const inHall = isHallView(seat);
   const fromDoor =
@@ -309,7 +302,8 @@ export function SeatView({
   );
   const hallVoteLocked = (hallPreviewVote?.expiresAt ?? 0) > 0;
   const hallVoteCounts = hallPreviewVote?.counts;
-  const liveHall = hallVotingConfigured && !hallVotePreview && !standingsPreview;
+  const liveHall =
+    hallVotingConfigured && !hallVotePreview && !standingsPreview;
   const hallVoting = useHallVoting(liveHall, inHall);
   const hallPoll = liveHall ? (hallVoting.poll ?? null) : undefined;
   const hallDescription =
@@ -344,32 +338,8 @@ export function SeatView({
   const voting = useVotingWindow();
   const votingEndsAt =
     !assemblyVotingPaused && voting?.open ? voting.until : undefined;
-  const weekStart = useVotingWeek();
-  const snapshot = useAssemblySnapshot(
-    term,
-    votingEndsAt !== undefined && !inHall ? weekStart : undefined,
-  );
-  const memberNames = useMemo(
-    () => new Map(members.map(({ id, name }) => [id, name])),
-    [members],
-  );
-  const windowRanking = useWindowRanking(
-    term,
-    memberNames,
-    snapshot,
-    votingEndsAt === undefined || inHall ? null : voting,
-  );
-  const windowTopDeputies = useMemo(
-    () => windowRanking.ranked && topRankedDeputies(windowRanking.ranked),
-    [windowRanking.ranked],
-  );
-  const rankingTitle = votingEndsAt === undefined ? "" : "Текући термин";
-  const topDeputies =
-    votingEndsAt === undefined ? weeklyTopDeputies : windowTopDeputies;
-  const rankingMessage =
-    votingEndsAt === undefined
-      ? topDeputiesMessage(weeklyTopDeputies)
-      : windowRanking.message;
+  const rankingTitle = "Ова недеља";
+  const rankingMessage = topDeputiesMessage(topDeputies);
   const hallOpen =
     hallVotePreview || (!hallVoting.unavailable && hallPoll?.status === "open");
   const checkingHall =
@@ -1212,8 +1182,8 @@ export function SeatView({
             className="sr-only"
           >
             <p>
-              Притисните 1 за приближавање бројача или 2 за табелу.
-              Поновите тастер за повратак.
+              Притисните 1 за приближавање бројача или 2 за табелу. Поновите
+              тастер за повратак.
             </p>
             {topDeputies?.length ? (
               <ul>

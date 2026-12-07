@@ -204,7 +204,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
   const scene = chamber.locator(".assembly-seat-scene");
   const finalResults = chamber.getByRole("region", {
-    name: "Резултати последње сесије",
+    name: "Недељни резултати",
   });
   const hallNotice = page.getByRole("dialog", {
     name: "Гласање у главном холу",

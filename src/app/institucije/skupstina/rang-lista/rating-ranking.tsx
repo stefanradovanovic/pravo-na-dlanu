@@ -23,7 +23,6 @@ import {
 } from "../deputy-ranking";
 import type { StandingsPreview } from "../standings-preview";
 import { useVotingWeek } from "../use-voting-week";
-import { useWindowRanking } from "../use-window-ranking";
 import { deputyCameraHref } from "../use-chamber-view";
 import { RankedStandingsTable, type StandingsColumn } from "./standings-table";
 
@@ -202,23 +201,15 @@ function WeeklyRanking({
 function RankingContent({ term, members, renderName, preview }: RankingProps) {
   const voting = useVotingWindow();
   const currentWeek = useVotingWeek();
-  const [selectedView, setSelectedView] = useState<string | null>(null);
-  const votingOpen = preview !== undefined || voting?.open;
-  const view = selectedView ?? (votingOpen ? "window" : "weekly");
+  const [view, setView] = useState("weekly");
   const [archiveWeek, setArchiveWeek] = useState<string>();
   const current = useAssemblySnapshot(term, preview ? undefined : currentWeek);
   const memberNames = useMemo(
     () => new Map(members.map(({ id, name }) => [id, name])),
     [members],
   );
-  const session = useWindowRanking(term, memberNames, current, voting);
   const previewRows =
     preview && rankSessionDeputies(preview.totals, memberNames);
-  const sessionRows = previewRows ?? session.ranked;
-  const sessionDetails = session.message && (
-    <p role="status">{session.message}</p>
-  );
-  const sessionPeriod = session.period;
   const firstVotingWeek =
     current.data?.firstWeek ?? current.lastWindow?.firstWeek;
   const options = useMemo(() => {
@@ -255,7 +246,7 @@ function RankingContent({ term, members, renderName, preview }: RankingProps) {
   return (
     <Tabs
       value={view}
-      onValueChange={setSelectedView}
+      onValueChange={(value) => setView(value ?? "weekly")}
       className="assembly-ranking-content assembly-ranking-views"
     >
       {(preview || votingEndsAt !== undefined) && (
@@ -275,27 +266,9 @@ function RankingContent({ term, members, renderName, preview }: RankingProps) {
         variant="line"
         className="assembly-ranking-tabs"
       >
-        <TabsTrigger value="window">
-          {votingOpen ? "Тренутно" : "Последња сесија"}
-        </TabsTrigger>
         <TabsTrigger value="weekly">Ова недеља</TabsTrigger>
         <TabsTrigger value="history">Архива</TabsTrigger>
       </TabsList>
-      <TabsContent value="window" className="assembly-ranking-content">
-        {sessionRows ? (
-          <RankingTable
-            ranked={sessionRows}
-            ratingTime={
-              preview?.endsAt ?? sessionPeriod?.startsAt ?? currentWeek ?? 0
-            }
-            renderName={rankingName}
-            showMedals={Boolean(preview) || session.final}
-            showPortraits
-          />
-        ) : (
-          sessionDetails
-        )}
-      </TabsContent>
       <TabsContent value="weekly" className="assembly-ranking-content">
         <WeeklyRanking
           ranked={previewRows ?? (totals && rankDeputies(members, totals))}
