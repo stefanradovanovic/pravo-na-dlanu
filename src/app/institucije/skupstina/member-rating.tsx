@@ -36,6 +36,7 @@ import {
   dailyLimits,
   type Allowance,
   ratingScores,
+  singleUseRatingScores,
   type PrivateRating,
   type RatingChoice,
   type RatingCooldown,
@@ -321,6 +322,7 @@ function RatingChoices({
   const windowState = useVotingWindow();
   const limitsKey = JSON.stringify([
     windowState?.schedule.revision,
+    windowState?.schedule.windowId,
     windowState?.until,
     windowState?.schedule.limits ?? dailyLimits,
   ]);
@@ -409,6 +411,11 @@ function RatingChoices({
       const allowance = currentAllowance(response.allowance);
       setAllowance(allowance);
       reportAllowance(allowance);
+      return;
+    }
+    if (response?.status === "score-used") {
+      setAllowance(currentAllowance(response.allowance));
+      setError("Ову оцену сте већ искористили у овој рунди.");
       return;
     }
     if (
@@ -524,6 +531,8 @@ function RatingChoices({
   }
 
   const notice = allowance && limitNotice(allowance, warning);
+  const usedScores = allowance?.usedScores;
+  const scores = usedScores ? singleUseRatingScores : ratingScores;
   const feedback = (error || readFailed) && (
     <p role="alert" className="text-destructive">
       {error || "Није могуће учитати податке о гласању. Покушајте поново."}
@@ -563,24 +572,39 @@ function RatingChoices({
               </Button>
             </>
           ) : (
-            <Toolbar
-              aria-label="Оцена од 0 до 10"
-              className="assembly-rating-scores"
-            >
-              {ratingScores.map((score) => (
-                <ToolbarButton
-                  key={score}
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "icon",
-                    className: "assembly-rating-score",
-                  })}
-                  onClick={(event) => activate(score, event.detail > 0)}
-                >
-                  {score}
-                </ToolbarButton>
-              ))}
-            </Toolbar>
+            <>
+              {usedScores && (
+                <p className="text-center text-sm text-muted-foreground">
+                  Сваку оцену можете дати једном у овој рунди.
+                </p>
+              )}
+              <Toolbar
+                aria-label={`Оцена од ${scores[0]} до ${scores.at(-1)}`}
+                className="assembly-rating-scores"
+                data-single-use={usedScores ? "" : undefined}
+              >
+                {scores.map((score) => {
+                  const used = usedScores?.includes(score);
+                  return (
+                    <ToolbarButton
+                      key={score}
+                      className={buttonVariants({
+                        variant: "outline",
+                        size: "icon",
+                        className: "assembly-rating-score",
+                      })}
+                      disabled={used}
+                      aria-description={
+                        used ? "Оцена је већ искоришћена." : undefined
+                      }
+                      onClick={(event) => activate(score, event.detail > 0)}
+                    >
+                      {score}
+                    </ToolbarButton>
+                  );
+                })}
+              </Toolbar>
+            </>
           )}
           {feedback}
         </div>

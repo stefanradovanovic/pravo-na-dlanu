@@ -23,7 +23,7 @@ test("the voting pause rejects all rating changes before backend work", async (t
   const handle = Reflect.get(route[0], "_handler");
   const calls: PropertyKey[] = [];
   const ctx = new Proxy({}, { get: (_, key) => calls.push(key) });
-  for (const score of [0, 10, "warning", null]) {
+  for (const score of [1, 12, "warning", null]) {
     const response = await handle(
       ctx,
       new Request(origin + assemblyRatingPath, {

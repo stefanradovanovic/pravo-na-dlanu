@@ -44,7 +44,7 @@
   }
 }
 @media (min-width: 35rem) and (pointer: fine) {
-  .assembly-rating-scores {
+  .assembly-rating-scores:not([data-single-use]) {
     grid-template-columns: repeat(11, minmax(0, var(--control-height)));
     gap: var(--space-1);
   }

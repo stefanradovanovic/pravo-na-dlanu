@@ -63,7 +63,7 @@ Cloudflare Pages serves the exported site. The exported `_routes.json` sends `/a
 
 ### Daily voting rules
 
-Voting uses a random browser credential and a keyed hash of the network address supplied by Convex. Each browser and each shared IP gets ten ratings and five warnings by default per voting window, with one of each per deputy. The lower remaining allowance applies. People on the same network share its quota. This does not identify individual people.
+Voting uses a random browser credential and a keyed hash of the network address supplied by Convex. Through December 6, 2026, the defaults are ten ratings from 0 to 10 and five warnings per window. Starting December 7 at 00:00 Serbian time, each browser can give the grades 1 through 12 once each per window, with five warnings by default. Each browser and shared IP can still give one grade and one warning per deputy in the same window. The lower remaining allowance applies. People on the same network share its quota. This does not identify individual people.
 
 The save mutation checks and updates the browser, network and site-wide counters in the same transaction as the vote. The site-wide cap applies separately to each voting window. Set `ASSEMBLY_DAILY_LIMIT` in Convex to change the default cap of 3,000, or use the private dashboard to change the current window's cap while preserving its counts. Zero closes new submissions. Withdrawals do not restore slots. Personal quotas and deputy eligibility reset when voting reopens, including after a pause. Edits to a continuously open window preserve spent allowances. Weekly scores and events carry across windows. An in-progress window retains its existing records during migration.
 

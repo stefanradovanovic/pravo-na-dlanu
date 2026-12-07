@@ -6,6 +6,7 @@ import { test } from "node:test";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import directory from "../content/assembly-directory.json" with { type: "json" };
 import type { internal } from "../convex/_generated/api";
+import { isRatingScore, ratingLimitsAt } from "../convex/ratingContract";
 import {
   cleanDailyVoting,
   changeLimits,
@@ -405,6 +406,90 @@ test("new windows refresh both quotas and duplicate checks without clearing week
   assert.deepEqual(await rank(), [
     { memberId: id, count: 3, sum: 27, warnings: 2 },
   ]);
+});
+
+test("Sunday accepts repeat grades through midnight and Monday starts a new ballot", async (t) => {
+  const cutoff = Date.parse("2026-12-06T23:00:00Z");
+  let clock = cutoff - 5 * hour;
+  t.mock.method(Date, "now", () => clock);
+  const { change, setLimits, submit, read, scheduleToday } = ratingHandlers({
+    ratingGuests: [guest],
+  });
+  const [a, b, c] = directory.members;
+  await setLimits(10, 5, 1);
+  await change(2, 1080, 1440);
+
+  clock = cutoff - 1;
+  assert.equal(isRatingScore(0, clock), true);
+  assert.equal((await submit(a.id, 5)).status, "ok");
+  assert.equal((await submit(b.id, 5)).status, "ok");
+  assert.equal((await submit(c.id, 12)).status, "invalid");
+  const sunday = (await read({ now: clock })).allowance;
+  assert.equal(sunday.vote, 8);
+  assert.equal(sunday.warning, 5);
+  assert.equal(sunday.usedScores, undefined);
+  assert.equal(sunday.resetsAt, cutoff);
+
+  assert.equal(isRatingScore(0, cutoff), false);
+  assert.equal(isRatingScore(12, cutoff), true);
+  assert.equal(isRatingScore(13, cutoff), false);
+  assert.equal(isRatingScore(1.5, cutoff), false);
+
+  clock = cutoff + 18 * hour;
+  scheduleToday();
+  const monday = (await read({ now: clock })).allowance;
+  assert.equal(monday.vote, 12);
+  assert.equal(monday.warning, 5);
+  assert.deepEqual(monday.usedScores, []);
+  assert.equal((await submit(a.id, 0)).status, "invalid");
+  assert.equal((await submit(a.id, 12)).status, "ok");
+  assert.deepEqual(ratingLimitsAt(clock, { vote: 0, warning: 5 }), {
+    vote: 0,
+    warning: 5,
+  });
+  await setLimits(10, 5, 3);
+  assert.equal((await read({ now: clock })).allowance.vote, 9);
+});
+
+test("grades are consumed once per browser and reset in the next voting round", async (t) => {
+  let clock = Date.parse("2026-12-07T18:00:00Z");
+  t.mock.method(Date, "now", () => clock);
+  const { change, submit, read } = ratingHandlers({
+    ratingGuests: [guest, { _id: "other", credentialHash: "other" }],
+  });
+  const [first, ...others] = directory.members;
+  const differentDeputy = others[11].id;
+  assert.equal((await submit(first.id, 12)).status, "ok");
+  assert.equal((await submit(first.id, 5)).status, "cooldown");
+  assert.equal((await submit(first.id, 5, "other")).status, "network-cooldown");
+  assert.equal((await submit(differentDeputy, 12, "other")).status, "ok");
+  const reused = await submit(others[0].id, 12, "credential", "moved");
+  assert.equal(reused.status, "score-used");
+  if (reused.status === "score-used") {
+    assert.equal(reused.allowance.vote, 11);
+    assert.deepEqual(reused.allowance.usedScores, [12]);
+  }
+  assert.equal((await submit(first.id, "warning")).status, "ok");
+  for (const { id } of others.slice(0, 4))
+    assert.equal((await submit(id, "warning")).status, "ok");
+  assert.equal((await submit(others[4].id, "warning")).status, "daily-limit");
+  assert.deepEqual((await read({ now: clock })).allowance.usedScores, [12]);
+
+  for (const [index, { id }] of others.slice(0, 11).entries())
+    assert.equal((await submit(id, index + 1, "credential", "moved")).status, "ok");
+  const spent = (await read({ now: clock })).allowance;
+  assert.equal(spent.vote, 0);
+  assert.equal(spent.warning, 0);
+  assert.deepEqual(spent.usedScores, [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.equal((await submit(others[12].id, 12)).status, "daily-limit");
+
+  await change(1, 1080, 1230);
+  assert.deepEqual((await read({ now: clock })).allowance.usedScores, spent.usedScores);
+  await change(2, 1260, 1320);
+  clock += 2 * hour;
+  assert.deepEqual((await read({ now: clock })).allowance.usedScores, []);
+  assert.equal((await submit(first.id, 12)).status, "ok");
+  assert.equal((await submit(first.id, "warning")).status, "ok");
 });
 
 test("the two openings during the repeated autumn hour have separate limits", async (t) => {

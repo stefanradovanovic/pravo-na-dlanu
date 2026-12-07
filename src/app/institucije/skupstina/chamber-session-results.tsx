@@ -196,15 +196,23 @@ export function useChamberSessionResults(
 function SessionRanking({
   totals,
   names,
+  ratingTime,
   emptyMessage,
 }: {
   totals?: AssemblySnapshot["totals"];
   names: ReadonlyMap<string, string>;
+  ratingTime: number;
   emptyMessage: string;
 }) {
   const ranked = totals && rankSessionDeputies(totals, names);
   if (ranked?.length)
-    return <RankingTable ranked={ranked} showVoteCount={false} />;
+    return (
+      <RankingTable
+        ranked={ranked}
+        showVoteCount={false}
+        ratingTime={ratingTime}
+      />
+    );
   return (
     <p role="status" className="text-sm text-muted-foreground">
       {ranked ? emptyMessage : "Резултати се објављују…"}
@@ -338,6 +346,7 @@ export function ChamberSessionResults({
     <SessionRanking
       totals={totals}
       names={names}
+      ratingTime={end - 1}
       emptyMessage="У овој сесији нема гласова ни опомена."
     />
   );
@@ -397,6 +406,7 @@ export function ChamberSessionResults({
               <SessionRanking
                 totals={weeklyTotals}
                 names={names}
+                ratingTime={end - 1}
                 emptyMessage="Ове недеље нема гласова ни опомена."
               />
             </TabsContent>

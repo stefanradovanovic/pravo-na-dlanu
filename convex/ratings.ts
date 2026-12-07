@@ -44,10 +44,12 @@ import {
 import {
   isRatingScore,
   minimumPublishedRatings,
-  dailyLimits,
+  ratingLimitsAt,
+  singleUseRatingsStart,
   validLimits,
   type Allowance,
   type PrivateRating,
+  type RatingChoice,
   type RatingCooldown,
   type RatingResponse,
 } from "./ratingContract";
@@ -648,6 +650,7 @@ const allowanceValidator = v.object({
   warning: v.number(),
   resetsAt: v.number(),
   full: v.boolean(),
+  usedScores: v.optional(v.array(v.number())),
 });
 
 function siteUsageNow(
@@ -739,18 +742,19 @@ async function dailyUsage(
   );
   const limit = snapshot.limit;
   const used = snapshot.vote + snapshot.warning;
-  const limits = global.row?.limits;
+  const singleUse = now >= singleUseRatingsStart;
+  const { vote, warning } = ratingLimitsAt(now, global.row?.limits);
+  const usedScores = singleUse ? (browser.row?.usedScores ?? []) : undefined;
   function remaining(kind: "vote" | "warning") {
     return Math.max(
       0,
-      (limits ?? dailyLimits)[kind] -
+      (kind === "vote" ? vote : warning) -
         Math.max(browser.row?.[kind] ?? 0, network.row?.[kind] ?? 0),
     );
   }
-  const allowance = {
-    ...(limits
-      ? { limits: { vote: limits.vote, warning: limits.warning } }
-      : {}),
+  const allowance: Allowance = {
+    ...(singleUse || global.row?.limits ? { limits: { vote, warning } } : {}),
+    ...(usedScores && { usedScores }),
     vote: remaining("vote"),
     warning: remaining("warning"),
     resetsAt: used >= limit ? expiresAt : windowEnd,
@@ -776,7 +780,12 @@ async function dailyUsage(
         false
       );
     },
-    async consume(writer: MutationCtx, kind: "vote" | "warning", id: string) {
+    async consume(writer: MutationCtx, choice: RatingChoice, id: string) {
+      const kind = choice === "warning" ? "warning" : "vote";
+      const scores =
+        usedScores && choice !== "warning"
+          ? [...usedScores, choice]
+          : undefined;
       for (const entry of [browser, network, global]) {
         const { key, row } = entry;
         const list = kind === "vote" ? "voted" : "warned";
@@ -787,6 +796,7 @@ async function dailyUsage(
           vote: entry === global ? snapshot.vote : (row?.vote ?? 0),
           warning: entry === global ? snapshot.warning : (row?.warning ?? 0),
           ...(entry !== global ? { [list]: [...(row?.[list] ?? []), id] } : {}),
+          ...(entry === browser && scores ? { usedScores: scores } : {}),
         };
         update[kind]++;
         if (row) await writer.db.patch(row._id, update);
@@ -795,6 +805,7 @@ async function dailyUsage(
       }
       return {
         ...allowance,
+        ...(scores && { usedScores: scores }),
         [kind]: allowance[kind] - 1,
         resetsAt: used + 1 >= limit ? expiresAt : windowEnd,
         full: used + 1 >= limit,
@@ -934,6 +945,7 @@ export const saveRating = internalMutation({
       allowance: allowanceValidator,
       retryAt: v.optional(v.number()),
     }),
+    v.object({ status: v.literal("score-used"), allowance: allowanceValidator }),
     v.object({ status: v.literal("cooldown"), nextVoteAt: v.number() }),
     v.object({ status: v.literal("network-cooldown"), nextVoteAt: v.number() }),
     v.object({ status: v.literal("limited"), retryAfter: v.number() }),
@@ -958,7 +970,7 @@ export const saveRating = internalMutation({
     const weekStart = week.startsAt;
     if (
       !isCurrentDeputy(term, memberId) ||
-      (score !== null && score !== "warning" && !isRatingScore(score))
+      (score !== null && score !== "warning" && !isRatingScore(score, now))
     ) {
       return { status: "invalid" };
     }
@@ -1020,7 +1032,9 @@ export const saveRating = internalMutation({
           allowance,
           ...(allowance.full && { retryAt: window.until }),
         };
-      allowance = await usage.consume(ctx, kind, memberId);
+      if (typeof score === "number" && allowance.usedScores?.includes(score))
+        return { status: "score-used", allowance };
+      allowance = await usage.consume(ctx, score, memberId);
       if (allowance.full && process.env.ASSEMBLY_CONTROL_KEY)
         await ctx.scheduler.runAfter(2000, internal.ratings.notifyDailyLimit, {
           fullUntil: allowance.resetsAt,
@@ -1229,7 +1243,7 @@ export const changeLimits = internalMutation({
         return siteUsageNow(row, now, votingDay(now));
       throw Error("Outdated limits");
     }
-    await ctx.db.patch(row._id, { limits });
+    await ctx.db.patch(row._id, { limits: { ...limits, setAt: now } });
     return siteUsageNow(row, now, votingDay(now));
   },
 });
