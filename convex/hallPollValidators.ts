@@ -60,6 +60,7 @@ export const adminCommand = v.union(
   }),
   v.object({
     operation: v.union(
+      v.literal("show-candidates"),
       v.literal("open"),
       v.literal("pause"),
       v.literal("resume"),

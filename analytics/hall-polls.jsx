@@ -304,7 +304,7 @@ function PollForm({ busy, create, office }) {
   );
 }
 
-function PollSettings({ poll, currentId, busy, save }) {
+function PollSettings({ poll, currentId, busy, save, office }) {
   const [ticker, setTicker] = useState(poll.ticker);
   const [minutes, setMinutes] = useState(String(poll.refreshMinutes));
   const [confirmFinish, setConfirmFinish] = useState(false);
@@ -315,7 +315,11 @@ function PollSettings({ poll, currentId, busy, save }) {
   return (
     <div className="hall-poll-form">
       <h3>{poll.question}</h3>
-      <p>{statusLabel[poll.status]}</p>
+      <p>
+        {office && published && poll.status === "draft"
+          ? "Картице су приказане · Гласање још није отворено"
+          : statusLabel[poll.status]}
+      </p>
       <ul className="hall-poll-totals">
         {poll.options.map((option) => (
           <li key={option.id}>
@@ -393,6 +397,15 @@ function PollSettings({ poll, currentId, busy, save }) {
         </form>
       )}
       <div className="line dashboard-actions">
+        {office && !published && poll.status === "draft" && (
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => command("show-candidates")}
+          >
+            Прикажи картице
+          </Button>
+        )}
         {poll.status === "draft" && (
           <Button disabled={busy} onClick={() => command("open")}>
             Отвори гласање
@@ -564,6 +577,7 @@ export function HallPollControls({ room = "hall" }) {
                 key={poll.id + ":" + poll.revision}
                 poll={poll}
                 currentId={state.currentId}
+                office={office}
                 busy={busy}
                 save={save}
               />
