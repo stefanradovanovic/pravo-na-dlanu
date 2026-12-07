@@ -330,10 +330,9 @@
   color: var(--brand);
   background: var(--card);
   border-radius: var(--radius);
-  box-shadow:
-    inset 0 1px 1px white,
-    inset 0 0 0 1px color-mix(in srgb, var(--border) 78%, transparent),
-    0 var(--space-1) var(--space-2) #0002;
+  outline: 1px solid var(--brand);
+  outline-offset: -1px;
+  box-shadow: 0 var(--space-1) var(--space-2) #0002;
 }
 .assembly-seat-nav > .ui-button {
   position: relative;
