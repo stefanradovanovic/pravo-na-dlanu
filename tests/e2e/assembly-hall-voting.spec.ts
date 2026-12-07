@@ -46,7 +46,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await page.clock.install({ time: new Date(now) });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.routeWebSocket("**/api/assembly-live", () => {});
-  await page.routeWebSocket("ws://127.0.0.1:3211/api/*/sync", (socket) => {
+  await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:321[01]\/api\/[^/]+\/sync$/, (socket) => {
     let version = { querySet: 0, ts: "AAAAAAAAAAA=", identity: 0 };
     let timestamp = 0;
     socket.onMessage((message) => {
@@ -134,7 +134,14 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   const ranking = page.getByRole("dialog", {
     name: "Табела централног хола",
   });
-  const cells = ranking.locator("tbody td");
+  const cells = ranking.locator("tbody tr > *");
+  const candidate = ranking.getByRole("row", { name: `3 ${deputy.name} 2` });
+  await expect(candidate).toHaveAttribute("data-ranking-place", "3");
+  await expect(candidate.locator("img")).toHaveAttribute("src", `/assembly/portraits/${deputy.id}.jpg`);
+  await expect(candidate.getByRole("link", { name: deputy.name })).toHaveAttribute("href", `${assembly}#sala-3d-poslanik-${deputy.id}`);
+  const tiedColors = await ranking.locator('tr[data-ranking-place="1"]').evaluateAll((rows) => rows.map((row) => getComputedStyle(row).backgroundColor));
+  expect(tiedColors).toHaveLength(2);
+  expect(tiedColors[0]).toBe(tiedColors[1]);
   await expect(cells).toHaveText([
     "1",
     "Бојан",

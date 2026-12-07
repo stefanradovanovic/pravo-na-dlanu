@@ -10,7 +10,10 @@ export const hallVoteInvitation =
 const candidateIds = ["1559", "1532", "1561", "1476"];
 
 export type HallCard = { id: string; name: string; deputy?: DeputyCard };
-type HallCandidateResult = Pick<HallCard, "id" | "name"> & { votes: number };
+type HallCandidateResult = Pick<HallCard, "id" | "name"> & {
+  votes: number;
+  portraitId?: string;
+};
 
 export function hallPollCandidates(
   occupants: readonly ChamberCard[],

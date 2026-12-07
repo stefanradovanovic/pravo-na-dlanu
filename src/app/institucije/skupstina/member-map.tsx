@@ -615,9 +615,27 @@ export function MemberMap({
       animateEntry: false,
     };
   }, [speaker]);
+  const getDeputySeat = useCallback(
+    (id: string) => {
+      const deputy = occupants.find((card) => card.id === id);
+      const map = mapRef.current;
+      if (!deputy || !map) return null;
+      const trigger = mapBodyRef.current?.querySelector<HTMLInputElement>(
+        `.member-seat input[value="${CSS.escape(id)}"]:enabled`,
+      );
+      return {
+        ...deputy.seat,
+        memberId: id,
+        trigger: trigger ?? map,
+        animateEntry: false,
+      };
+    },
+    [occupants],
+  );
   const { view, open, close } = useChamberView(
     enableSeatView || Boolean(openChamberRef),
     getDefaultSeat,
+    getDeputySeat,
   );
 
   useEffect(() => {

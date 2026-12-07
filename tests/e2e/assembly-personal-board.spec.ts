@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import directory from "../../content/assembly-directory.json" with { type: "json" };
 import { assemblyVotingPaused } from "../../convex/ratingContract";
 
@@ -12,7 +13,7 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   page,
   context,
   hasTouch,
-}) => {
+}, testInfo) => {
   test.skip(
     assemblyVotingPaused || !process.env.ASSEMBLY_DIALOG_FIXTURE,
     "Requires voting configuration.",
@@ -116,16 +117,18 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
     name: "Моје оцене",
     exact: true,
   });
-  const slots = board
-    .getByRole("list", { name: "Оцене од 12 до 1" })
-    .getByRole("listitem");
+  const table = board.getByRole("table", { name: "Оцене од 12 до 1" });
+  const slots = table.locator("tbody tr");
   const best = slots.first();
+  const share = board.getByRole("button", { name: "Подели" });
   await boardTrigger.press("Enter");
   await expect(board).toBeVisible();
+  await expect(table.getByRole("columnheader")).toHaveText(["Посланик", "Оцена"]);
   await expect(slots).toHaveCount(12);
-  await expect(board.getByText("Слободна", { exact: true })).toHaveCount(12);
+  await expect(board.getByText("-", { exact: true })).toHaveCount(12);
   await expect(best).toContainText("Оцена 12");
   await expect(slots.last()).toContainText("Оцена 1");
+  await expect(share).toBeDisabled();
   expect(
     await observer.evaluate((key) => localStorage.getItem(key), credentialKey),
   ).toBeNull();
@@ -211,10 +214,17 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   expect(gapBelow).toBeCloseTo(gapAbove, 0);
   await grade.click();
   await expect(choices.getByRole("alert")).toContainText("Покушајте поново");
-  await expect(best.getByText("Слободна")).toBeVisible();
+  await expect(best.getByText("-", { exact: true })).toBeVisible();
   await grade.click();
+  await expect(choices).toBeHidden();
+  await expect(vote).toBeFocused();
+  await expect(
+    page.getByRole("dialog", { name: "Глас је забележен" }),
+  ).toHaveCount(0);
   await expect(board.getByRole("status")).toHaveText("1 од 12 оцена додељено");
   await expect(best.getByText(deputy.name, { exact: true })).toBeVisible();
+  await expect(best.getByRole("rowheader")).toHaveText(deputy.name);
+  await expect(best.locator("td").last()).toHaveText("Оцена 12");
   await expect(best.locator("img")).toHaveAttribute(
     "src",
     `/assembly/portraits/${deputy.id}.jpg`,
@@ -229,6 +239,44 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   expect(await board.evaluate((element) => element.scrollWidth)).toBe(
     await board.evaluate((element) => element.clientWidth),
   );
+  await expect(best).toHaveAttribute("data-ranking-place", "1");
+  await expect(share).toBeEnabled();
+  await observer.evaluate(() => {
+    Object.defineProperty(navigator, "canShare", {
+      value: () => true,
+      configurable: true,
+    });
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async ({ files }: ShareData) => {
+        document.body.dataset.sharedBoard = files?.[0]?.name;
+      },
+    });
+  });
+  await share.click();
+  await expect(observer.locator("body")).toHaveAttribute(
+    "data-shared-board",
+    "moje-ocene.png",
+  );
+  await expect(share).toBeEnabled();
+  await observer.evaluate(() => {
+    Object.defineProperty(navigator, "canShare", {
+      value: () => false,
+      configurable: true,
+    });
+  });
+  const [download] = await Promise.all([
+    observer.waitForEvent("download"),
+    share.click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("moje-ocene.png");
+  const imagePath = testInfo.outputPath(download.suggestedFilename());
+  await download.saveAs(imagePath);
+  const picture = await readFile(imagePath);
+  expect(picture.subarray(1, 4).toString()).toBe("PNG");
+  expect(picture.readUInt32BE(16)).toBe(1080);
+  expect(picture.readUInt32BE(20)).toBe(1350);
+  await expect(board.getByText("Слика је преузета.")).toBeVisible();
 
   await page.goto("/institucije/skupstina/rang-lista");
   await observer.bringToFront();
@@ -254,5 +302,5 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
 
   roundEnded = true;
   await observer.clock.fastForward(sessionEnd - instant + 100);
-  await expect(board.getByText("Слободна", { exact: true })).toHaveCount(12);
+  await expect(board.getByText("-", { exact: true })).toHaveCount(12);
 });

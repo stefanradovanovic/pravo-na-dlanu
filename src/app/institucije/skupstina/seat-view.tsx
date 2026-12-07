@@ -29,7 +29,7 @@ import type { Member } from "./member-map";
 import { PersonalRatingBoard } from "./personal-rating-board";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
-import { isHallView } from "./use-chamber-view";
+import { deputyCameraHref, isHallView } from "./use-chamber-view";
 import {
   hallAnnouncement,
   hallClosedAnnouncement,
@@ -48,6 +48,8 @@ import { hallVoteAction } from "../../../../convex/hallPollContract";
 import { Turnstile } from "./turnstile";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
+import { RankingPortrait } from "./rang-lista/ranking-portrait";
+import { StandingsTable } from "./rang-lista/standings-table";
 import {
   topDeputiesMessage,
   topRankedDeputies,
@@ -68,13 +70,6 @@ import {
 import { SupportBanner } from "@/components/support-banner";
 import { ProjectSupport } from "@/components/project-support";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { Tooltip, TooltipContent } from "@/components/ui/tooltip";
 import {
   Dialog,
@@ -82,6 +77,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import type {
   CardHint,
@@ -301,9 +297,10 @@ export function SeatView({
       : (hallPoll?.question ??
         (hallPoll === null ? hallClosedAnnouncement : hallAnnouncement));
   const hallResults = hallPollCandidates(occupants, hallPoll).map(
-    ({ id, name }) => ({
+    ({ id, name, deputy }) => ({
       id,
       name,
+      portraitId: deputy?.id,
       votes: hallVoting.voteCounts?.[id] ?? hallVoteCounts?.[id] ?? 0,
     }),
   );
@@ -495,6 +492,26 @@ export function SeatView({
     }
     if (walking) leaveWalking("seated");
     onVisit(card, animate);
+  }
+
+  function rankedName(id: string, name: string) {
+    const occupant = occupants.find((card) => card.id === id);
+    return (
+      <a
+        className="text-link underline"
+        href={deputyCameraHref(id)}
+        onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+            return;
+          setRankingOpen(false);
+          if (!occupant) return;
+          event.preventDefault();
+          visitCard(occupant, true);
+        }}
+      >
+        {name}
+      </a>
+    );
   }
 
   function visitSceneCard(
@@ -1251,67 +1268,62 @@ export function SeatView({
               />
             )}
             {!inHall && <PersonalRatingBoard members={members} chamber />}
-            <Sheet open={rankingOpen} onOpenChange={setRankingOpen}>
-              <SheetTrigger render={<Button size="sm" variant="outline" />}>
+            <Dialog open={rankingOpen} onOpenChange={setRankingOpen}>
+              <DialogTrigger render={<Button size="sm" variant="outline" />}>
                 <ListOrdered aria-hidden="true" />
                 <span>Табела</span>
-              </SheetTrigger>
-              <SheetContent
-                side="left"
+              </DialogTrigger>
+              <DialogContent
                 className="assembly-seat-ranking"
                 initialFocus="content"
               >
                 {inHall ? (
                   <>
-                    <SheetTitle>Табела централног хола</SheetTitle>
-                    <div className="assembly-ranking-scroll">
-                      <table className="assembly-ranking">
-                        <thead>
-                          <tr>
-                            <th scope="col">Место</th>
-                            <th scope="col">Учесник</th>
-                            <th scope="col" aria-sort="descending">Гласови</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {hallRanking.length > 0 ? (
-                            hallRanking.map(({ id, name, place, votes }) => (
-                              <tr key={id}>
-                                <td>{ratingNumber.format(place)}</td>
-                                <td>{name}</td>
-                                <td>{ratingNumber.format(votes)}</td>
-                              </tr>
-                            ))
-                          ) : (
-                            <tr>
-                              <td colSpan={3}>{hallRankingMessage}</td>
+                    <DialogTitle>Табела централног хола</DialogTitle>
+                    <StandingsTable label="Табела по гласовима">
+                      <thead>
+                        <tr>
+                          <th scope="col">
+                            <span className="sr-only">Место</span>
+                          </th>
+                          <th scope="col">
+                            <span className="sr-only">Учесник</span>
+                          </th>
+                          <th scope="col" aria-sort="descending">Гласови</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {hallRanking.length > 0 ? (
+                          hallRanking.map(({ id, name, place, votes, portraitId }) => (
+                            <tr key={id} data-ranking-place={place <= 3 ? place : undefined}>
+                              <td>{ratingNumber.format(place)}</td>
+                              <th scope="row">
+                                <span className="assembly-ranking-person">
+                                  <RankingPortrait id={portraitId} />
+                                  {portraitId ? rankedName(portraitId, name) : name}
+                                </span>
+                              </th>
+                              <td>{ratingNumber.format(votes)}</td>
                             </tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={3}>{hallRankingMessage}</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </StandingsTable>
                   </>
                 ) : (
                   <RatingRanking
                     term={term}
                     members={members}
-                    heading={<SheetTitle>Табела</SheetTitle>}
-                    renderName={(id, name) => {
-                      const occupant = occupants.find((card) => card.id === id);
-                      if (!occupant || state !== "ready") return name;
-                      return (
-                        <SheetClose
-                          className="text-link text-start"
-                          onClick={() => visitCard(occupant, true)}
-                        >
-                          {name}
-                        </SheetClose>
-                      );
-                    }}
+                    heading={<DialogTitle>Табела</DialogTitle>}
+                    renderName={rankedName}
                   />
                 )}
-              </SheetContent>
-            </Sheet>
+              </DialogContent>
+            </Dialog>
             {state !== "unavailable" && (
               <Button
                 size="sm"

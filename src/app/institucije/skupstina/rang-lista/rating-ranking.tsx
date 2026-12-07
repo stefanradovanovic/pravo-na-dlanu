@@ -4,7 +4,7 @@ import { useVotingWindow } from "../use-voting-hours";
 import { useAssemblySnapshot } from "../use-assembly-snapshot";
 import { useLocalStandings } from "../local-standings";
 import { Trophy } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Select,
   SelectContent,
@@ -17,18 +17,21 @@ import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
 import { ratingScoresAt } from "../../../../../convex/ratingContract";
 
 import { pausedRanking, ratingNumber } from "../rating-client";
-import {
-  rankDeputies,
-  type RankingMember,
-} from "../deputy-ranking";
+import { rankDeputies, type RankingMember } from "../deputy-ranking";
 import { useVotingWeek } from "../use-voting-week";
 import { useWindowRanking } from "../use-window-ranking";
-import "./rating-ranking.css";
+import { deputyCameraHref } from "../use-chamber-view";
+import { RankingPortrait } from "./ranking-portrait";
+import { StandingsTable } from "./standings-table";
 
 const averageRatingFormat = new Intl.NumberFormat("sr-Cyrl-RS", {
   maximumFractionDigits: 2,
 });
-function formatAverageRating(sum: number, count: number, highestRating: number) {
+function formatAverageRating(
+  sum: number,
+  count: number,
+  highestRating: number,
+) {
   if (count === 0) return "—";
   const average = sum / count;
   const rounded = averageRatingFormat.format(average);
@@ -67,128 +70,95 @@ export function RankingTable({
   renderName,
   markWinners = true,
   showVoteCount = true,
-  details,
+  showPortraits = false,
 }: {
   ranked: ReturnType<typeof rankDeputies>;
   ratingTime: number;
   renderName?: RankingProps["renderName"];
   markWinners?: boolean;
   showVoteCount?: boolean;
-  details?: ReactNode;
+  showPortraits?: boolean;
 }) {
   const highestRating = Math.max(...ratingScoresAt(ratingTime));
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const tableRef = useRef<HTMLTableElement>(null);
-  const [overflow, setOverflow] = useState({
-    horizontal: false,
-    vertical: false,
-  });
-
-  useEffect(() => {
-    const scroller = scrollRef.current;
-    const table = tableRef.current;
-    if (!scroller || !table) return;
-    const observer = new ResizeObserver(() => {
-      setOverflow({
-        horizontal: scroller.scrollWidth > scroller.clientWidth,
-        vertical: scroller.scrollHeight > scroller.clientHeight,
-      });
-    });
-    observer.observe(scroller);
-    observer.observe(table);
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <div className="assembly-ranking-wrap">
-      <div
-        aria-label="Табела резултата"
-        className="assembly-ranking-scroll"
-        ref={scrollRef}
-        role="region"
-        tabIndex={overflow.horizontal || overflow.vertical ? 0 : undefined}
-      >
-        {details}
-        <table
-          aria-label="Табела по нето поенима"
-          className="assembly-ranking"
-          ref={tableRef}
-        >
-          <thead>
-            <tr>
-              <th scope="col">
-                <span className="sr-only">Место</span>
-              </th>
-              <th scope="col">Посланик</th>
-              <th
-                scope="col"
-                aria-sort="descending"
-                className="whitespace-nowrap"
+    <StandingsTable label="Табела по нето поенима">
+      <thead>
+        <tr>
+          <th scope="col">
+            <span className="sr-only">Место</span>
+          </th>
+          <th scope="col">
+            <span className="sr-only">Посланик</span>
+          </th>
+          <th scope="col" aria-sort="descending" className="whitespace-nowrap">
+            Нето поени
+          </th>
+          <th scope="col">Поени</th>
+          <th scope="col">Опомене</th>
+          <th scope="col">Просек</th>
+          {showVoteCount && (
+            <th scope="col" className="whitespace-nowrap">
+              Бр. гласова
+            </th>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {ranked.map(
+          ({ memberId, name, count, sum, place, warnings, netPoints }) => {
+            const winner = markWinners && place === 1;
+            const nameContent = renderName ? renderName(memberId, name) : name;
+            return (
+              <tr
+                key={memberId}
+                data-ranking-winner={winner || undefined}
+                data-ranking-place={
+                  showPortraits && place !== null && place <= 3
+                    ? place
+                    : undefined
+                }
               >
-                Нето поени
-              </th>
-              <th scope="col">Поени</th>
-              <th scope="col">Опомене</th>
-              <th scope="col">Просек</th>
-              {showVoteCount && (
-                <th scope="col" className="whitespace-nowrap">
-                  Бр. гласова
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {ranked.map(
-              ({ memberId, name, count, sum, place, warnings, netPoints }) => {
-                const winner = markWinners && place === 1;
-                const nameContent = renderName
-                  ? renderName(memberId, name)
-                  : name;
-                return (
-                  <tr key={memberId} data-ranking-winner={winner || undefined}>
-                    <td>{place === null ? "—" : ratingNumber.format(place)}</td>
-                    <th scope="row">
-                      {winner ? (
-                        <span className="assembly-ranking-winner-name">
-                          <span>{nameContent}</span>
-                          <Trophy
-                            className="assembly-ranking-trophy"
-                            role="img"
-                            aria-label="Прво место"
-                          />
-                        </span>
-                      ) : (
-                        nameContent
+                <td>{place === null ? "—" : ratingNumber.format(place)}</td>
+                <th scope="row">
+                  {winner || showPortraits ? (
+                    <span className="assembly-ranking-person">
+                      {showPortraits && <RankingPortrait id={memberId} />}
+                      <span>{nameContent}</span>
+                      {winner && (
+                        <Trophy
+                          className="assembly-ranking-trophy"
+                          role="img"
+                          aria-label="Прво место"
+                        />
                       )}
-                    </th>
-                    <td>
-                      <strong>
-                        {count > 0 || warnings > 0
-                          ? ratingNumber.format(netPoints)
-                          : "—"}
-                      </strong>
-                    </td>
-                    <td>{ratingNumber.format(sum)}</td>
-                    <td>{ratingNumber.format(warnings)}</td>
-                    <td>{formatAverageRating(sum, count, highestRating)}</td>
-                    {showVoteCount && <td>{ratingNumber.format(count)}</td>}
-                  </tr>
-                );
-              },
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                    </span>
+                  ) : (
+                    nameContent
+                  )}
+                </th>
+                <td>
+                  <strong>
+                    {count > 0 || warnings > 0
+                      ? ratingNumber.format(netPoints)
+                      : "—"}
+                  </strong>
+                </td>
+                <td>{ratingNumber.format(sum)}</td>
+                <td>{ratingNumber.format(warnings)}</td>
+                <td>{formatAverageRating(sum, count, highestRating)}</td>
+                {showVoteCount && <td>{ratingNumber.format(count)}</td>}
+              </tr>
+            );
+          },
+        )}
+      </tbody>
+    </StandingsTable>
   );
 }
 
 function memberLink(memberId: string, name: string) {
   return (
-    <a
-      className="text-link"
-      href={`/institucije/skupstina#poslanik-${memberId}`}
-    >
+    <a className="text-link underline" href={deputyCameraHref(memberId)}>
       {name}
     </a>
   );
@@ -219,8 +189,7 @@ function RefreshCountdown({
     <p role="timer">
       {seconds ? (
         <>
-          Следеће освежавање за{" "}
-          <span className="tabular-nums">{remaining}</span>.
+          Ажурирање за: <span className="tabular-nums">{remaining}</span>
         </>
       ) : (
         "Освежавање резултата…"
@@ -257,6 +226,7 @@ function WeeklyRanking({
       ranked={ranked}
       renderName={renderName}
       ratingTime={ratingTime}
+      showPortraits
     />
   );
 }
@@ -405,7 +375,7 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
             ratingTime={sessionPeriod?.startsAt ?? currentWeek ?? 0}
             renderName={rankingName}
             markWinners={session.final}
-            details={sessionDetails}
+            showPortraits
           />
         ) : (
           sessionDetails
@@ -470,6 +440,7 @@ export function RatingRanking(props: RankingProps) {
         <RankingTable
           ranked={rankDeputies(members, totals)}
           ratingTime={weekStart}
+          showPortraits
           renderName={(id, name) =>
             currentIds.has(id)
               ? (props.renderName ?? memberLink)(id, name)

@@ -5,7 +5,12 @@ import type { SeatViewSelection } from "./seat-view";
 
 const assemblyPath = "/institucije/skupstina";
 const chamberHash = "#sala-3d";
+const deputyHashPrefix = `${chamberHash}-poslanik-`;
 export const centralHallHash = "#centralni-hol";
+
+export function deputyCameraHref(memberId: string) {
+  return assemblyPath + deputyHashPrefix + memberId;
+}
 
 export function isHallView(seat: SeatViewSelection) {
   return seat.location === "hall" || seat.location === "hall-entrance";
@@ -14,12 +19,16 @@ export function isHallView(seat: SeatViewSelection) {
 function currentRoom() {
   if (window.location.pathname !== assemblyPath) return null;
   if (window.location.hash === centralHallHash) return "hall";
-  return window.location.hash === chamberHash ? "chamber" : null;
+  const hash = window.location.hash;
+  return hash === chamberHash || hash.startsWith(deputyHashPrefix)
+    ? "chamber"
+    : null;
 }
 
 export function useChamberView(
   enabled: boolean,
   getDefaultSeat: () => SeatViewSelection | null,
+  getDeputySeat: (memberId: string) => SeatViewSelection | null,
 ) {
   const [view, setView] = useState<SeatViewSelection | null>(null);
   const active = useRef<SeatViewSelection>(null);
@@ -53,7 +62,10 @@ export function useChamberView(
           "",
           assemblyPath + hash,
         );
-      } else if (room !== destination) {
+      } else if (
+        room !== destination ||
+        window.location.hash.startsWith(deputyHashPrefix)
+      ) {
         // Moving between the rooms keeps the original return target.
         window.history.replaceState(
           window.history.state,
@@ -87,6 +99,15 @@ export function useChamberView(
         dismiss();
         return;
       }
+      if (window.location.hash.startsWith(deputyHashPrefix)) {
+        const id = window.location.hash.slice(deputyHashPrefix.length);
+        if (active.current?.memberId === id && !isHallView(active.current))
+          return;
+        const seat = getDeputySeat(id);
+        if (seat) visit(seat);
+        else window.location.replace(`${assemblyPath}#poslanik-${id}`);
+        return;
+      }
       if (active.current && isHallView(active.current) === (room === "hall"))
         return;
       if (room === "hall") {
@@ -115,7 +136,7 @@ export function useChamberView(
       window.removeEventListener("popstate", sync);
       window.removeEventListener("hashchange", sync);
     };
-  }, [dismiss, enabled, getDefaultSeat, visit]);
+  }, [dismiss, enabled, getDefaultSeat, getDeputySeat, visit]);
 
   return { view, open, close };
 }

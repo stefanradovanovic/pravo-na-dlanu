@@ -389,30 +389,21 @@
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .assembly-seat-ranking {
-  inline-size: min(max(28rem, 60%), calc(100% - var(--space-4)));
-  block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(50rem, calc(100dvw - 2 * var(--space-3)));
+  max-block-size: calc(100dvh - 2 * var(--space-3));
   text-align: start;
 }
-@media (any-pointer: fine) {
-  .assembly-seat-ranking {
-    inline-size: fit-content;
-    max-inline-size: 50%;
-  }
+.assembly-seat-ranking:has(.assembly-ranking-views) {
+  block-size: min(44rem, calc(100dvh - 2 * var(--space-3)));
 }
-@media (max-width: 48rem), (hover: none) and (pointer: coarse) {
+.assembly-seat-ranking .ui-dialog-title {
+  padding-inline-end: var(--control-height);
+}
+@media (max-width: 30rem) {
   .assembly-seat-ranking {
-    inline-size: 100%;
-    max-inline-size: none;
-    padding-block: max(var(--space-6), env(safe-area-inset-top))
-      max(var(--space-6), env(safe-area-inset-bottom));
-    padding-inline: max(var(--space-6), env(safe-area-inset-left))
-      max(var(--space-6), env(safe-area-inset-right));
-    border-radius: 0;
-  }
-
-  .assembly-seat-ranking .ui-dialog-close {
-    inset-block-start: max(var(--space-3), env(safe-area-inset-top));
-    inset-inline-end: max(var(--space-3), env(safe-area-inset-right));
+    padding-inline: var(--space-3);
   }
 }
 .assembly-walk-controls,

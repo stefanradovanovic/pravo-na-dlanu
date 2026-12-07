@@ -10,21 +10,13 @@ import {
 import { savedRanking, useAssemblySnapshot } from "./use-assembly-snapshot";
 import { previewRating } from "./local-standings";
 import { recordRatingHighlight } from "./recorded-rating-highlights";
-import { Check, Flag, LoaderCircle, Vote } from "lucide-react";
-import {
-  startTransition,
-  useEffect,
-  useOptimistic,
-  useRef,
-  useState,
-} from "react";
+import { Flag, Vote } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -56,8 +48,6 @@ import { Turnstile } from "./turnstile";
 import { guestCredential, readCredential } from "./guest-credential";
 import { useVotingWeek } from "./use-voting-week";
 import "./member-rating.css";
-
-const confirmationDuration = 3_000;
 
 const newGuest: PrivateRating = {
   registered: false,
@@ -105,41 +95,6 @@ function limitNotice(allowance: Allowance, warning: boolean) {
         ? "опомене"
         : "оцене";
   return `Достигли сте дневни лимит од ${limit} ${action} за ову рунду гласања.`;
-}
-
-function Remaining({
-  allowance,
-  confirmation = false,
-}: {
-  allowance: Allowance;
-  confirmation?: boolean;
-}) {
-  const fractionSeparator = confirmation ? " од " : "/";
-  const itemSeparator = confirmation ? " " : " · ";
-  return (
-    <p
-      className={
-        confirmation
-          ? "assembly-rating-allowance"
-          : "text-sm text-muted-foreground"
-      }
-      aria-live={confirmation ? undefined : "polite"}
-    >
-      <span>Преостало у овој рунди</span>
-      {itemSeparator}
-      <span>
-        Оцене {allowance.vote}
-        {fractionSeparator}
-        {(allowance.limits ?? dailyLimits).vote}
-      </span>
-      {itemSeparator}
-      <span>
-        Опомене {allowance.warning}
-        {fractionSeparator}
-        {(allowance.limits ?? dailyLimits).warning}
-      </span>
-    </p>
-  );
 }
 
 function cooldownFromRead(
@@ -281,8 +236,6 @@ function RatingChoices({
   term,
   member,
   warning,
-  showChoices,
-  onVote,
   onRecorded,
 }: {
   endpoint: URL;
@@ -290,9 +243,7 @@ function RatingChoices({
   term: number;
   member: Pick<Member, "id" | "name">;
   warning: boolean;
-  showChoices: boolean;
-  onVote: (record: () => Promise<void>) => void;
-  onRecorded: (ripple: boolean, allowance: Allowance) => void;
+  onRecorded: (allowance: Allowance) => void;
 }) {
   const memberId = member.id;
   const cooldownFor = warning ? "warning" : "vote";
@@ -312,6 +263,7 @@ function RatingChoices({
     ((token: string | null) => void) | null
   >(null);
   const [error, setError] = useState("");
+  const [recording, setRecording] = useState(false);
   const activeRequest = useRef<AbortController | null>(null);
   const loading = !current && !readFailed;
 
@@ -422,21 +374,19 @@ function RatingChoices({
     }
   }
 
-  function activate(score: RatingChoice, ripple: boolean) {
+  async function activate(score: RatingChoice) {
     if (activeRequest.current || loading || cooldown) return;
     const request = new AbortController();
     activeRequest.current = request;
     setError("");
-    onVote(async () => {
-      try {
-        const recorded = await record(request, score);
-        if (recorded && !request.signal.aborted) {
-          startTransition(() => onRecorded(ripple, recorded));
-        }
-      } finally {
-        activeRequest.current = null;
-      }
-    });
+    setRecording(true);
+    try {
+      const recorded = await record(request, score);
+      if (recorded && !request.signal.aborted) onRecorded(recorded);
+    } finally {
+      activeRequest.current = null;
+      if (!request.signal.aborted) setRecording(false);
+    }
   }
 
   async function record(request: AbortController, score: RatingChoice) {
@@ -498,16 +448,6 @@ function RatingChoices({
     setError("Провера посетиоца није успела. Покушајте поново.");
   }
 
-  if (!showChoices) {
-    return completeVerification ? (
-      <Turnstile
-        siteKey={siteKey}
-        onToken={completeVerification}
-        onFailure={() => completeVerification(null)}
-      />
-    ) : null;
-  }
-
   const notice = allowance && limitNotice(allowance, warning);
   const usedScores = allowance?.usedScores;
   const scores = usedScores ? singleUseRatingScores : ratingScores;
@@ -528,7 +468,9 @@ function RatingChoices({
       </DialogTitle>
       <DialogDescription>{member.name}</DialogDescription>
       {warning && allowance && !allowance.full && (
-        <Remaining allowance={allowance} />
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          Преостало опомена: {ratingNumber.format(allowance.warning)}
+        </p>
       )}
       {notice ? (
         <p role="alert">{notice}</p>
@@ -546,9 +488,10 @@ function RatingChoices({
                 Опомена одузима {warningPointPenaltyLabel} у табели.
               </p>
               <Button
-                onClick={(event) => activate("warning", event.detail > 0)}
+                disabled={recording}
+                onClick={() => void activate("warning")}
               >
-                Потврди опомену
+                {recording ? "Чување опомене…" : "Потврди опомену"}
               </Button>
             </>
           ) : (
@@ -557,6 +500,7 @@ function RatingChoices({
                 aria-label={`Оцена од ${scores[0]} до ${scores.at(-1)}`}
                 className="assembly-rating-scores"
                 data-single-use={usedScores ? "" : undefined}
+                disabled={recording}
               >
                 {scores.map((score) => {
                   const used = usedScores?.includes(score);
@@ -572,19 +516,31 @@ function RatingChoices({
                       aria-description={
                         used ? "Оцена је већ искоришћена." : undefined
                       }
-                      onClick={(event) => activate(score, event.detail > 0)}
+                      onClick={() => void activate(score)}
                     >
                       {score}
                     </ToolbarButton>
                   );
                 })}
               </Toolbar>
-              {usedScores && (
-                <p className="assembly-rating-instruction text-sm text-muted-foreground">
-                  Сваку оцену можете дати једном у овој рунди.
+              {(usedScores || recording) && (
+                <p
+                  className="assembly-rating-instruction text-sm text-muted-foreground"
+                  role={recording ? "status" : undefined}
+                >
+                  {recording
+                    ? "Чување оцене…"
+                    : "Сваку оцену можете дати једном у овој рунди."}
                 </p>
               )}
             </>
+          )}
+          {completeVerification && (
+            <Turnstile
+              siteKey={siteKey}
+              onToken={completeVerification}
+              onFailure={() => completeVerification(null)}
+            />
           )}
           {feedback}
         </div>
@@ -594,30 +550,6 @@ function RatingChoices({
 }
 
 type RatingAction = "profile" | "vote" | "warning";
-type SavedRating = { status: "saved"; ripple: boolean; allowance?: Allowance };
-type RatingNotice = SavedRating | { status: "saving" };
-
-function SavingRating({ name }: { name: string }) {
-  const [delayed, setDelayed] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDelayed(true), 250);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return (
-    <div className="assembly-rating-feedback" role="status">
-      <DialogTitle className="sr-only">Чување одговора</DialogTitle>
-      <div className="assembly-rating-message">
-        {delayed && (
-          <LoaderCircle
-            aria-hidden="true"
-            className="text-brand motion-safe:animate-spin"
-          />
-        )}
-      </div>
-      <DialogDescription>{name}</DialogDescription>
-    </div>
-  );
-}
 
 function RatingDialog({
   member,
@@ -632,37 +564,12 @@ function RatingDialog({
 }) {
   const warning = action === "warning";
   const [open, setOpen] = useState(false);
-  const [feedback, setFeedback] = useState<SavedRating | null>(null);
-  const [displayedFeedback, setOptimisticFeedback] =
-    useOptimistic<RatingNotice | null>(feedback);
-  const savedNotice =
-    feedback?.allowance && limitNotice(feedback.allowance, warning);
-
-  function showVoteConfirmation(record: () => Promise<void>) {
-    startTransition(async () => {
-      setOptimisticFeedback(
-        action === "profile"
-          ? { status: "saved", ripple: false }
-          : { status: "saving" },
-      );
-      await record();
-    });
-  }
-
-  useEffect(() => {
-    if (!open || !feedback || savedNotice) return;
-    const timer = window.setTimeout(() => setOpen(false), confirmationDuration);
-    return () => window.clearTimeout(timer);
-  }, [open, feedback, savedNotice]);
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (next) {
-          setFeedback(null);
-          onDialogCoveredChange?.(true);
-        }
+        if (next) onDialogCoveredChange?.(true);
         setOpen(next);
       }}
       onOpenChangeComplete={(next) => {
@@ -699,71 +606,26 @@ function RatingDialog({
       </DialogTrigger>
       <DialogContent
         className="text-start text-base"
-        showCloseButton={!displayedFeedback}
         data-assembly-rating-dialog=""
-        data-rating-feedback={feedback?.status}
         initialFocus="content"
       >
-        {displayedFeedback?.status === "saving" && (
-          <SavingRating name={member.name} />
-        )}
-        {displayedFeedback?.status === "saved" && (
-          <div className="assembly-rating-confirmation" aria-live="polite">
-            <div className="assembly-rating-confirmation-header">
-              <div>
-                <DialogTitle>
-                  {warning ? "Опомена је забележена" : "Глас је забележен"}
-                </DialogTitle>
-                <DialogDescription>
-                  <strong>{member.name}</strong>
-                  {warning && (
-                    <span className="assembly-rating-penalty">
-                      {" "}
-                      (−{warningPointPenaltyLabel})
-                    </span>
-                  )}
-                </DialogDescription>
-              </div>
-              <span
-                aria-hidden="true"
-                className="assembly-rating-confirmation-mark"
-                data-kind={warning ? "warning" : "vote"}
-                data-ripple={feedback?.ripple || undefined}
-              >
-                {warning ? <Flag /> : <Check />}
-              </span>
-            </div>
-            {savedNotice && <p>{savedNotice}</p>}
-            {feedback && (
-              <DialogFooter className="assembly-rating-confirmation-footer">
-                {feedback.allowance && !feedback.allowance.full && (
-                  <Remaining allowance={feedback.allowance} confirmation />
-                )}
-                <DialogClose render={<Button variant="outline" />}>
-                  У реду
-                </DialogClose>
-              </DialogFooter>
-            )}
-          </div>
-        )}
         {!configuration && (
           <>
             <DialogTitle>Гласање тренутно није доступно.</DialogTitle>
             <DialogDescription>Покушајте поново касније.</DialogDescription>
           </>
         )}
-        {configuration && open && !feedback && (
+        {configuration && open && (
           <RatingChoices
             term={term}
             member={member}
             warning={warning}
             endpoint={configuration.endpoint}
             siteKey={configuration.siteKey}
-            showChoices={!displayedFeedback}
-            onVote={showVoteConfirmation}
-            onRecorded={(ripple, allowance) =>
-              setFeedback({ status: "saved", ripple, allowance })
-            }
+            onRecorded={(allowance) => {
+              reportAllowance(allowance);
+              setOpen(false);
+            }}
           />
         )}
       </DialogContent>

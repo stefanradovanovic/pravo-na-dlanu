@@ -94,6 +94,25 @@
   max-inline-size: 60rem;
 }
 
+.assembly-ranking-portrait {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: calc(var(--space-6) + var(--space-1) / 2);
+  aspect-ratio: 150 / 209;
+  overflow: hidden;
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  background: var(--surface-subtle);
+}
+
+.assembly-ranking-portrait img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
 .assembly-ranking-scroll {
   max-block-size: 70dvh;
   overflow: auto;
@@ -103,6 +122,11 @@
 .assembly-seat-ranking .assembly-ranking-scroll {
   max-block-size: none;
   overscroll-behavior-block: contain;
+}
+
+.assembly-seat-ranking :is(.assembly-ranking-content, .assembly-ranking-wrap) {
+  flex: 1;
+  max-inline-size: none;
 }
 
 .assembly-ranking {
@@ -116,6 +140,11 @@
   padding: var(--space-2);
   border-block-end: 1px solid var(--border);
   text-align: start;
+}
+
+.assembly-ranking:has(.assembly-ranking-portrait) :is(th, td) {
+  padding-block: var(--space-1);
+  border-block-end-color: color-mix(in srgb, var(--brand) 18%, var(--border));
 }
 
 .assembly-ranking :is(th, td):first-child {
@@ -148,11 +177,12 @@
 }
 
 .assembly-ranking th[scope="row"] {
+  vertical-align: middle;
   white-space: nowrap;
 }
 
-.assembly-ranking-winner-name {
-  display: inline-flex;
+.assembly-ranking-person {
+  display: flex;
   align-items: center;
   gap: var(--space-2);
 }
@@ -166,6 +196,26 @@
 
 .assembly-ranking tr[data-ranking-winner] {
   background: var(--warning);
+}
+
+.assembly-ranking tr[data-ranking-place="1"] {
+  background: var(--warning);
+}
+
+.assembly-ranking tr[data-ranking-place="2"] {
+  background: color-mix(in srgb, var(--warning) 68%, var(--card));
+}
+
+.assembly-ranking tr[data-ranking-place="3"] {
+  background: color-mix(in srgb, var(--warning) 38%, var(--card));
+}
+
+.assembly-ranking tr[data-ranking-place] .assembly-ranking-trophy {
+  color: var(--warning-foreground);
+}
+
+.assembly-ranking-person .text-link {
+  font-size: inherit;
 }
 
 .assembly-session-results-layer,
@@ -294,16 +344,6 @@
 
 .assembly-session-results .assembly-ranking thead th {
   background: var(--popover);
-}
-
-@media (any-pointer: fine) {
-  .assembly-seat-ranking .assembly-ranking-wrap {
-    max-inline-size: none;
-  }
-
-  .assembly-seat-ranking .assembly-ranking {
-    inline-size: max-content;
-  }
 }
 
 @media (max-width: 480px) {

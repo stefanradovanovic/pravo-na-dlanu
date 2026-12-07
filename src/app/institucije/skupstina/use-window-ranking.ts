@@ -72,10 +72,8 @@ export function useWindowRanking(
   );
   const matchesWindow = session.updatedAt !== undefined;
   let message: string | undefined;
-  if (session.period && !matchesWindow) {
-    message = ranked
-      ? "Приказани су ваши гласови и опомене до прве објаве резултата."
-      : "Резултати овог термина још нису објављени.";
+  if (!ranked && session.period && !matchesWindow) {
+    message = "Резултати овог термина још нису објављени.";
   } else if (!ranked) {
     message = matchesWindow
       ? "У овом термину нема гласова ни опомена."

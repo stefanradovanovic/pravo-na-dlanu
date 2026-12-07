@@ -1,0 +1,22 @@
+import { UserRound } from "lucide-react";
+import portraits from "../card-portraits.json";
+
+export function rankingPortraitSrc(id?: string) {
+  return id && Object.hasOwn(portraits.tiles, id)
+    ? `/assembly/portraits/${id}.jpg`
+    : undefined;
+}
+
+export function RankingPortrait({ id }: { id?: string }) {
+  const src = rankingPortraitSrc(id);
+  return (
+    <span className="assembly-ranking-portrait" aria-hidden="true">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- Local static portrait thumbnails.
+        <img src={src} alt="" width={150} height={209} loading="lazy" />
+      ) : (
+        <UserRound />
+      )}
+    </span>
+  );
+}

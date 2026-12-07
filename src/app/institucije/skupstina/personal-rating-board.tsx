@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList, UserRound } from "lucide-react";
+import { ClipboardList, Share2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +23,10 @@ import {
   ratingRequest,
 } from "./rating-client";
 import { useVotingWindow } from "./use-voting-hours";
+import { deputyCameraHref } from "./use-chamber-view";
+import { RankingPortrait } from "./rang-lista/ranking-portrait";
+import { StandingsTable } from "./rang-lista/standings-table";
+import { shareRatingBoard } from "./share-rating-board";
 import "./personal-rating-board.css";
 
 const scores = [...singleUseRatingScores].reverse();
@@ -113,19 +117,46 @@ function useRatingBoard(endpoint: URL) {
   };
 }
 
-type BoardMember = Pick<Member, "id" | "name" | "photoUrl">;
+type BoardMember = Pick<Member, "id" | "name">;
 
 function BoardSlots({
   endpoint,
   members,
+  onVisit,
 }: {
   endpoint: URL;
   members: BoardMember[];
+  onVisit: () => void;
 }) {
   const { board, retry } = useRatingBoard(endpoint);
+  const [sharing, setSharing] = useState(false);
+  const [shareMessage, setShareMessage] = useState("");
   const byScore = new Map(
     board?.grades.map(({ score, memberId }) => [score, memberId]),
   );
+  const rows = scores.map((score) => {
+    const memberId = byScore.get(score);
+    const member = members.find(({ id }) => id === memberId);
+    return {
+      score,
+      memberId,
+      name: member?.name ?? (memberId ? "Народни посланик" : undefined),
+    };
+  });
+
+  async function share() {
+    setShareMessage("");
+    setSharing(true);
+    try {
+      const result = await shareRatingBoard(rows);
+      if (result === "downloaded") setShareMessage("Слика је преузета.");
+    } catch {
+      setShareMessage("Слика није направљена. Покушајте поново.");
+    } finally {
+      setSharing(false);
+    }
+  }
+
   return (
     <>
       <p className="assembly-board-status" role="status">
@@ -141,49 +172,66 @@ function BoardSlots({
           </Button>
         </div>
       )}
-      <ol
-        className="assembly-board-slots"
-        role="list"
-        aria-label="Оцене од 12 до 1"
-        aria-busy={!board?.checked && !board?.failed}
-      >
-        {scores.map((score) => {
-          const memberId = byScore.get(score);
-          const member = memberId
-            ? members.find(({ id }) => id === memberId)
-            : undefined;
-          return (
-            <li key={score} data-assigned={memberId !== undefined}>
-              <span className="assembly-board-score">
+      <StandingsTable label="Оцене од 12 до 1">
+        <thead>
+          <tr>
+            <th scope="col">Посланик</th>
+            <th scope="col" className="assembly-board-score">Оцена</th>
+          </tr>
+        </thead>
+        <tbody aria-busy={!board?.checked && !board?.failed}>
+          {rows.map(({ score, memberId, name }, index) => (
+            <tr
+              key={score}
+              data-ranking-place={index < 3 ? index + 1 : undefined}
+            >
+              <th scope="row">
+                {memberId ? (
+                  <span className="assembly-ranking-person">
+                    <RankingPortrait id={memberId} />
+                    <a
+                      className="text-link underline"
+                      href={deputyCameraHref(memberId)}
+                      onClick={onVisit}
+                    >
+                      {name}
+                    </a>
+                  </span>
+                ) : (
+                  <>
+                    <span className="assembly-board-empty" aria-hidden="true">
+                      -
+                    </span>
+                    {board?.checked && (
+                      <span className="sr-only">Слободна оцена</span>
+                    )}
+                  </>
+                )}
+              </th>
+              <td className="assembly-board-score">
                 <span className="sr-only">Оцена </span>
                 {score}
-              </span>
-              {memberId ? (
-                <>
-                  <span className="assembly-board-portrait" aria-hidden="true">
-                    {member?.photoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- Local Assembly portrait thumbnail.
-                      <img
-                        src={`/assembly/portraits/${memberId}.jpg`}
-                        width={150}
-                        height={209}
-                        alt=""
-                      />
-                    ) : (
-                      <UserRound />
-                    )}
-                  </span>
-                  <span className="assembly-board-name">
-                    {member?.name ?? "Народни посланик"}
-                  </span>
-                </>
-              ) : (
-                <span>{board?.checked ? "Слободна" : "—"}</span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </StandingsTable>
+      <div className="assembly-board-actions">
+        {shareMessage && (
+          <p role="status" className="text-sm">
+            {shareMessage}
+          </p>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!board?.checked || !byScore.size || sharing}
+          onClick={() => void share()}
+        >
+          <Share2 aria-hidden="true" />
+          {sharing ? "Припрема слике…" : "Подели"}
+        </Button>
+      </div>
     </>
   );
 }
@@ -218,13 +266,14 @@ export function PersonalRatingBoard({
         <DialogHeader>
           <DialogTitle>Моје оцене</DialogTitle>
           <DialogDescription>
-            Оцене у овом термину видљиве су само у овом прегледачу.
+            Приватна табела за текући термин.
           </DialogDescription>
         </DialogHeader>
         {open && (
           <BoardSlots
             endpoint={ratingConfiguration.endpoint}
             members={members}
+            onVisit={() => setOpen(false)}
           />
         )}
       </DialogContent>
