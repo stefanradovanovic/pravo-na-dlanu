@@ -77,7 +77,8 @@ export function SeatSearch({
           setOpen(!open);
         }}
       >
-        <Search aria-hidden="true" /> <span className="assembly-nav-label">Претрага</span>
+        <Search aria-hidden="true" />
+        <span>Претрага</span>
       </Button>
       {open && (
         <div

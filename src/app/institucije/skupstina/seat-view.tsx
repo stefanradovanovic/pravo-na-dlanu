@@ -410,7 +410,7 @@ export function SeatView({
   const [rankingOpen, setRankingOpen] = useState(false);
   const hallRanking = inHall ? rankHallCandidates(hallResults) : [];
   const hallRankingMessage = hallVoting.unavailable
-    ? "Ранг-листа није доступна."
+    ? "Табела није доступна."
     : liveHall && hallVoting.poll === undefined
       ? "Учитавање…"
       : "Још нема гласова.";
@@ -1187,7 +1187,7 @@ export function SeatView({
             className="sr-only"
           >
             <p>
-              Притисните 1 за приближавање бројача или 2 за ранг-листу.
+              Притисните 1 за приближавање бројача или 2 за табелу.
               Поновите тастер за повратак.
             </p>
             {topDeputies?.length ? (
@@ -1240,16 +1240,17 @@ export function SeatView({
                 />
               }
             >
-              <ArrowLeft aria-hidden="true" />{" "}
-              <span className="assembly-nav-label">Назад</span>
+              <ArrowLeft aria-hidden="true" />
+              <span>Назад</span>
             </DialogClose>
             {state === "ready" && (
               <SeatSearch occupants={occupants} onVisit={visitCard} />
             )}
-            {!inHall && <PersonalRatingBoard members={members} />}
+            {!inHall && <PersonalRatingBoard members={members} chamber />}
             <Sheet open={rankingOpen} onOpenChange={setRankingOpen}>
               <SheetTrigger render={<Button size="sm" variant="outline" />}>
-                <ListOrdered /> Ранг-листа
+                <ListOrdered aria-hidden="true" />
+                <span>Табела</span>
               </SheetTrigger>
               <SheetContent
                 side="left"
@@ -1258,7 +1259,7 @@ export function SeatView({
               >
                 {inHall ? (
                   <>
-                    <SheetTitle>Ранг-листа централног хола</SheetTitle>
+                    <SheetTitle>Табела централног хола</SheetTitle>
                     <div className="assembly-ranking-scroll">
                       <table className="assembly-ranking">
                         <thead>
@@ -1290,7 +1291,7 @@ export function SeatView({
                   <RatingRanking
                     term={term}
                     members={members}
-                    heading={<SheetTitle>Ранг-листа</SheetTitle>}
+                    heading={<SheetTitle>Табела</SheetTitle>}
                     renderName={(id, name) => {
                       const occupant = occupants.find((card) => card.id === id);
                       if (!occupant || state !== "ready") return name;
@@ -1336,8 +1337,8 @@ export function SeatView({
                   }
                 }}
               >
-                <Footprints aria-hidden="true" />{" "}
-                <span className="assembly-nav-label">Шетња</span>
+                <Footprints aria-hidden="true" />
+                <span>Шетња</span>
               </Button>
             )}
             <ProjectSupport labeled />

@@ -127,12 +127,12 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   const cards = hall.getByRole("list", { name: "Кандидати у анкети" });
   await expect(cards.getByText("Бојан · Гласова: 5")).toBeAttached();
   const rankingButton = hall.getByRole("button", {
-    name: "Ранг-листа",
+    name: "Табела",
     exact: true,
   });
   await rankingButton.press("Space");
   const ranking = page.getByRole("dialog", {
-    name: "Ранг-листа централног хола",
+    name: "Табела централног хола",
   });
   const cells = ranking.locator("tbody td");
   await expect(cells).toHaveText([
@@ -239,10 +239,10 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await expect(scene).toHaveAccessibleDescription(openNotice);
 
   await chamber
-    .getByRole("button", { name: "Ранг-листа", exact: true })
+    .getByRole("button", { name: "Табела", exact: true })
     .press("Space");
   const assemblyRanking = page.getByRole("dialog", {
-    name: "Ранг-листа",
+    name: "Табела",
     exact: true,
   });
   const weekly = assemblyRanking.getByRole("tabpanel", { name: "Ова недеља" });
@@ -256,7 +256,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
     "12",
   ]);
   await expect(
-    assemblyRanking.getByRole("table", { name: "Ранг-листа по нето поенима" }),
+    assemblyRanking.getByRole("table", { name: "Табела по нето поенима" }),
   ).toBeVisible();
   await expect(assemblyRanking.getByText("Бојан", { exact: true })).toHaveCount(
     0,

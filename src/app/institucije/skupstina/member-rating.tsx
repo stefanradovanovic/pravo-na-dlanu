@@ -524,7 +524,7 @@ function RatingChoices({
         <Vote aria-hidden="true" className="assembly-rating-icon" />
       )}
       <DialogTitle>
-        {warning ? "Опомена за посланика" : "Оцена рада"}
+        {warning ? "Опомена за посланика" : "Додели бодове"}
       </DialogTitle>
       <DialogDescription>{member.name}</DialogDescription>
       {allowance && !allowance.full && <Remaining allowance={allowance} />}
@@ -541,7 +541,7 @@ function RatingChoices({
           {warning ? (
             <>
               <p className="text-sm text-muted-foreground">
-                Опомена одузима {warningPointPenaltyLabel} на ранг-листи.
+                Опомена одузима {warningPointPenaltyLabel} у табели.
               </p>
               <Button
                 onClick={(event) => activate("warning", event.detail > 0)}
@@ -676,22 +676,22 @@ function RatingDialog({
               data-theme="light"
               variant="outline"
               size="sm"
-              title={warning ? "Изреци опомену" : "Оцени рад"}
+              title={warning ? "Опомени" : "Додели бодове"}
             />
           )
         }
       >
         {action === "profile" ? (
-          "Оцените рад"
+          "Додели бодове"
         ) : warning ? (
           <>
             <Flag aria-hidden="true" />
-            <span>Изреци опомену</span>
+            <span>Опомени</span>
           </>
         ) : (
           <>
             <Vote aria-hidden="true" />
-            <span>Оцени рад</span>
+            <span>Додели бодове</span>
           </>
         )}
       </DialogTrigger>

@@ -188,7 +188,13 @@ function BoardSlots({
   );
 }
 
-export function PersonalRatingBoard({ members }: { members: BoardMember[] }) {
+export function PersonalRatingBoard({
+  members,
+  chamber = false,
+}: {
+  members: BoardMember[];
+  chamber?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   if (!ratingConfiguration) return null;
@@ -196,10 +202,12 @@ export function PersonalRatingBoard({ members }: { members: BoardMember[] }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         ref={trigger}
-        render={<Button size="sm" variant="outline" />}
+        render={<Button size="sm" variant={chamber ? "ghost" : "outline"} />}
+        aria-label={chamber ? "Моје оцене" : undefined}
+        data-assembly-board-trigger={chamber ? "" : undefined}
       >
         <ClipboardList aria-hidden="true" />
-        Моје оцене
+        <span>{chamber ? "Оцене" : "Моје оцене"}</span>
       </DialogTrigger>
       <DialogContent
         className="assembly-board-dialog"

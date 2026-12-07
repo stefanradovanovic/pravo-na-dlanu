@@ -102,7 +102,7 @@ export function RankingTable({
   return (
     <div className="assembly-ranking-wrap">
       <div
-        aria-label="Табела ранг-листе"
+        aria-label="Табела резултата"
         className="assembly-ranking-scroll"
         ref={scrollRef}
         role="region"
@@ -110,7 +110,7 @@ export function RankingTable({
       >
         {details}
         <table
-          aria-label="Ранг-листа по нето поенима"
+          aria-label="Табела по нето поенима"
           className="assembly-ranking"
           ref={tableRef}
         >
@@ -388,7 +388,7 @@ function RankingContent({ term, members, heading, renderName }: RankingProps) {
         </div>
       )}
       <TabsList
-        aria-label="Приказ ранг-листе"
+        aria-label="Приказ табеле"
         variant="line"
         className="assembly-ranking-tabs"
       >

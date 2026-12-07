@@ -222,7 +222,7 @@ test("enter the 3D chamber from the upper-left map button", async ({
   const entryBounds = (await enter.boundingBox())!;
   const title = (await map.getByRole("heading").boundingBox())!;
   const ranking = (await map
-    .getByRole("link", { name: "Ранг-листа" })
+    .getByRole("link", { name: "Табела" })
     .boundingBox())!;
   const zoom = (await map
     .getByRole("button", { name: "Увећај мапу" })
@@ -317,7 +317,7 @@ test("look around from a floor seat and return to the seating map", async ({
   await expect.poll(() => view.boundingBox()).toEqual(bounds);
   for (const button of [
     search,
-    view.getByRole("button", { name: "Ранг-листа" }),
+    view.getByRole("button", { name: "Табела" }),
     view.getByRole("button", { name: "Назад на мапу" }),
   ]) {
     await expect(button).toBeInViewport({ ratio: 1 });
@@ -351,7 +351,7 @@ test("look around from a floor seat and return to the seating map", async ({
     .last();
   await empty.press("Enter");
   await expect(view).toHaveAccessibleDescription(/Сектор 8 · ред/);
-  await expect(view.getByRole("button", { name: "Оцени рад" })).toHaveCount(0);
+  await expect(view.getByRole("button", { name: "Додели бодове" })).toHaveCount(0);
   await expect(view.getByRole("img")).toHaveCount(0);
   await expect(search).toBeVisible();
   expect((await chamberImage()).equals(initial)).toBe(false);
@@ -400,7 +400,7 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   const view = page.getByRole("dialog", { name: "Поглед са седишта" });
   const nav = view.getByRole("navigation", { name: "Навигација у сали" });
   const toggle = nav.getByRole("button", { name: "Претрага" });
-  const ranking = nav.getByRole("button", { name: "Ранг-листа" });
+  const ranking = nav.getByRole("button", { name: "Табела" });
   const input = nav.getByRole("combobox");
   const viewport = page.viewportSize()!;
   const sightline = () =>
@@ -420,6 +420,7 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   const buttons = await nav.getByRole("button").all();
   const first = (await buttons[0].boundingBox())!;
   const last = (await buttons.at(-1)!.boundingBox())!;
+  const rail = (await nav.boundingBox())!;
   const field = (await input.boundingBox())!;
   const focusRing = await input.evaluate((element) => {
     const style = getComputedStyle(element);
@@ -427,8 +428,9 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   });
   expect(focusRing).toBeGreaterThan(0);
   expect(field.y - focusRing).toBeGreaterThan(last.y + last.height);
-  expect(field.x).toBeCloseTo(first.x, 0);
-  expect(field.x + field.width).toBeCloseTo(last.x + last.width, 0);
+  expect(field.x + field.width / 2).toBeCloseTo(rail.x + rail.width / 2, 0);
+  expect(field.x).toBeLessThanOrEqual(first.x);
+  expect(field.x + field.width).toBeGreaterThanOrEqual(last.x + last.width);
   await input.fill("cupic");
   const speaker = page.getByRole("option", { name: "Чупић Александар" });
   await expect(speaker).toBeVisible();
@@ -457,7 +459,7 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   await expect(toggle).toBeFocused();
   if (hasTouch) await ranking.tap();
   else await ranking.press("Enter");
-  const sheet = page.getByRole("dialog", { name: "Ранг-листа", exact: true });
+  const sheet = page.getByRole("dialog", { name: "Табела", exact: true });
   await expect(sheet).toBeVisible();
   const bounds = (await sheet.boundingBox())!;
   expect(bounds.x).toBeCloseTo(0, 0);
@@ -490,7 +492,7 @@ test("the selected deputy shields the portrait and the gaps around its buttons",
   await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
   const selected = view.getByRole("region", { name: "Бодирога Дејан" });
   const image = (await selected.getByRole("img").boundingBox())!;
-  const rate = selected.getByRole("button", { name: "Оцени рад" });
+  const rate = selected.getByRole("button", { name: "Додели бодове" });
   const button = (await rate.boundingBox())!;
   const viewport = page.viewportSize()!;
   if (viewport.width <= 560) {
@@ -956,10 +958,10 @@ test("visit neighboring officers directly from the chamber", async ({
       ).toBeVisible();
     } else {
       await expect(
-        deputy.getByRole("button", { name: "Оцени рад" }),
+        deputy.getByRole("button", { name: "Додели бодове" }),
       ).toBeInViewport({ ratio: 1 });
       await expect(
-        deputy.getByRole("button", { name: "Изреци опомену" }),
+        deputy.getByRole("button", { name: "Опомени" }),
       ).toBeInViewport({ ratio: 1 });
     }
     await view.getByRole("button", { name: "Назад на мапу" }).click();
@@ -1196,7 +1198,7 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
   await expect(
     profile
       .getByRole("button")
-      .filter({ hasNotText: "Оцените рад" })
+      .filter({ hasNotText: "Додели бодове" })
       .filter({ visible: true }),
   ).toHaveCount(1);
   const floor = (await map.locator(".member-map-floor").boundingBox())!;

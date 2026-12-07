@@ -150,18 +150,43 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
     .getByRole("radio", { name: deputy.name, exact: true })
     .press("Enter");
   const seat = page.getByRole("dialog", { name: "Поглед са седишта" });
-  const seatBoard = seat.getByRole("button", {
+  const nav = seat.getByRole("navigation", { name: "Навигација у сали" });
+  await expect(nav).toHaveCSS("background-color", "rgb(255, 254, 250)");
+  await expect(nav).toHaveCSS("border-top-left-radius", "6px");
+  const seatBoard = nav.getByRole("button", {
     name: "Моје оцене",
     exact: true,
   });
+  const icon = (await seatBoard.locator("svg").boundingBox())!;
+  const label = (await seatBoard
+    .getByText("Оцене", { exact: true })
+    .boundingBox())!;
+  expect(label.y).toBeGreaterThan(icon.y + icon.height);
+  await expect(seatBoard).toHaveCSS("color", "rgb(150, 62, 53)");
+  await expect(seatBoard.locator("svg")).toHaveCSS("color", "rgb(150, 62, 53)");
+  if (!hasTouch) {
+    await seatBoard.hover();
+    await expect(seatBoard).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expect(seatBoard.locator("svg")).toHaveCSS("color", "rgb(0, 0, 0)");
+  }
   await seatBoard.click();
   await expect(page.getByRole("dialog", { name: "Моје оцене" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(seat).toBeVisible();
   await expect(seatBoard).toBeFocused();
 
-  const vote = seat.getByRole("button", { name: "Оцени рад", exact: true });
-  const choices = page.getByRole("dialog", { name: "Оцена рада", exact: true });
+  const tableTrigger = nav.getByRole("button", { name: "Табела", exact: true });
+  await tableTrigger.click();
+  const table = page.getByRole("dialog", { name: "Табела", exact: true });
+  await expect(table).toBeVisible();
+  await table.getByRole("button", { name: "Затвори", exact: true }).click();
+  await expect(tableTrigger).toBeFocused();
+
+  const vote = seat.getByRole("button", { name: "Додели бодове", exact: true });
+  const choices = page.getByRole("dialog", {
+    name: "Додели бодове",
+    exact: true,
+  });
   const grade = choices.getByRole("button", { name: "12", exact: true });
   await vote.click();
   await expect(choices.getByText(/Оцене 12\/12 · Опомене 5\/5/)).toBeVisible();

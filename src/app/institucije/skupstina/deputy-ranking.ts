@@ -44,7 +44,7 @@ export function deputyNetPoints(points: number, warnings: number) {
 }
 
 export function topDeputiesMessage(deputies: TopDeputies) {
-  if (deputies === null) return "Ранг-листа није доступна.";
+  if (deputies === null) return "Табела није доступна.";
   if (deputies === undefined) return "Учитавање…";
   if (deputies.length === 0) return "Ове недеље још нема гласова.";
 }

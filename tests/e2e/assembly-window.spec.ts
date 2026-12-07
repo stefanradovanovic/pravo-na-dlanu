@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 const outside = new Date(openAt - 3_600_000);
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { assemblyVotingPaused } from "../../convex/ratingContract";
 import { speakerId } from "../../src/lib/assembly-presidium";
 import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week";
@@ -27,6 +27,12 @@ test.skip(assemblyVotingPaused, "Voting is paused");
 const instant = openAt + 600000;
 const weekStart = assemblyVotingWeek(instant).startsAt;
 const deputy = directory.members[0];
+
+function chamberPointsButton(page: Page) {
+  return page
+    .getByRole("dialog", { name: "Поглед са седишта", exact: true })
+    .getByRole("button", { name: "Додели бодове", exact: true });
+}
 
 test("public rankings use the shared snapshot and display the local schedule", async ({
   page,
@@ -188,7 +194,7 @@ test("the chamber displays the current ranking and countdown and zooms both LCDs
   await expect(timer).toContainText("00 секунди");
   await page.clock.setFixedTime(instant + 1_000);
   await expect(timer).toContainText("59 секунди");
-  await page.getByRole("button", { name: "Ранг-листа", exact: true }).click();
+  await page.getByRole("button", { name: "Табела", exact: true }).click();
   await expect(
     page.getByRole("tabpanel", { name: "Тренутно" }).getByRole("row").nth(1),
   ).toContainText(windowLeader.name);
@@ -475,7 +481,7 @@ test("the chamber centers final session results for ten minutes", async ({
   expect(
     x + width - closeBeforeScroll.x - closeBeforeScroll.width,
   ).toBeLessThan(20);
-  const scroller = results.getByRole("region", { name: "Табела ранг-листе" });
+  const scroller = results.getByRole("region", { name: "Табела резултата" });
   await scroller.evaluate((element) => {
     element.scrollTop = 200;
   });
@@ -708,10 +714,10 @@ test("the ranking drawer refreshes when its countdown outruns the scheduled fetc
 
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
-  const ranking = page.getByRole("button", { name: "Ранг-листа", exact: true });
+  const ranking = page.getByRole("button", { name: "Табела", exact: true });
   if (hasTouch) await ranking.tap();
   else await ranking.press("Enter");
-  const drawer = page.getByRole("dialog", { name: "Ранг-листа", exact: true });
+  const drawer = page.getByRole("dialog", { name: "Табела", exact: true });
   const countdown = drawer.getByRole("timer");
   const points = drawer
     .getByRole("row")
@@ -960,7 +966,7 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
   ).toBeHidden();
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   const activity = page.locator(".assembly-selected-rating-activity");
-  const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
+  const vote = chamberPointsButton(page);
   await vote.click();
   await expect(page.getByText(/Оцене 10\/10/)).toBeVisible();
   await page.keyboard.press("Escape");
@@ -1013,7 +1019,7 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
     /Ранг: 1\. Нето поени: 12\./,
   );
 
-  await page.getByRole("button", { name: "Изреци опомену" }).click();
+  await page.getByRole("button", { name: "Опомени" }).click();
   await page.getByRole("button", { name: "Потврди опомену" }).click();
   await expect(confirmation).toHaveText(
     /^Опомена је забележена\s*Бодирога Дејан \(−1 поен\)\s*Преостало у овој рунди Оцене 9 од 10 Опомене 4 од 5\s*У реду$/,
@@ -1037,12 +1043,12 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
   await expect(artwork).toHaveAttribute("data-assembly-warned", "true");
   await expect(glow).toHaveCSS("filter", warningFilter);
   const rankingButton = page.getByRole("button", {
-    name: "Ранг-листа",
+    name: "Табела",
     exact: true,
   });
   await rankingButton.press("Enter");
   await expect(
-    page.getByRole("dialog", { name: "Ранг-листа", exact: true }),
+    page.getByRole("dialog", { name: "Табела", exact: true }),
   ).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: "Бодирога Дејан" });
   const windowExpected = ["1", "7", "8", "1", "8", "1"];
@@ -1165,7 +1171,7 @@ test("the 3D entry results expire in seven seconds unless the visitor interacts"
   await enter.click();
   await expect(results).toHaveCount(0);
   await page.reload();
-  const scroller = results.getByRole("region", { name: "Табела ранг-листе" });
+  const scroller = results.getByRole("region", { name: "Табела резултата" });
   await scroller.evaluate(async (element) => {
     const scrolled = new Promise<void>((resolve) =>
       element.addEventListener("scroll", () => resolve(), { once: true }),
@@ -1252,7 +1258,7 @@ test("the ranking drawer separates the last window, current week and archive", a
     .getByRole("button", { name: "Затвори резултате" })
     .click();
   await expect(sessionResults).toHaveCount(0);
-  const ranking = page.getByRole("button", { name: "Ранг-листа", exact: true });
+  const ranking = page.getByRole("button", { name: "Табела", exact: true });
   if (hasTouch) await ranking.tap();
   else await ranking.press("Enter");
   await expect(page.getByRole("tab", { name: "Ова недеља" })).toHaveAttribute(
@@ -1274,7 +1280,7 @@ test("the ranking drawer separates the last window, current week and archive", a
     "sr-only",
   );
   const drawer = page.getByRole("dialog", {
-    name: "Ранг-листа",
+    name: "Табела",
     exact: true,
   });
   const tabList = drawer.getByRole("tablist");
@@ -1302,7 +1308,7 @@ test("the ranking drawer separates the last window, current week and archive", a
   await expect(periodLabel).toBeVisible();
   await expect(periodLabel).not.toContainText("српско време");
   const title = (await drawer
-    .getByRole("heading", { name: "Ранг-листа" })
+    .getByRole("heading", { name: "Табела" })
     .boundingBox())!;
   const time = (await periodLabel.boundingBox())!;
   expect(time.y).toBeGreaterThanOrEqual(title.y + title.height);
@@ -1348,7 +1354,7 @@ test("the ranking drawer separates the last window, current week and archive", a
     await tabList.evaluate((element) => {
       element.scrollLeft = 0;
     });
-    const scroller = window.getByRole("region", { name: "Табела ранг-листе" });
+    const scroller = window.getByRole("region", { name: "Табела резултата" });
     const columnHeader = scroller.getByRole("columnheader", {
       name: "Посланик",
     });
@@ -1557,7 +1563,7 @@ test("grades used on another deputy are disabled for the rest of the round", asy
   });
 
   await page.goto("/institucije/skupstina#mapa-poslanika");
-  const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
+  const vote = chamberPointsButton(page);
   const grades = page.getByRole("toolbar", { name: "Оцена од 1 до 12" });
   const five = grades.getByRole("button", { name: "5", exact: true });
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
@@ -1573,7 +1579,7 @@ test("grades used on another deputy are disabled for the rest of the round", asy
   await page.getByRole("radio", { name: deputy.name, exact: true }).press("Enter");
   await vote.click();
   await expect(
-    page.getByRole("dialog", { name: "Оцена рада" }).getByText(deputy.name),
+    page.getByRole("dialog", { name: "Додели бодове" }).getByText(deputy.name),
   ).toBeVisible();
   await expect(five).toBeDisabled();
   await expect(five).toHaveCSS("opacity", "0.45");
@@ -1626,7 +1632,7 @@ test("personal limits name the round and leave the other action available", asyn
   });
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
-  await page.getByRole("button", { name: "Оцени рад", exact: true }).click();
+  await chamberPointsButton(page).click();
   await expect(
     page.getByText(
       "Достигли сте дневни лимит од 10 оцена за ову рунду гласања.",
@@ -1638,7 +1644,7 @@ test("personal limits name the round and leave the other action available", asyn
   const dialog = page.locator("[data-assembly-rating-dialog]");
   await dialog.getByRole("button", { name: "Затвори" }).click();
   await expect(dialog).toHaveCount(0);
-  await page.getByRole("button", { name: "Изреци опомену" }).click();
+  await page.getByRole("button", { name: "Опомени" }).click();
   await page.getByRole("button", { name: "Потврди опомену" }).click();
   await expect(
     page.getByText(
@@ -1654,8 +1660,8 @@ test("a shared limit broadcast closes both controls and explains why on the balc
   await page.clock.setFixedTime(new Date(instant));
   await page.goto("/institucije/skupstina#mapa-poslanika");
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
-  const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
-  const warning = page.getByRole("button", { name: "Изреци опомену" });
+  const vote = chamberPointsButton(page);
+  const warning = page.getByRole("button", { name: "Опомени" });
   await expect(vote).toBeVisible();
   await expect(warning).toBeVisible();
   await page.evaluate(
@@ -1710,10 +1716,10 @@ test("a dashboard save opens voting and dismisses the entry results without a so
     0,
   );
   await expect(
-    page.getByRole("button", { name: "Оцени рад", exact: true }),
+    chamberPointsButton(page),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Изреци опомену" }),
+    page.getByRole("button", { name: "Опомени" }),
   ).toBeVisible();
   await expect(
     page
@@ -1760,8 +1766,8 @@ test("Cloudflare time switches the scheduled intro, MP controls and closing resu
   await page.clock.fastForward(121000);
   await expect(upcoming).toHaveCount(0);
   await expect(results).toBeHidden();
-  const vote = page.getByRole("button", { name: "Оцени рад", exact: true });
-  const warning = page.getByRole("button", { name: "Изреци опомену" });
+  const vote = chamberPointsButton(page);
+  const warning = page.getByRole("button", { name: "Опомени" });
   const ticker = page
     .locator(".assembly-seat-view .sr-only")
     .filter({

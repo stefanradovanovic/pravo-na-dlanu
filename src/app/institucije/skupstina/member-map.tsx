@@ -1093,7 +1093,7 @@ export function MemberMap({
                 })}
                 href="/institucije/skupstina/rang-lista"
               >
-                Ранг-листа
+                Табела
               </Link>
               {enableSeatView && <PersonalRatingBoard members={members} />}
             </div>
