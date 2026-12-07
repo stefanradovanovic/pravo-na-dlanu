@@ -1987,62 +1987,6 @@ a {
   min-height: 0;
   height: auto;
 }
-.scan-toolbar form {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.scan-toolbar {
-  flex-wrap: wrap;
-}
-.scan-downloads {
-  margin: 18px 0;
-  font-size: var(--text-caption);
-}
-.scan-downloads summary {
-  cursor: pointer;
-  margin-bottom: var(--space-3);
-}
-.scan-downloads .document-actions {
-  flex-wrap: wrap;
-}
-.scan-pages {
-  overflow-x: auto;
-}
-.scan-page {
-  --page-ratio: 595 / 842;
-  margin: var(--space-6) auto;
-  width: 100%;
-  max-width: 1050px;
-  scroll-margin-top: 20px;
-}
-.scan-pages.is-zoomed .scan-page {
-  width: 1400px;
-  max-width: none;
-}
-.scan-page figcaption {
-  font-size: var(--text-caption);
-  color: var(--muted-foreground);
-  margin-bottom: 10px;
-}
-.scan-paper {
-  position: relative;
-  aspect-ratio: var(--page-ratio);
-  background: white;
-  border: 1px solid var(--border);
-}
-.scan-paper canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.scan-paper p {
-  position: absolute;
-  inset: 24px;
-  margin: 0;
-  font-size: var(--text-body);
-}
 .catalog-pagination {
   display: flex;
   justify-content: center;

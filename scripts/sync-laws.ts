@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { createHash } from "node:crypto";
+
 import {
   ASSEMBLY_RULES,
   DOMESTIC_REGISTERS,
@@ -9,11 +9,7 @@ import {
 import { z } from "zod";
 import { assessSource, assertPisUrl, type SourceIssues } from "./source-policy";
 import { canonicalizeLaws } from "./canonicalize-laws";
-import {
-  attachFacsimile,
-  verifyFacsimileAssets,
-  type Facsimiles,
-} from "./facsimiles";
+import { restoreTranscriptions } from "./transcriptions";
 import { convertLegalHtml, duplicateGroups, sha256 } from "./legal-source";
 import type { RegistryRecord } from "../src/lib/registry-types";
 const REG = "https://reg.pravno-informacioni-sistem.rs/api/",
@@ -307,52 +303,15 @@ if (!failures.length)
       await fs.readFile(path.join(root, "source-corrections.json"), "utf8"),
     ),
   );
-const facsimileBodies = new Map<string, string>();
+const transcribed = new Map<string, string>();
 try {
-  const scans: Facsimiles = JSON.parse(
-    await fs.readFile("content/facsimiles.json", "utf8"),
+  await restoreTranscriptions(
+    records,
+    transcribed,
+    process.argv.includes("--refresh"),
   );
-  verifyFacsimileAssets(scans);
-  if (process.argv.includes("--refresh")) {
-    // The ordinary register download already checks scans from that endpoint.
-    // Recovered PDFs have separate public PIS source URLs.
-    const extraSources = new Map<string, string>();
-    for (const entry of Object.values(scans)) {
-      const scan = entry.facsimile;
-      if (scan.sourceSha256 !== entry.baseSourceSha256)
-        extraSources.set(scan.sourceUrl, scan.sourceSha256);
-    }
-    for (const [url, expected] of extraSources) {
-      assertPisUrl(url);
-      const response = await fetch(url, {
-        signal: AbortSignal.timeout(300_000),
-      });
-      if (!response.ok || !response.body)
-        throw new Error(
-          `Recovered PIS source unavailable: HTTP ${response.status}: ${url}`,
-        );
-      assertPisUrl(response.url);
-      const hash = createHash("sha256");
-      const reader = response.body.getReader();
-      try {
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          hash.update(value);
-        }
-      } finally {
-        reader.releaseLock();
-      }
-      if (hash.digest("hex") !== expected)
-        throw new Error(`PIS scan changed; review before publishing: ${url}`);
-    }
-  }
-  for (const record of records) {
-    if (scans[record.id])
-      facsimileBodies.set(record.id, attachFacsimile(record, scans[record.id]));
-  }
 } catch (error) {
-  failures.push({ id: "facsimile-validation", message: String(error) });
+  failures.push({ id: "transcription-validation", message: String(error) });
 }
 const duplicateTexts = duplicateGroups(
   records.filter((r) => r.textStatus === "complete"),
@@ -364,7 +323,7 @@ const duplicateTitles = duplicateGroups(records, (r) =>
 if (duplicateTexts.length)
   failures.push({
     id: "duplicate-texts",
-    message: `${duplicateTexts.length} identical HTML texts require review`,
+    message: `${duplicateTexts.length} identical texts require review`,
   });
 const report = {
   schemaVersion: 3,
@@ -378,7 +337,6 @@ const report = {
   expectedUniqueRecords: failures.length ? groups.size : records.length,
   importedRecords: records.length,
   fullTextRecords: records.filter((r) => r.textStatus === "complete").length,
-  facsimileRecords: records.filter((r) => r.textStatus === "facsimile").length,
   sourceIssues: records
     .filter((r) => r.sourceIssue)
     .map((r) => ({ id: r.id, issue: r.sourceIssue, note: r.sourceNote })),
@@ -390,7 +348,7 @@ const report = {
   duplicateTexts,
   duplicateTitles,
   meaning:
-    "Catalog completeness means every enumerated PIS register record is represented, after documented deduplication. Complete HTML bodies, locally readable law facsimiles and unresolved source-only records are counted separately. Facsimiles preserve verified law page sequences and may retain neighboring text on boundary pages. OCR is not published as normative text or indexed for body search. Linked HTML attachments are not downloaded. Register membership and source retrieval dates are not independent determinations of current legal effect.",
+    "Complete texts include reviewed Gazette transcriptions. Linked attachments remain at the source. Register membership and access dates do not establish current legal effect.",
 };
 await fs.writeFile(
   ".cache/sync-report.json",
@@ -411,7 +369,7 @@ if (failures.length) {
         JSON.stringify(record, null, 2) +
         "\n---\n\n" +
         (
-          facsimileBodies.get(record.id) ??
+          transcribed.get(record.id) ??
           cached.markdown.slice(cached.markdown.indexOf("\n---\n", 4) + 5)
         ).trim() +
         "\n",

@@ -1,3 +1,10 @@
+import {
+  cacheRoot,
+  codeKey,
+  digest,
+  readCache,
+  writeCache,
+} from "./build-cache";
 import fs from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
@@ -6,7 +13,6 @@ import type { ReactElement } from "react";
 import { build } from "esbuild";
 import { load } from "cheerio";
 import { FullLawDocument } from "../src/components/full-law-document";
-import { FacsimileReader } from "../src/components/facsimile-reader";
 import { ReaderControl, type ReaderControlProps } from "../src/reader/controls";
 import { escapeHtml, inlineJson } from "../src/reader/serialization";
 import {
@@ -138,12 +144,7 @@ const redirectUrl = entryUrl("src/reader/redirect.ts");
 $("body").append(`<script type="module" src="${readerUrl}"></script>`);
 const template = $.html();
 
-function island(
-  id: string,
-  props: unknown,
-  element: ReactElement,
-  scan = false,
-) {
+function island(id: string, props: unknown, element: ReactElement) {
   // SSR and hydration use the same isolated root and useId prefix. Wrappers
   // have no layout box, preserving sticky/grid behavior of the existing UI.
   const html = renderToString(element, { identifierPrefix: id });
@@ -151,8 +152,7 @@ function island(
     <>
       <div
         id={id}
-        data-reader-control={scan ? undefined : ""}
-        data-reader-scan={scan ? "" : undefined}
+        data-reader-control=""
         style={{ display: "contents" }}
         dangerouslySetInnerHTML={{ __html: html }}
       />
@@ -188,23 +188,35 @@ async function writeRedirect(file: string, record: RegistryRecord) {
   await fs.writeFile(file, html);
 }
 
+// Cache only the body. Always apply this build's shell, asset hashes,
+// navigation, metadata and redirects. Learning links depend on catalog titles.
+const renderer = await codeKey("scripts/export-law-pages.tsx", [
+  "content/learning.json",
+  "content/laws.json",
+  "content/quiz-questions.md",
+]);
+const learningIds = getLibrary().laws.map((law) => findLearningLaw(law.id)?.id);
+let reused = 0;
 for (const [index, record] of records.entries()) {
   const document = getLawDocument(record.id);
   assert.ok(document, `Missing document: ${record.id}`);
-  const body = renderToStaticMarkup(
-    <FullLawDocument
-      {...document}
-      renderControl={renderControl}
-      renderScan={(document, articles) =>
-        island(
-          "reader-scan",
-          { document, articles },
-          <FacsimileReader document={document} articles={articles} />,
-          true,
-        )
-      }
-    />,
+  const file = path.join(cacheRoot, "laws", digest(record.id) + ".gz");
+  const key = digest(
+    JSON.stringify([
+      renderer,
+      learningIds,
+      document,
+      process.env.NEXT_PUBLIC_ASSEMBLY_PREVIEW_PORT,
+    ]),
   );
+  let body = await readCache(file, key);
+  if (body !== undefined) reused++;
+  else {
+    body = renderToStaticMarkup(
+      <FullLawDocument {...document} renderControl={renderControl} />,
+    );
+    await writeCache(file, key, body);
+  }
   const href = lawPath(record);
   const html = fillLawMetadata(template, record)
     .replace("LAW_PAGE_BODY_PLACEHOLDER", () => body)
@@ -224,3 +236,5 @@ for (const law of getLibrary().laws) {
 console.log(
   `Exported all ${records.length} laws from Markdown with isolated reader controls.`,
 );
+
+console.log("Reused " + reused + " of " + records.length + " law bodies.");

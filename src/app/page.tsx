@@ -10,13 +10,7 @@ export default function Home() {
   return (
     <main id="main">
       <HomeExplorer
-        registry={{
-          ...registry,
-          records: registry.records.map((record) => ({
-            ...record,
-            facsimile: undefined,
-          })),
-        }}
+        registry={registry}
         members={assembly.members.map((member) => ({
           id: member.id,
           name: member.name,

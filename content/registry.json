@@ -10,13 +10,12 @@
     "mergedSourceRecords": 0,
     "expectedUniqueRecords": 847,
     "importedRecords": 847,
-    "fullTextRecords": 846,
-    "facsimileRecords": 1,
+    "fullTextRecords": 847,
     "sourceIssues": [
       {
         "id": "1df8926b-40ee-49bf-920d-aa56adf7b21c",
         "issue": "wrong-text",
-        "note": "HTML одговор ПИС-а садржи други акт. Погрешан текст није објављен. У ПИС-у проверите преглед гласила и библиографске податке за овај закон."
+        "note": "Препис свих 11 чланова из „Службеног листа СЦГ”, бр. 27/2003, стр. 2–3, акт 106. Пренето је изворно издање. HTML запис ПИС-а приказује други акт."
       }
     ],
     "sourceOnlyRecords": 0,
@@ -359,7 +358,7 @@
         }
       ]
     ],
-    "meaning": "Catalog completeness means every enumerated PIS register record is represented, after documented deduplication. Complete HTML bodies, locally readable law facsimiles and unresolved source-only records are counted separately. Facsimiles preserve verified law page sequences and may retain neighboring text on boundary pages. OCR is not published as normative text or indexed for body search. Linked HTML attachments are not downloaded. Register membership and source retrieval dates are not independent determinations of current legal effect."
+    "meaning": "Complete texts include reviewed Gazette transcriptions. Linked attachments remain at the source. Register membership and access dates do not establish current legal effect."
   },
   "records": [
     {
@@ -11371,31 +11370,20 @@
       "contentUrl": "https://reg.pravno-informacioni-sistem.rs/api/viewAct/1df8926b-40ee-49bf-920d-aa56adf7b21c?lawActId=423048",
       "fetchedAt": "2026-12-06T13:38:21.014Z",
       "sha256": "f28fdefda710e7ae6631447fd9a1ec1270a3b725e1c79d4d5c221a9249decfad",
-      "characters": 0,
+      "characters": 3485,
       "hasTables": false,
       "hasImages": false,
       "sourceFormat": "html",
-      "textStatus": "facsimile",
+      "textStatus": "complete",
       "sourceIssue": "wrong-text",
-      "sourceNote": "HTML одговор ПИС-а садржи други акт. Погрешан текст није објављен. У ПИС-у проверите преглед гласила и библиографске податке за овај закон.",
-      "facsimile": {
+      "sourceNote": "Препис свих 11 чланова из „Службеног листа СЦГ”, бр. 27/2003, стр. 2–3, акт 106. Пренето је изворно издање. HTML запис ПИС-а приказује други акт.",
+      "transcription": {
         "sourceUrl": "https://reg.pravno-informacioni-sistem.rs/api/viewPdf?actId=423048",
         "sourceSha256": "c0f0b13703dab7411a3cf048bb867580cc4447ced4bc1d5b62a74923bc775400",
         "fetchedAt": "2026-11-05T11:22:12Z",
-        "version": "Закон о задужењу Србије и Црне Горе код Међународног удружења за развој (Пројекат промоције запошљавања): СЦГ 27/2003-2",
-        "coverage": "Факсимил целог закона из наведене објаве, са прилозима. На граничним страницама могу остати делови суседних аката. Ово је изворно издање, а не нови пречишћени текст.",
-        "pageLabels": [
-          "Страна гласила 2",
-          "Страна гласила 3"
-        ],
-        "parts": [
-          {
-            "url": "/pis/de4e0bc2f3a85940ccca2c13e2c3a13f21f877beba2e04445b2c59775407519b.pdf",
-            "sha256": "de4e0bc2f3a85940ccca2c13e2c3a13f21f877beba2e04445b2c59775407519b",
-            "pages": 2
-          }
-        ]
-      }
+        "bodySha256": "083f518833ce8a1e3781b0278d48e523aa07b59b9eda9d4cb27ef43c3e146d6c"
+      },
+      "textSha256": "8ca6f151dd824fe360f971f281d8143b49b9e86226fb3230649c98f18ee4b87c"
     },
     {
       "id": "9ec3b3d9-a2d5-4a6c-a40b-2954588b2377",

@@ -48,3 +48,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - For UI implementation or review, read and apply the relevant installed AI for UI `SKILL.md` files in `.agents/skills/`. Use `emil-design-eng` for general UI work and the matching focused skill for a specific task. Follow the workflow in `docs/design/skills.md`.
 - Compose shared components and variants from the shadcn/ui facade. Make recurring UI patterns reusable and use the default `Button` variant from `src/components/ui/button.tsx` for primary actions.
 - Use the shared design tokens for typography, spacing, colors, radii, and other visual properties. If a design requirement needs a new shared token or component variant, propose it and get approval before adding or using it. Define the approved option in the shared design system.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

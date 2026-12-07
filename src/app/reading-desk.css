@@ -104,7 +104,8 @@ html:has(.header-search .ui-input:focus) {
 .mobile-navigation .site-group-popover:popover-open {
   position: fixed;
   position-try-fallbacks: flip-block;
-  inset: anchor(bottom, var(--header-height)) anchor(right, var(--space-4)) auto auto;
+  inset: anchor(bottom, var(--header-height)) anchor(right, var(--space-4)) auto
+    auto;
   margin: var(--space-1) 0 0;
 }
 @media (scripting: none) {
@@ -133,8 +134,11 @@ html:has(.header-search .ui-input:focus) {
   color: var(--popover-foreground);
   justify-content: flex-start;
 }
-.site-header nav .site-group-link:is(:hover, :focus-visible, [aria-current="page"]),
-.mobile-navigation .site-group-link:is(:hover, :focus-visible, [aria-current="page"]) {
+.site-header
+  nav
+  .site-group-link:is(:hover, :focus-visible, [aria-current="page"]),
+.mobile-navigation
+  .site-group-link:is(:hover, :focus-visible, [aria-current="page"]) {
   background: transparent;
   color: var(--primary);
 }
@@ -425,18 +429,8 @@ html:has(.header-search .ui-input:focus) {
 .complete-legal-text h2[id] {
   position: relative;
 }
-.complete-legal-text h2[id],
-.scan-article-anchor {
+.complete-legal-text h2[id] {
   scroll-margin-top: var(--reader-navigation-offset, 24px);
-}
-.scan-article-anchor {
-  position: absolute;
-  width: 8%;
-  height: 1.35%;
-}
-.scan-article-anchor:is(:focus, :target) {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
 }
 .complete-legal-text h2:target {
   background: var(--accent);
@@ -742,7 +736,8 @@ html:has(.header-search .ui-input:focus) {
   .site-header nav {
     display: none;
   }
-  .site-header:has(.header-search[data-expanded]) :is(.brand, #site-support, #site-theme-toggle, .mobile-navigation-trigger) {
+  .site-header:has(.header-search[data-expanded])
+    :is(.brand, #site-support, #site-theme-toggle, .mobile-navigation-trigger) {
     visibility: hidden;
   }
   .header-search[data-expanded] {

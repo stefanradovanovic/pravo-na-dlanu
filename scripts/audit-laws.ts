@@ -11,11 +11,6 @@ import {
   isDomesticRegister,
   CATALOG_SCOPE,
 } from "./catalog-scope";
-import {
-  attachFacsimile,
-  verifyFacsimileAssets,
-  type Facsimiles,
-} from "./facsimiles";
 
 export function auditLaws() {
   const { records, report } = getRegistry();
@@ -23,15 +18,6 @@ export function auditLaws() {
   assert.ok(
     records.some((record) => record.registryId === ASSEMBLY_RULES.registryId),
     "Missing National Assembly Rules of Procedure",
-  );
-  const facsimiles: Facsimiles = JSON.parse(
-    fs.readFileSync("content/facsimiles.json", "utf8"),
-  );
-  verifyFacsimileAssets(facsimiles);
-  assert.equal(
-    Object.keys(facsimiles).length,
-    records.filter((r) => r.textStatus === "facsimile").length,
-    "Missing or orphaned scan manifests",
   );
 
   const sourceIds = records.flatMap((r) => [
@@ -61,7 +47,6 @@ export function auditLaws() {
   assert.equal(report.failures.length, 0, "Unresolved source failures");
   for (const [status, count] of [
     ["complete", report.fullTextRecords],
-    ["facsimile", report.facsimileRecords],
     ["source-only", report.sourceOnlyRecords],
   ] as const) {
     assert.equal(
@@ -154,22 +139,16 @@ export function auditLaws() {
         r.registryId,
       );
     }
-    if (r.textStatus === "facsimile") {
-      const entry = facsimiles[r.id];
-      assert.ok(entry, `Missing scan provenance: ${r.id}`);
-      const expected = attachFacsimile({ ...r }, entry);
-      assert.equal(
-        markdown.trim(),
-        expected.trim(),
-        `Scan document mismatch: ${r.id}`,
-      );
-      assert.deepEqual(r.facsimile, entry.facsimile);
-    } else if (r.textStatus === "source-only") {
+    if (r.transcription) {
+      assertPisUrl(r.transcription.sourceUrl);
+      assert.equal(sha256(markdown), r.transcription.bodySha256);
+    }
+    if (r.textStatus === "source-only") {
       assert.equal(r.characters, 0);
       if (r.sourceFormat === "html") assert.ok(r.sourceIssue);
     } else {
       assert.equal(r.textStatus, "complete");
-      assert.ok(!r.sourceIssue);
+      assert.ok(!r.sourceIssue || r.transcription);
       assert.ok(r.characters > 80 && markdown.length > 80);
       const normalized = normalizeSearch(markdown.replace(/<[^>]+>/g, " "));
       assert.equal(
@@ -200,8 +179,6 @@ export function auditLaws() {
   return {
     catalogRecords: records.length,
     fullTexts: hashes.length,
-    facsimileRecords: records.filter((r) => r.textStatus === "facsimile")
-      .length,
     sourceOnlyRecords: records.filter((r) => r.textStatus === "source-only")
       .length,
     sourceIssues: records

@@ -20,7 +20,7 @@ test("domestic catalog excludes treaty records and every law has a readable loca
   for (const record of records) {
     assert.ok(record.register === 458 || record.register === 459, record.id);
     assert.ok(
-      record.textStatus === "complete" || record.textStatus === "facsimile",
+      record.textStatus === "complete",
       `Missing complete local law: ${record.id}`,
     );
   }

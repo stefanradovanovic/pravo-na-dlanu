@@ -8,18 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { ReaderControl, type ReaderControlProps } from "@/reader/controls";
-import type { Facsimile } from "@/lib/registry-types";
-import { FacsimileReader } from "./facsimile-reader";
 import { categoryLabel, type RegistryRecord } from "@/lib/registry-types";
 import {
   articleHeadings,
   normalizeArticleHeadings,
 } from "@/lib/document-navigation";
 import { articleNavigationEntries } from "@/lib/article-navigation-entries";
-import {
-  getFacsimileArticles,
-  type FacsimileArticle,
-} from "@/lib/facsimile-articles";
 import { getLawExamples } from "@/lib/learning-examples";
 import { normalizeDocumentTitle } from "@/lib/document-presentation";
 import { remarkArticleSubtitles } from "@/lib/article-subtitles";
@@ -37,31 +31,23 @@ export function FullLawDocument({
   record,
   markdown,
   renderControl = (props) => <ReaderControl {...props} />,
-  renderScan = (document, articles) => (
-    <FacsimileReader document={document} articles={articles} />
-  ),
 }: {
   record: RegistryRecord;
   markdown: string;
   renderControl?: (props: ReaderControlProps) => ReactNode;
-  renderScan?: (document: Facsimile, articles: FacsimileArticle[]) => ReactNode;
 }) {
   const sourceOnly = record.textStatus === "source-only";
-  const scan = record.textStatus === "facsimile" ? record.facsimile : undefined;
   const titledMarkdown = normalizeDocumentTitle(markdown, record.title);
   const displayMarkdown = normalizeArticleHeadings(titledMarkdown);
   const headings = articleHeadings(titledMarkdown);
-  const scanArticles = scan ? getFacsimileArticles(record.id, scan) : [];
-  const navigation = scan
-    ? scanArticles.map(({ number, subtitle }) => ({
-        id: `clan-${number}`,
-        label: `Члан ${number}.`,
-        subtitle,
-      }))
-    : articleNavigationEntries(headings, displayMarkdown, record);
+  const navigation = articleNavigationEntries(
+    headings,
+    displayMarkdown,
+    record,
+  );
   const examples = getLawExamples(record.id, headings);
   const anchors = new Map(headings.map((heading) => [heading.line, heading]));
-  const version = scan?.version ?? record.citation;
+  const version = record.citation;
   const citation = version.startsWith(record.title)
     ? version.slice(record.title.length).replace(/^:\s*/, "")
     : version;
@@ -81,8 +67,8 @@ export function FullLawDocument({
             </span>
           </div>
           <div className="document-tools">
-            {!scan && !sourceOnly && renderControl({ kind: "settings" })}
-            {renderControl({ kind: "actions", printable: !scan })}
+            {!sourceOnly && renderControl({ kind: "settings" })}
+            {renderControl({ kind: "actions", printable: true })}
           </div>
         </div>
         <div className="reader-heading">
@@ -95,22 +81,21 @@ export function FullLawDocument({
               ПИС РС
             </span>
             <Badge variant="outline">
-              {scan
-                ? "Цео закон у факсимилу"
-                : sourceOnly
-                  ? record.sourceIssue
-                    ? "Текст захтева проверу"
-                    : "Извор у PDF издању"
+              {sourceOnly
+                ? record.sourceIssue
+                  ? "Текст захтева проверу"
+                  : "Извор у PDF издању"
+                : record.transcription
+                  ? "Препис из службеног гласила"
                   : "Цео HTML текст ПИС-а"}
             </Badge>
             <span>
               Преузето{" "}
-              {new Date(scan?.fetchedAt ?? record.fetchedAt).toLocaleDateString(
-                "sr-RS",
-                {
-                  timeZone: "Europe/Belgrade",
-                },
-              )}
+              {new Date(
+                record.transcription?.fetchedAt ?? record.fetchedAt,
+              ).toLocaleDateString("sr-RS", {
+                timeZone: "Europe/Belgrade",
+              })}
             </span>
           </div>
           <p className="source-version">{citation}</p>
@@ -122,8 +107,7 @@ export function FullLawDocument({
               Правно-информациони систем Републике Србије
             </span>
             <small>
-              {scan?.coverage ??
-                record.sourceNote ??
+              {record.sourceNote ??
                 (sourceOnly
                   ? "Оригинално службено гласило може садржати више аката. Овај запис представља само наведени закон."
                   : "Пренет је цео доступни HTML текст ПИС-а, укључујући напомене извора. Прилози и слике остају на извору.")}{" "}
@@ -131,7 +115,7 @@ export function FullLawDocument({
             </small>
           </div>
           <a
-            href={scan?.sourceUrl ?? record.sourceUrl}
+            href={record.transcription?.sourceUrl ?? record.sourceUrl}
             target="_blank"
             rel="noreferrer"
           >
@@ -139,9 +123,7 @@ export function FullLawDocument({
           </a>
         </div>
         {examples && renderControl({ kind: "examples", ...examples })}
-        {scan ? (
-          renderScan(scan, scanArticles)
-        ) : sourceOnly ? (
+        {sourceOnly ? (
           <section className="pdf-source">
             <BookOpen size={32} />
             <h2>
