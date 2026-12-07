@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Calendar, ScheduleFields, slotFrom, localTime } from "./schedule";
+import { votingDate } from "../src/lib/assembly-voting-week";
 import { members } from "../content/assembly-directory.json";
 import {
   hallInitialTicker,
@@ -39,6 +41,12 @@ const dateTime = new Intl.DateTimeFormat("sr-Cyrl-RS", {
   dateStyle: "short",
   timeStyle: "short",
 });
+const pollLabel = (poll) =>
+  poll.question +
+  " · " +
+  (poll.scheduledAt
+    ? dateTime.format(poll.scheduledAt)
+    : statusLabel[poll.status]);
 const number = new Intl.NumberFormat("sr-Cyrl-RS");
 const candidateIds = ["1559", "1532", "1561", "1476"];
 const blankForm = () => ({
@@ -94,8 +102,14 @@ async function encodePortrait(file) {
   }
 }
 
-function PollForm({ busy, create, office }) {
+function PollForm({ now, busy, create, office }) {
   const [form, setForm] = useState(blankForm);
+  const [time, setTime] = useState(() => ({
+    date: votingDate(now),
+    start: "18:00",
+    end: "20:00",
+  }));
+  const parsed = slotFrom(time);
   const [nextKey, setNextKey] = useState(2);
   const [encoding, setEncoding] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -116,7 +130,9 @@ function PollForm({ busy, create, office }) {
       className="hall-poll-form"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (busy || encoding) return;
+        const draft = event.nativeEvent.submitter?.value === "draft";
+        if (busy || encoding || (!draft && !(parsed?.start > Date.now())))
+          return;
         setPhotoError("");
         setEncoding(true);
         let options;
@@ -124,7 +140,8 @@ function PollForm({ busy, create, office }) {
           options = await Promise.all(
             form.options.map(async ({ label, cardId, photo }) => {
               const preset =
-                office && officeCandidatePresets.find(({ id }) => id === cardId);
+                office &&
+                officeCandidatePresets.find(({ id }) => id === cardId);
               if (preset) return { label: preset.label, presetId: preset.id };
               return {
                 label,
@@ -146,6 +163,9 @@ function PollForm({ busy, create, office }) {
         if (
           await create({
             operation: "create",
+            ...(!draft && {
+              timing: { scheduledAt: parsed.start, endsAt: parsed.end },
+            }),
             question: form.question,
             ticker: form.ticker,
             refreshMinutes: Number(form.refreshMinutes),
@@ -291,7 +311,28 @@ function PollForm({ busy, create, office }) {
         >
           {office ? "Додај кандидата" : "Додај опцију"}
         </Button>
-        <Button type="submit" disabled={busy || encoding}>
+      </div>
+      <h3>Време гласања</h3>
+      <ScheduleFields
+        now={now}
+        form={time}
+        change={setTime}
+        busy={busy || encoding}
+      />
+      {parsed && parsed.start <= now && <p>Изаберите будући почетак.</p>}
+      <div className="line dashboard-actions">
+        <Button
+          type="submit"
+          disabled={busy || encoding || !(parsed?.start > now)}
+        >
+          Закажи гласање
+        </Button>
+        <Button
+          type="submit"
+          value="draft"
+          variant="outline"
+          disabled={busy || encoding}
+        >
           Сачувај нацрт
         </Button>
       </div>
@@ -304,10 +345,16 @@ function PollForm({ busy, create, office }) {
   );
 }
 
-function PollSettings({ poll, currentId, busy, save, office }) {
+function PollSettings({ now, poll, currentId, busy, save, office }) {
   const [ticker, setTicker] = useState(poll.ticker);
   const [minutes, setMinutes] = useState(String(poll.refreshMinutes));
   const [confirmFinish, setConfirmFinish] = useState(false);
+  const [form, setForm] = useState(() => ({
+    date: votingDate(poll.scheduledAt ?? now),
+    start: poll.scheduledAt ? localTime(poll.scheduledAt) : "18:00",
+    end: poll.endsAt ? localTime(poll.endsAt) : "20:00",
+  }));
+  const parsed = slotFrom(form);
   const published = currentId === poll.id;
   const running = poll.status === "open" || poll.status === "paused";
   const command = (operation, args) =>
@@ -320,80 +367,52 @@ function PollSettings({ poll, currentId, busy, save, office }) {
           ? "Картице су приказане · Гласање још није отворено"
           : statusLabel[poll.status]}
       </p>
-      <ul className="hall-poll-totals">
-        {poll.options.map((option) => (
-          <li key={option.id}>
-            <span>
-              {option.label}
-              {poll.winnerIds.includes(option.id) ? " · Победничка опција" : ""}
-            </span>
-            <strong>{number.format(option.votes)}</strong>
-          </li>
-        ))}
-      </ul>
-      {poll.refreshedAt !== null && (
-        <p>
-          Последњи пресек · {dateTime.format(poll.refreshedAt)} · српско време
-        </p>
-      )}
-      {poll.nextRefreshAt !== null && (
-        <p>
-          Следећи пресек · {dateTime.format(poll.nextRefreshAt)} · српско време
-        </p>
-      )}
-      <form
-        className="hall-poll-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void command("ticker", { ticker });
-        }}
-      >
-        <Field>
-          <FieldLabel>Текст за ЛЦД екран</FieldLabel>
-          <Input
-            value={ticker}
-            onChange={(event) => setTicker(event.target.value)}
-            maxLength={hallPollTextLimit}
-            required
-          />
-        </Field>
-        <Button
-          type="submit"
-          variant="outline"
-          disabled={busy || !ticker.trim() || ticker.trim() === poll.ticker}
-        >
-          Сачувај текст
-        </Button>
-      </form>
-      {poll.status !== "finished" && (
+      {poll.status === "draft" && (
         <form
-          className="hall-poll-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void command("refresh-interval", {
-              refreshMinutes: Number(minutes),
-            });
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (parsed?.start > Date.now())
+              command("schedule", {
+                scheduledAt: parsed.start,
+                endsAt: parsed.end,
+              });
           }}
         >
-          <Field>
-            <FieldLabel>Пресек гласања (минути)</FieldLabel>
-            <Input
-              type="number"
-              min="1"
-              max={hallPollMaxRefreshMinutes}
-              step="1"
-              required
-              value={minutes}
-              onChange={(event) => setMinutes(event.target.value)}
-            />
-          </Field>
-          <Button
-            type="submit"
-            variant="outline"
-            disabled={busy || Number(minutes) === poll.refreshMinutes}
-          >
-            Сачувај интервал
-          </Button>
+          <ScheduleFields now={now} form={form} change={setForm} busy={busy} />
+          {parsed && parsed.start <= now && <p>Изаберите будући почетак.</p>}
+          {poll.scheduledAt && poll.scheduledAt <= now && (
+            <p>
+              Термин је прошао. Изаберите нови термин ако је анкета остала у
+              нацрту.
+            </p>
+          )}
+          <p>
+            Гласање се аутоматски завршава објавом резултата. Ручно отворено
+            гласање завршите пре следећег термина.
+          </p>
+          <div className="line">
+            <Button
+              type="submit"
+              disabled={
+                busy ||
+                !(parsed?.start > now) ||
+                (parsed.start === poll.scheduledAt &&
+                  parsed.end === poll.endsAt)
+              }
+            >
+              {poll.scheduledAt ? "Сачувај термин" : "Закажи гласање"}
+            </Button>
+            {poll.scheduledAt && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => command("schedule", { scheduledAt: null })}
+              >
+                Уклони термин
+              </Button>
+            )}
+          </div>
         </form>
       )}
       <div className="line dashboard-actions">
@@ -406,7 +425,7 @@ function PollSettings({ poll, currentId, busy, save, office }) {
             Прикажи картице
           </Button>
         )}
-        {poll.status === "draft" && (
+        {poll.status === "draft" && !poll.scheduledAt && (
           <Button disabled={busy} onClick={() => command("open")}>
             Отвори гласање
           </Button>
@@ -435,6 +454,91 @@ function PollSettings({ poll, currentId, busy, save, office }) {
           </>
         )}
       </div>
+      <details open={poll.status === "finished"}>
+        <summary>Резултати</summary>{" "}
+        <ul className="hall-poll-totals">
+          {poll.options.map((option) => (
+            <li key={option.id}>
+              <span>
+                {option.label}
+                {poll.winnerIds.includes(option.id)
+                  ? " · Победничка опција"
+                  : ""}
+              </span>
+              <strong>{number.format(option.votes)}</strong>
+            </li>
+          ))}
+        </ul>
+        {poll.refreshedAt !== null && (
+          <p>
+            Последњи пресек · {dateTime.format(poll.refreshedAt)} · српско време
+          </p>
+        )}
+        {poll.nextRefreshAt !== null && (
+          <p>
+            Следећи пресек · {dateTime.format(poll.nextRefreshAt)} · српско
+            време
+          </p>
+        )}
+        {poll.status !== "finished" && (
+          <form
+            className="hall-poll-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void command("refresh-interval", {
+                refreshMinutes: Number(minutes),
+              });
+            }}
+          >
+            <Field>
+              <FieldLabel>Пресек гласања (минути)</FieldLabel>
+              <Input
+                type="number"
+                min="1"
+                max={hallPollMaxRefreshMinutes}
+                step="1"
+                required
+                value={minutes}
+                onChange={(event) => setMinutes(event.target.value)}
+              />
+            </Field>
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={busy || Number(minutes) === poll.refreshMinutes}
+            >
+              Сачувај интервал
+            </Button>
+          </form>
+        )}
+      </details>
+      <details>
+        <summary>Обавештење</summary>{" "}
+        <form
+          className="hall-poll-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void command("ticker", { ticker });
+          }}
+        >
+          <Field>
+            <FieldLabel>Текст за ЛЦД екран</FieldLabel>
+            <Input
+              value={ticker}
+              onChange={(event) => setTicker(event.target.value)}
+              maxLength={hallPollTextLimit}
+              required
+            />
+          </Field>
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={busy || !ticker.trim() || ticker.trim() === poll.ticker}
+          >
+            Сачувај текст
+          </Button>
+        </form>
+      </details>{" "}
       <Dialog open={confirmFinish} onOpenChange={setConfirmFinish}>
         <DialogContent>
           <DialogTitle>Завршити гласање?</DialogTitle>
@@ -461,7 +565,9 @@ function PollSettings({ poll, currentId, busy, save, office }) {
   );
 }
 
-export function HallPollControls({ room = "hall" }) {
+export function HallPollControls({ room = "hall", serverNow }) {
+  const [initialNow] = useState(Date.now);
+  const now = serverNow ?? initialNow;
   const office = room === "office";
   const sectionId = office ? "office-polls" : "hall-polls";
   const listEndpoint = office ? endpoint + "?room=office" : endpoint;
@@ -488,6 +594,47 @@ export function HallPollControls({ room = "hall" }) {
   const poll =
     state?.polls.find(({ id }) => id === (selectedId ?? state.currentId)) ??
     state?.polls[0];
+  useEffect(() => {
+    if (!state || busy) return;
+    const now = Date.now();
+    const boundary = state.polls
+      .flatMap((p) => [
+        p.scheduledAt,
+        p.status === "finished" ? undefined : p.endsAt,
+      ])
+      .filter((t) => t > now)
+      .sort((a, b) => a - b)[0];
+    const timer = setTimeout(
+      async () => {
+        try {
+          const r = await fetch(listEndpoint, { cache: "no-store" });
+          if (!r.ok) throw Error();
+          const latest = await r.json();
+          setState((old) => (old === state ? latest : old));
+        } catch {
+          setMessage("Проверите везу и освежите страницу.");
+          setState((old) => (old === state ? { ...old } : old));
+        }
+      },
+      boundary ? Math.min(30000, boundary - now + 1000) : 30000,
+    );
+    return () => clearTimeout(timer);
+  }, [state, busy, listEndpoint]);
+  const items = (state?.polls ?? [])
+    .filter(
+      (p) =>
+        p.scheduledAt > now ||
+        (["open", "paused"].includes(p.status) && p.endsAt),
+    )
+    .map((p) => ({
+      id: p.id,
+      title: p.question,
+      start: p.scheduledAt ?? p.openedAt ?? now,
+      end: p.endsAt,
+      paused: p.status === "paused",
+      running: p.status !== "draft",
+      revision: p.revision,
+    }));
   async function save(command) {
     if (busy) return false;
     setBusy(true);
@@ -502,7 +649,7 @@ export function HallPollControls({ room = "hall" }) {
         const latest = await fetch(listEndpoint);
         if (latest.ok) setState(await latest.json());
         setMessage(
-          "Анкета је у међувремену промењена или је друга анкета још отворена.",
+          "Проверите да ли се термини преклапају, да ли је друга анкета отворена или је анкета у међувремену промењена.",
         );
         return false;
       }
@@ -520,7 +667,9 @@ export function HallPollControls({ room = "hall" }) {
         setSelectedId(data.polls[0]?.id ?? null);
         setCreating(false);
       }
-      setMessage("Промена је сачувана.");
+      setMessage(
+        command.timing ? "Гласање је заказано." : "Промена је сачувана.",
+      );
       return true;
     } catch {
       setMessage("Веза је прекинута. Покушајте поново.");
@@ -536,44 +685,63 @@ export function HallPollControls({ room = "hall" }) {
       aria-labelledby={sectionId + "-title"}
       className="dashboard-card dashboard-control"
     >
-      <h2 id={sectionId + "-title"}>
-        {office ? "Анкете у Кабинету председника" : "Анкете у Централном холу"}
-      </h2>
+      <h2 id={sectionId + "-title"}>Анкете</h2>
       {state && (
         <>
+          <Calendar
+            now={now}
+            items={items}
+            busy={busy}
+            edit={(item) => {
+              setCreating(false);
+              setSelectedId(item.id);
+            }}
+            remove={(item) =>
+              save({
+                operation: "schedule",
+                pollId: item.id,
+                revision: item.revision,
+                scheduledAt: null,
+              })
+            }
+          />
           <Button
             variant="outline"
+            disabled={busy}
             onClick={() => setCreating(!creating)}
             aria-expanded={creating}
           >
             {creating ? "Затвори образац" : "Нова анкета"}
           </Button>
-          {creating && <PollForm busy={busy} create={save} office={office} />}
-          {poll && (
+          {creating && (
+            <PollForm now={now} busy={busy} create={save} office={office} />
+          )}
+          {!creating && poll && (
             <>
               <Field>
                 <FieldLabel>Анкета</FieldLabel>
                 <Select
                   value={poll.id}
                   onValueChange={setSelectedId}
-                  items={state.polls.map(({ id, question }) => ({
-                    value: id,
-                    label: question,
+                  items={state.polls.map((item) => ({
+                    value: item.id,
+                    label: pollLabel(item),
                   }))}
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
-                    {state.polls.map(({ id, question }) => (
-                      <SelectItem key={id} value={id}>
-                        {question}
+                  <SelectContent alignItemWithTrigger={false}>
+                    {state.polls.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {pollLabel(item)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </Field>
               <PollSettings
+                now={now}
                 key={poll.id + ":" + poll.revision}
                 poll={poll}
                 currentId={state.currentId}

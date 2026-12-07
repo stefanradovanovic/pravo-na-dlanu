@@ -48,6 +48,8 @@ try {
     socket.url().endsWith("/api/assembly-live"),
   );
   await page.goto(url);
+  const select = id => page.locator(`main nav a[href="#${id}"]`).click();
+  await select("message");
   await page.locator("#notice").waitFor();
   assert.equal(
     await page.getByRole("textbox", { name: "Нова порука" }).getAttribute("id"),
@@ -69,7 +71,7 @@ try {
   assert.equal(cookie.httpOnly, true);
   await openPublicTab(visitor);
   await expectSiteViewers(1);
-  assert.equal(await page.getByRole("navigation").count(), 0);
+  assert.equal(await page.getByRole("navigation").count(), 1);
   const original = await page.evaluate(() => window.dashboardSettings);
   assert.equal(original.notice, "");
   assert.equal(original.schedule.paused, false);
@@ -83,6 +85,7 @@ try {
     assert.ok(end.x >= start.x + start.width);
     assert.ok(end.x - start.x - start.width <= 16);
   }
+  await select("hours");
   await assertTimeLayout();
   for (const field of [startTime, endTime]) {
     const segments = field.getByRole("spinbutton");
@@ -96,6 +99,7 @@ try {
       window.confirmedSchedule = data;
     };
   });
+  await select("message");
   await page.fill("#notice", "Пробна порука");
   await page.getByText("Објави поруку", { exact: true }).click();
   for (const tab of [owner, visitor]) {
@@ -104,7 +108,6 @@ try {
   await page.getByText("Уклони поруку", { exact: true }).click();
   await owner.waitForFunction(() => window.notices.at(-1) === "");
 
-  const saveTime = page.getByRole("button", { name: "Закажи за данас" });
   async function enterTime(field, time) {
     await field.getByRole("spinbutton", { name: "сат", exact: true }).focus();
     for (const digit of time.replace(":", "")) await page.keyboard.press(digit);
@@ -112,12 +115,13 @@ try {
   async function schedule(start, end) {
     await enterTime(startTime, start);
     await enterTime(endTime, end);
-    await saveTime.click();
+    await page.getByRole("button",{name:/^(Закажи за данас|Сачувај термин)$/}).click();
     await page.waitForFunction(
       (start) => window.dashboardSettings.schedule.start === start,
       Number(start.slice(0, 2)) * 60 + Number(start.slice(3)),
     );
   }
+  await select("hours");
   await schedule("14:15", "17:15");
   await page.waitForFunction(
     () => window.confirmedSchedule?.schedule.start === 855,
@@ -126,6 +130,7 @@ try {
   assert.equal(confirmed.schedule.end, 1035);
   assert.ok(Number.isSafeInteger(confirmed.now));
   assert.ok(Number.isSafeInteger(confirmed.received));
+  await select("site-usage");
   const siteLimit = page.getByRole("spinbutton", {
     name: "Заједнички лимит оцена и опомена",
   });
@@ -135,8 +140,9 @@ try {
   await page.waitForFunction(
     () => window.dashboardSettings.siteUsage.limit === 1234,
   );
+  await select("hours");
   await enterTime(endTime, "13:30");
-  assert.ok(await saveTime.isDisabled());
+  assert.ok(await page.getByRole("button",{name:"Сачувај термин"}).isDisabled());
   assert.equal(await endTime.getAttribute("aria-invalid"), "true");
   await page.locator("#hours").getByText("Одустани").click();
   await page.getByText("Паузирај гласање").click();
@@ -172,6 +178,7 @@ try {
     await page.evaluate(() => window.dashboardSettings.siteUsage.limit),
     1234,
   );
+  await select("publish");
   const results = page.getByRole("region", { name: "Резултати Велике сале" });
   const scheduledBeforePublish = await page.evaluate(() => window.dashboardSettings.schedule);
   const previouslyPublished = await page.evaluate(() => window.dashboardSettings.publishedAt ?? 0);
@@ -215,6 +222,7 @@ try {
   await cadence.fill("");
   await saveCadence.click();
   await visitor.waitForFunction(() => window.lastAssemblySchedule.refreshMinutes === undefined);
+  await select("hours");
   await schedule("18:00", "00:00");
   assert.equal(
     await page.evaluate(() => window.dashboardSettings.schedule.end),
@@ -241,13 +249,25 @@ try {
       [vote, warning],
     );
   }
+  await select("limits");
   await setLimits(3, 0);
   await setLimits(original.limits.vote, original.limits.warning);
+  await select("hours");
   await page.getByText("Уклони термин").click();
   await page
     .locator("#hours")
     .getByText("Тренутно нема заказаног гласања.")
     .waitFor();
+  const date=page.locator('#hours input[type=date]');
+  const future=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+  await date.fill(future);
+  await page.getByRole("button",{name:"Закажи гласање"}).click();
+  await page.locator("#hours").getByText(/^Заказано ·/).waitFor();
+  await page.reload();
+  await page.locator("#hours").getByText(/^Заказано ·/).waitFor();
+  assert.equal(await date.inputValue(),future);
+  await page.getByText("Уклони термин").click();
+  await page.waitForFunction(()=>window.dashboardSettings.schedule.on===0);
   await visitor.close();
   await expectSiteViewers(0);
   // Exercise publication rollover with a simulated server clock, without
@@ -290,6 +310,7 @@ try {
       { now, midnight, overrides },
     );
   }
+  await select("publish");
   const refresh = page.getByText(/Следеће ажурирање резултата/);
   await advance(at(1080), { revision: 100, end: 1082, next: at(1082) });
   await refresh.filter({ hasText: "18:02" }).waitFor();
@@ -319,7 +340,36 @@ try {
   await sidebar
     .locator('a[href="#message"][aria-current="location"]')
     .waitFor();
+  await select("hours");
   await assertTimeLayout();
+  // The selected option must never move the popup over the room trigger.
+  for (const width of [320, 1280]) {
+    const mobile = width === 320;
+    const tab = await browser.newPage({
+      viewport: { width, height: 800 },
+      hasTouch: mobile,
+    });
+    await tab.goto(url);
+    const trigger = tab.getByRole("combobox", { name: "Просторија" });
+    const menu = tab.getByRole("listbox");
+    const activate = (locator) => mobile ? locator.tap() : locator.click();
+    for (const name of ["Централни хол", "Кабинет председника", "Велика сала"]) {
+      await trigger.waitFor();
+      const before = await trigger.boundingBox();
+      await activate(trigger);
+      await menu.waitFor();
+      const popup = await menu.boundingBox();
+      assert.deepEqual(await trigger.boundingBox(), before);
+      assert.ok(popup.y >= before.y + before.height);
+      assert.ok(Math.abs(popup.x - before.x) < 1);
+      assert.ok(Math.abs(popup.width - before.width) < 1);
+      await activate(tab.getByRole("option", { name, exact: true }));
+      await tab.getByRole("heading", { name, exact: true }).waitFor();
+      assert.equal(await trigger.innerText(), name);
+      assert.equal(await tab.evaluate(() => window.scrollY), 0);
+    }
+    await tab.close();
+  }
   assert.deepEqual(errors, []);
   console.log(
     "Verified dashboard layout, owner exclusion, public presence, notices and voting controls.",

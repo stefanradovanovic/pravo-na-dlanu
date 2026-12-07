@@ -35,7 +35,14 @@ is ready when visitors open the updated site.
 
 ## Voting
 
-The dashboard edits a one-time window for today in Serbian time with minute precision.
+Choose a room from the dashboard dropdown. Each room lists its votes in chronological order. Dates and times use Serbian time. Windows in one room may touch but cannot overlap. Different rooms can vote simultaneously.
+
+The Great Hall keeps the earliest window in the live control and stores subsequent windows in the Cloudflare Durable Object. An alarm promotes the next window when the current one ends, even if the dashboard is closed. The scheduled Worker also checks for overdue changes. Use **Нови термин** to add another window.
+
+In Central Hall and the Office, enter the question, options, date, start and end in one form. Scheduling saves the poll and both jobs together. Saving a draft remains optional. Convex opens the draft and publishes final results at closing, including when paused. An unfinished manual vote blocks a scheduled opening in that room. Finish it and reschedule the missed draft. Removing a time keeps the draft.
+
+Run `node calendar-browser-check.mjs` against an empty local Great Hall calendar and `node scheduling-browser-check.mjs` against isolated local Convex rooms. These checks change local data and wait for real scheduled jobs.
+
 An end of 00:00 means the end of the same day. A pause can be resumed within that window. No window repeats.
 The modal and balcony share one generated status and optional announcement.
 Connected tabs receive changes immediately. Without the socket, the Assembly

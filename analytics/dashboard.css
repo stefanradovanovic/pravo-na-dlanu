@@ -268,94 +268,245 @@ body {
   }
 }
 
+:root[data-theme="dark"] {
+  --background: black;
+  --brand: var(--foreground);
+  --brand-foreground: var(--background);
+  --card: var(--surface-map);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --accent-foreground: var(--foreground);
+  --input: var(--border);
+  --ring: var(--foreground);
+}
+.dashboard-sidebar {
+  display: block;
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.dashboard-brand,
+.dashboard-nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dashboard-sidebar h2 {
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+  margin: var(--space-6) 0 var(--space-2);
+}
+.dashboard-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.dashboard-nav a {
+  padding: var(--space-2);
+  min-height: var(--control-height);
+  color: var(--muted-foreground);
+  text-decoration: none;
+  border-radius: var(--radius);
+  font-size: var(--text-caption);
+}
+.dashboard-nav a:is(:hover, [aria-current]) {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.dashboard-nav a[aria-current] {
+  font-weight: 600;
+}
+.dashboard-main {
+  max-width: 60rem;
+  padding-bottom: calc(var(--space-12) + env(safe-area-inset-bottom));
+}
+.dashboard-main h1 {
+  font-size: var(--text-title);
+  margin-bottom: var(--space-4);
+}
+.dashboard-main .dashboard-nav {
+  margin-top: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.dashboard-main .dashboard-controls {
+  display: block;
+  margin-top: var(--space-4);
+}
+.dashboard-controls:not([data-section="hours"]) > #hours {
+  display: none;
+}
+.dashboard-controls:not([data-section="publish"]) > #publish {
+  display: none;
+}
+.dashboard-controls:not([data-section="site-usage"]) > #site-usage {
+  display: none;
+}
+.dashboard-controls:not([data-section="limits"]) > #limits {
+  display: none;
+}
+.dashboard-controls:not([data-section="message"]) > #message {
+  display: none;
+}
+
+.dashboard-control {
+  align-items: stretch;
+  overflow-wrap: anywhere;
+}
+.dashboard-control > button {
+  align-self: start;
+}
+.dashboard-control
+  :is(
+    form,
+    [data-slot="field"],
+    input,
+    button,
+    .hall-poll-form,
+    .hall-poll-option
+  ) {
+  min-width: 0;
+  max-width: 100%;
+}
+.hall-poll-form,
+.hall-poll-option {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hall-poll-form form {
+  width: 100%;
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.hall-poll-totals {
+  padding: 0;
+  margin: 0;
+}
+.hall-poll-totals li {
+  border-bottom: 1px solid var(--border);
+}
+.dashboard-feedback:empty {
+  display: none;
+}
+@media (pointer: fine) {
+  :root {
+    --control-height: 2.125rem;
+    --text-body: 0.875rem;
+  }
+}
+@media (pointer: coarse) {
+  .dashboard-main input {
+    font-size: 1rem;
+  }
+}
 @media (min-width: 64rem) {
   .dashboard-shell {
     display: grid;
-    grid-template-columns: 14rem minmax(0, 1fr);
+    grid-template-columns: 15rem minmax(0, 1fr);
   }
-
   .dashboard-sidebar {
-    display: block;
-    position: sticky;
-    inset-block-start: 0;
-    height: 100dvh;
-    overflow-y: auto;
-    padding: var(--space-6) var(--space-3);
-    border-inline-end: 1px solid var(--sidebar-border);
-    background: var(--sidebar);
-    color: var(--sidebar-foreground);
+    border: 0;
+    border-right: 1px solid var(--border);
+    padding-top: var(--space-8);
   }
-
-  .dashboard-brand {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding-inline: var(--space-2);
-  }
-
-  .dashboard-brand-mark {
+  .dashboard-sidebar nav {
     display: grid;
-    place-items: center;
-    flex: none;
-    inline-size: var(--space-8);
-    block-size: var(--space-8);
-    background: var(--sidebar-primary);
-    color: var(--sidebar-primary-foreground);
-    border-radius: var(--radius);
   }
-
-  .dashboard-brand small {
-    display: block;
-    color: var(--muted-foreground);
-    font-size: var(--text-caption);
-  }
-
-  .dashboard-sidebar ul {
-    display: grid;
-    gap: var(--space-1);
-    margin: var(--space-8) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .dashboard-sidebar a {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2);
-    color: inherit;
-    text-decoration: none;
-    border-radius: var(--radius);
-    min-height: var(--control-height);
-  }
-
-  .dashboard-sidebar a svg {
-    flex: none;
-  }
-
-  .dashboard-sidebar a[aria-current] {
-    background: var(--sidebar-accent);
-    color: var(--sidebar-accent-foreground);
-    font-weight: 600;
-  }
-
-  .dashboard-sidebar a:focus-visible {
-    outline: 2px solid var(--sidebar-ring);
-    outline-offset: 2px;
-  }
-
   .dashboard-main {
-    padding: var(--space-8) var(--space-8) var(--space-12);
-  }
-
-  .dashboard-card {
-    padding: var(--space-6);
+    padding: var(--space-8);
   }
 }
-
-@media (min-width: 64rem) and (hover: hover) {
-  .dashboard-sidebar a:hover {
-    background: var(--sidebar-accent);
-    color: var(--sidebar-accent-foreground);
+.hall-poll-form details {
+  width: 100%;
+  border-top: 1px solid var(--border);
+}
+.hall-poll-form summary {
+  cursor: pointer;
+  padding-block: var(--space-3);
+  font-weight: 600;
+}
+.dashboard-control form {
+  width: 100%;
+  max-width: 32rem;
+}
+@media (max-width: 47.99rem) {
+  .dashboard-sidebar h2,
+  .dashboard-sidebar nav svg,
+  .dashboard-main > p:first-child {
+    display: none;
+  }
+  .dashboard-sidebar nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: var(--space-3);
+  }
+  .dashboard-sidebar nav a {
+    justify-content: center;
+    text-align: center;
+    padding: var(--space-1);
+  }
+  .dashboard-main .dashboard-nav {
+    gap: 0;
+  }
+  .dashboard-main h1 {
+    font-size: var(--text-reading);
+  }
+  .dashboard-metrics {
+    gap: var(--space-2);
+  }
+  .dashboard-metric {
+    padding: var(--space-3);
+  }
+}
+.dashboard-control .ui-select-trigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-select-content {
+  width: var(--anchor-width);
+  max-width: calc(100vw - var(--space-8));
+  overflow-wrap: anywhere;
+}
+.room-picker {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}
+.room-picker .ui-select-trigger {
+  width: 100%;
+  min-width: 0;
+}
+.room-calendar {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--border);
+}
+.dashboard-control h3 {
+  margin: 0;
+  font-size: var(--text-body);
+}
+.calendar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+.calendar-row + .calendar-row {
+  border-top: 1px solid var(--border);
+}
+.calendar-row p {
+  font-size: var(--text-caption);
+}
+.dashboard-control .dashboard-field-pair {
+  width: 100%;
+}
+@media (min-width: 64rem) {
+  .dashboard-shell {
+    grid-template-columns: 17rem minmax(0, 1fr);
   }
 }
