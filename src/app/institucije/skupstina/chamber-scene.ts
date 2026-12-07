@@ -76,8 +76,9 @@ const viewerEyeHeight = 1.54;
 const sightlineTargetHeight = 1.3;
 const defaultHallOverviewZ = -2.2;
 const hallOverviewPitch = 0.07;
-const hallOverviewMinHorizontalFov = 48;
-const officeMinHorizontalFov = 57;
+const overviewMinHorizontalFov = 48;
+const roomFov = 52;
+const candidateFov = 63;
 const hallSwipeSettleMs = 300;
 const hallSwipeDamping = 25;
 const walkSpeed = 4;
@@ -124,7 +125,7 @@ export function mountChamber(
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xe3d5be);
-  const camera = new THREE.PerspectiveCamera(52, 1, 0.035, 100);
+  const camera = new THREE.PerspectiveCamera(roomFov, 1, 0.035, 100);
   scene.add(new THREE.HemisphereLight(0xfffaf4, 0xd5c7bc, 2.05));
   const sun = new THREE.DirectionalLight(0xffefd8, 1.65);
   sun.position.set(-10, 9.4, 3);
@@ -200,7 +201,7 @@ export function mountChamber(
   let arrivingFromDoor: "hall" | "office" | "chamber" | undefined;
   let inHall = false;
   let inOffice = false;
-  let hallOverview = false;
+  let candidateView = false;
   let selectedHallCandidate: string | undefined;
   let hallSwipe:
     { index: number; origin: THREE.Vector3; worldPerPixel: number } | undefined;
@@ -463,10 +464,9 @@ export function mountChamber(
     }
     inHall = false;
     inOffice = false;
-    hallOverview = false;
+    candidateView = false;
     selectHallCandidate(undefined);
     walkingEyeHeight = viewerEyeHeight;
-    camera.fov = 52;
     updateProjection();
     stopWalking();
     walkingEye = undefined;
@@ -548,7 +548,7 @@ export function mountChamber(
 
   function hallOverviewZ() {
     const halfField = Math.tan(
-      THREE.MathUtils.degToRad(hallOverviewMinHorizontalFov / 2),
+      THREE.MathUtils.degToRad(overviewMinHorizontalFov / 2),
     );
     return (
       hallCandidateCards?.overviewZ(defaultHallOverviewZ, halfField) ??
@@ -597,20 +597,19 @@ export function mountChamber(
     )
       return false;
     selectHallCandidate(candidateId);
+    candidateView = true;
     if (candidateId) {
-      if (inOffice) updateProjection();
+      updateProjection();
       const distance = hallCandidateDistance();
       eye.copy(cardTop).addScaledVector(candidates.front, distance);
       level = inOffice ? -0.1 : 0;
     } else {
-      hallOverview = inHall;
-      camera.fov = inOffice ? 61 : 63;
-      updateProjection();
       eye.set(
         inOffice ? officeStartingView.x : 0,
         inOffice ? officeEyeHeight : hallEyeHeight,
         inOffice ? officeStartingView.z : hallOverviewZ(),
       );
+      updateProjection();
       level = inOffice ? officeStartingView.pitch : hallOverviewPitch;
     }
     heading = inOffice ? officeStartingView.heading : 0;
@@ -806,9 +805,8 @@ export function mountChamber(
     clearRoomVoteEffect();
     inHall = nextRoom === "hall";
     inOffice = nextRoom === "office";
-    hallOverview = false;
+    candidateView = false;
     selectHallCandidate(undefined);
-    if (connectedRoom === "office") camera.fov = inOffice ? 61 : 52;
     updateProjection();
     pausedWalking = false;
     if (inHall || inOffice) ticker.pause();
@@ -842,7 +840,7 @@ export function mountChamber(
     officeTicker?.pause();
     inHall = true;
     inOffice = false;
-    hallOverview = !fromChamberDoor;
+    candidateView = !fromChamberDoor;
     selectHallCandidate(undefined);
     ticker.pause();
     onBalcony = false;
@@ -856,7 +854,6 @@ export function mountChamber(
     if (fromChamberDoor) walkingEye = eye.clone();
     heading = yaw = pitch = targetYaw = targetPitch = 0;
     level = fromChamberDoor ? 0.14 : hallOverviewPitch;
-    camera.fov = 63;
     updateProjection();
     cards?.hover(null);
     hallCandidateCards?.hover(null);
@@ -878,7 +875,8 @@ export function mountChamber(
     if (!inOffice) clearRoomVoteEffect();
     inHall = false;
     inOffice = true;
-    onBalcony = hallOverview = pausedWalking = turning = false;
+    candidateView = !fromWalk;
+    onBalcony = pausedWalking = turning = false;
     selectHallCandidate(undefined);
     ticker.pause();
     hallTicker?.pause();
@@ -891,7 +889,6 @@ export function mountChamber(
     heading = officeStartingView.heading;
     yaw = pitch = targetYaw = targetPitch = 0;
     level = officeStartingView.pitch;
-    camera.fov = 61;
     updateProjection();
     cards?.hover(null);
     activity.clear();
@@ -1275,21 +1272,27 @@ export function mountChamber(
     if (!frame) frame = requestAnimationFrame(draw);
   }
   function updateProjection() {
+    camera.fov = candidateView ? candidateFov : roomFov;
     const halfWidth =
       camera.aspect * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const minimumFov = inOffice
-      ? officeMinHorizontalFov
-      : hallOverview
-        ? hallOverviewMinHorizontalFov
-        : 0;
-    let minimumHalfWidth = Math.tan(THREE.MathUtils.degToRad(minimumFov / 2));
-    if (inOffice && officeOptions.length && !selectedHallCandidate) {
+    let minimumHalfWidth = candidateView
+      ? Math.tan(THREE.MathUtils.degToRad(overviewMinHorizontalFov / 2))
+      : 0;
+    if (candidateView && inOffice && !selectedHallCandidate) {
+      // Back up before widening the lens. Only oversized rows need extra
+      // coverage once the camera reaches the opposite wall.
       const { width, gap, x } = officeCardLayout;
       const rowWidth = officeOptions.length * (width + gap) - gap;
-      minimumHalfWidth = Math.max(
-        minimumHalfWidth,
-        (rowWidth + 0.65) / (2 * (officeStartingView.x - x)),
+      const padding = 0.65;
+      const halfRow = officeOptions.length
+        ? Math.max(rowWidth + padding, officeTickerMount.width) / 2
+        : 0;
+      eye.x = THREE.MathUtils.clamp(
+        x + halfRow / Math.max(halfWidth, minimumHalfWidth),
+        officeStartingView.x,
+        officeStartingView.maxX,
       );
+      minimumHalfWidth = Math.max(minimumHalfWidth, halfRow / (eye.x - x));
     }
     camera.zoom = minimumHalfWidth
       ? Math.min(1, halfWidth / minimumHalfWidth)
@@ -1497,6 +1500,12 @@ export function mountChamber(
       interruptHallTravel();
       hallSwipe = undefined;
       votingCards()?.hover(null);
+      // The overview can back up to fit the ballot. Start walking from
+      // the same clear spot near the doorway on every screen.
+      if (candidateView && inOffice && !selectedHallCandidate)
+        eye.x = officeStartingView.x;
+      candidateView = false;
+      updateProjection();
       const resuming = pausedWalking;
       pausedWalking = false;
       walkingEye = (

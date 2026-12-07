@@ -25,6 +25,7 @@ const rugBackZ = backWallZ + 1.62;
 const rugDepth = rugFrontZ - rugBackZ;
 export const officeEyeHeight = 1.66;
 export const officeStartingView = {
+  maxX: halfWidth - 0.6,
   x: 0.57,
   z: roomCenterZ + 0.8,
   heading: Math.PI / 2,
