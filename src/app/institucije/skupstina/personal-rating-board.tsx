@@ -159,11 +159,11 @@ function BoardSlots({
 
   return (
     <>
-      <p className="assembly-board-status" role="status">
-        {board?.checked
-          ? `${byScore.size} од ${scores.length} оцена додељено`
-          : !board?.failed && "Учитавање оцена…"}
-      </p>
+      {!board?.checked && !board?.failed && (
+        <p className="assembly-board-status" role="status">
+          Учитавање оцена…
+        </p>
+      )}
       {board?.failed && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p role="alert">Учитавање оцена није успело.</p>
@@ -172,11 +172,13 @@ function BoardSlots({
           </Button>
         </div>
       )}
-      <StandingsTable label="Оцене од 12 до 1">
+      <StandingsTable label="Поени од 12 до 1">
         <thead>
           <tr>
             <th scope="col">Посланик</th>
-            <th scope="col" className="assembly-board-score">Оцена</th>
+            <th scope="col" className="assembly-board-score">
+              Поена
+            </th>
           </tr>
         </thead>
         <tbody aria-busy={!board?.checked && !board?.failed}>
@@ -208,10 +210,7 @@ function BoardSlots({
                   </>
                 )}
               </th>
-              <td className="assembly-board-score">
-                <span className="sr-only">Оцена </span>
-                {score}
-              </td>
+              <td className="assembly-board-score">{score}</td>
             </tr>
           ))}
         </tbody>

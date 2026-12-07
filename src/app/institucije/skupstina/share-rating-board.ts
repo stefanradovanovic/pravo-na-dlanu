@@ -43,33 +43,29 @@ async function boardImage(grades: ShareableGrade[]) {
   context.fillText("Моје оцене", 64, 118);
   context.font = `400 28px ${ui}`;
   context.fillStyle = "#686b60";
-  context.fillText(
-    `${grades.filter(({ memberId }) => memberId).length} од ${grades.length} оцена додељено`,
-    64,
-    164,
-  );
-  context.fillText("Посланик", 80, 238);
-  context.textAlign = "right";
-  context.fillText("Оцена", 1000, 238);
+  context.fillText("Посланик", 80, 188);
+  context.textAlign = "center";
+  context.fillText("Поена", 958, 188);
 
   for (const [index, { score, name }] of grades.entries()) {
-    const top = 256 + index * 82;
+    const rowHeight = 86;
+    const top = 206 + index * rowHeight;
     if (gold[index]) {
       context.fillStyle = gold[index];
-      context.fillRect(64, top, 952, 82);
+      context.fillRect(64, top, 952, rowHeight);
     }
     context.fillStyle = "#e2d2ca";
-    context.fillRect(64, top + 81, 952, 1);
+    context.fillRect(64, top + rowHeight - 1, 952, 1);
     context.font = `600 30px ${ui}`;
     context.fillStyle = "#282824";
-    context.textAlign = "right";
-    context.fillText(String(score), 1000, top + 52);
+    context.textAlign = "center";
+    context.fillText(String(score), 958, top + 54);
     const portrait = portraits[index];
-    if (portrait) context.drawImage(portrait, 80, top + 13, 40, 56);
+    if (portrait) context.drawImage(portrait, 80, top + 15, 40, 56);
     context.font = `${name ? 600 : 400} 30px ${ui}`;
     context.fillStyle = name ? "#282824" : "#686b60";
     context.textAlign = "left";
-    context.fillText(name ?? "-", portrait ? 140 : 80, top + 52, 780);
+    context.fillText(name ?? "-", portrait ? 140 : 80, top + 54, 750);
   }
 
   context.font = `600 28px ${ui}`;

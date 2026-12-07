@@ -117,17 +117,21 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
     name: "Моје оцене",
     exact: true,
   });
-  const table = board.getByRole("table", { name: "Оцене од 12 до 1" });
-  const slots = table.locator("tbody tr");
+  const boardTable = board.getByRole("table", { name: "Поени од 12 до 1" });
+  const slots = boardTable.locator("tbody tr");
   const best = slots.first();
   const share = board.getByRole("button", { name: "Подели" });
   await boardTrigger.press("Enter");
   await expect(board).toBeVisible();
-  await expect(table.getByRole("columnheader")).toHaveText(["Посланик", "Оцена"]);
+  await expect(boardTable.getByRole("columnheader")).toHaveText([
+    "Посланик",
+    "Поена",
+  ]);
   await expect(slots).toHaveCount(12);
   await expect(board.getByText("-", { exact: true })).toHaveCount(12);
-  await expect(best).toContainText("Оцена 12");
-  await expect(slots.last()).toContainText("Оцена 1");
+  await expect(best.getByRole("cell")).toHaveText("12");
+  await expect(best.getByRole("cell")).toHaveCSS("text-align", "center");
+  await expect(slots.last().getByRole("cell")).toHaveText("1");
   await expect(share).toBeDisabled();
   expect(
     await observer.evaluate((key) => localStorage.getItem(key), credentialKey),
@@ -148,7 +152,10 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
     return credential;
   }, credentialKey);
   await boardTrigger.click();
-  await expect(board.getByRole("status")).toHaveText("0 од 12 оцена додељено");
+  await expect(boardTable.locator("tbody")).toHaveAttribute(
+    "aria-busy",
+    "false",
+  );
   await page
     .getByRole("radio", { name: deputy.name, exact: true })
     .press("Enter");
@@ -221,10 +228,10 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   await expect(
     page.getByRole("dialog", { name: "Глас је забележен" }),
   ).toHaveCount(0);
-  await expect(board.getByRole("status")).toHaveText("1 од 12 оцена додељено");
+  await expect(board.getByText(/оцена додељено/)).toHaveCount(0);
   await expect(best.getByText(deputy.name, { exact: true })).toBeVisible();
+  await expect(best.getByRole("cell")).toHaveText("12");
   await expect(best.getByRole("rowheader")).toHaveText(deputy.name);
-  await expect(best.locator("td").last()).toHaveText("Оцена 12");
   await expect(best.locator("img")).toHaveAttribute(
     "src",
     `/assembly/portraits/${deputy.id}.jpg`,
@@ -293,7 +300,10 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
     (key) => localStorage.setItem(key, crypto.randomUUID()),
     credentialKey,
   );
-  await expect(board.getByRole("status")).toHaveText("0 од 12 оцена додељено");
+  await expect(boardTable.locator("tbody")).toHaveAttribute(
+    "aria-busy",
+    "false",
+  );
   await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
     key: credentialKey,
     value: credential,
