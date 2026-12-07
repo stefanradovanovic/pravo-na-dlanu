@@ -7,17 +7,21 @@ export function mountDoorwaySign(
   scene: THREE.Scene,
   label: string,
   {
+    x = 0,
     y,
     z,
     scale = 1,
     corniceMount = false,
     facing = -1,
+    angle = 0,
   }: {
+    x?: number;
     y: number;
     z: number;
     scale?: number;
     corniceMount?: boolean;
     facing?: -1 | 1;
+    angle?: number;
   },
 ) {
   const width = 3.16;
@@ -34,27 +38,16 @@ export function mountDoorwaySign(
   context.lineWidth = 5;
   context.strokeRect(8, 8, pixels - 16, rows - 16);
   context.fillStyle = "#f3e0b3";
-  context.font = `bold ${Math.round(rows * 0.67)}px Georgia, serif`;
-  context.textAlign = "left";
+  const fontSize = Math.round(rows * 0.67);
+  context.font = `bold ${fontSize}px Georgia, serif`;
+  context.textAlign = "center";
   context.textBaseline = "middle";
-  const { actualBoundingBoxLeft, actualBoundingBoxRight } =
-    context.measureText(label);
-  const inkWidth = actualBoundingBoxLeft + actualBoundingBoxRight;
-  const arrowHalf = rows * 0.15;
-  const gap = rows * 0.24;
-  const inkStart = (pixels - inkWidth - gap - 2 * arrowHalf) / 2;
-  context.fillText(label, inkStart + actualBoundingBoxLeft, rows * 0.52);
-  const arrowX = inkStart + inkWidth + gap + arrowHalf;
-  const shaftBottom = rows * 0.72;
-  context.strokeStyle = "#e6cd92";
-  context.lineWidth = Math.max(6, rows * 0.045);
-  context.beginPath();
-  context.moveTo(arrowX, rows * 0.27);
-  context.lineTo(arrowX, shaftBottom);
-  context.moveTo(arrowX - arrowHalf, rows * 0.56);
-  context.lineTo(arrowX, shaftBottom);
-  context.lineTo(arrowX + arrowHalf, rows * 0.56);
-  context.stroke();
+  const textLimit = pixels - 48;
+  const textWidth = context.measureText(label).width;
+  if (textWidth > textLimit) {
+    context.font = `bold ${Math.floor((fontSize * textLimit) / textWidth)}px Georgia, serif`;
+  }
+  context.fillText(label, pixels / 2, rows * 0.52);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -76,8 +69,8 @@ export function mountDoorwaySign(
     lettering,
   );
   const group = new THREE.Group();
-  group.position.set(0, y, z);
-  if (facing === 1) group.rotation.y = Math.PI;
+  group.position.set(x, y, z);
+  group.rotation.y = angle + (facing === 1 ? Math.PI : 0);
   group.scale.setScalar(scale);
   back.position.z = 0.043;
   face.rotation.y = Math.PI;
@@ -100,7 +93,16 @@ export function mountDoorwaySign(
     width: width * scale,
     height: signHeight * scale,
     position: group.position,
-    facing,
+    right: new THREE.Vector3(
+      Math.cos(angle),
+      0,
+      -Math.sin(angle),
+    ).multiplyScalar(-facing),
+    normal: new THREE.Vector3(
+      Math.sin(angle),
+      0,
+      Math.cos(angle),
+    ).multiplyScalar(facing),
     dispose() {
       group.removeFromParent();
       back.geometry.dispose();

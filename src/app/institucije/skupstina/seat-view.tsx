@@ -28,7 +28,7 @@ import type { Member } from "./member-map";
 import { PersonalRatingBoard } from "./personal-rating-board";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
-import { deputyCameraHref, isHallView } from "./use-chamber-view";
+import { deputyCameraHref, isHallView, isOfficeView } from "./use-chamber-view";
 import {
   hallAnnouncement,
   hallClosedAnnouncement,
@@ -55,6 +55,7 @@ import { ratingNumber } from "./rating-client";
 import { useRecordedRatingHighlights } from "./recorded-rating-highlights";
 import { voteGlowColor } from "./vote-sparks";
 import {
+  candidateAge,
   cardHeight,
   cardWidth,
   isDeputyCard,
@@ -79,6 +80,7 @@ import type {
   ChamberOccupant,
   ChamberPlace,
   DoorwayArrival,
+  DoorwayTarget,
   mountChamber,
   WalkDirection,
 } from "./chamber-scene";
@@ -187,8 +189,34 @@ export type SeatViewSelection = ChamberPlace & {
   memberId?: string;
   trigger: HTMLElement | SVGRectElement;
   animateEntry: boolean;
-  location?: "hall" | "hall-entrance" | "rear-entrance";
+  location?:
+    | "hall"
+    | "hall-entrance"
+    | "rear-entrance"
+    | "office"
+    | "office-entrance"
+    | "office-return";
 };
+
+function visitRoom(
+  engine: ReturnType<typeof mountChamber> | null,
+  seat: SeatViewSelection,
+) {
+  if (!engine) return;
+  if (isHallView(seat)) engine.visitHall(seat.location === "hall-entrance");
+  else if (isOfficeView(seat))
+    engine.visitOffice(seat.location === "office-entrance");
+  else
+    engine.visit(
+      seat,
+      seat.animateEntry,
+      seat.location === "rear-entrance"
+        ? "hall"
+        : seat.location === "office-return"
+          ? "office"
+          : undefined,
+    );
+}
 
 function paintGlowMask(canvas: HTMLCanvasElement | null) {
   const ctx = canvas?.getContext("2d");
@@ -259,6 +287,7 @@ export function SeatView({
   onVisit,
   onHallExit,
   onEnterHall,
+  onOfficeDoor,
 }: {
   seat: SeatViewSelection;
   rows: number[][];
@@ -269,16 +298,22 @@ export function SeatView({
   onVisit: (card: ChamberOccupant, animateEntry: boolean) => void;
   onHallExit: (arrival: DoorwayArrival) => void;
   onEnterHall: (arrival: DoorwayArrival) => void;
+  onOfficeDoor: (arrival: DoorwayArrival) => void;
 }) {
   const ratings = useCardRatings();
   const topDeputies = useTopDeputies();
   const recordedRatings = useRecordedRatingHighlights(term);
   const inHall = isHallView(seat);
+  const inOffice = isOfficeView(seat);
+  const inChamber = !inHall && !inOffice;
   const fromDoor =
-    seat.location === "rear-entrance" || seat.location === "hall-entrance";
-  const member = inHall
-    ? undefined
-    : occupants.find(({ id }) => id === seat.memberId);
+    seat.location === "rear-entrance" ||
+    seat.location === "hall-entrance" ||
+    seat.location === "office-return" ||
+    seat.location === "office-entrance";
+  const member = inChamber
+    ? occupants.find(({ id }) => id === seat.memberId)
+    : undefined;
   const deputy = member && isDeputyCard(member) ? member : undefined;
   const selectedMemberId = deputy?.id;
   const [expandedSeat, setExpandedSeat] = useState<SeatViewSelection | null>(
@@ -289,6 +324,7 @@ export function SeatView({
   const previousCardBounds = useRef<DOMRect | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const doorwayMarker = useRef<HTMLDivElement>(null);
+  const officeDoorwayMarker = useRef<HTMLDivElement>(null);
   const hallVoteMarker = useRef<HTMLDivElement>(null);
   const [standingsPreview] = useState(() => readStandingsPreview(occupants));
   const [hallVotePreview] = useState(
@@ -304,21 +340,35 @@ export function SeatView({
   const hallVoteCounts = hallPreviewVote?.counts;
   const liveHall =
     hallVotingConfigured && !hallVotePreview && !standingsPreview;
-  const hallVoting = useHallVoting(liveHall, inHall);
-  const hallPoll = liveHall ? (hallVoting.poll ?? null) : undefined;
+  const liveOffice = hallVotingConfigured && !standingsPreview;
+  const mainHallVoting = useHallVoting(liveHall, inHall);
+  const officeVoting = useHallVoting(
+    liveOffice && inOffice,
+    inOffice,
+    "office",
+  );
+  const liveRoomPoll = inOffice ? liveOffice : liveHall;
+  const hallVoting = inOffice ? officeVoting : mainHallVoting;
+  const mainHallPoll = liveHall ? (mainHallVoting.poll ?? null) : undefined;
+  const officePoll = liveOffice ? officeVoting.poll : null;
+  const hallPoll = inOffice ? (officePoll ?? null) : mainHallPoll;
   const hallDescription =
     hallPoll?.status === "paused"
       ? hallPausedAnnouncement
       : (hallPoll?.question ??
         (hallPoll === null ? hallClosedAnnouncement : hallAnnouncement));
   const hallResults = hallPollCandidates(occupants, hallPoll).map(
-    ({ id, name, deputy }) => ({
+    ({ id, name, deputy, preset, portraitUrl }) => ({
       id,
       name,
       portraitId: deputy?.id,
+      preset,
+      portraitUrl,
       votes: standingsPreview
         ? (standingsPreview.hallVotes[id] ?? 0)
-        : (hallVoting.voteCounts?.[id] ?? hallVoteCounts?.[id] ?? 0),
+        : (hallVoting.voteCounts?.[id] ??
+          (inOffice ? 0 : hallVoteCounts?.[id]) ??
+          0),
     }),
   );
   const hallCountdown =
@@ -326,7 +376,7 @@ export function SeatView({
     hallPoll &&
     (hallPoll.status === "open" || hallPoll.status === "paused");
   const hallRefreshCaption =
-    inHall && hallVoting.refreshTimer
+    !inChamber && hallVoting.refreshTimer
       ? `Пресек гласања: ${hallVoting.refreshTimer}`
       : "";
   const activityLayer = useRef<HTMLDivElement>(null);
@@ -341,9 +391,12 @@ export function SeatView({
   const rankingTitle = "Ова недеља";
   const rankingMessage = topDeputiesMessage(topDeputies);
   const hallOpen =
-    hallVotePreview || (!hallVoting.unavailable && hallPoll?.status === "open");
+    hallVotePreview ||
+    (!mainHallVoting.unavailable && mainHallPoll?.status === "open");
   const checkingHall =
-    liveHall && hallVoting.poll === undefined && !hallVoting.unavailable;
+    liveHall &&
+    mainHallVoting.poll === undefined &&
+    !mainHallVoting.unavailable;
   const sessionResults = useChamberSessionResults(
     term,
     assemblyVotingPaused ? null : voting,
@@ -351,7 +404,7 @@ export function SeatView({
     canvas,
   );
   const showSessionResults =
-    !inHall && !fromDoor && !standingsPreview && sessionResults.visible;
+    inChamber && !fromDoor && !standingsPreview && sessionResults.visible;
   const assemblyFinished = !assemblyVotingPaused && voting?.finished;
   const assemblyNotice = assemblyVotingPaused
     ? ""
@@ -373,7 +426,7 @@ export function SeatView({
       .join("\n");
   }
   const showTicker = Boolean(notice);
-  const sceneDescription = inHall
+  const sceneDescription = !inChamber
     ? tickerNoticeId
     : [!assemblyVotingPaused && countdownId, showTicker && tickerNoticeId]
         .filter(Boolean)
@@ -399,10 +452,10 @@ export function SeatView({
     "loading",
   );
   const [rankingOpen, setRankingOpen] = useState(false);
-  const hallRanking = inHall ? rankHallCandidates(hallResults) : [];
+  const hallRanking = !inChamber ? rankHallCandidates(hallResults) : [];
   const hallRankingMessage = hallVoting.unavailable
     ? "Табела није доступна."
-    : liveHall && hallVoting.poll === undefined
+    : liveRoomPoll && hallVoting.poll === undefined
       ? "Учитавање…"
       : "Још нема гласова.";
   const [walkChoice, setWalkChoice] = useState<{
@@ -416,6 +469,8 @@ export function SeatView({
         ? "walking"
         : "seated";
   const walking = state === "ready" && walkMode === "walking";
+  const hideRoomDetails =
+    !inChamber || Boolean(member) || walkMode === "paused";
   const hadMouseLock = useRef(false);
   const mouseLockAttempt = useRef(0);
   const [mouseCapture, setMouseCapture] = useState<
@@ -496,7 +551,7 @@ export function SeatView({
     card: ChamberOccupant | HallCard | undefined,
     animate: boolean,
   ) {
-    if (inHall) {
+    if (!inChamber) {
       if (
         engine.current?.visitHallCandidate(card?.id, animate) &&
         walkMode !== "seated"
@@ -508,8 +563,8 @@ export function SeatView({
   }
 
   function voteInHall() {
-    if (!liveHall) {
-      previewHallVote();
+    if (!liveRoomPoll) {
+      if (inHall) previewHallVote();
       return;
     }
     const optionId = engine.current?.hallSelection();
@@ -522,22 +577,27 @@ export function SeatView({
     );
   }
 
-  function enterDoorway() {
-    if (state !== "ready" || !engine.current?.enterDoorway()) return false;
+  function enterDoorway(target: DoorwayTarget = "doorway") {
+    if (state !== "ready" || !engine.current?.enterDoorway(target))
+      return false;
     if (walking) pauseWalking();
     canvas.current?.focus({ preventScroll: true });
     return true;
   }
 
   function activateSceneAt(x: number, y: number, animate: boolean) {
-    const marker = doorwayMarker.current;
-    if (marker && !marker.hidden) {
+    for (const [marker, target] of [
+      [doorwayMarker.current, "doorway"],
+      [officeDoorwayMarker.current, "office-doorway"],
+    ] as const) {
+      if (!marker || marker.hidden) continue;
       const { left, right, top, bottom } = marker.getBoundingClientRect();
       if (x >= left && x <= right && y >= top && y <= bottom)
-        return enterDoorway();
+        return enterDoorway(target);
     }
     const target = engine.current?.hover(x, y);
-    if (target === "doorway") return enterDoorway();
+    if (target === "doorway" || target === "office-doorway")
+      return enterDoorway(target);
     if (target === "countdown" || target === "ranking")
       return engine.current?.toggleDisplay(target, animate) ?? false;
     if (target || animate) visitSceneCard(target, animate);
@@ -619,6 +679,7 @@ export function SeatView({
 
   const enterChamber = useEffectEvent(onHallExit);
   const enterHall = useEffectEvent(onEnterHall);
+  const travelThroughOfficeDoor = useEffectEvent(onOfficeDoor);
   const initializeView = useEffectEvent(
     (mountedEngine: ReturnType<typeof mountChamber>) => {
       mountedEngine.showTicker(showTicker, notice);
@@ -630,15 +691,15 @@ export function SeatView({
         rankingMessage,
       );
       mountedEngine.updateRatingHighlights(recordedRatings);
-      mountedEngine.updateHallPoll(hallPoll, hallVoting.voteCounts);
-      mountedEngine.setHallRefreshCaption(hallRefreshCaption);
+      mountedEngine.updateHallPoll(mainHallPoll, mainHallVoting.voteCounts);
+      mountedEngine.updateOfficePoll(officePoll, officeVoting.voteCounts);
+      if (inHall) mountedEngine.setHallRefreshCaption(hallRefreshCaption);
       if (!liveHall) mountedEngine.updateHallVoteCounts(hallVoteCounts);
-      if (inHall) mountedEngine.visitHall(fromDoor);
-      else mountedEngine.visit(seat, seat.animateEntry, fromDoor);
+      visitRoom(mountedEngine, seat);
       mountedEngine.highlightHallVote(
-        liveHall
+        liveRoomPoll
           ? hallVoting.ownVote
-          : hallVoteLocked
+          : inHall && hallVoteLocked
             ? hallPreviewVote?.candidateId
             : undefined,
       );
@@ -648,20 +709,38 @@ export function SeatView({
     engine.current?.showTicker(showTicker, notice);
   }, [showTicker, notice]);
   useEffect(() => {
-    engine.current?.updateHallPoll(hallPoll, hallVoting.voteCounts);
-  }, [hallPoll, hallVoting.voteCounts]);
+    engine.current?.updateHallPoll(mainHallPoll, mainHallVoting.voteCounts);
+  }, [mainHallPoll, mainHallVoting.voteCounts]);
   useEffect(() => {
-    engine.current?.setHallRefreshCaption(hallRefreshCaption);
-  }, [hallRefreshCaption]);
+    engine.current?.updateOfficePoll(officePoll, officeVoting.voteCounts);
+  }, [officePoll, officeVoting.voteCounts]);
   useEffect(() => {
-    if (liveHall)
+    if (inHall) engine.current?.setHallRefreshCaption(hallRefreshCaption);
+  }, [inHall, hallRefreshCaption]);
+  useEffect(() => {
+    visitRoom(engine.current, seat);
+    ratingDialogOpen.current = false;
+  }, [seat]);
+  useEffect(() => {
+    if (liveRoomPoll && !inChamber)
       engine.current?.highlightHallVote(
         hallVoting.pendingVote?.optionId ?? hallVoting.ownVote,
       );
-    else engine.current?.updateHallVoteCounts(hallVoteCounts);
-  }, [liveHall, hallVoting.ownVote, hallVoting.pendingVote, hallVoteCounts]);
+    else if (!liveHall && !inOffice)
+      engine.current?.updateHallVoteCounts(hallVoteCounts);
+  }, [
+    liveRoomPoll,
+    liveHall,
+    inOffice,
+    inChamber,
+    seat,
+    hallPoll?.id,
+    hallVoting.ownVote,
+    hallVoting.pendingVote,
+    hallVoteCounts,
+  ]);
   useEffect(() => {
-    if (liveHall) return;
+    if (liveHall || inOffice) return;
     engine.current?.highlightHallVote(
       hallVoteLocked ? hallPreviewVote?.candidateId : undefined,
     );
@@ -671,23 +750,21 @@ export function SeatView({
       Math.max(0, hallPreviewVote.expiresAt - Date.now()),
     );
     return () => window.clearTimeout(timeout);
-  }, [hallPreviewVote, hallVoteLocked, liveHall]);
-  useEffect(() => {
-    if (inHall) engine.current?.visitHall(fromDoor);
-    else engine.current?.visit(seat, seat.animateEntry, fromDoor);
-    ratingDialogOpen.current = false;
-  }, [seat, inHall, fromDoor]);
+  }, [hallPreviewVote, hallVoteLocked, liveHall, inOffice, inHall]);
 
   useEffect(() => {
     let mounted = true;
     const element = canvas.current;
     const activity = activityLayer.current;
     const marker = doorwayMarker.current;
+    const officeMarker = officeDoorwayMarker.current;
     const voteMarker = hallVoteMarker.current;
-    if (!element || !activity || !marker || !voteMarker) return;
+    if (!element || !activity || !marker || !officeMarker || !voteMarker)
+      return;
     function lost(event: Event) {
       event.preventDefault();
       if (marker) marker.hidden = true;
+      if (officeMarker) officeMarker.hidden = true;
       if (voteMarker) voteMarker.hidden = true;
       setState("unavailable");
     }
@@ -702,6 +779,7 @@ export function SeatView({
           artwork,
           activity,
           marker,
+          officeMarker,
           voteMarker,
           (next) =>
             setHint((previous) =>
@@ -718,6 +796,7 @@ export function SeatView({
           tickerNotice,
           (arrival) => enterChamber(arrival),
           (arrival) => enterHall(arrival),
+          (arrival) => travelThroughOfficeDoor(arrival),
         );
         initializeView(engine.current);
         setState("ready");
@@ -806,7 +885,9 @@ export function SeatView({
         style={voteGlowStyle}
         data-theme="light"
         data-seat-view=""
-        data-room={inHall ? "central-hall" : "chamber"}
+        data-room={
+          inHall ? "central-hall" : inOffice ? "presidents-office" : "chamber"
+        }
         showCloseButton={false}
         initialFocus="content"
         onClickCapture={(event) => {
@@ -831,18 +912,26 @@ export function SeatView({
           ref={canvas}
           tabIndex={state === "ready" ? 0 : -1}
           aria-label={
-            inHall
-              ? walking
-                ? "Шетња по централном холу. Крећите се палицом или тастерима W, A, S и D. Отворена врата наспрам застава воде у Велику салу."
-                : "Поглед на централни хол. Отворена врата наспрам застава воде у Велику салу."
-              : walking
-                ? "Шетња по сали. Крећите се палицом или тастерима W, A, S и D. Померајте миш, превуците сцену или користите стрелице за окретање. Притисните Escape или дугме Шетња да станете на тренутном месту. Кликните на картицу или притисните Enter за поглед са тог седишта."
-                : walkMode === "paused"
-                  ? "Поглед са места где сте завршили шетњу. Стрелицама окрените поглед или притисните дугме Шетња да наставите."
-                  : "Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
+            inOffice
+              ? `Кабинет председника. Стрелицама окрените поглед. У режиму шетње крећите се палицом или тастерима W, A, S и D.${officePoll ? " Изаберите картицу тастерима Page Up и Page Down." : ""}`
+              : inHall
+                ? walking
+                  ? "Шетња по централном холу. Крећите се палицом или тастерима W, A, S и D. Отворена врата наспрам застава воде у Велику салу."
+                  : "Поглед на централни хол. Отворена врата наспрам застава воде у Велику салу."
+                : walking
+                  ? "Шетња по сали. Крећите се палицом или тастерима W, A, S и D. Померајте миш, превуците сцену или користите стрелице за окретање. Притисните Escape или дугме Шетња да станете на тренутном месту. Кликните на картицу или притисните Enter за поглед са тог седишта."
+                  : walkMode === "paused"
+                    ? "Поглед са места где сте завршили шетњу. Стрелицама окрените поглед или притисните дугме Шетња да наставите."
+                    : "Поглед са изабраног седишта. Пређите показивачем преко картице да се окрене ка вама. Стрелицама окрените поглед. Кликните на картицу или притисните Enter за поглед са седишта тог посланика."
           }
           aria-describedby={state === "ready" ? sceneDescription : undefined}
-          aria-keyshortcuts={inHall ? undefined : "1 2"}
+          aria-keyshortcuts={
+            inChamber
+              ? "1 2"
+              : inOffice && officePoll
+                ? "PageUp PageDown"
+                : undefined
+          }
           onKeyDown={(event) => {
             if (
               event.key === "Escape" &&
@@ -866,13 +955,33 @@ export function SeatView({
               return;
             }
             if (event.altKey || event.ctrlKey || event.metaKey) return;
+            if (
+              inOffice &&
+              hallResults.length &&
+              (event.key === "PageUp" || event.key === "PageDown")
+            ) {
+              event.preventDefault();
+              const index = hallResults.findIndex(
+                ({ name }) => name === hallCandidate,
+              );
+              const count = hallResults.length;
+              const step = event.key === "PageUp" ? -1 : 1;
+              const next =
+                index < 0
+                  ? step < 0
+                    ? count - 1
+                    : 0
+                  : (index + step + count) % count;
+              visitSceneCard(hallResults[next], false);
+              return;
+            }
             const display: ChamberDisplay | undefined =
               event.key === "1"
                 ? "countdown"
                 : event.key === "2"
                   ? "ranking"
                   : undefined;
-            if (display && !inHall) {
+            if (display && inChamber) {
               event.preventDefault();
               if (!event.repeat) engine.current?.toggleDisplay(display, false);
               return;
@@ -913,7 +1022,7 @@ export function SeatView({
               x: event.clientX,
               y: event.clientY,
               hallSwipe:
-                inHall &&
+                !inChamber &&
                 walkMode === "seated" &&
                 event.pointerType === "touch" &&
                 engine.current?.canSwipeHallCandidates()
@@ -1036,16 +1145,16 @@ export function SeatView({
           }}
         />
         <div ref={hallVoteMarker} className="assembly-hall-vote-marker" hidden>
-          {!hallVoteLocked && (
+          {(!hallVoteLocked || inOffice) && (
             <Button
               variant="outline"
               className="w-full whitespace-normal disabled:opacity-100"
               disabled={
-                liveHall
+                liveRoomPoll
                   ? hallVoting.pendingVote !== null ||
                     hallVoting.unavailable ||
                     (!hallCountdown && hallPoll?.status !== "open")
-                  : !hallVotePreview
+                  : !(inHall && hallVotePreview)
               }
               onClick={voteInHall}
             >
@@ -1053,7 +1162,7 @@ export function SeatView({
                 ? hallVoting.timer
                 : hallVoting.pendingVote
                   ? "Бележи се глас…"
-                  : hallVotePreview || hallPoll?.status === "open"
+                  : (inHall && hallVotePreview) || hallPoll?.status === "open"
                     ? "Гласај"
                     : hallPoll?.status === "paused"
                       ? "Гласање је паузирано"
@@ -1068,18 +1177,21 @@ export function SeatView({
             {hallVoteLocked ? "Пробни глас је забележен." : ""}
           </span>
         )}
-        {inHall && liveHall && hallVoting.verifying && hallTurnstileKey && (
-          <div className="assembly-hall-turnstile">
-            <Turnstile
-              siteKey={hallTurnstileKey}
-              action={hallVoteAction}
-              onFailure={hallVoting.failChallenge}
-              onToken={hallVoting.confirmChallenge}
-            />
-          </div>
-        )}
+        {!inChamber &&
+          liveRoomPoll &&
+          hallVoting.verifying &&
+          hallTurnstileKey && (
+            <div className="assembly-hall-turnstile">
+              <Turnstile
+                siteKey={hallTurnstileKey}
+                action={hallVoteAction}
+                onFailure={hallVoting.failChallenge}
+                onToken={hallVoting.confirmChallenge}
+              />
+            </div>
+          )}
         <Dialog
-          open={inHall && liveHall && hallVoting.notice !== null}
+          open={!inChamber && liveRoomPoll && hallVoting.notice !== null}
           onOpenChange={(open) => {
             if (!open) hallVoting.setNotice(null);
           }}
@@ -1114,7 +1226,18 @@ export function SeatView({
           <Button
             variant="ghost"
             aria-label={inHall ? "Велика сала" : "Главни хол"}
-            onClick={enterDoorway}
+            onClick={() => enterDoorway()}
+          />
+        </div>
+        <div
+          ref={officeDoorwayMarker}
+          className="assembly-doorway-marker"
+          hidden
+        >
+          <Button
+            variant="ghost"
+            aria-label={inOffice ? "Велика сала" : "Председник Србије"}
+            onClick={() => enterDoorway("office-doorway")}
           />
         </div>
         <div
@@ -1122,7 +1245,7 @@ export function SeatView({
           className="assembly-chamber-rating-activity"
           aria-hidden="true"
         />
-        {inHall && (
+        {!inChamber && (
           <>
             <p id={tickerNoticeId} className="sr-only">
               {hallDescription}
@@ -1134,15 +1257,18 @@ export function SeatView({
               <p className="sr-only">{hallRefreshCaption}</p>
             )}
             <ul className="sr-only" aria-label="Кандидати у анкети">
-              {hallResults.map(({ id, name, votes }) => (
+              {hallResults.map(({ id, name, votes, preset }) => (
                 <li key={id}>
-                  {name} · Гласова: {ratingNumber.format(votes)}
+                  {name}
+                  {preset &&
+                    ` · Старост: ${candidateAge(preset.birthDate)} · ${preset.city} · ${preset.occupation} · ${preset.affiliation}`}
+                  {` · Гласова: ${ratingNumber.format(votes)}`}
                 </li>
               ))}
             </ul>
           </>
         )}
-        {!inHall && !assemblyVotingPaused && (
+        {inChamber && !assemblyVotingPaused && (
           <>
             {!fromDoor && !standingsPreview && (
               <>
@@ -1171,12 +1297,12 @@ export function SeatView({
             />
           </>
         )}
-        {!inHall && showTicker && (
+        {inChamber && showTicker && (
           <p id={tickerNoticeId} className="sr-only">
             {notice}
           </p>
         )}
-        {!inHall && state === "ready" && (
+        {inChamber && state === "ready" && (
           <section
             aria-label={rankingTitle ? `Топ 5 · ${rankingTitle}` : "Топ 5"}
             className="sr-only"
@@ -1215,26 +1341,29 @@ export function SeatView({
           <p role="status" className="assembly-seat-status">
             {state === "loading"
               ? "Учитавање погледа…"
-              : "Прегледач не може да прикаже 3Д салу."}
+              : inOffice
+                ? "Прегледач не може да прикаже 3Д кабинет."
+                : "Прегледач не може да прикаже 3Д салу."}
           </p>
         )}
         <div
           className="assembly-seat-view-header"
-          data-occupied={
-            member || inHall || walkMode === "paused" ? "" : undefined
-          }
+          data-occupied={hideRoomDetails ? "" : undefined}
         >
           <SupportBanner />
           <nav className="assembly-seat-nav" aria-label="Навигација у сали">
-            {inHall ? (
+            {!inChamber ? (
               <Button
                 size="sm"
                 variant="outline"
-                aria-label="Назад у Велику салу"
+                aria-label={
+                  inOffice ? "Назад до места Александра Чупића" : "Назад у Велику салу"
+                }
                 onClick={() => {
                   if (walking) pauseWalking();
                   sessionResults.dismiss();
-                  onHallExit("portal");
+                  if (inOffice) onOfficeDoor("portal");
+                  else onHallExit("portal");
                   canvas.current?.focus({ preventScroll: true });
                 }}
               >
@@ -1255,63 +1384,73 @@ export function SeatView({
                 <span>Назад</span>
               </DialogClose>
             )}
-            {state !== "unavailable" && (
+            {!inOffice && state !== "unavailable" && (
               <SeatSearch
                 occupants={occupants}
                 onVisit={visitCard}
                 disabled={state !== "ready"}
               />
             )}
-            {!inHall && (
+            {inChamber && (
               <PersonalRatingBoard
                 members={members}
                 chamber
                 previewGrades={standingsPreview?.personalGrades}
               />
             )}
-            <Dialog open={rankingOpen} onOpenChange={setRankingOpen}>
-              <DialogTrigger render={<Button size="sm" variant="outline" />}>
-                <ListOrdered aria-hidden="true" />
-                <span>Табела</span>
-              </DialogTrigger>
-              <StandingsDialog
-                title={inHall ? "Табела централног хола" : "Табела"}
-                initialFocus="content"
-              >
-                {inHall ? (
-                  <>
-                    {standingsPreview && (
-                      <p className="ui-dialog-description">Пробни резултати</p>
-                    )}
-                    <RankedStandingsTable
-                      label="Табела по гласовима"
-                      nameHeading="Учесник"
-                      rows={hallRanking}
-                      columns={[
-                        {
-                          label: "Гласови",
-                          sort: "descending",
-                          cell: ({ votes }) => ratingNumber.format(votes),
-                        },
-                      ]}
-                      showPortraits
-                      showMedals
-                      renderName={({ portraitId, name }) =>
-                        portraitId ? rankedName(portraitId, name) : name
-                      }
-                      emptyMessage={hallRankingMessage}
+            {(!inOffice || officePoll) && (
+              <Dialog open={rankingOpen} onOpenChange={setRankingOpen}>
+                <DialogTrigger render={<Button size="sm" variant="outline" />}>
+                  <ListOrdered aria-hidden="true" />
+                  <span>Табела</span>
+                </DialogTrigger>
+                <StandingsDialog
+                  title={
+                    inHall
+                      ? "Табела централног хола"
+                      : inOffice
+                        ? "Табела Кабинета председника"
+                        : "Табела"
+                  }
+                  initialFocus="content"
+                >
+                  {!inChamber ? (
+                    <>
+                      {standingsPreview && (
+                        <p className="ui-dialog-description">
+                          Пробни резултати
+                        </p>
+                      )}
+                      <RankedStandingsTable
+                        label="Табела по гласовима"
+                        nameHeading="Учесник"
+                        rows={hallRanking}
+                        columns={[
+                          {
+                            label: "Гласови",
+                            sort: "descending",
+                            cell: ({ votes }) => ratingNumber.format(votes),
+                          },
+                        ]}
+                        showPortraits
+                        showMedals
+                        renderName={({ portraitId, name }) =>
+                          portraitId ? rankedName(portraitId, name) : name
+                        }
+                        emptyMessage={hallRankingMessage}
+                      />
+                    </>
+                  ) : (
+                    <RatingRanking
+                      term={term}
+                      members={members}
+                      renderName={rankedName}
+                      preview={standingsPreview}
                     />
-                  </>
-                ) : (
-                  <RatingRanking
-                    term={term}
-                    members={members}
-                    renderName={rankedName}
-                    preview={standingsPreview}
-                  />
-                )}
-              </StandingsDialog>
-            </Dialog>
+                  )}
+                </StandingsDialog>
+              </Dialog>
+            )}
             {state !== "unavailable" && (
               <Button
                 size="sm"
@@ -1348,25 +1487,27 @@ export function SeatView({
             )}
             <ProjectSupport labeled />
           </nav>
-          <div
-            className={
-              member || inHall || walkMode === "paused" ? "sr-only" : undefined
-            }
-          >
+          <div className={hideRoomDetails ? "sr-only" : undefined}>
             <DialogTitle>
-              {inHall ? "Централни хол" : "Поглед са седишта"}
+              {inOffice
+                ? "Кабинет председника"
+                : inHall
+                  ? "Централни хол"
+                  : "Поглед са седишта"}
             </DialogTitle>
             <DialogDescription>
               {member && walkMode !== "paused" && `${member.name} · `}
-              {inHall
-                ? "Отворена врата наспрам застава воде у Велику салу."
-                : walkMode === "paused"
-                  ? "Шетња је заустављена на тренутном месту."
-                  : "bench" in seat
-                    ? `Председавајући сто · место ${seat.bench + 6}`
-                    : "balcony" in seat
-                      ? "Балкон · први ред"
-                      : `Сектор ${seat.sector + 1} · ред ${seat.row + 1} · место ${seat.index + 1}`}
+              {inOffice
+                ? "3Д реконструкција према фотографијама."
+                : inHall
+                  ? "Отворена врата наспрам застава воде у Велику салу."
+                  : walkMode === "paused"
+                    ? "Шетња је заустављена на тренутном месту."
+                    : "bench" in seat
+                      ? `Председавајући сто · место ${seat.bench + 6}`
+                      : "balcony" in seat
+                        ? "Балкон · први ред"
+                        : `Сектор ${seat.sector + 1} · ред ${seat.row + 1} · место ${seat.index + 1}`}
             </DialogDescription>
           </div>
         </div>
@@ -1464,7 +1605,7 @@ export function SeatView({
             </section>
           </div>
         )}
-        {!inHall && assemblyVotingPaused && <PausedVotingNotice />}
+        {inChamber && assemblyVotingPaused && <PausedVotingNotice />}
       </DialogContent>
     </Dialog>
   );

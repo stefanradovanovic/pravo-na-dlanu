@@ -6,11 +6,22 @@ export const pollStatus = v.union(
   v.literal("paused"),
   v.literal("finished"),
 );
-const optionInput = { label: v.string(), deputyId: v.optional(v.string()) };
-export const pollOption = v.object({
+const optionInput = {
+  label: v.string(),
+  deputyId: v.optional(v.string()),
+  presetId: v.optional(v.string()),
+};
+export const pollRoom = v.optional(
+  v.union(v.literal("hall"), v.literal("office")),
+);
+const optionFields = {
   ...optionInput,
   id: v.string(),
   votes: v.number(),
+};
+export const pollOption = v.object({
+  ...optionFields,
+  portraitId: v.optional(v.id("_storage")),
 });
 export const pollFields = {
   revision: v.number(),
@@ -26,6 +37,9 @@ export const pollFields = {
 };
 export const publicPoll = v.object({
   ...pollFields,
+  options: v.array(
+    v.object({ ...optionFields, portraitUrl: v.optional(v.string()) }),
+  ),
   id: v.id("hallPolls"),
   resultsVersion: v.number(),
 });
@@ -39,7 +53,9 @@ export const adminCommand = v.union(
     operation: v.literal("create"),
     question: v.string(),
     ticker: v.string(),
-    options: v.array(v.object(optionInput)),
+    options: v.array(
+      v.object({ ...optionInput, portraitJpeg: v.optional(v.string()) }),
+    ),
     refreshMinutes: v.number(),
   }),
   v.object({

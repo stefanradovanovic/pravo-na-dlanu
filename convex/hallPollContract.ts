@@ -3,18 +3,76 @@ export const hallPollControlPath = "/hall-poll-control";
 export const hallVoteAction = "hall_vote";
 export const hallVoteIntervalMs = 60 * 60 * 1000;
 export const hallPollMaxOptions = 8;
+export const pollPortraitLimit = 40_000;
+export const pollRequestLimit = 8192 + hallPollMaxOptions * pollPortraitLimit;
 export const hallPollTextLimit = 200;
 export const hallPollDefaultRefreshMinutes = 15;
 export const hallPollMaxRefreshMinutes = 180;
 export const hallInitialTicker =
   "Гласање за премијера/премијерку Републике Србије";
 
+export const officeCandidatePresets = [
+  {
+    id: "bogoljub-karic",
+    givenName: "Богољуб",
+    surname: "Карић",
+    birthDate: "1954-01-17",
+    city: "Пећ",
+    occupation: "Предузетник и политичар",
+    affiliation: "Покрет снага Србије – БК",
+  },
+  {
+    id: "ivica-dacic",
+    givenName: "Ивица",
+    surname: "Дачић",
+    birthDate: "1966-01-01",
+    city: "Житорађа",
+    occupation: "Политичар",
+    affiliation: "Социјалистичка партија Србије",
+  },
+  {
+    id: "zorana-mihajlovic",
+    givenName: "Зорана",
+    surname: "Михајловић",
+    birthDate: "1970-05-05",
+    city: "Тузла",
+    occupation: "Економисткиња и политичарка",
+    affiliation: "Независна кандидаткиња",
+  },
+  {
+    id: "branimir-nestorovic",
+    givenName: "Бранимир",
+    surname: "Несторовић",
+    birthDate: "1954-12-16",
+    city: "Београд",
+    occupation: "Лекар и политичар",
+    affiliation: "Ми – снага народа",
+  },
+].map(({ id, givenName, surname, ...details }) => ({
+  id,
+  ...details,
+  label: `${givenName} ${surname}`,
+  portraitName: `${surname} ${givenName}`,
+  portraitUrl: `/assembly/office-candidates/${id}.webp`,
+}));
+
 export type HallPollStatus = "draft" | "open" | "paused" | "finished";
-export type HallPollOptionInput = { label: string; deputyId?: string };
-export type HallPollOption = HallPollOptionInput & {
+export type PollRoom = "hall" | "office";
+export type HallPollOptionInput = {
+  label: string;
+  deputyId?: string;
+  presetId?: string;
+  portraitJpeg?: string;
+};
+export type HallPollOption = Omit<HallPollOptionInput, "portraitJpeg"> & {
   id: string;
   votes: number;
+  portraitUrl?: string;
 };
+
+export function isPollRoom(value: unknown): value is PollRoom {
+  return value === "hall" || value === "office";
+}
 export type HallPoll = {
   id: string;
   revision: number;

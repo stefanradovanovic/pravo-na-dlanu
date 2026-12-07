@@ -6,6 +6,8 @@ import {
   hallPollMaxOptions,
   hallPollMaxRefreshMinutes,
   hallPollTextLimit,
+  officeCandidatePresets,
+  pollPortraitLimit,
 } from "../convex/hallPollContract";
 import { Button } from "../src/components/ui/button";
 import {
@@ -52,10 +54,53 @@ const deputyOptions = members.map(({ id, name }) => ({
   value: id,
   label: name,
 }));
+const officeCardOptions = [
+  ...officeCandidatePresets.map(({ id, label }) => ({ value: id, label })),
+  ...deputyOptions,
+];
 
-function PollForm({ busy, create }) {
+async function encodePortrait(file) {
+  const image = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 220;
+    canvas.height = 290;
+    const context = canvas.getContext("2d");
+    if (!context) throw Error();
+    const scale = Math.max(
+      canvas.width / image.width,
+      canvas.height / image.height,
+    );
+    const width = image.width * scale;
+    const height = image.height * scale;
+    context.drawImage(
+      image,
+      (canvas.width - width) / 2,
+      (canvas.height - height) / 2,
+      width,
+      height,
+    );
+    const data = canvas.toDataURL("image/jpeg", 0.78);
+    const jpeg = data.split(",")[1];
+    if (
+      !data.startsWith("data:image/jpeg;") ||
+      !jpeg ||
+      jpeg.length > pollPortraitLimit
+    )
+      throw Error();
+    return jpeg;
+  } finally {
+    image.close();
+  }
+}
+
+function PollForm({ busy, create, office }) {
   const [form, setForm] = useState(blankForm);
   const [nextKey, setNextKey] = useState(2);
+  const [encoding, setEncoding] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const customLabel = office ? "Нова картица" : "Текстуална опција";
+  const cardOptions = office ? officeCardOptions : deputyOptions;
   const update = (values) =>
     setForm((previous) => ({ ...previous, ...values }));
   function updateOption(key, values) {
@@ -71,43 +116,69 @@ function PollForm({ busy, create }) {
       className="hall-poll-form"
       onSubmit={async (event) => {
         event.preventDefault();
+        if (busy || encoding) return;
+        setPhotoError("");
+        setEncoding(true);
+        let options;
+        try {
+          options = await Promise.all(
+            form.options.map(async ({ label, cardId, photo }) => {
+              const preset =
+                office && officeCandidatePresets.find(({ id }) => id === cardId);
+              if (preset) return { label: preset.label, presetId: preset.id };
+              return {
+                label,
+                ...(cardId && { deputyId: cardId }),
+                ...(office &&
+                  !cardId &&
+                  photo && { portraitJpeg: await encodePortrait(photo) }),
+              };
+            }),
+          );
+        } catch {
+          setPhotoError(
+            "Једну од фотографија није могуће обрадити. Изаберите другу слику.",
+          );
+          return;
+        } finally {
+          setEncoding(false);
+        }
         if (
           await create({
             operation: "create",
             question: form.question,
             ticker: form.ticker,
             refreshMinutes: Number(form.refreshMinutes),
-            options: form.options.map(({ label, deputyId }) => ({
-              label,
-              ...(deputyId && { deputyId }),
-            })),
+            options,
           })
         )
           setForm(blankForm());
       }}
     >
-      <div className="line dashboard-actions">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={busy}
-          onClick={() => {
-            setForm({
-              ...blankForm(),
-              question: "Ко ће бити премијер Републике Србије?",
-              ticker: hallInitialTicker,
-              options: candidateIds.map((deputyId, key) => ({
-                key,
-                deputyId,
-                label: "",
-              })),
-            });
-            setNextKey(4);
-          }}
-        >
-          Учитај предлог за премијера
-        </Button>
-      </div>
+      {!office && (
+        <div className="line dashboard-actions">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              setForm({
+                ...blankForm(),
+                question: "Ко ће бити премијер Републике Србије?",
+                ticker: hallInitialTicker,
+                options: candidateIds.map((cardId, key) => ({
+                  key,
+                  cardId,
+                  label: "",
+                })),
+              });
+              setNextKey(4);
+            }}
+          >
+            Учитај предлог за премијера
+          </Button>
+        </div>
+      )}
       <Field>
         <FieldLabel>Питање</FieldLabel>
         <Input
@@ -138,28 +209,27 @@ function PollForm({ busy, create }) {
           onChange={(event) => update({ refreshMinutes: event.target.value })}
         />
       </Field>
-      {form.options.map(({ key, label, deputyId }, index) => (
+      {form.options.map(({ key, label, cardId }, index) => (
         <div className="hall-poll-option" key={key}>
           <Field>
-            <FieldLabel>Опција {index + 1}</FieldLabel>
+            <FieldLabel>
+              {office ? "Картица" : "Опција"} {index + 1}
+            </FieldLabel>
             <Select
-              value={deputyId ?? "text"}
+              value={cardId ?? "text"}
               onValueChange={(value) =>
                 updateOption(key, {
-                  deputyId: value === "text" ? undefined : (value ?? undefined),
+                  cardId: value === "text" ? undefined : (value ?? undefined),
                 })
               }
-              items={[
-                { value: "text", label: "Текстуална опција" },
-                ...deputyOptions,
-              ]}
+              items={[{ value: "text", label: customLabel }, ...cardOptions]}
             >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
-                <SelectItem value="text">Текстуална опција</SelectItem>
-                {deputyOptions.map(({ value, label: name }) => (
+                <SelectItem value="text">{customLabel}</SelectItem>
+                {cardOptions.map(({ value, label: name }) => (
                   <SelectItem key={value} value={value}>
                     {name}
                   </SelectItem>
@@ -167,9 +237,11 @@ function PollForm({ busy, create }) {
               </SelectContent>
             </Select>
           </Field>
-          {!deputyId && (
+          {!cardId && (
             <Field>
-              <FieldLabel>Назив опције {index + 1}</FieldLabel>
+              <FieldLabel>
+                {office ? "Име кандидата" : "Назив опције"} {index + 1}
+              </FieldLabel>
               <Input
                 value={label}
                 onChange={(event) =>
@@ -177,6 +249,20 @@ function PollForm({ busy, create }) {
                 }
                 required
                 maxLength={85}
+              />
+            </Field>
+          )}
+          {office && !cardId && (
+            <Field>
+              <FieldLabel>
+                Фотографија кандидата {index + 1} (необавезно)
+              </FieldLabel>
+              <Input
+                type="file"
+                accept="image/*"
+                onChange={(event) =>
+                  updateOption(key, { photo: event.target.files?.[0] })
+                }
               />
             </Field>
           )}
@@ -190,7 +276,7 @@ function PollForm({ busy, create }) {
               })
             }
           >
-            Уклони опцију {index + 1}
+            {office ? "Уклони кандидата" : "Уклони опцију"} {index + 1}
           </Button>
         </div>
       ))}
@@ -203,12 +289,17 @@ function PollForm({ busy, create }) {
             setNextKey(nextKey + 1);
           }}
         >
-          Додај опцију
+          {office ? "Додај кандидата" : "Додај опцију"}
         </Button>
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || encoding}>
           Сачувај нацрт
         </Button>
       </div>
+      {photoError && (
+        <p className="dashboard-feedback" role="alert">
+          {photoError}
+        </p>
+      )}
     </form>
   );
 }
@@ -357,7 +448,10 @@ function PollSettings({ poll, currentId, busy, save }) {
   );
 }
 
-export function HallPollControls() {
+export function HallPollControls({ room = "hall" }) {
+  const office = room === "office";
+  const sectionId = office ? "office-polls" : "hall-polls";
+  const listEndpoint = office ? endpoint + "?room=office" : endpoint;
   const [state, setState] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -366,7 +460,7 @@ export function HallPollControls() {
 
   useEffect(() => {
     const request = new AbortController();
-    fetch(endpoint, { signal: request.signal })
+    fetch(listEndpoint, { signal: request.signal })
       .then(async (response) => {
         if (!response.ok) throw Error();
         setState(await response.json());
@@ -376,7 +470,7 @@ export function HallPollControls() {
           setMessage("Анкете тренутно није могуће учитати.");
       });
     return () => request.abort();
-  }, []);
+  }, [listEndpoint]);
 
   const poll =
     state?.polls.find(({ id }) => id === (selectedId ?? state.currentId)) ??
@@ -389,10 +483,10 @@ export function HallPollControls() {
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(command),
+        body: JSON.stringify({ ...command, ...(office && { room }) }),
       });
       if (response.status === 409) {
-        const latest = await fetch(endpoint);
+        const latest = await fetch(listEndpoint);
         if (latest.ok) setState(await latest.json());
         setMessage(
           "Анкета је у међувремену промењена или је друга анкета још отворена.",
@@ -425,11 +519,13 @@ export function HallPollControls() {
 
   return (
     <section
-      id="hall-polls"
-      aria-labelledby="hall-polls-title"
+      id={sectionId}
+      aria-labelledby={sectionId + "-title"}
       className="dashboard-card dashboard-control"
     >
-      <h2 id="hall-polls-title">Анкете у Централном холу</h2>
+      <h2 id={sectionId + "-title"}>
+        {office ? "Анкете у Кабинету председника" : "Анкете у Централном холу"}
+      </h2>
       {state && (
         <>
           <Button
@@ -439,7 +535,7 @@ export function HallPollControls() {
           >
             {creating ? "Затвори образац" : "Нова анкета"}
           </Button>
-          {creating && <PollForm busy={busy} create={save} />}
+          {creating && <PollForm busy={busy} create={save} office={office} />}
           {poll && (
             <>
               <Field>

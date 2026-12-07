@@ -6,16 +6,18 @@ const deputy = { term: v.number(), memberId: v.string() };
 const votingWeek = { weekStart: v.optional(v.number()) };
 
 export default defineSchema({
-  hallPolls: defineTable(pollFields).index("by_status_and_next_refresh_at", [
-    "status",
-    "nextRefreshAt",
-  ]),
+  hallPolls: defineTable({
+    ...pollFields,
+    room: v.optional(v.literal("office")),
+  })
+    .index("by_status_and_next_refresh_at", ["status", "nextRefreshAt"])
+    .index("by_room", ["room"]),
   hallPollTotals: defineTable({
     pollId: v.id("hallPolls"),
     counts: v.array(v.number()),
   }).index("by_poll_id", ["pollId"]),
   hallPublication: defineTable({
-    key: v.literal("current"),
+    key: v.union(v.literal("current"), v.literal("office")),
     pollId: v.id("hallPolls"),
   }).index("by_key", ["key"]),
   hallVoteLocks: defineTable({

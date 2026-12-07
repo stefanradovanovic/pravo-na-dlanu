@@ -69,6 +69,7 @@ type RankedRow = {
   name: string;
   place: number | null;
   portraitId?: string | null;
+  portraitUrl?: string;
 };
 
 const medalLabels = ["Прво место", "Друго место", "Треће место"];
@@ -157,7 +158,10 @@ export function RankedStandingsTable<Row extends RankedRow>({
                 <span className="assembly-ranking-person">
                   {showPortraits && (
                     <span className="assembly-ranking-avatar">
-                      <RankingPortrait id={row.portraitId} />
+                      <RankingPortrait
+                        id={row.portraitId}
+                        portraitUrl={row.portraitUrl}
+                      />
                       {medal}
                     </span>
                   )}

@@ -333,6 +333,17 @@
       "source": "https://commons.wikimedia.org/wiki/File:Šid-veliki_grb.png",
       "author": "Unknown authorUnknown author",
       "license": "Public domain"
+    },
+    "Пећ": {
+      "source": "https://commons.wikimedia.org/wiki/File:Stema_e_Komun%C3%ABs_Pej%C3%AB.svg",
+      "author": "Pejë Municipality, vectorized by Kj1595",
+      "license": "Public domain"
+    },
+    "Тузла": {
+      "source": "https://commons.wikimedia.org/wiki/File:Tuzla_Grb_Coat_of_arms.jpg",
+      "author": "Emir Delalic (artwork by Dragiša Trifković)",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
     }
   }
 }

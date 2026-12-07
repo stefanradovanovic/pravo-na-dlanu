@@ -1,6 +1,7 @@
 import type {
   HallOwnVote,
   HallPoll,
+  PollRoom,
 } from "../../../../convex/hallPollContract";
 
 export type HallVoteReceipt = Required<HallOwnVote>;
@@ -21,10 +22,14 @@ export function isHallVoteReceipt(value: unknown): value is HallVoteReceipt {
   );
 }
 
-export function readHallVoteReceipts(): HallVoteReceipt[] {
+export function readHallVoteReceipts(
+  room: PollRoom = "hall",
+): HallVoteReceipt[] {
   try {
     const votes: unknown = JSON.parse(
-      sessionStorage.getItem(storageKey) ?? "[]",
+      sessionStorage.getItem(
+        room === "office" ? "office-vote-receipts" : storageKey,
+      ) ?? "[]",
     );
     return Array.isArray(votes) ? votes.filter(isHallVoteReceipt) : [];
   } catch {
@@ -32,9 +37,15 @@ export function readHallVoteReceipts(): HallVoteReceipt[] {
   }
 }
 
-export function saveHallVoteReceipts(votes: readonly HallVoteReceipt[]) {
+export function saveHallVoteReceipts(
+  votes: readonly HallVoteReceipt[],
+  room: PollRoom = "hall",
+) {
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify(votes));
+    sessionStorage.setItem(
+      room === "office" ? "office-vote-receipts" : storageKey,
+      JSON.stringify(votes),
+    );
   } catch {
     /* The active Hall still keeps its pending receipts in memory. */
   }

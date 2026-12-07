@@ -7,6 +7,7 @@ const assemblyPath = "/institucije/skupstina";
 const chamberHash = "#sala-3d";
 const deputyHashPrefix = `${chamberHash}-poslanik-`;
 export const centralHallHash = "#centralni-hol";
+export const presidentsOfficeHash = "#kabinet-predsednika";
 
 export function deputyCameraHref(memberId: string) {
   return assemblyPath + deputyHashPrefix + memberId;
@@ -16,9 +17,18 @@ export function isHallView(seat: SeatViewSelection) {
   return seat.location === "hall" || seat.location === "hall-entrance";
 }
 
+export function isOfficeView(seat: SeatViewSelection) {
+  return seat.location === "office" || seat.location === "office-entrance";
+}
+
+function roomForView(seat: SeatViewSelection) {
+  return isHallView(seat) ? "hall" : isOfficeView(seat) ? "office" : "chamber";
+}
+
 function currentRoom() {
   if (window.location.pathname !== assemblyPath) return null;
   if (window.location.hash === centralHallHash) return "hall";
+  if (window.location.hash === presidentsOfficeHash) return "office";
   const hash = window.location.hash;
   return hash === chamberHash || hash.startsWith(deputyHashPrefix)
     ? "chamber"
@@ -36,7 +46,7 @@ export function useChamberView(
 
   const visit = useCallback((seat: SeatViewSelection) => {
     active.current = seat;
-    if (!isHallView(seat))
+    if (roomForView(seat) === "chamber")
       remembered.current = { ...seat, location: undefined };
     setView(seat);
   }, []);
@@ -52,18 +62,22 @@ export function useChamberView(
   }, []);
 
   const open = useCallback(
-    (seat: SeatViewSelection) => {
+    (seat: SeatViewSelection, { linkToSeat = false } = {}) => {
       const room = currentRoom();
-      const destination = isHallView(seat) ? "hall" : "chamber";
-      const hash = destination === "hall" ? centralHallHash : chamberHash;
+      const destination = roomForView(seat);
+      const hash =
+        destination === "hall"
+          ? centralHallHash
+          : destination === "office"
+            ? presidentsOfficeHash
+            : linkToSeat && seat.memberId
+              ? deputyHashPrefix + seat.memberId
+              : chamberHash;
       const nextUrl =
         assemblyPath + (room ? window.location.search : "") + hash;
       if (!room) {
         window.history.pushState({ assemblyChamberEntry: true }, "", nextUrl);
-      } else if (
-        room !== destination ||
-        window.location.hash.startsWith(deputyHashPrefix)
-      ) {
+      } else if (window.location.hash !== hash) {
         // Moving between the rooms keeps the original return target.
         window.history.replaceState(window.history.state, "", nextUrl);
       }
@@ -95,15 +109,22 @@ export function useChamberView(
       }
       if (window.location.hash.startsWith(deputyHashPrefix)) {
         const id = window.location.hash.slice(deputyHashPrefix.length);
-        if (active.current?.memberId === id && !isHallView(active.current))
+        if (
+          active.current?.memberId === id &&
+          roomForView(active.current) === "chamber"
+        )
           return;
         const seat = getDeputySeat(id);
         if (seat) visit(seat);
         else window.location.replace(`${assemblyPath}#poslanik-${id}`);
         return;
       }
-      if (active.current && isHallView(active.current) === (room === "hall"))
+      if (active.current && roomForView(active.current) === room) return;
+      if (room === "office") {
+        const seat = getDefaultSeat();
+        if (seat) visit({ ...seat, location: "office" });
         return;
+      }
       if (room === "hall") {
         const seat = getDefaultSeat();
         if (seat)

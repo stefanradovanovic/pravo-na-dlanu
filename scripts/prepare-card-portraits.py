@@ -39,6 +39,15 @@ def portrait_mask(portrait, model):
     return mask.filter(ImageFilter.MinFilter(3)).crop((x, y, x + thumb.width, y + thumb.height))
 
 
+def upscale_portrait(portrait, upscaler):
+    bgr = cv2.cvtColor(np.asarray(portrait), cv2.COLOR_RGB2BGR)
+    prediction = upscaler.upsample(bgr)
+    prediction = Image.fromarray(cv2.cvtColor(prediction, cv2.COLOR_BGR2RGB))
+    # Retain some original texture and temper enhanced hair and eyelid edges.
+    reference = portrait.resize(prediction.size, Image.Resampling.BICUBIC)
+    return Image.blend(reference, prediction, .72)
+
+
 def portrait_tile(portrait, parser, upscaler):
     mask = portrait_mask(portrait, parser)
     # Measure the same crop in source pixels regardless of output resolution.
@@ -50,12 +59,7 @@ def portrait_tile(portrait, parser, upscaler):
     image = portrait
     if bounds[2] - bounds[0] < DETAIL[0] and bounds[3] - bounds[1] < DETAIL[1]:
         scale = 3
-        bgr = cv2.cvtColor(np.asarray(portrait), cv2.COLOR_RGB2BGR)
-        prediction = upscaler.upsample(bgr)
-        prediction = Image.fromarray(cv2.cvtColor(prediction, cv2.COLOR_BGR2RGB))
-        # Retain some original texture and temper enhanced hair and eyelid edges.
-        reference = portrait.resize(prediction.size, Image.Resampling.BICUBIC)
-        image = Image.blend(reference, prediction, .72)
+        image = upscale_portrait(portrait, upscaler)
 
     image = image.convert("RGBA")
     image.putalpha(mask.resize(image.size, LANCZOS))

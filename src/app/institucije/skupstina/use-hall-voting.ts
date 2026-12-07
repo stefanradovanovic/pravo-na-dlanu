@@ -8,6 +8,7 @@ import {
   type HallCooldown,
   type HallPoll,
   type HallVoteResult,
+  type PollRoom,
 } from "../../../../convex/hallPollContract";
 import { guestCredential } from "./guest-credential";
 import {
@@ -44,6 +45,7 @@ type VoteAttempt = {
 };
 
 async function sendVote(
+  room: PollRoom,
   action:
     | { operation: "status" }
     | (Target & { operation: "cast"; challenge?: string }),
@@ -53,7 +55,11 @@ async function sendVote(
   const response = await fetch(new URL(hallVotePath, siteUrl), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...action, credential }),
+    body: JSON.stringify({
+      ...action,
+      credential,
+      ...(room === "office" && { room }),
+    }),
     signal,
   });
   return (await response.json()) as HallVoteResult & { serverNow: number };
@@ -73,27 +79,31 @@ function formatCountdown(milliseconds: number) {
     .join(":");
 }
 
-export function useHallVoting(enabled: boolean, inHall: boolean) {
-  const votingEnabled = enabled && inHall;
+export function useHallVoting(
+  enabled: boolean,
+  inRoom: boolean,
+  room: PollRoom = "hall",
+) {
+  const votingEnabled = enabled && inRoom;
   const [poll, setPoll] = useState<HallPoll | null>();
   const [cooldown, setCooldown] = useState<LocalCooldown | null>(null);
   const [now, setNow] = useState(Date.now);
   const [clockOffset, setClockOffset] = useState(0);
   const [pendingVote, setPendingVote] = useState<PendingHallVote | null>(null);
-  const [receipts, setReceipts] = useState(readHallVoteReceipts);
+  const [receipts, setReceipts] = useState(() => readHallVoteReceipts(room));
   const [verifying, setVerifying] = useState(false);
   const activeAttempt = useRef<VoteAttempt | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [unavailable, setUnavailable] = useState(false);
 
-  useEffect(() => saveHallVoteReceipts(receipts), [receipts]);
+  useEffect(() => saveHallVoteReceipts(receipts, room), [receipts, room]);
 
   useEffect(() => {
     if (!enabled || !deploymentUrl) return;
     const client = new ConvexClient(deploymentUrl);
     const unsubscribe = client.onUpdate(
       api.hallPolls.current,
-      {},
+      room === "office" ? { room } : {},
       (current) => {
         setPoll(current);
         setUnavailable(false);
@@ -104,13 +114,13 @@ export function useHallVoting(enabled: boolean, inHall: boolean) {
       unsubscribe();
       void client.close();
     };
-  }, [enabled]);
+  }, [enabled, room]);
 
   const openPollId = poll?.status === "open" ? poll.id : undefined;
   useEffect(() => {
     if (!votingEnabled || !openPollId) return;
     const request = new AbortController();
-    void sendVote({ operation: "status" }, request.signal)
+    void sendVote(room, { operation: "status" }, request.signal)
       .then((result) => {
         if (request.signal.aborted || result.status !== "ok") return;
         setClockOffset(result.serverNow - Date.now());
@@ -132,7 +142,7 @@ export function useHallVoting(enabled: boolean, inHall: boolean) {
         /* The vote mutation still checks both identities. */
       });
     return () => request.abort();
-  }, [votingEnabled, openPollId]);
+  }, [votingEnabled, openPollId, room]);
 
   const localUntil = cooldown?.localUntil ?? 0;
   const locked = localUntil > now;
@@ -173,6 +183,7 @@ export function useHallVoting(enabled: boolean, inHall: boolean) {
     const { target, controller } = attempt;
     try {
       const result = await sendVote(
+        room,
         { operation: "cast", ...target, ...(challenge && { challenge }) },
         AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
       );

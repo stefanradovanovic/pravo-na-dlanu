@@ -1,3 +1,4 @@
+import { belgradeTimeAsUtc } from "@/lib/assembly-voting-week";
 import { deputyNetPoints, type CardStats } from "./deputy-ranking";
 import portraits from "./card-portraits.json";
 import emblems from "./city-emblems.json";
@@ -22,6 +23,11 @@ export const balconyGuest = {
 } as const;
 
 export type ChamberCard = DeputyCard | typeof balconyGuest;
+
+type PortraitCard = Pick<
+  DeputyCard,
+  "id" | "name" | "birthYear" | "city" | "occupation" | "office" | "affiliation"
+> & { birthDate?: string };
 
 export function isDeputyCard(card: ChamberCard): card is DeputyCard {
   return "affiliation" in card;
@@ -130,6 +136,12 @@ export function paintCardBack(ctx: CanvasRenderingContext2D, brand: string) {
 }
 
 const numberFormat = new Intl.NumberFormat("sr-Cyrl-RS");
+export function candidateAge(birthDate: string) {
+  const today = new Date(belgradeTimeAsUtc(Date.now())).toISOString().slice(0, 10);
+  const yearDifference = Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4));
+  return yearDifference - (today.slice(5) < birthDate.slice(5) ? 1 : 0);
+}
+
 export function formatCardStat(value?: number | null) {
   return value == null ? "—" : numberFormat.format(value);
 }
@@ -185,6 +197,24 @@ export function paintDeputyCard(
     ctx.restore();
     return;
   }
+  paintAssemblyPortraitCard(
+    ctx,
+    member,
+    artwork,
+    footer,
+    detailPortrait,
+    bottomRadius,
+  );
+}
+
+export function paintAssemblyPortraitCard(
+  ctx: CanvasRenderingContext2D,
+  member: PortraitCard,
+  artwork: CardArtwork,
+  footer?: CardStats | { votes: number },
+  detailPortrait?: HTMLImageElement,
+  bottomRadius?: number,
+) {
   ctx.save();
   ctx.imageSmoothingQuality = "high";
   shield(ctx, bottomRadius);
@@ -262,14 +292,18 @@ export function paintDeputyCard(
     ctx.fillText(value, x, y);
   }
   ctx.textAlign = "center";
-  const year = new Date().getFullYear();
+  const age = member.birthDate
+    ? candidateAge(member.birthDate)
+    : member.birthYear
+      ? new Date().getFullYear() - member.birthYear
+      : undefined;
   const ageBaseline = 68;
   const captionBaseline = 80;
   const cityCenter = 160;
   // Match the visible height of the 36px age digits.
   const emblemSize = 26;
-  if (member.birthYear) {
-    label(String(year - member.birthYear), 35, ageBaseline, 36, 53);
+  if (age !== undefined) {
+    label(String(age), 35, ageBaseline, 36, 53);
     label("година", 35, captionBaseline, 9, 48);
   }
   if (member.city) {

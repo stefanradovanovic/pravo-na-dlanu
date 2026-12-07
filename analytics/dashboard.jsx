@@ -28,6 +28,7 @@ const sections = [
   { id: "limits", label: "Лимити по кориснику", icon: Users },
   { id: "message", label: "Обавештење", icon: Megaphone },
   { id: "hall-polls", label: "Анкете у холу", icon: Vote },
+  { id: "office-polls", label: "Анкете у кабинету", icon: Vote },
 ];
 
 function Sidebar({ ready }) {
@@ -286,6 +287,7 @@ function Dashboard() {
           !stale && <p role="status">Учитавање подешавања…</p>
         )}
         <HallPollControls />
+        <HallPollControls room="office" />
       </main>
     </div>
   );

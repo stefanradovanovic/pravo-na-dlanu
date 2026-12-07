@@ -1,6 +1,8 @@
 import {
   chamberHallDoorHalfWidth,
   chamberHallThresholdZ,
+  chamberDoorCoordinates,
+  chamberOfficeDoorAngle,
   frontWallZ,
   lowerChamberWall,
   radialPoint,
@@ -17,9 +19,14 @@ export function createChamberFloorWalk() {
     frontWallZ + 1.6,
     0,
     (x, z) =>
-      Math.abs(x) < chamberHallDoorHalfWidth - 0.26 &&
-      z >= seatingCenterZ + lowerChamberWall - 0.55 &&
-      z <= chamberHallThresholdZ + 0.35,
+      [0, chamberOfficeDoorAngle].some((angle) => {
+        const position = chamberDoorCoordinates(x, z, angle);
+        return (
+          Math.abs(position.across) < chamberHallDoorHalfWidth - 0.26 &&
+          position.depth >= lowerChamberWall - 0.55 &&
+          position.depth <= chamberHallThresholdZ - seatingCenterZ + 0.35
+        );
+      }),
   );
 }
 

@@ -1,4 +1,7 @@
-import type { HallPoll } from "../../../../convex/hallPollContract";
+import {
+  officeCandidatePresets,
+  type HallPoll,
+} from "../../../../convex/hallPollContract";
 import { isDeputyCard, type ChamberCard, type DeputyCard } from "./deputy-card";
 
 export const hallAnnouncement = "Ко ће бити премијер Републике Србије?";
@@ -9,10 +12,17 @@ export const hallVoteInvitation =
 
 const candidateIds = ["1559", "1532", "1561", "1476"];
 
-export type HallCard = { id: string; name: string; deputy?: DeputyCard };
+export type HallCard = {
+  id: string;
+  name: string;
+  deputy?: DeputyCard;
+  preset?: (typeof officeCandidatePresets)[number];
+  portraitUrl?: string;
+};
 type HallCandidateResult = Pick<HallCard, "id" | "name"> & {
   votes: number;
   portraitId?: string;
+  portraitUrl?: string;
 };
 
 export function hallPollCandidates(
@@ -25,10 +35,12 @@ export function hallPollCandidates(
   };
   if (poll === null) return [];
   if (poll)
-    return poll.options.map(({ id, label, deputyId }) => ({
+    return poll.options.map(({ id, label, deputyId, presetId, portraitUrl }) => ({
       id,
       name: label,
       deputy: deputy(deputyId),
+      preset: officeCandidatePresets.find(({ id }) => id === presetId),
+      portraitUrl,
     }));
   return candidateIds.flatMap((id) => {
     const card = deputy(id);
