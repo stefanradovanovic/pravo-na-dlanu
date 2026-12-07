@@ -5,10 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
-  DialogHeader,
-  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
@@ -24,8 +21,8 @@ import {
 } from "./rating-client";
 import { useVotingWindow } from "./use-voting-hours";
 import { deputyCameraHref } from "./use-chamber-view";
-import { RankingPortrait } from "./rang-lista/ranking-portrait";
-import { StandingsTable } from "./rang-lista/standings-table";
+import { StandingsDialog } from "./rang-lista/standings-dialog";
+import { RankedStandingsTable } from "./rang-lista/standings-table";
 import { shareRatingBoard } from "./share-rating-board";
 import "./personal-rating-board.css";
 
@@ -37,7 +34,7 @@ type BoardState = {
   failed?: boolean;
 };
 
-function useRatingBoard(endpoint: URL) {
+function useRatingBoard(endpoint: URL | undefined) {
   const windowState = useVotingWindow();
   const session = JSON.stringify([
     windowState?.schedule.on,
@@ -52,6 +49,8 @@ function useRatingBoard(endpoint: URL) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!endpoint) return;
+    const ratingEndpoint = endpoint;
     let request: AbortController | undefined;
     let expiry: number | undefined;
     const show = (board: BoardState) => setResult({ session, board });
@@ -67,7 +66,7 @@ function useRatingBoard(endpoint: URL) {
       const controller = new AbortController();
       request = controller;
       const board = await ratingRequest(
-        endpoint,
+        ratingEndpoint,
         { operation: "board", credential },
         controller.signal,
       ).catch(() => null);
@@ -123,12 +122,19 @@ function BoardSlots({
   endpoint,
   members,
   onVisit,
+  previewGrades,
 }: {
-  endpoint: URL;
+  endpoint?: URL;
   members: BoardMember[];
   onVisit: () => void;
+  previewGrades?: RatingBoard["grades"];
 }) {
-  const { board, retry } = useRatingBoard(endpoint);
+  const { board: liveBoard, retry } = useRatingBoard(
+    previewGrades ? undefined : endpoint,
+  );
+  const board = previewGrades
+    ? { grades: previewGrades, checked: true, failed: false }
+    : liveBoard;
   const [sharing, setSharing] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
   const byScore = new Map(
@@ -172,59 +178,44 @@ function BoardSlots({
           </Button>
         </div>
       )}
-      <StandingsTable label="Поени од 12 до 1">
-        <thead>
-          <tr>
-            <th scope="col">Посланик</th>
-            <th scope="col" className="assembly-board-score">
-              Поена
-            </th>
-          </tr>
-        </thead>
-        <tbody aria-busy={!board?.checked && !board?.failed}>
-          {rows.map(({ score, memberId, name }, index) => (
-            <tr
-              key={score}
-              data-ranking-place={index < 3 ? index + 1 : undefined}
+      <RankedStandingsTable
+        label="Поени од 12 до 1"
+        nameHeading="Посланик"
+        rows={rows.map((row, index) => ({
+          ...row,
+          id: String(row.score),
+          name: row.name ?? "",
+          place: index + 1,
+          portraitId: row.memberId ?? null,
+        }))}
+        columns={[{ label: "Поена", cell: ({ score }) => score }]}
+        renderName={({ memberId, name }) =>
+          memberId ? (
+            <a
+              className="text-link underline"
+              href={deputyCameraHref(memberId)}
+              onClick={onVisit}
             >
-              <th scope="row">
-                {memberId ? (
-                  <span className="assembly-ranking-person">
-                    <RankingPortrait id={memberId} />
-                    <a
-                      className="text-link underline"
-                      href={deputyCameraHref(memberId)}
-                      onClick={onVisit}
-                    >
-                      {name}
-                    </a>
-                  </span>
-                ) : (
-                  <>
-                    <span
-                      className="assembly-ranking-person"
-                      aria-hidden="true"
-                    >
-                      <span className="assembly-ranking-portrait assembly-board-empty">
-                        —
-                      </span>
-                    </span>
-                    {board?.checked && (
-                      <span className="sr-only">Слободна оцена</span>
-                    )}
-                  </>
-                )}
-              </th>
-              <td className="assembly-board-score">{score}</td>
-            </tr>
-          ))}
-        </tbody>
-      </StandingsTable>
+              {name}
+            </a>
+          ) : board?.checked ? (
+            <span className="sr-only">Слободна оцена</span>
+          ) : null
+        }
+        showRank={false}
+        showPortraits
+        busy={!board?.checked && !board?.failed}
+      />
       <div className="assembly-board-actions">
         <Button
           variant="outline"
           size="sm"
-          disabled={!board?.checked || !byScore.size || sharing}
+          disabled={
+            Boolean(previewGrades) ||
+            !board?.checked ||
+            !byScore.size ||
+            sharing
+          }
           onClick={() => void share()}
         >
           <Share2 aria-hidden="true" />
@@ -243,13 +234,15 @@ function BoardSlots({
 export function PersonalRatingBoard({
   members,
   chamber = false,
+  previewGrades,
 }: {
   members: BoardMember[];
   chamber?: boolean;
+  previewGrades?: RatingBoard["grades"];
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  if (!ratingConfiguration) return null;
+  if (!ratingConfiguration && !previewGrades) return null;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
@@ -261,26 +254,25 @@ export function PersonalRatingBoard({
         <ClipboardList aria-hidden="true" />
         <span>{chamber ? "Оцене" : "Моје оцене"}</span>
       </DialogTrigger>
-      <DialogContent
-        className="assembly-standings-dialog assembly-board-dialog"
-        data-assembly-board-dialog=""
+      <StandingsDialog
+        title="Моје оцене"
+        className="assembly-board-dialog"
+        data-assembly-board-dialog={previewGrades ? "preview" : ""}
         initialFocus="content"
         finalFocus={() => trigger.current}
       >
-        <DialogHeader>
-          <DialogTitle>Моје оцене</DialogTitle>
-          <DialogDescription>
-            Приватна табела за текући термин.
-          </DialogDescription>
-        </DialogHeader>
+        <DialogDescription>
+          {previewGrades ? "Пробне оцене" : "Приватна табела за текући термин."}
+        </DialogDescription>
         {open && (
           <BoardSlots
-            endpoint={ratingConfiguration.endpoint}
+            endpoint={ratingConfiguration?.endpoint}
             members={members}
             onVisit={() => setOpen(false)}
+            previewGrades={previewGrades}
           />
         )}
-      </DialogContent>
+      </StandingsDialog>
     </Dialog>
   );
 }

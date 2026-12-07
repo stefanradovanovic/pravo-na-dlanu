@@ -132,8 +132,8 @@ test("public rankings use the shared snapshot and display the local schedule", a
 test("the chamber displays the current ranking and countdown and zooms both LCDs", async ({
   page,
   hasTouch,
-}) => {
-  const windowLeader = directory.members[1];
+}, testInfo) => {
+  const windowLeader = directory.members.find(({ id }) => id === "1581")!;
   const endsAt = openAt + (votingHours.close - votingHours.open) * 3600000;
   await page.clock.setFixedTime(instant);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -197,10 +197,51 @@ test("the chamber displays the current ranking and countdown and zooms both LCDs
   await expect(timer).toContainText("00 секунди");
   await page.clock.setFixedTime(instant + 1_000);
   await expect(timer).toContainText("59 секунди");
-  await page.getByRole("button", { name: "Табела", exact: true }).click();
+  const rankingButton = page.getByRole("button", {
+    name: "Табела",
+    exact: true,
+  });
+  await rankingButton.click();
+  const ranking = page.getByRole("dialog", { name: "Табела", exact: true });
   await expect(
-    page.getByRole("tabpanel", { name: "Тренутно" }).getByRole("row").nth(1),
+    ranking.getByRole("tabpanel", { name: "Тренутно" }).getByRole("row").nth(1),
   ).toContainText(windowLeader.name);
+  const leaderLink = ranking.getByRole("link", { name: windowLeader.name });
+  if (hasTouch) {
+    const { x, y, width, height } = (await ranking.boundingBox())!;
+    const viewport = page.viewportSize()!;
+    expect(x).toBeGreaterThan(0);
+    expect(y).toBeGreaterThan(0);
+    expect(x + width / 2).toBeCloseTo(viewport.width / 2, 0);
+    expect(y + height / 2).toBeCloseTo(viewport.height / 2, 0);
+    await expect(leaderLink).toHaveCSS("text-overflow", "ellipsis");
+    const nameBounds = await leaderLink.evaluate((link, surnameLength) => {
+      const surname = document.createRange();
+      surname.setStart(link.firstChild!, 0);
+      surname.setEnd(link.firstChild!, surnameLength);
+      return {
+        surnameRight: surname.getBoundingClientRect().right,
+        nameRight: link.getBoundingClientRect().right,
+        truncated: link.scrollWidth > link.clientWidth,
+      };
+    }, windowLeader.name.indexOf(" проф."));
+    expect(nameBounds.truncated).toBe(true);
+    expect(nameBounds.surnameRight).toBeLessThan(nameBounds.nameRight);
+    const netPoints = ranking.getByRole("columnheader", { name: "Укупно" });
+    await expect(netPoints).toHaveCSS("white-space", "nowrap");
+    await expect(netPoints).toBeInViewport({ ratio: 1 });
+  }
+  const countdowns = ranking.getByRole("timer");
+  await expect(countdowns).toContainText("Ажурирање за:");
+  await expect(countdowns).toContainText("Крај гласања за:");
+  const rows = await countdowns
+    .locator(".tabular-nums")
+    .evaluateAll((values) =>
+      values.map((value) => value.getBoundingClientRect().top),
+    );
+  expect(rows[1]).toBeGreaterThan(rows[0]);
+  if (hasTouch)
+    await ranking.screenshot({ path: testInfo.outputPath("chamber-ranking.png") });
   await page.keyboard.press("Escape");
 
   const clickScreen = async (x: number, y: number) => {
@@ -221,6 +262,23 @@ test("the chamber displays the current ranking and countdown and zooms both LCDs
     await expect(scene).not.toHaveAttribute("data-zoomed-display");
     await expect(page.locator(".assembly-seat-view-footer")).toBeVisible();
   }
+
+  await rankingButton.click();
+  if (hasTouch) await leaderLink.tap();
+  else await leaderLink.press("Enter");
+  await expect(ranking).toBeHidden();
+  const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(
+    chamber.getByRole("region", { name: windowLeader.name, exact: true }),
+  ).toBeVisible();
+
+  await scene.press("2");
+  await expect(scene).toHaveAttribute("data-zoomed-display", "ranking");
+  await rankingButton.click();
+  if (hasTouch) await leaderLink.tap();
+  else await leaderLink.press("Enter");
+  await expect(ranking).toBeHidden();
+  await expect(scene).not.toHaveAttribute("data-zoomed-display");
 
   await page.evaluate((schedule) => {
     const now = Date.now();
@@ -1280,7 +1338,18 @@ test("the ranking modal tints the leading rows and separates sessions, weeks and
     name: new RegExp(deputy.name),
   });
   await expect(weeklyWinner).toContainText("87");
-  await expect(weeklyWinner.getByRole("img", trophy)).toBeVisible();
+  const goldMedal = weeklyWinner.getByRole("img", trophy);
+  await expect(goldMedal).toBeVisible();
+  await expect(goldMedal).toHaveCSS("position", "absolute");
+  await expect(weekly.getByRole("img", { name: "Друго место" })).toBeVisible();
+  await expect(weekly.getByRole("img", { name: "Треће место" })).toBeVisible();
+  const portrait = await weeklyWinner.locator("img").boundingBox();
+  if (hasTouch) expect(portrait!.width).toBeGreaterThanOrEqual(28);
+  const badge = await goldMedal.boundingBox();
+  expect(badge!.x).toBeLessThan(portrait!.x + portrait!.width);
+  expect(badge!.x + badge!.width).toBeGreaterThan(portrait!.x + portrait!.width);
+  expect(badge!.y).toBeLessThan(portrait!.y + portrait!.height);
+  expect(badge!.y + badge!.height).toBeGreaterThan(portrait!.y + portrait!.height);
   const leaders = weekly.locator("tbody tr[data-ranking-place]");
   await expect(leaders).toHaveCount(3);
   const leaderColors = await leaders.evaluateAll((rows) => rows.map((row) => getComputedStyle(row).backgroundColor));
@@ -1291,14 +1360,15 @@ test("the ranking modal tints the leading rows and separates sessions, weeks and
   await expect(winnerPortrait).toHaveAttribute("src", `/assembly/portraits/${deputy.id}.jpg`);
   await expect.poll(() => winnerPortrait.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(weeklyWinner.getByRole("rowheader")).toHaveCSS("vertical-align", "middle");
-  await expect(weekly.getByRole("columnheader", { name: "Посланик" }).locator("span")).toHaveClass("sr-only");
+  const deputyHeader = weekly.getByRole("columnheader", { name: "Посланик" });
+  await expect(deputyHeader).toBeVisible();
+  await expect(deputyHeader).toHaveCSS("font-weight", "500");
   await expect(weekly.getByRole("timer")).toHaveCount(0);
   await expect(weekly.getByText(/^Ажурирано:/)).toHaveCount(0);
   await expect(weekly.getByText("Данашње гласање је завршено.")).toHaveCount(0);
-  const rankHeader = weekly.getByRole("columnheader", { name: "Место" });
-  await expect(rankHeader.getByText("Место", { exact: true })).toHaveClass(
-    "sr-only",
-  );
+  const rankHeader = weekly.getByRole("columnheader", { name: "Ранг" });
+  await expect(rankHeader).toBeVisible();
+  await expect(rankHeader).toHaveCSS("font-weight", "500");
   const drawer = page.getByRole("dialog", {
     name: "Табела",
     exact: true,
@@ -1349,12 +1419,14 @@ test("the ranking modal tints the leading rows and separates sessions, weeks and
     const secondTab = (await tabs.nth(1).boundingBox())!;
     expect(secondTab.x - firstTab.x - firstTab.width).toBeGreaterThanOrEqual(8);
     const list = (await tabList.boundingBox())!;
-    await tabList.evaluate((element) => {
+    const scroll = await tabList.evaluate((element) => {
       element.scrollLeft = element.scrollWidth;
+      return {
+        offset: element.scrollLeft,
+        max: element.scrollWidth - element.clientWidth,
+      };
     });
-    expect(
-      await tabList.evaluate((element) => element.scrollLeft),
-    ).toBeGreaterThan(0);
+    expect(scroll.offset).toBeCloseTo(scroll.max, 0);
     const lastTab = (await tabs.last().boundingBox())!;
     expect(lastTab.x + lastTab.width).toBeLessThanOrEqual(
       list.x + list.width + 1,
@@ -1466,6 +1538,7 @@ test("the ranking modal tints the leading rows and separates sessions, weeks and
   await weeklyWinner.getByRole("link", { name: deputy.name }).click();
   await expect(page).toHaveURL(cameraLink);
   await expect(selectedCard).toHaveAttribute("aria-label", deputy.name);
+  await page.unrouteAll({ behavior: "wait" });
 });
 
 test("a newly scheduled window updates the chamber intro and LCD without reloading", async ({

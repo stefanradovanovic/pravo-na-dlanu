@@ -5,6 +5,7 @@ test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
 test("the chamber navigation keeps the same controls while the scene loads", async ({
   page,
+  hasTouch,
 }) => {
   let loadArtwork!: () => void;
   const artworkLoading = new Promise<void>((resolve) => {
@@ -22,11 +23,26 @@ test("the chamber navigation keeps the same controls while the scene loads", asy
   const nav = chamber.getByRole("navigation", { name: "Навигација у сали" });
   const search = nav.getByRole("button", { name: "Претрага" });
   const walk = nav.getByRole("button", { name: "Шетња" });
-  const labels = ["Назад", "Претрага", "Оцене", "Табела", "Шетња", "Донирај"];
+  const labels = ["Назад", "Претрага", "Табела", "Шетња", "Донирај"];
   try {
     await expect(chamber.getByText("Учитавање погледа…")).toBeVisible();
+    if (await nav.getByRole("button", { name: "Моје оцене" }).count()) {
+      labels.splice(2, 0, "Оцене");
+    }
     await expect(nav.getByRole("button")).toHaveText(labels);
-    await expect(nav).toHaveCSS("column-gap", "2px");
+    if (hasTouch) {
+      await expect(nav).toHaveCSS("column-gap", "2px");
+      await expect(nav).toHaveCSS("padding", "4px");
+      await expect(nav).toHaveCSS("outline-style", "none");
+      await expect(nav).toHaveCSS("border-radius", "0px");
+      expect(await nav.boundingBox()).toMatchObject({
+        x: 0,
+        width: page.viewportSize()!.width,
+      });
+    } else {
+      await expect(nav).toHaveCSS("column-gap", "8px");
+      await expect(nav).toHaveCSS("padding", "8px");
+    }
     await expect(search).toBeDisabled();
     await expect(walk).toBeDisabled();
     await expect(
@@ -42,6 +58,7 @@ test("the chamber navigation keeps the same controls while the scene loads", asy
 
 test("the central hall and Assembly share a walk-through doorway", async ({
   page,
+  hasTouch,
 }, testInfo) => {
   const renderingErrors: string[] = [];
   page.on("console", (message) => {
@@ -60,9 +77,30 @@ test("the central hall and Assembly share a walk-through doorway", async ({
   const hallRanking = page.getByRole("dialog", {
     name: "Табела централног хола",
   });
+  await expect(hallRanking.getByRole("columnheader")).toHaveText([
+    "Ранг",
+    "Учесник",
+    "Гласови",
+  ]);
+  await expect(
+    hallRanking.getByRole("columnheader", { name: "Учесник" }),
+  ).toHaveCSS("font-weight", "500");
   await expect(
     hallRanking.getByRole("cell", { name: "Још нема гласова." }),
   ).toBeVisible();
+  if (hasTouch) {
+    const { x, y, width, height } = (await hallRanking.boundingBox())!;
+    const viewport = page.viewportSize()!;
+    expect(x).toBeGreaterThan(0);
+    expect(y).toBeGreaterThan(0);
+    expect(x + width / 2).toBeCloseTo(viewport.width / 2, 0);
+    expect(y + height / 2).toBeCloseTo(viewport.height / 2, 0);
+    await expect(hallRanking).toHaveCSS("padding", "12px");
+    await expect(
+      hallRanking.getByRole("button", { name: "Затвори" }),
+    ).toBeInViewport({ ratio: 1 });
+    await hallRanking.screenshot({ path: testInfo.outputPath("hall-ranking.png") });
+  }
   await page.keyboard.press("Escape");
   await expect(hallRanking).toBeHidden();
   await expect(hall).toBeVisible();
@@ -128,6 +166,36 @@ test("the central hall and Assembly share a walk-through doorway", async ({
   await walk("w", 4);
   await expect(page).toHaveURL(/#centralni-hol$/);
   expect(renderingErrors).toEqual([]);
+});
+
+test("Back in the Central Hall returns to Čupić, then the house returns to the map", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/institucije/skupstina#mapa-poslanika");
+  const entry = page.getByRole("button", { name: "Централни хол", exact: true });
+  await entry.click();
+
+  const hall = page.getByRole("dialog", { name: "Централни хол", exact: true });
+  const back = hall.getByRole("button", { name: "Назад у Велику салу" });
+  await expect(back.locator("svg.lucide-arrow-left")).toBeVisible();
+  if (hasTouch) await back.tap();
+  else await back.press("Enter");
+
+  await expect(page).toHaveURL(/#sala-3d$/);
+  const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(chamber).toHaveAccessibleDescription(
+    /Чупић Александар · Председавајући сто/,
+  );
+  await expect(chamber.locator(".assembly-seat-scene")).toBeFocused();
+  const home = chamber.getByRole("button", { name: "Назад на мапу" });
+  await expect(home.locator("svg.lucide-house")).toBeVisible();
+  if (hasTouch) await home.tap();
+  else await home.press("Enter");
+  await expect(page).toHaveURL(/#mapa-poslanika$/);
+  await expect(chamber).toBeHidden();
+  await expect(entry).toBeFocused();
 });
 
 test("both hall entries share the center view and both return plaques open Čupić’s seat", async ({

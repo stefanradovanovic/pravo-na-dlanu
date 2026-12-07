@@ -1,11 +1,54 @@
 .ui-dialog.assembly-standings-dialog {
-  padding: calc(var(--space-4) + var(--space-1));
+  --standings-padding: calc(var(--space-4) + var(--space-1));
+  padding: var(--standings-padding);
   font-size: var(--text-body);
 }
 
-@media (max-width: 30rem) {
-  .ui-dialog.assembly-standings-dialog {
-    padding: calc(var(--space-3) + var(--space-1) / 2);
+.assembly-seat-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: min(50rem, calc(100dvw - 2 * var(--space-3)));
+  max-block-size: calc(100dvh - 2 * var(--space-3));
+  text-align: start;
+}
+
+.assembly-seat-ranking:has(.assembly-ranking-views) {
+  block-size: min(44rem, calc(100dvh - 2 * var(--space-3)));
+}
+
+.assembly-seat-ranking-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.assembly-seat-ranking-header > .ui-button {
+  flex: none;
+  inline-size: calc(var(--space-6) + var(--space-1));
+  min-block-size: calc(var(--space-6) + var(--space-1));
+  padding: 0;
+}
+
+@media (max-width: 48rem), (max-height: 30rem) and (pointer: coarse) {
+  .ui-dialog.assembly-seat-ranking {
+    --standings-gutter: clamp(var(--space-1), 5dvw - 0.75rem, var(--space-2));
+    --standings-padding: var(--space-3);
+    inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    inline-size: min(
+      50rem,
+      calc(
+        100dvw - env(safe-area-inset-left, 0px) -
+          env(safe-area-inset-right, 0px) - 2 * var(--standings-gutter)
+      )
+    );
+    max-block-size: calc(
+      100dvh - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px) - 2 * var(--space-3)
+    );
   }
 }
 
@@ -46,12 +89,6 @@
   display: grid;
   gap: var(--space-1);
   flex-shrink: 0;
-}
-
-.assembly-ranking-countdowns {
-  overflow-x: auto;
-  scrollbar-width: none;
-  white-space: nowrap;
 }
 
 .assembly-ranking-archive-picker {
@@ -111,6 +148,11 @@
   object-position: center 20%;
 }
 
+.assembly-ranking-portrait-empty {
+  justify-items: start;
+  background: transparent;
+}
+
 .assembly-ranking-scroll {
   max-block-size: 70dvh;
   overflow: auto;
@@ -119,6 +161,10 @@
 
 .assembly-seat-ranking .assembly-ranking-scroll {
   max-block-size: none;
+  /* Place the native scrollbar in the dialog padding. */
+  margin-inline-end: calc(
+    -1 * min(var(--standings-padding), var(--ranking-scrollbar-width))
+  );
   overscroll-behavior-block: contain;
 }
 
@@ -160,17 +206,42 @@
   border-block-end-color: transparent;
 }
 
-.assembly-ranking :is(th, td):first-child {
+.assembly-ranking .assembly-ranking-place {
   inline-size: 1%;
   white-space: nowrap;
 }
 
-.assembly-seat-ranking .assembly-ranking :is(th, td):first-child {
-  box-sizing: content-box;
-  min-inline-size: 3ch;
+.assembly-seat-ranking .assembly-ranking {
+  --assembly-ranking-divider: color-mix(
+    in srgb,
+    var(--border) 70%,
+    transparent
+  );
+  border: 1px solid var(--assembly-ranking-divider);
 }
 
-.assembly-ranking :is(th, td):nth-child(n + 3) {
+.assembly-seat-ranking .assembly-ranking :is(th, td) {
+  padding-inline: var(--space-4);
+}
+
+.assembly-seat-ranking .assembly-ranking tbody :is(th, td) {
+  padding-block: var(--space-1);
+}
+
+.assembly-seat-ranking .assembly-ranking .assembly-ranking-place {
+  box-sizing: content-box;
+  min-inline-size: 3.5ch;
+  text-align: center;
+}
+
+.assembly-seat-ranking
+  .assembly-ranking
+  :not(.assembly-ranking-score)
+  + .assembly-ranking-score {
+  min-inline-size: 7ch;
+}
+
+.assembly-ranking .assembly-ranking-score {
   text-align: center;
 }
 
@@ -182,11 +253,13 @@
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
+  font-weight: 500;
+  white-space: nowrap;
   background: var(--background);
 }
 
 .assembly-seat-ranking .assembly-ranking thead th {
-  background: var(--popover);
+  background: var(--surface-subtle);
 }
 
 .assembly-ranking th[scope="row"] {
@@ -200,11 +273,181 @@
   gap: var(--space-2);
 }
 
-.assembly-ranking-trophy {
-  flex-shrink: 0;
-  inline-size: 1em;
-  block-size: 1em;
-  color: var(--warning-foreground);
+.assembly-seat-ranking .assembly-ranking-person {
+  gap: var(--space-3);
+}
+
+.assembly-ranking-avatar {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+.assembly-ranking-avatar:has(.assembly-ranking-medal) {
+  --medal-overhang: var(--space-2);
+  margin-inline-end: var(--space-1);
+  margin-block-end: var(--space-2);
+}
+
+.assembly-seat-ranking
+  :is(.assembly-ranking-name, .assembly-ranking-name > .text-link) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.assembly-seat-ranking .assembly-ranking-name {
+  max-inline-size: 34ch;
+}
+
+.assembly-seat-ranking .assembly-ranking-name > .text-link:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (max-width: 48rem), (max-height: 30rem) and (pointer: coarse) {
+  .assembly-seat-ranking .assembly-ranking :is(th, td) {
+    padding-inline: var(--space-2);
+  }
+
+  .assembly-seat-ranking .assembly-ranking-name {
+    flex: 1;
+    min-inline-size: min(23ch, 63dvw);
+    contain: inline-size;
+  }
+
+  .assembly-seat-ranking .assembly-ranking .assembly-ranking-score {
+    inline-size: 1%;
+    white-space: nowrap;
+  }
+
+  .assembly-seat-ranking .assembly-ranking-portrait {
+    inline-size: calc(var(--space-6) + var(--space-1));
+  }
+
+  .assembly-seat-ranking
+    .assembly-ranking
+    .assembly-ranking-avatar:has(.assembly-ranking-medal)
+    .assembly-ranking-portrait {
+    inline-size: calc(var(--space-8) + var(--space-1));
+  }
+}
+
+@media (max-width: 26rem) {
+  .assembly-seat-ranking .assembly-ranking .assembly-ranking-place {
+    min-inline-size: 3ch;
+  }
+
+  .assembly-seat-ranking .assembly-ranking-name {
+    min-inline-size: min(19.75ch, 63dvw);
+  }
+
+  .assembly-seat-ranking .assembly-ranking-person {
+    gap: var(--space-2);
+  }
+
+  .assembly-seat-ranking
+    .assembly-ranking
+    :not(.assembly-ranking-score)
+    + .assembly-ranking-score {
+    min-inline-size: 5ch;
+  }
+}
+
+@media (max-width: 24rem) {
+  .assembly-seat-ranking .assembly-ranking :is(th, td) {
+    padding-inline: calc(var(--space-1) * 1.5);
+  }
+
+  .assembly-seat-ranking .assembly-ranking-name {
+    font-size: calc(var(--text-body) - 1px);
+  }
+
+  .assembly-seat-ranking
+    .assembly-ranking
+    .assembly-ranking-avatar:has(.assembly-ranking-medal)
+    .assembly-ranking-portrait {
+    inline-size: var(--space-8);
+  }
+}
+
+@media (max-width: 21rem) {
+  .assembly-seat-ranking .assembly-ranking-name {
+    font-size: var(--text-caption);
+  }
+
+  .assembly-seat-ranking .assembly-ranking-avatar:has(.assembly-ranking-medal) {
+    --medal-overhang: calc(var(--space-1) * 1.5);
+    margin-inline-end: 0;
+  }
+}
+
+/* Crop the supplied sprite and make its white background transparent. */
+.assembly-ranking-medal {
+  --medal-x: 132;
+  --medal-y: 48;
+  --medal-width: 132;
+  --medal-height: 170;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  inline-size: calc(var(--space-4) + var(--space-1));
+  aspect-ratio: var(--medal-width) / var(--medal-height);
+  pointer-events: none;
+}
+
+.assembly-ranking-medal::before,
+.assembly-ranking-medal::after {
+  position: absolute;
+  content: "";
+}
+
+.assembly-ranking-medal::before {
+  inset: 0;
+  background-image: url("/assembly/standings-medals.png");
+  background-repeat: no-repeat;
+  background-size: calc(40600% / var(--medal-width)) auto;
+  background-position: calc(100% * var(--medal-x) / (406 - var(--medal-width)))
+    calc(100% * var(--medal-y) / (282 - var(--medal-height)));
+  filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='cutout' color-interpolation-filters='sRGB'%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -4.5 -4.5 -4.5 0 13.05'/%3E%3CfeComposite in2='SourceGraphic' operator='in'/%3E%3C/filter%3E%3C/svg%3E#cutout")
+    drop-shadow(0 1px 1px rgb(0 0 0 / 28%));
+}
+
+.assembly-ranking-medal::after {
+  inset: 9% 14% 34%;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse at 27% 22%,
+      rgb(255 255 255 / 84%),
+      transparent 24%
+    ),
+    linear-gradient(
+      135deg,
+      transparent 28%,
+      rgb(255 255 255 / 44%) 42%,
+      transparent 58%
+    );
+  mix-blend-mode: screen;
+}
+
+.assembly-ranking-medal[data-place="2"] {
+  --medal-x: 21;
+  --medal-y: 85;
+  --medal-width: 96;
+  --medal-height: 124;
+}
+
+.assembly-ranking-medal[data-place="3"] {
+  --medal-x: 277;
+  --medal-y: 84;
+  --medal-width: 97;
+  --medal-height: 124;
+}
+
+.assembly-ranking-avatar .assembly-ranking-medal {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--space-2));
+  inset-inline-end: calc(-1 * var(--medal-overhang));
 }
 
 .assembly-ranking tr[data-ranking-winner] {
@@ -221,10 +464,6 @@
 
 .assembly-ranking tr[data-ranking-place="3"] {
   background: color-mix(in srgb, var(--warning) 38%, var(--card));
-}
-
-.assembly-ranking tr[data-ranking-place] .assembly-ranking-trophy {
-  color: var(--warning-foreground);
 }
 
 .assembly-ranking-person .text-link {

@@ -3,12 +3,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import {
-  Autocomplete,
-  AutocompleteContent,
-  AutocompleteInput,
-  AutocompleteItem,
-  AutocompleteList,
-} from "@/components/ui/autocomplete";
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { normalizePersonName } from "@/lib/search";
 import type { ChamberOccupant } from "./chamber-scene";
@@ -27,7 +27,6 @@ export function SeatSearch({
   const panelId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const suggestions = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -38,8 +37,7 @@ export function SeatSearch({
       if (
         target instanceof Node &&
         !trigger.current?.contains(target) &&
-        !panel.current?.contains(target) &&
-        !suggestions.current?.contains(target)
+        !panel.current?.contains(target)
       )
         setOpen(false);
     }
@@ -95,51 +93,45 @@ export function SeatSearch({
             closeSearch();
           }}
         >
-          <Autocomplete
-            value={query}
+          <Command
+            query={query}
+            onQueryChange={setQuery}
             filter={false}
-            autoHighlight
             announcement={(change) =>
               change.type === "results"
                 ? `Број предлога: ${change.count}.`
                 : null
             }
-            onValueChange={(value, details) => {
-              if (details.reason === "item-press") {
-                const deputy = occupants.find(({ id }) => id === value);
-                if (deputy) {
-                  closeSearch();
-                  onVisit(deputy, true);
-                }
-              } else setQuery(value);
+            onAction={(value) => {
+              const deputy = matches.find(({ id }) => id === value);
+              if (!deputy) return;
+              closeSearch();
+              onVisit(deputy, true);
             }}
           >
-            <AutocompleteInput
+            <CommandInput
               ref={input}
               aria-label="Име или презиме посланика"
               placeholder="Име или презиме"
               type="search"
               autoComplete="off"
             />
-            {words.length > 0 && (
-              <AutocompleteContent ref={suggestions}>
-                <AutocompleteList>
-                  {/* Autocomplete returns the label on selection. Use the seat's
-                      stable ID even when two deputies share a display name. */}
-                  {matches.map(({ id, name }) => (
-                    <AutocompleteItem key={id} value={id} label={id}>
-                      {name}
-                    </AutocompleteItem>
-                  ))}
-                </AutocompleteList>
-                {!matches.length && (
-                  <p role="status" className="p-2">
-                    Нема посланика са тим именом.
-                  </p>
-                )}
-              </AutocompleteContent>
-            )}
-          </Autocomplete>
+            <div
+              className="assembly-seat-search-results"
+              hidden={!words.length}
+            >
+              <CommandList>
+                {matches.map(({ id, name }) => (
+                  <CommandItem key={id} value={id}>
+                    {name}
+                  </CommandItem>
+                ))}
+              </CommandList>
+              <CommandEmpty className="p-2">
+                Нема посланика са тим именом.
+              </CommandEmpty>
+            </div>
+          </Command>
         </div>
       )}
     </>
