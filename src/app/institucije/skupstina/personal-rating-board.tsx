@@ -216,11 +216,6 @@ function BoardSlots({
         </tbody>
       </StandingsTable>
       <div className="assembly-board-actions">
-        {shareMessage && (
-          <p role="status" className="text-sm">
-            {shareMessage}
-          </p>
-        )}
         <Button
           variant="outline"
           size="sm"
@@ -230,6 +225,11 @@ function BoardSlots({
           <Share2 aria-hidden="true" />
           {sharing ? "Припрема слике…" : "Подели"}
         </Button>
+        {shareMessage && (
+          <p role="status" className="text-sm">
+            {shareMessage}
+          </p>
+        )}
       </div>
     </>
   );

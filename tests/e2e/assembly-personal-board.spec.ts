@@ -133,6 +133,12 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   await expect(best.getByRole("cell")).toHaveCSS("text-align", "center");
   await expect(slots.last().getByRole("cell")).toHaveText("1");
   await expect(share).toBeDisabled();
+  const shareBox = (await share.boundingBox())!;
+  const tableBox = (await boardTable.boundingBox())!;
+  expect(shareBox.x + shareBox.width / 2).toBeCloseTo(
+    tableBox.x + tableBox.width / 2,
+    0,
+  );
   expect(
     await observer.evaluate((key) => localStorage.getItem(key), credentialKey),
   ).toBeNull();
