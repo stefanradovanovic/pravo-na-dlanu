@@ -7,7 +7,17 @@ export function rankingPortraitSrc(id?: string) {
     : undefined;
 }
 
-export function RankingPortrait({ id }: { id?: string }) {
+export function RankingPortrait({ id }: { id?: string | null }) {
+  if (id === null) {
+    return (
+      <span
+        className="assembly-ranking-portrait assembly-ranking-portrait-empty"
+        aria-hidden="true"
+      >
+        —
+      </span>
+    );
+  }
   const src = rankingPortraitSrc(id);
   return (
     <span className="assembly-ranking-portrait" aria-hidden="true">

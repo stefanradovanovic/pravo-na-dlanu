@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Footprints, ListOrdered } from "lucide-react";
+import { ArrowLeft, Footprints, House, ListOrdered } from "lucide-react";
 import {
   useEffect,
   useEffectEvent,
@@ -47,9 +47,10 @@ import {
 import { hallVoteAction } from "../../../../convex/hallPollContract";
 import { Turnstile } from "./turnstile";
 import { SeatSearch } from "./seat-search";
+import { readStandingsPreview } from "./standings-preview";
 import { RatingRanking } from "./rang-lista/rating-ranking";
-import { RankingPortrait } from "./rang-lista/ranking-portrait";
-import { StandingsTable } from "./rang-lista/standings-table";
+import { StandingsDialog } from "./rang-lista/standings-dialog";
+import { RankedStandingsTable } from "./rang-lista/standings-table";
 import {
   topDeputiesMessage,
   topRankedDeputies,
@@ -296,6 +297,7 @@ export function SeatView({
   const canvas = useRef<HTMLCanvasElement>(null);
   const doorwayMarker = useRef<HTMLDivElement>(null);
   const hallVoteMarker = useRef<HTMLDivElement>(null);
+  const [standingsPreview] = useState(() => readStandingsPreview(occupants));
   const [hallVotePreview] = useState(
     () =>
       process.env.NODE_ENV === "development" &&
@@ -307,7 +309,7 @@ export function SeatView({
   );
   const hallVoteLocked = (hallPreviewVote?.expiresAt ?? 0) > 0;
   const hallVoteCounts = hallPreviewVote?.counts;
-  const liveHall = hallVotingConfigured && !hallVotePreview;
+  const liveHall = hallVotingConfigured && !hallVotePreview && !standingsPreview;
   const hallVoting = useHallVoting(liveHall, inHall);
   const hallPoll = liveHall ? (hallVoting.poll ?? null) : undefined;
   const hallDescription =
@@ -376,7 +378,8 @@ export function SeatView({
     checkingHall ? null : hallOpen,
     canvas,
   );
-  const showSessionResults = !inHall && !fromDoor && sessionResults.visible;
+  const showSessionResults =
+    !inHall && !fromDoor && !standingsPreview && sessionResults.visible;
   const assemblyFinished = !assemblyVotingPaused && voting?.finished;
   const assemblyNotice = assemblyVotingPaused
     ? ""
@@ -424,7 +427,9 @@ export function SeatView({
     "loading",
   );
   const [rankingOpen, setRankingOpen] = useState(false);
-  const hallRanking = inHall ? rankHallCandidates(hallResults) : [];
+  const hallRanking = inHall
+    ? rankHallCandidates(standingsPreview?.hallResults ?? hallResults)
+    : [];
   const hallRankingMessage = hallVoting.unavailable
     ? "Табела није доступна."
     : liveHall && hallVoting.poll === undefined
@@ -488,8 +493,8 @@ export function SeatView({
   }
 
   function visitCard(card: ChamberOccupant, animate: boolean) {
-    if (!inHall && walkMode !== "seated" && card.id === seat.memberId) {
-      leaveWalking("seated");
+    if (!inHall && card.id === seat.memberId) {
+      if (walkMode !== "seated") leaveWalking("seated");
       engine.current?.visit(seat, animate);
       return;
     }
@@ -499,6 +504,7 @@ export function SeatView({
 
   function rankedName(id: string, name: string) {
     const occupant = occupants.find((card) => card.id === id);
+    if (!occupant) return name;
     return (
       <a
         className="text-link underline"
@@ -506,10 +512,9 @@ export function SeatView({
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
             return;
-          setRankingOpen(false);
-          if (!occupant) return;
           event.preventDefault();
-          visitCard(occupant, true);
+          setRankingOpen(false);
+          visitCard(occupant, event.detail > 0);
         }}
       >
         {name}
@@ -1169,7 +1174,7 @@ export function SeatView({
         )}
         {!inHall && !assemblyVotingPaused && (
           <>
-            {!fromDoor && (
+            {!fromDoor && !standingsPreview && (
               <>
                 <ChamberVotingNotice
                   session={sessionResults}
@@ -1251,18 +1256,35 @@ export function SeatView({
         >
           <SupportBanner />
           <nav className="assembly-seat-nav" aria-label="Навигација у сали">
-            <DialogClose
-              render={
-                <Button
-                  size="sm"
-                  variant="outline"
-                  aria-label="Назад на мапу"
-                />
-              }
-            >
-              <ArrowLeft aria-hidden="true" />
-              <span>Назад</span>
-            </DialogClose>
+            {inHall ? (
+              <Button
+                size="sm"
+                variant="outline"
+                aria-label="Назад у Велику салу"
+                onClick={() => {
+                  if (walking) pauseWalking();
+                  sessionResults.dismiss();
+                  onHallExit("portal");
+                  canvas.current?.focus({ preventScroll: true });
+                }}
+              >
+                <ArrowLeft aria-hidden="true" />
+                <span>Назад</span>
+              </Button>
+            ) : (
+              <DialogClose
+                render={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label="Назад на мапу"
+                  />
+                }
+              >
+                <House aria-hidden="true" />
+                <span>Назад</span>
+              </DialogClose>
+            )}
             {state !== "unavailable" && (
               <SeatSearch
                 occupants={occupants}
@@ -1270,62 +1292,55 @@ export function SeatView({
                 disabled={state !== "ready"}
               />
             )}
-            {!inHall && <PersonalRatingBoard members={members} chamber />}
+            {!inHall && (
+              <PersonalRatingBoard
+                members={members}
+                chamber
+                previewGrades={standingsPreview?.personalGrades}
+              />
+            )}
             <Dialog open={rankingOpen} onOpenChange={setRankingOpen}>
               <DialogTrigger render={<Button size="sm" variant="outline" />}>
                 <ListOrdered aria-hidden="true" />
                 <span>Табела</span>
               </DialogTrigger>
-              <DialogContent
-                className="assembly-standings-dialog assembly-seat-ranking"
+              <StandingsDialog
+                title={inHall ? "Табела централног хола" : "Табела"}
                 initialFocus="content"
               >
                 {inHall ? (
                   <>
-                    <DialogTitle>Табела централног хола</DialogTitle>
-                    <StandingsTable label="Табела по гласовима">
-                      <thead>
-                        <tr>
-                          <th scope="col">
-                            <span className="sr-only">Место</span>
-                          </th>
-                          <th scope="col">
-                            <span className="sr-only">Учесник</span>
-                          </th>
-                          <th scope="col" aria-sort="descending">Гласови</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {hallRanking.length > 0 ? (
-                          hallRanking.map(({ id, name, place, votes, portraitId }) => (
-                            <tr key={id} data-ranking-place={place <= 3 ? place : undefined}>
-                              <td>{ratingNumber.format(place)}</td>
-                              <th scope="row">
-                                <span className="assembly-ranking-person">
-                                  <RankingPortrait id={portraitId} />
-                                  {portraitId ? rankedName(portraitId, name) : name}
-                                </span>
-                              </th>
-                              <td>{ratingNumber.format(votes)}</td>
-                            </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan={3}>{hallRankingMessage}</td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </StandingsTable>
+                    {standingsPreview && (
+                      <p className="ui-dialog-description">Пробни резултати</p>
+                    )}
+                    <RankedStandingsTable
+                      label="Табела по гласовима"
+                      nameHeading="Учесник"
+                      rows={hallRanking}
+                      columns={[
+                        {
+                          label: "Гласови",
+                          sort: "descending",
+                          cell: ({ votes }) => ratingNumber.format(votes),
+                        },
+                      ]}
+                      showPortraits
+                      showMedals
+                      renderName={({ portraitId, name }) =>
+                        portraitId ? rankedName(portraitId, name) : name
+                      }
+                      emptyMessage={hallRankingMessage}
+                    />
                   </>
                 ) : (
                   <RatingRanking
                     term={term}
                     members={members}
-                    heading={<DialogTitle>Табела</DialogTitle>}
                     renderName={rankedName}
+                    preview={standingsPreview}
                   />
                 )}
-              </DialogContent>
+              </StandingsDialog>
             </Dialog>
             {state !== "unavailable" && (
               <Button

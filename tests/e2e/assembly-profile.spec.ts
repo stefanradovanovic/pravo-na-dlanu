@@ -412,7 +412,7 @@ test("search beneath the chamber navigation and visit the suggested seat", async
         height: 60,
       },
     });
-  await expect(toggle).toBeVisible();
+  await expect(toggle).toBeEnabled();
   const initial = await sightline();
   await toggle.click();
   await expect(input).toBeFocused();
@@ -422,18 +422,23 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   const last = (await buttons.at(-1)!.boundingBox())!;
   const rail = (await nav.boundingBox())!;
   const field = (await input.boundingBox())!;
-  const focusRing = await input.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
-  });
-  expect(focusRing).toBeGreaterThan(0);
-  expect(field.y - focusRing).toBeGreaterThan(last.y + last.height);
+  await expect(input).toHaveCSS("outline-style", "none");
+  expect(field.y).toBeGreaterThan(last.y + last.height);
   expect(field.x + field.width / 2).toBeCloseTo(rail.x + rail.width / 2, 0);
+  expect(rail.y + rail.height - (field.y + field.height)).toBeCloseTo(
+    field.x - rail.x,
+    0,
+  );
   expect(field.x).toBeLessThanOrEqual(first.x);
   expect(field.x + field.width).toBeGreaterThanOrEqual(last.x + last.width);
   await input.fill("cupic");
-  const speaker = page.getByRole("option", { name: "Чупић Александар" });
+  const speaker = nav.getByRole("option", { name: "Чупић Александар" });
   await expect(speaker).toBeVisible();
+  const expandedNav = (await nav.boundingBox())!;
+  const results = (await nav.getByRole("listbox").boundingBox())!;
+  expect(expandedNav.width).toBe(rail.width);
+  expect(results.y).toBeGreaterThanOrEqual(field.y + field.height);
+  expect(results.y + results.height).toBeLessThan(expandedNav.y + expandedNav.height);
   if (hasTouch) await speaker.tap();
   else await speaker.click();
   await expect(input).toHaveCount(0);
@@ -457,16 +462,18 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   await input.press("Escape");
   await expect(input).toHaveCount(0);
   await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveCSS("outline-style", "none");
+  await expect(toggle).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(toggle).toHaveCSS("color", "rgb(0, 0, 0)");
   if (hasTouch) await ranking.tap();
   else await ranking.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Табела", exact: true });
   await expect(sheet).toBeVisible();
   const bounds = (await sheet.boundingBox())!;
-  expect(bounds.x).toBeCloseTo(0, 0);
-  expect(bounds.y).toBeCloseTo(0, 0);
-  expect(bounds.height).toBeCloseTo(viewport.height, 0);
-  if (hasTouch) expect(bounds.width).toBeCloseTo(viewport.width, 0);
-  else expect(bounds.width).toBeLessThan(viewport.width);
+  expect(bounds.x).toBeGreaterThan(0);
+  expect(bounds.y).toBeGreaterThan(0);
+  expect(bounds.x + bounds.width / 2).toBeCloseTo(viewport.width / 2, 0);
+  expect(bounds.y + bounds.height / 2).toBeCloseTo(viewport.height / 2, 0);
   await expect(page).toHaveURL(chamberUrl);
   if (hasTouch) await sheet.getByRole("button", { name: "Затвори" }).tap();
   else await page.keyboard.press("Escape");

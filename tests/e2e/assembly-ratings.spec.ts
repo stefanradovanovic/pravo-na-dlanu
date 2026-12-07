@@ -836,9 +836,9 @@ test("card votes and warnings have independent cooldowns and update the live lea
       page.getByRole("dialog", { name: "Додели бодове" }),
     ).toBeHidden();
     await expect(rankingTable.getByRole("columnheader")).toHaveText([
-      "Место",
+      "Ранг",
       "Посланик",
-      "Нето поени",
+      "Укупно",
       "Поени",
       "Опомене",
       "Просек",

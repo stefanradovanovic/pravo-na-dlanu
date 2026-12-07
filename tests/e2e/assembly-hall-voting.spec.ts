@@ -135,7 +135,11 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
     name: "Табела централног хола",
   });
   const cells = ranking.locator("tbody tr > *");
-  const candidate = ranking.getByRole("row", { name: `3 ${deputy.name} 2` });
+  const candidate = ranking.getByRole("row").filter({
+    has: ranking.getByRole("link", { name: deputy.name, exact: true }),
+  });
+  await expect(candidate.getByRole("cell")).toHaveText(["3", "2"]);
+  await expect(candidate.getByRole("img", { name: "Треће место" })).toBeVisible();
   await expect(candidate).toHaveAttribute("data-ranking-place", "3");
   await expect(candidate.locator("img")).toHaveAttribute("src", `/assembly/portraits/${deputy.id}.jpg`);
   await expect(candidate.getByRole("link", { name: deputy.name })).toHaveAttribute("href", `${assembly}#sala-3d-poslanik-${deputy.id}`);
@@ -192,9 +196,8 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await page.keyboard.press("Escape");
   await expect(rankingButton).toBeFocused();
   await rankingButton.click();
-  await expect(
-    ranking.getByRole("row", { name: `1 ${deputy.name} 6` }),
-  ).toBeVisible();
+  await expect(candidate.getByRole("cell")).toHaveText(["1", "6"]);
+  await expect(candidate.getByRole("img", { name: "Прво место" })).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.goto(`${assembly}?lcd=static#sala-3d`);

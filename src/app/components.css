@@ -395,11 +395,13 @@
   .ui-autocomplete-content {
     width: var(--anchor-width);
   }
-  .ui-autocomplete-item {
+  .ui-autocomplete-item,
+  .ui-command-item {
     overflow-wrap: anywhere;
   }
   .ui-select-item,
-  .ui-autocomplete-item {
+  .ui-autocomplete-item,
+  .ui-command-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -411,6 +413,7 @@
     outline: none;
   }
   .ui-autocomplete-item[data-highlighted],
+  .ui-command-item[data-highlighted],
   .ui-select-item[data-highlighted],
   .ui-select-item:focus-visible {
     background: var(--accent);

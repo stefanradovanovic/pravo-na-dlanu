@@ -56,22 +56,16 @@ export function useChamberView(
       const room = currentRoom();
       const destination = isHallView(seat) ? "hall" : "chamber";
       const hash = destination === "hall" ? centralHallHash : chamberHash;
+      const nextUrl =
+        assemblyPath + (room ? window.location.search : "") + hash;
       if (!room) {
-        window.history.pushState(
-          { assemblyChamberEntry: true },
-          "",
-          assemblyPath + hash,
-        );
+        window.history.pushState({ assemblyChamberEntry: true }, "", nextUrl);
       } else if (
         room !== destination ||
         window.location.hash.startsWith(deputyHashPrefix)
       ) {
         // Moving between the rooms keeps the original return target.
-        window.history.replaceState(
-          window.history.state,
-          "",
-          assemblyPath + hash,
-        );
+        window.history.replaceState(window.history.state, "", nextUrl);
       }
       visit(seat);
     },

@@ -118,6 +118,7 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
     exact: true,
   });
   const boardTable = board.getByRole("table", { name: "Поени од 12 до 1" });
+  const tableRegion = board.getByRole("region", { name: "Табела резултата" });
   const slots = boardTable.locator("tbody tr");
   const best = slots.first();
   const share = board.getByRole("button", { name: "Подели" });
@@ -134,8 +135,19 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   await expect(best.getByRole("cell")).toHaveCSS("text-align", "center");
   await expect(slots.last().getByRole("cell")).toHaveText("1");
   await expect(share).toBeDisabled();
+  await expect
+    .poll(async () => {
+      const modalBox = (await board.boundingBox())!;
+      const resultsBox = (await boardTable.boundingBox())!;
+      return Math.abs(
+        resultsBox.x -
+          modalBox.x -
+          (modalBox.x + modalBox.width - (resultsBox.x + resultsBox.width)),
+      );
+    })
+    .toBeLessThan(1);
   const shareBox = (await share.boundingBox())!;
-  const tableBox = (await boardTable.boundingBox())!;
+  const tableBox = (await tableRegion.boundingBox())!;
   expect(shareBox.x + shareBox.width).toBeCloseTo(
     tableBox.x + tableBox.width,
     0,
@@ -169,9 +181,11 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   const seat = page.getByRole("dialog", { name: "Поглед са седишта" });
   const nav = seat.getByRole("navigation", { name: "Навигација у сали" });
   await expect(nav).toHaveCSS("background-color", "rgb(255, 254, 250)");
-  await expect(nav).toHaveCSS("outline-color", "rgb(150, 62, 53)");
-  await expect(nav).toHaveCSS("outline-style", "solid");
-  await expect(nav).toHaveCSS("border-top-left-radius", "6px");
+  await expect(nav).toHaveCSS("outline-style", hasTouch ? "none" : "solid");
+  await expect(nav).toHaveCSS(
+    "border-top-left-radius",
+    hasTouch ? "0px" : "6px",
+  );
   const seatBoard = nav.getByRole("button", {
     name: "Моје оцене",
     exact: true,
@@ -198,6 +212,14 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   await tableTrigger.click();
   const table = page.getByRole("dialog", { name: "Табела", exact: true });
   await expect(table).toBeVisible();
+  const rankingClose = (await table
+    .getByRole("button", { name: "Затвори", exact: true })
+    .boundingBox())!;
+  const boardClose = (await board
+    .getByRole("button", { name: "Затвори", exact: true })
+    .boundingBox())!;
+  expect(boardClose.width).toBe(rankingClose.width);
+  expect(boardClose.height).toBe(rankingClose.height);
   await table.getByRole("button", { name: "Затвори", exact: true }).click();
   await expect(tableTrigger).toBeFocused();
 
@@ -253,11 +275,13 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
       .locator("img")
       .evaluate((image) => (image as HTMLImageElement).naturalWidth),
   ).toBeGreaterThan(0);
+  await slots.last().scrollIntoViewIfNeeded();
   await expect(slots.last()).toBeInViewport();
   expect(await board.evaluate((element) => element.scrollWidth)).toBe(
     await board.evaluate((element) => element.clientWidth),
   );
   await expect(best).toHaveAttribute("data-ranking-place", "1");
+  await expect(boardTable.locator(".assembly-ranking-medal")).toHaveCount(0);
   await expect(share).toBeEnabled();
   await observer.evaluate(() => {
     Object.defineProperty(navigator, "canShare", {
