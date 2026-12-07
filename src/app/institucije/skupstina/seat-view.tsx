@@ -322,7 +322,9 @@ export function SeatView({
       id,
       name,
       portraitId: deputy?.id,
-      votes: hallVoting.voteCounts?.[id] ?? hallVoteCounts?.[id] ?? 0,
+      votes: standingsPreview
+        ? (standingsPreview.hallVotes[id] ?? 0)
+        : (hallVoting.voteCounts?.[id] ?? hallVoteCounts?.[id] ?? 0),
     }),
   );
   const hallCountdown =
@@ -427,9 +429,7 @@ export function SeatView({
     "loading",
   );
   const [rankingOpen, setRankingOpen] = useState(false);
-  const hallRanking = inHall
-    ? rankHallCandidates(standingsPreview?.hallResults ?? hallResults)
-    : [];
+  const hallRanking = inHall ? rankHallCandidates(hallResults) : [];
   const hallRankingMessage = hallVoting.unavailable
     ? "Табела није доступна."
     : liveHall && hallVoting.poll === undefined

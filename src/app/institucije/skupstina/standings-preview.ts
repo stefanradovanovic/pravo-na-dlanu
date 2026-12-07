@@ -4,12 +4,7 @@ import { isDeputyCard, type ChamberCard } from "./deputy-card";
 
 export type StandingsPreview = {
   totals: AssemblySnapshot["totals"];
-  hallResults: {
-    id: string;
-    name: string;
-    portraitId: string;
-    votes: number;
-  }[];
+  hallVotes: Readonly<Record<string, number>>;
   personalGrades: RatingBoard["grades"];
   refreshAt: number;
   endsAt: number;
@@ -52,19 +47,9 @@ export function readStandingsPreview(
     { memberId: "1559", count: 57, sum: 406, warnings: 12, memberName: null },
     { memberId: "1532", count: 21, sum: 140, warnings: 1, memberName: null },
   ];
-  const leadingHallVotes = new Map([
-    ["1559", 1264],
-    ["1532", 937],
-    ["1561", 814],
-    ["1476", 382],
-  ]);
   const deputies = occupants.filter(isDeputyCard);
   const additionalDeputies = deputies
-    .filter(
-      ({ id }) =>
-        !leadingHallVotes.has(id) &&
-        !leadingTotals.some(({ memberId }) => memberId === id),
-    )
+    .filter(({ id }) => !leadingTotals.some(({ memberId }) => memberId === id))
     .slice(0, 24);
   const now = Date.now();
   return {
@@ -78,18 +63,7 @@ export function readStandingsPreview(
         memberName: null,
       })),
     ],
-    hallResults: [
-      ...deputies.flatMap(({ id, name }) => {
-        const votes = leadingHallVotes.get(id);
-        return votes ? [{ id, name, portraitId: id, votes }] : [];
-      }),
-      ...additionalDeputies.map(({ id, name }, index) => ({
-        id,
-        name,
-        portraitId: id,
-        votes: 360 - 11 * index,
-      })),
-    ],
+    hallVotes: { "1559": 1264, "1532": 937, "1561": 814, "1476": 382 },
     personalGrades: [
       { memberId: "1581", score: 12 },
       { memberId: "1561", score: 11 },
