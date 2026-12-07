@@ -16,9 +16,11 @@ import type { ChamberOccupant } from "./chamber-scene";
 export function SeatSearch({
   occupants,
   onVisit,
+  disabled,
 }: {
   occupants: ChamberOccupant[];
   onVisit: (card: ChamberOccupant, animateEntry: boolean) => void;
+  disabled: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -69,6 +71,7 @@ export function SeatSearch({
         ref={trigger}
         size="sm"
         variant="outline"
+        disabled={disabled}
         aria-label="Претрага"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}

@@ -189,7 +189,24 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   });
   const grade = choices.getByRole("button", { name: "12", exact: true });
   await vote.click();
-  await expect(choices.getByText(/Оцене 12\/12 · Опомене 5\/5/)).toBeVisible();
+  await expect(grade).toBeEnabled();
+  await expect(
+    choices.getByText("Преостало у овој рунди", { exact: true }),
+  ).toHaveCount(0);
+  const instruction = choices.getByText(
+    "Сваку оцену можете дати једном у овој рунди.",
+    { exact: true },
+  );
+  await expect(instruction).toBeVisible();
+  const [nameBox, scoresBox, instructionBox] = await Promise.all([
+    choices.getByText(deputy.name, { exact: true }).boundingBox(),
+    choices.getByRole("toolbar", { name: "Оцена од 1 до 12" }).boundingBox(),
+    instruction.boundingBox(),
+  ]);
+  const gapAbove = scoresBox!.y - (nameBox!.y + nameBox!.height);
+  const gapBelow = instructionBox!.y - (scoresBox!.y + scoresBox!.height);
+  expect(gapBelow).toBeGreaterThan(0);
+  expect(gapBelow).toBeCloseTo(gapAbove, 0);
   await grade.click();
   await expect(choices.getByRole("alert")).toContainText("Покушајте поново");
   await expect(best.getByText("Слободна")).toBeVisible();

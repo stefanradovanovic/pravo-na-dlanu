@@ -471,8 +471,11 @@ test("grades are consumed once per browser and reset in the next voting round", 
   assert.equal((await submit(first.id, 12)).status, "ok");
   assert.equal((await submit(first.id, 5)).status, "cooldown");
   assert.equal((await submit(first.id, 5, "other")).status, "network-cooldown");
-  assert.equal((await submit(differentDeputy, 12, "other")).status, "ok");
-  const reused = await submit(others[0].id, 12, "credential", "moved");
+  assert.equal(
+    (await submit(differentDeputy, 12, "other", "other-network")).status,
+    "ok",
+  );
+  const reused = await submit(others[0].id, 12);
   assert.equal(reused.status, "score-used");
   if (reused.status === "score-used") {
     assert.equal(reused.allowance.vote, 11);
@@ -487,8 +490,10 @@ test("grades are consumed once per browser and reset in the next voting round", 
   assert.deepEqual((await board("other")).grades, [{ score: 12, memberId: differentDeputy }]);
   assert.deepEqual((await board("unknown")).grades, []);
 
-  for (const [index, { id }] of others.slice(0, 11).entries())
-    assert.equal((await submit(id, index + 1, "credential", "moved")).status, "ok");
+  for (const [index, { id }] of others.slice(0, 11).entries()) {
+    const score = index + 1;
+    assert.equal((await submit(id, score)).status, "ok", `Grade ${score}`);
+  }
   const spent = (await read({ now: clock })).allowance;
   assert.equal(spent.vote, 0);
   assert.equal(spent.warning, 0);

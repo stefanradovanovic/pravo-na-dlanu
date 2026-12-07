@@ -27,6 +27,9 @@
 .assembly-rating-choices:has(.assembly-rating-scores) {
   inline-size: 100%;
 }
+.assembly-rating-instruction {
+  margin-block-start: var(--space-2);
+}
 .assembly-rating-scores {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, var(--control-height)));
@@ -54,8 +57,13 @@
   min-block-size: 0;
   aspect-ratio: 1;
   padding: 0;
-  border-color: var(--border);
   font-variant-numeric: tabular-nums;
+}
+.assembly-rating-scores .assembly-rating-score:is(:disabled, [aria-disabled="true"]) {
+  background-color: var(--card);
+  border-color: var(--border);
+  color: var(--ring);
+  pointer-events: none;
 }
 @media (max-width: 24rem) {
   [data-assembly-rating-dialog] {
@@ -210,6 +218,11 @@
     var(--type-editorial);
   margin-block-end: var(--space-1);
   overflow-wrap: anywhere;
+}
+
+.assembly-rating-layout
+  > .ui-dialog-description:has(+ .assembly-rating-choices > [data-single-use]) {
+  margin-block-end: 0;
 }
 
 @supports (text-box: trim-both cap text) {

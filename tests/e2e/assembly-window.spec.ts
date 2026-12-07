@@ -968,7 +968,9 @@ test("voting confirmations show the updated allowance and can be dismissed", asy
   const activity = page.locator(".assembly-selected-rating-activity");
   const vote = chamberPointsButton(page);
   await vote.click();
-  await expect(page.getByText(/Оцене 10\/10/)).toBeVisible();
+  await expect(
+    page.getByRole("toolbar", { name: "Оцена од 0 до 10" }),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
   await vote.click();
   const card = page.locator(".assembly-seat-deputy canvas[role=img]");
@@ -1517,6 +1519,7 @@ test("a newly scheduled window updates the chamber intro and LCD without reloadi
 
 test("grades used on another deputy are disabled for the rest of the round", async ({
   page,
+  hasTouch,
 }) => {
   test.skip(!process.env.ASSEMBLY_DIALOG_FIXTURE, "Requires voting configuration");
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1569,11 +1572,15 @@ test("grades used on another deputy are disabled for the rest of the round", asy
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
   await vote.click();
   await expect(grades.getByRole("button")).toHaveCount(12);
-  await expect(page.getByText(/Оцене 12\/12 · Опомене 5\/5/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Додели бодове" })
+      .getByText("Преостало у овој рунди", { exact: true }),
+  ).toHaveCount(0);
   await five.click();
   const saved = page.getByRole("dialog", { name: "Глас је забележен" });
   await expect(saved.getByText("Оцене 11 од 12")).toBeVisible();
-  await saved.getByRole("button", { name: "У реду" }).click();
+  await expect(saved).toBeHidden();
 
   await page.getByRole("button", { name: "Назад на мапу" }).click();
   await page.getByRole("radio", { name: deputy.name, exact: true }).press("Enter");
@@ -1583,9 +1590,24 @@ test("grades used on another deputy are disabled for the rest of the round", asy
   ).toBeVisible();
   await expect(five).toBeDisabled();
   await expect(five).toHaveCSS("opacity", "0.45");
+  await expect(five).toHaveCSS("pointer-events", "none");
+  if (!hasTouch) {
+    const usedGrade = (await five.boundingBox())!;
+    await page.mouse.move(
+      usedGrade.x + usedGrade.width / 2,
+      usedGrade.y + usedGrade.height / 2,
+    );
+    expect(await five.evaluate((grade) => grade.matches(":hover"))).toBe(false);
+  }
   await five.press("Enter");
   expect(submitted).toEqual([5]);
-  await grades.getByRole("button", { name: "12", exact: true }).click();
+  const twelve = grades.getByRole("button", { name: "12", exact: true });
+  await expect(twelve).toHaveCSS("border-top-style", "solid");
+  if (!hasTouch) {
+    await twelve.hover();
+    await expect(twelve).toHaveCSS("background-color", "rgb(150, 62, 53)");
+  }
+  await twelve.click();
   await expect(saved.getByText("Оцене 10 од 12")).toBeVisible();
   expect(submitted).toEqual([5, 12]);
 });

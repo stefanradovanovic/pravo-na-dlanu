@@ -1243,8 +1243,12 @@ export function SeatView({
               <ArrowLeft aria-hidden="true" />
               <span>Назад</span>
             </DialogClose>
-            {state === "ready" && (
-              <SeatSearch occupants={occupants} onVisit={visitCard} />
+            {state !== "unavailable" && (
+              <SeatSearch
+                occupants={occupants}
+                onVisit={visitCard}
+                disabled={state !== "ready"}
+              />
             )}
             {!inHall && <PersonalRatingBoard members={members} chamber />}
             <Sheet open={rankingOpen} onOpenChange={setRankingOpen}>
@@ -1308,10 +1312,11 @@ export function SeatView({
                 )}
               </SheetContent>
             </Sheet>
-            {state === "ready" && (
+            {state !== "unavailable" && (
               <Button
                 size="sm"
                 variant={walking ? "default" : "outline"}
+                disabled={state !== "ready"}
                 aria-label="Шетња"
                 aria-pressed={walking}
                 onClick={(event) => {

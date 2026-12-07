@@ -527,7 +527,9 @@ function RatingChoices({
         {warning ? "Опомена за посланика" : "Додели бодове"}
       </DialogTitle>
       <DialogDescription>{member.name}</DialogDescription>
-      {allowance && !allowance.full && <Remaining allowance={allowance} />}
+      {warning && allowance && !allowance.full && (
+        <Remaining allowance={allowance} />
+      )}
       {notice ? (
         <p role="alert">{notice}</p>
       ) : cooldown ? (
@@ -551,11 +553,6 @@ function RatingChoices({
             </>
           ) : (
             <>
-              {usedScores && (
-                <p className="text-center text-sm text-muted-foreground">
-                  Сваку оцену можете дати једном у овој рунди.
-                </p>
-              )}
               <Toolbar
                 aria-label={`Оцена од ${scores[0]} до ${scores.at(-1)}`}
                 className="assembly-rating-scores"
@@ -582,6 +579,11 @@ function RatingChoices({
                   );
                 })}
               </Toolbar>
+              {usedScores && (
+                <p className="assembly-rating-instruction text-sm text-muted-foreground">
+                  Сваку оцену можете дати једном у овој рунди.
+                </p>
+              )}
             </>
           )}
           {feedback}
