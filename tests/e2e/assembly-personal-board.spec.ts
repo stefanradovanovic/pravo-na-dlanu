@@ -135,8 +135,8 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   await expect(share).toBeDisabled();
   const shareBox = (await share.boundingBox())!;
   const tableBox = (await boardTable.boundingBox())!;
-  expect(shareBox.x + shareBox.width / 2).toBeCloseTo(
-    tableBox.x + tableBox.width / 2,
+  expect(shareBox.x + shareBox.width).toBeCloseTo(
+    tableBox.x + tableBox.width,
     0,
   );
   expect(

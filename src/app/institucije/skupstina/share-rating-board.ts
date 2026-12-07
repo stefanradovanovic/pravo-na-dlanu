@@ -70,7 +70,7 @@ async function boardImage(grades: ShareableGrade[]) {
 
   context.font = `600 28px ${ui}`;
   context.fillStyle = brand;
-  context.fillText("Право на длану", 64, 1307);
+  context.fillText("pravonadlanu.com", 64, 1307);
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve),
