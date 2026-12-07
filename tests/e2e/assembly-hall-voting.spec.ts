@@ -9,6 +9,128 @@ test.skip(
 );
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
+test("doorway displays follow each vote and office cards load before entry", async ({
+  page,
+  hasTouch,
+}) => {
+  let subscriptions = 0;
+  let setOfficeOpen!: (open: boolean) => void;
+  let setHallOpen!: (open: boolean) => void;
+  await page.routeWebSocket(
+    /^ws:\/\/127\.0\.0\.1:321[01]\/api\/[^/]+\/sync$/,
+    (socket) => {
+      socket.onMessage((message) => {
+        const request = JSON.parse(message.toString());
+        if (request.type !== "ModifyQuerySet") return;
+        for (const query of request.modifications) {
+          if (query.udfPath !== "hallPolls:current") continue;
+          const office = query.args[0]?.room === "office";
+          if (office) subscriptions++;
+          const now = Date.now();
+          const poll: HallPoll = {
+            id: office ? "office-preview" : "hall-preview",
+            revision: 1,
+            question: "Избор председника",
+            ticker: "Избор председника",
+            status: "open",
+            options: [{ id: "1", label: "Ана", votes: 4 }],
+            resultsVersion: 1,
+            winnerIds: [],
+            refreshMinutes: 15,
+            refreshedAt: now,
+            nextRefreshAt: now + 900_000,
+          };
+          let version = { querySet: 0, ts: "AAAAAAAAAAA=", identity: 0 };
+          let revision = 0;
+          const publish = (open: boolean) => {
+            const ts = Buffer.alloc(8);
+            ts.writeBigUInt64LE(BigInt(++revision));
+            const endVersion = {
+              querySet: request.newVersion,
+              ts: ts.toString("base64"),
+              identity: 0,
+            };
+            socket.send(
+              JSON.stringify({
+                type: "Transition",
+                startVersion: version,
+                endVersion,
+                modifications: [
+                  {
+                    type: "QueryUpdated",
+                    queryId: query.queryId,
+                    value: open
+                      ? { ...poll, revision }
+                      : {
+                          ...poll,
+                          revision,
+                          status: "paused",
+                          nextRefreshAt: null,
+                        },
+                    logLines: [],
+                    journal: null,
+                  },
+                ],
+              }),
+            );
+            version = endVersion;
+          };
+          if (office) setOfficeOpen = publish;
+          else setHallOpen = publish;
+          publish(true);
+        }
+      });
+    },
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // The introductory notice can expire between locating it and clicking close.
+  await page.addLocatorHandler(
+    page.getByRole("button", { name: /^Затвори (резултате|обавештење)$/ }),
+    () => page.keyboard.press("Escape"),
+  );
+  await page.goto("/institucije/skupstina#sala-3d");
+  await expect.poll(() => subscriptions).toBeGreaterThan(0);
+  const hallDoor = page.getByRole("button", {
+    name: "Главни хол",
+    exact: true,
+  });
+  await expect(hallDoor).toHaveAccessibleDescription(
+    "гласање за премијера је у току",
+  );
+  setHallOpen(false);
+  await expect(hallDoor).toHaveAccessibleDescription("");
+  setHallOpen(true);
+  await expect(hallDoor).toHaveAccessibleDescription(
+    "гласање за премијера је у току",
+  );
+  const door = page.getByRole("button", {
+    name: "Кабинет председника",
+    exact: true,
+  });
+  if (hasTouch) {
+    const canvas = page.locator(".assembly-seat-scene");
+    for (let turn = 0; turn < 4; turn++) await canvas.press("ArrowLeft");
+  }
+  await expect(door).toBeVisible();
+  const invitation = page.getByText(
+    /Гласајте за председника Србије у Кабинету председника/,
+  );
+  await expect(door).toHaveAccessibleDescription("гласање је у току");
+  await expect(invitation).toBeAttached();
+  setOfficeOpen(false);
+  await expect(door).toHaveAccessibleDescription("");
+  await expect(invitation).toHaveCount(0);
+  setOfficeOpen(true);
+  await expect(door).toHaveAccessibleDescription("гласање је у току");
+  await expect(invitation).toBeAttached();
+  const beforeEntry = subscriptions;
+  if (hasTouch) await door.tap();
+  else await door.press("Enter");
+  await expect(page.getByText("Ана · Гласова: 4")).toBeAttached();
+  await expect(page.getByText(/Пресек гласања: \d+:\d+/)).toBeAttached();
+  expect(subscriptions).toBe(beforeEntry);
+});
+
 test("the Assembly replaces its final results with a shortcut to the open hall poll after ten minutes", async ({
   page,
 }, testInfo) => {
@@ -56,7 +178,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
         (entry: { type: string; udfPath?: string }) =>
           entry.type === "Add" && entry.udfPath === "hallPolls:current",
       );
-      if (!query) return;
+      if (!query || query.args[0]?.room === "office") return;
       publish = (value, querySet = version.querySet) => {
         const ts = Buffer.alloc(8);
         ts.writeBigUInt64LE(BigInt(++timestamp));
@@ -136,7 +258,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   });
   const cells = ranking.locator("tbody tr > *");
   const candidate = ranking.getByRole("row").filter({
-    has: ranking.getByRole("link", { name: deputy.name, exact: true }),
+    has: page.getByRole("link", { name: deputy.name, exact: true }),
   });
   await expect(candidate.getByRole("cell")).toHaveText(["3", "2"]);
   await expect(candidate.getByRole("img", { name: "Треће место" })).toBeVisible();

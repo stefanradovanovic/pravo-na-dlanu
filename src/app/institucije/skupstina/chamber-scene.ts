@@ -27,9 +27,8 @@ import {
 import { mountHallTicker, mountVotingTicker } from "./chamber-ticker";
 import { buildCentralHall } from "./central-hall";
 import {
-  hallDisplayPlaque,
   hallDoorOpening,
-  hallDoorPlaque,
+  hallReturnSign,
   hallEyeHeight,
   hallStartZ,
 } from "./central-hall-layout";
@@ -46,7 +45,7 @@ import {
   doorwayTurn,
   positionAcrossDoor,
 } from "./doorway-view";
-import { mountDoorwaySign } from "./doorway-sign";
+import { mountVotingSign } from "./doorway-sign";
 import { createPlaneOverlayProjection } from "./plane-overlay";
 import {
   chamberOfficeDoorAngle,
@@ -155,21 +154,17 @@ export function mountChamber(
     scene,
     interior.officeDoorOpening,
   );
-  const chamberSign = mountDoorwaySign(scene, "ГЛАВНИ ХОЛ", {
-    y: 4.035,
+  const chamberSign = mountVotingSign(scene, "ГЛАВНИ ХОЛ", {
     z: seatingCenterZ + gallery.edge - 0.04,
-    corniceMount: true,
   });
   const officeSignPosition = radialPoint(
     gallery.edge - 0.04,
     chamberOfficeDoorAngle,
   );
-  const chamberOfficeSign = mountDoorwaySign(scene, "ПРЕДСЕДНИК СРБИЈЕ", {
+  const chamberOfficeSign = mountVotingSign(scene, "КАБИНЕТ ПРЕДСЕДНИКА", {
     x: officeSignPosition.x,
-    y: 4.035,
     z: seatingCenterZ + officeSignPosition.depth,
     angle: chamberOfficeDoorAngle,
-    corniceMount: true,
   });
   const ticker = mountVotingTicker(
     scene,
@@ -193,7 +188,7 @@ export function mountChamber(
   let hallCandidateCards:
     ReturnType<typeof mountHallCandidateCards> | undefined;
   let hallTicker: ReturnType<typeof mountHallTicker> | undefined;
-  const hallSigns: ReturnType<typeof mountDoorwaySign>[] = [];
+  let hallSign: ReturnType<typeof mountVotingSign> | undefined;
   let office: ReturnType<typeof buildPresidentsOffice> | undefined;
   let officeCandidateCards: typeof hallCandidateCards;
   let officeTicker: typeof hallTicker;
@@ -201,7 +196,7 @@ export function mountChamber(
   let officeVoteCounts: Readonly<Record<string, number>> = {};
   let officeOptions: typeof hallOptions = [];
   let officeRoom: ReturnType<typeof officeDoorway.attach> | undefined;
-  let officeSign: ReturnType<typeof mountDoorwaySign> | undefined;
+  let officeSign: ReturnType<typeof mountVotingSign> | undefined;
   let arrivingFromDoor: "hall" | "office" | "chamber" | undefined;
   let inHall = false;
   let inOffice = false;
@@ -216,6 +211,7 @@ export function mountChamber(
   let hallPollKey: string | null | undefined;
   let hallNotice = hallInitialTicker;
   let hallRefreshCaption = "";
+  let officeRefreshTimer: string | null = null;
   let recordedRatingGlows = new Map<string, string>();
   let onBalcony = false;
   let walkingEye: THREE.Vector3 | undefined;
@@ -720,9 +716,8 @@ export function mountChamber(
         artwork,
         hallVoteCounts,
       );
-      for (const plaque of [hallDoorPlaque, hallDisplayPlaque]) {
-        hallSigns.push(mountDoorwaySign(hallScene, "ВЕЛИКА САЛА", plaque));
-      }
+      hallSign = mountVotingSign(hallScene, "ВЕЛИКА САЛА", hallReturnSign);
+      hallSign.setOpen(votingEndsAt !== undefined);
       hallTicker = mountHallTicker(
         hallScene,
         activityLayer,
@@ -745,12 +740,14 @@ export function mountChamber(
   function prepareOffice() {
     if (!officeRoom) {
       office = buildPresidentsOffice(requestDraw);
+      office.setRefreshTimer(officeRefreshTimer);
       officeRoom = officeDoorway.attach(office.scene, officeDoorOpening);
-      officeSign = mountDoorwaySign(office.scene, "ВЕЛИКА САЛА", {
+      officeSign = mountVotingSign(office.scene, "ВЕЛИКА САЛА", {
         y: officeDoorOpening.height + 0.36,
         z: officeDoorOpening.z - 0.45,
         scale: 0.64,
       });
+      officeSign.setOpen(votingEndsAt !== undefined);
       mountOfficePoll();
     }
     return officeRoom;
@@ -772,7 +769,9 @@ export function mountChamber(
     officeTicker = mountHallTicker(
       officeRoom.scene,
       activityLayer,
-      officePoll.ticker,
+      officePoll.status === "paused"
+        ? hallPausedAnnouncement
+        : officePoll.ticker,
       renderer.capabilities.maxTextureSize,
       requestDraw,
       officeTickerMount,
@@ -931,7 +930,7 @@ export function mountChamber(
   }
 
   function positionDoorwayMarker(
-    sign: ReturnType<typeof mountDoorwaySign>,
+    sign: ReturnType<typeof mountVotingSign>,
     marker: HTMLDivElement,
   ) {
     const { normal, right, width, height, position } = sign;
@@ -1048,12 +1047,12 @@ export function mountChamber(
         inOffice ? prepareOfficeDoorInChamber : prepareOffice,
       );
     renderer.render(room.scene, camera);
+    const hallMarkerSign = inHall ? hallSign : chamberSign;
     doorwayMarker.hidden =
       onBalcony ||
       inOffice ||
-      !(inHall
-        ? hallSigns.some((sign) => positionDoorwayMarker(sign, doorwayMarker))
-        : positionDoorwayMarker(chamberSign, doorwayMarker));
+      !hallMarkerSign ||
+      !positionDoorwayMarker(hallMarkerSign, doorwayMarker);
     const officeMarkerSign = inOffice ? officeSign : chamberOfficeSign;
     officeDoorwayMarker.hidden =
       onBalcony ||
@@ -1211,7 +1210,9 @@ export function mountChamber(
       );
       renderFrame(moving || !!hallSwipe || bursting || walkLookDelay > 0);
       positionCardHint(
-        travel ? undefined : candidates?.hoveredCardTop(cardTop),
+        travel
+          ? undefined
+          : candidates?.hoveredCardAnchor(cardTop, inOffice ? "bottom" : "top"),
       );
       if (moving || lifting || bursting) requestDraw();
       else scheduleIdleFrame(tickerDelay, walkLookDelay);
@@ -1371,6 +1372,8 @@ export function mountChamber(
     setVotingDeadline(endsAt: number | undefined) {
       if (votingEndsAt === endsAt) return;
       votingEndsAt = endsAt;
+      hallSign?.setOpen(endsAt !== undefined);
+      officeSign?.setOpen(endsAt !== undefined);
       updateClock();
     },
     visitHallCandidate(candidateId: string | undefined, animate: boolean) {
@@ -1401,6 +1404,10 @@ export function mountChamber(
       votedHallCandidate = ownOptionId;
       hallVoteStartedAt = undefined;
       requestDraw();
+    },
+    setOfficeRefreshTimer(timer: string | null) {
+      officeRefreshTimer = timer;
+      office?.setRefreshTimer(timer);
     },
     setHallRefreshCaption(caption: string) {
       hallRefreshCaption = caption;
@@ -1530,9 +1537,11 @@ export function mountChamber(
         else requestDraw();
       }
     },
-    showTicker(visible: boolean, notice: string) {
+    showAnnouncements(notice: string, hallOpen: boolean, officeOpen: boolean) {
+      chamberSign.setOpen(hallOpen);
+      chamberOfficeSign.setOpen(officeOpen);
       ticker.setNotice(notice);
-      ticker.setVisible(visible);
+      ticker.setVisible(Boolean(notice));
       requestDraw();
     },
     updateStandings(next: CardRatingSnapshot | undefined) {
@@ -1673,12 +1682,12 @@ export function mountChamber(
       chamberSign.dispose();
       chamberOfficeSign.dispose();
       officeSign?.dispose();
-      office?.dispose();
-      for (const sign of hallSigns) sign.dispose();
+      hallSign?.dispose();
       hallCandidateCards?.dispose();
       hallTicker?.dispose();
       officeCandidateCards?.dispose();
       officeTicker?.dispose();
+      office?.dispose();
       hall?.dispose();
       interior.dispose();
       ticker.dispose();

@@ -28,16 +28,10 @@ export const hallDoorOpening = {
   width: chamberHallDoorHalfWidth * 2,
   height: chamberHallDoorHeight,
 };
-export const hallDoorPlaque = {
+export const hallReturnSign = {
   y: hallDoorOpening.height + 0.36,
   z: hallHalfLength - 0.14,
   scale: 0.64,
-};
-export const hallDisplayPlaque = {
-  y: 4.77,
-  z: -hallDoorPlaque.z,
-  scale: hallDoorPlaque.scale,
-  facing: 1 as const,
 };
 
 export function createHallWalk() {

@@ -155,6 +155,7 @@ export function useHallVoting(
   useEffect(() => {
     if (!votingEnabled) return;
     const tick = () => setNow(Date.now());
+    tick();
     window.addEventListener("focus", tick);
     return () => window.removeEventListener("focus", tick);
   }, [votingEnabled]);

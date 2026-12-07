@@ -8,7 +8,7 @@ import {
   hallDisplayZ,
   hallDoorOpening,
   hallDoorPillars,
-  hallDoorPlaque,
+  hallReturnSign,
   hallDoorWidth,
   hallHalfLength as halfLength,
   hallHalfWidth as halfWidth,
@@ -464,15 +464,15 @@ export function buildCentralHall(redraw: () => void) {
     );
     block("stone", 0, 4.44, 0.21, hallDoorWidth + 0.62, 0.13, 0.49);
     block("darkWood", 0, height + 0.045, 0.14, width + 0.24, 0.15, 0.3);
-    const plaqueTop =
-      hallDoorPlaque.y + (doorwaySignFrameHeight * hallDoorPlaque.scale) / 2;
+    const signTop =
+      hallReturnSign.y + (doorwaySignFrameHeight * hallReturnSign.scale) / 2;
     const corniceBottom = corniceY - corniceHeight / 2;
     const panelGap = 0.11;
     panel(
       0,
-      (plaqueTop + corniceBottom) / 2,
+      (signTop + corniceBottom) / 2,
       2 * doorColumnOffset - hallDoorPillars.diameter - 2 * panelGap,
-      corniceBottom - plaqueTop - 2 * panelGap,
+      corniceBottom - signTop - 2 * panelGap,
     );
     for (const side of [-1, 1]) {
       const flankX = (side * (width + flankWidth)) / 2;
