@@ -5,9 +5,9 @@ import { RatingRanking } from "./rating-ranking";
 
 export const metadata = {
   ...siteMetadata("/institucije/skupstina/rang-lista"),
-  title: "Ранг-листа",
+  title: "Табела",
   description:
-    "Недељна ранг-листа народних посланика по нето поенима, са укупним поенима, просечном оценом и бројем гласова и опомена посетилаца.",
+    "Недељна табела народних посланика по нето поенима, са укупним поенима, просечном оценом и бројем гласова и опомена посетилаца.",
 };
 
 export default function AssemblyRankingPage() {

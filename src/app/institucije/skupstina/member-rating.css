@@ -27,6 +27,9 @@
 .assembly-rating-choices:has(.assembly-rating-scores) {
   inline-size: 100%;
 }
+.assembly-rating-instruction {
+  margin-block-start: var(--space-2);
+}
 .assembly-rating-scores {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, var(--control-height)));
@@ -54,8 +57,14 @@
   min-block-size: 0;
   aspect-ratio: 1;
   padding: 0;
-  border-color: var(--border);
   font-variant-numeric: tabular-nums;
+}
+.assembly-rating-scores
+  .assembly-rating-score:is(:disabled, [aria-disabled="true"]) {
+  background-color: var(--card);
+  border-color: var(--border);
+  color: var(--ring);
+  pointer-events: none;
 }
 @media (max-width: 24rem) {
   [data-assembly-rating-dialog] {
@@ -67,127 +76,6 @@
   display: grid;
   gap: var(--space-2);
   text-align: center;
-}
-
-.assembly-rating-message {
-  display: grid;
-  min-block-size: var(--control-height);
-  place-items: center;
-  text-align: center;
-}
-
-.assembly-rating-feedback {
-  display: grid;
-  gap: var(--space-2);
-  text-align: center;
-}
-
-[data-assembly-rating-dialog][data-rating-feedback="saved"] {
-  border-color: var(--border);
-}
-
-.assembly-rating-confirmation-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.assembly-rating-confirmation-header .ui-dialog-title {
-  font: 600 var(--text-title) / var(--leading-title) var(--type-editorial);
-}
-
-.assembly-rating-confirmation-header .ui-dialog-description {
-  margin-block-start: var(--space-2);
-  color: var(--foreground);
-  overflow-wrap: anywhere;
-}
-
-.assembly-rating-penalty {
-  color: var(--muted-foreground);
-  white-space: nowrap;
-}
-
-.assembly-rating-confirmation-footer {
-  align-items: center;
-  justify-content: space-between;
-}
-
-.assembly-rating-confirmation-footer > .ui-button {
-  margin-inline-start: auto;
-}
-
-.assembly-rating-allowance {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  color: var(--foreground);
-  font-size: var(--text-body);
-}
-
-.assembly-rating-allowance > :first-child {
-  flex-basis: 100%;
-  color: var(--muted-foreground);
-}
-
-.assembly-rating-confirmation-mark {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  inline-size: calc(var(--space-8) + var(--space-2));
-  aspect-ratio: 1;
-  border-radius: calc(2 * var(--radius));
-  background-color: var(--editorial);
-  color: var(--editorial-foreground);
-}
-
-.assembly-rating-confirmation-mark[data-kind="warning"] {
-  background-color: var(--warning);
-  color: var(--warning-foreground);
-}
-
-.assembly-rating-confirmation-mark svg {
-  inline-size: calc(var(--space-4) + var(--space-1));
-  block-size: calc(var(--space-4) + var(--space-1));
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .assembly-rating-confirmation-mark[data-ripple]::after {
-    position: absolute;
-    inset: 0;
-    border: 1.5px solid currentColor;
-    border-radius: inherit;
-    opacity: 0;
-    pointer-events: none;
-    content: "";
-    animation: assembly-rating-ripple calc(2 * var(--motion-duration-panel))
-      var(--motion-ease-out);
-  }
-
-  [data-assembly-rating-dialog][data-rating-feedback][data-ending-style],
-  .assembly-rating-control:has(> [data-rating-feedback])
-    > .ui-overlay[data-ending-style] {
-    transition: opacity
-      calc(2 * var(--motion-duration-panel) + var(--motion-duration-feedback))
-      linear;
-  }
-
-  [data-assembly-rating-dialog][data-rating-feedback][data-ending-style] {
-    scale: 1;
-  }
-}
-
-@keyframes assembly-rating-ripple {
-  from {
-    transform: scale(0.95);
-    opacity: 0.8;
-  }
-
-  to {
-    transform: scale(1.58);
-    opacity: 0;
-  }
 }
 
 .assembly-rating-icon {
@@ -210,6 +98,11 @@
     var(--type-editorial);
   margin-block-end: var(--space-1);
   overflow-wrap: anywhere;
+}
+
+.assembly-rating-layout
+  > .ui-dialog-description:has(+ .assembly-rating-choices > [data-single-use]) {
+  margin-block-end: 0;
 }
 
 @supports (text-box: trim-both cap text) {

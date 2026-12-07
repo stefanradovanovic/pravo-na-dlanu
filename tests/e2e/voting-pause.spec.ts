@@ -46,11 +46,11 @@ test("paused voting keeps the archived ranking without a reset or live connectio
   ).toBeVisible();
   await expect(page.getByRole("timer")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: /Оцени рад|Изреци опомену/ }),
+    page.getByRole("button", { name: /Додели бодове|Опомени/ }),
   ).toHaveCount(0);
   const ranking = page
     .getByRole("dialog", { name: "Поглед са седишта" })
-    .getByRole("button", { name: "Ранг-листа" });
+    .getByRole("button", { name: "Табела" });
   if (hasTouch) await ranking.tap();
   else await ranking.click();
   await expect(page.getByText(/Архива гласања/)).toBeVisible();

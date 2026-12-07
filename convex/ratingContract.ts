@@ -79,6 +79,20 @@ export type RatingRequest = RatingTarget &
     | { operation: "write"; score: RatingChoice | null; challenge?: string }
   );
 
+export type RatingBoardRequest = {
+  operation: "board";
+  credential: string;
+};
+
+export type RatingBoard = {
+  endsAt: number | null;
+  grades: { score: number; memberId: string }[];
+};
+
+export type RatingBoardResponse =
+  | ({ status: "ok"; now: number } & RatingBoard)
+  | { status: "invalid" | "unavailable" };
+
 export type RatingResponse =
   | {
       status: "ok";

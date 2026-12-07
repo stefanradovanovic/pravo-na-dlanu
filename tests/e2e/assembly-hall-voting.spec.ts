@@ -46,7 +46,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await page.clock.install({ time: new Date(now) });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.routeWebSocket("**/api/assembly-live", () => {});
-  await page.routeWebSocket("ws://127.0.0.1:3211/api/*/sync", (socket) => {
+  await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:321[01]\/api\/[^/]+\/sync$/, (socket) => {
     let version = { querySet: 0, ts: "AAAAAAAAAAA=", identity: 0 };
     let timestamp = 0;
     socket.onMessage((message) => {
@@ -127,14 +127,21 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   const cards = hall.getByRole("list", { name: "Кандидати у анкети" });
   await expect(cards.getByText("Бојан · Гласова: 5")).toBeAttached();
   const rankingButton = hall.getByRole("button", {
-    name: "Ранг-листа",
+    name: "Табела",
     exact: true,
   });
   await rankingButton.press("Space");
   const ranking = page.getByRole("dialog", {
-    name: "Ранг-листа централног хола",
+    name: "Табела централног хола",
   });
-  const cells = ranking.locator("tbody td");
+  const cells = ranking.locator("tbody tr > *");
+  const candidate = ranking.getByRole("row", { name: `3 ${deputy.name} 2` });
+  await expect(candidate).toHaveAttribute("data-ranking-place", "3");
+  await expect(candidate.locator("img")).toHaveAttribute("src", `/assembly/portraits/${deputy.id}.jpg`);
+  await expect(candidate.getByRole("link", { name: deputy.name })).toHaveAttribute("href", `${assembly}#sala-3d-poslanik-${deputy.id}`);
+  const tiedColors = await ranking.locator('tr[data-ranking-place="1"]').evaluateAll((rows) => rows.map((row) => getComputedStyle(row).backgroundColor));
+  expect(tiedColors).toHaveLength(2);
+  expect(tiedColors[0]).toBe(tiedColors[1]);
   await expect(cells).toHaveText([
     "1",
     "Бојан",
@@ -239,10 +246,10 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await expect(scene).toHaveAccessibleDescription(openNotice);
 
   await chamber
-    .getByRole("button", { name: "Ранг-листа", exact: true })
+    .getByRole("button", { name: "Табела", exact: true })
     .press("Space");
   const assemblyRanking = page.getByRole("dialog", {
-    name: "Ранг-листа",
+    name: "Табела",
     exact: true,
   });
   const weekly = assemblyRanking.getByRole("tabpanel", { name: "Ова недеља" });
@@ -256,7 +263,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
     "12",
   ]);
   await expect(
-    assemblyRanking.getByRole("table", { name: "Ранг-листа по нето поенима" }),
+    assemblyRanking.getByRole("table", { name: "Табела по нето поенима" }),
   ).toBeVisible();
   await expect(assemblyRanking.getByText("Бојан", { exact: true })).toHaveCount(
     0,

@@ -3,6 +3,43 @@ import { dismissVotingNotice } from "./voting-notice";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
+test("the chamber navigation keeps the same controls while the scene loads", async ({
+  page,
+}) => {
+  let loadArtwork!: () => void;
+  const artworkLoading = new Promise<void>((resolve) => {
+    loadArtwork = resolve;
+  });
+  await page.route("**/assembly/card-portraits.webp", async (route) => {
+    await artworkLoading;
+    await route.continue();
+  });
+
+  await page.goto("/institucije/skupstina#sala-3d", {
+    waitUntil: "domcontentloaded",
+  });
+  const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
+  const nav = chamber.getByRole("navigation", { name: "Навигација у сали" });
+  const search = nav.getByRole("button", { name: "Претрага" });
+  const walk = nav.getByRole("button", { name: "Шетња" });
+  const labels = ["Назад", "Претрага", "Оцене", "Табела", "Шетња", "Донирај"];
+  try {
+    await expect(chamber.getByText("Учитавање погледа…")).toBeVisible();
+    await expect(nav.getByRole("button")).toHaveText(labels);
+    await expect(nav).toHaveCSS("column-gap", "2px");
+    await expect(search).toBeDisabled();
+    await expect(walk).toBeDisabled();
+    await expect(
+      nav.getByRole("button", { name: "Назад на мапу" }),
+    ).toBeEnabled();
+  } finally {
+    loadArtwork();
+  }
+  await expect(search).toBeEnabled({ timeout: 30_000 });
+  await expect(walk).toBeEnabled();
+  await expect(nav.getByRole("button")).toHaveText(labels);
+});
+
 test("the central hall and Assembly share a walk-through doorway", async ({
   page,
 }, testInfo) => {
@@ -18,10 +55,10 @@ test("the central hall and Assembly share a walk-through doorway", async ({
   await page.goto("/institucije/skupstina#centralni-hol");
   const hall = page.getByRole("dialog", { name: "Централни хол", exact: true });
   const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
-  const ranking = hall.getByRole("button", { name: "Ранг-листа", exact: true });
+  const ranking = hall.getByRole("button", { name: "Табела", exact: true });
   await ranking.press("Space");
   const hallRanking = page.getByRole("dialog", {
-    name: "Ранг-листа централног хола",
+    name: "Табела централног хола",
   });
   await expect(
     hallRanking.getByRole("cell", { name: "Још нема гласова." }),

@@ -25,9 +25,11 @@ import {
   type RatingKind,
 } from "../../../../convex/ratingContract";
 import { CardRatingActions, PausedVotingNotice } from "./member-rating";
+import type { Member } from "./member-map";
+import { PersonalRatingBoard } from "./personal-rating-board";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
-import { isHallView } from "./use-chamber-view";
+import { deputyCameraHref, isHallView } from "./use-chamber-view";
 import {
   hallAnnouncement,
   hallClosedAnnouncement,
@@ -46,10 +48,11 @@ import { hallVoteAction } from "../../../../convex/hallPollContract";
 import { Turnstile } from "./turnstile";
 import { SeatSearch } from "./seat-search";
 import { RatingRanking } from "./rang-lista/rating-ranking";
+import { RankingPortrait } from "./rang-lista/ranking-portrait";
+import { StandingsTable } from "./rang-lista/standings-table";
 import {
   topDeputiesMessage,
   topRankedDeputies,
-  type RankingMember,
 } from "./deputy-ranking";
 import { useAssemblySnapshot } from "./use-assembly-snapshot";
 import { useVotingWeek } from "./use-voting-week";
@@ -67,13 +70,6 @@ import {
 import { SupportBanner } from "@/components/support-banner";
 import { ProjectSupport } from "@/components/project-support";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { Tooltip, TooltipContent } from "@/components/ui/tooltip";
 import {
   Dialog,
@@ -81,6 +77,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import type {
   CardHint,
@@ -142,6 +139,25 @@ function readHallPreviewVote() {
     }
   );
 }
+
+function recordHallPreviewVote(
+  candidateId: string,
+  counts: HallPreviewVote["counts"] | undefined,
+) {
+  const vote: HallPreviewVote = {
+    candidateId,
+    expiresAt: Date.now() + hallPreviewLockMs,
+    counts: { ...counts, [candidateId]: (counts?.[candidateId] ?? 0) + 1 },
+  };
+  lastHallPreviewVote = vote;
+  try {
+    sessionStorage.setItem(hallPreviewStorageKey, JSON.stringify(vote));
+  } catch {
+    // The preview still locks voting for this page.
+  }
+  return vote;
+}
+
 const lookPerPixel = 0.004;
 const hallSwipeIntentPx = 8;
 const hallSwipeDistancePx = 48;
@@ -253,7 +269,7 @@ export function SeatView({
   seat: SeatViewSelection;
   rows: number[][];
   occupants: ChamberOccupant[];
-  members: RankingMember[];
+  members: Pick<Member, "id" | "name" | "photoUrl">[];
   term: number;
   onClose: () => void;
   onVisit: (card: ChamberOccupant, animateEntry: boolean) => void;
@@ -300,9 +316,10 @@ export function SeatView({
       : (hallPoll?.question ??
         (hallPoll === null ? hallClosedAnnouncement : hallAnnouncement));
   const hallResults = hallPollCandidates(occupants, hallPoll).map(
-    ({ id, name }) => ({
+    ({ id, name, deputy }) => ({
       id,
       name,
+      portraitId: deputy?.id,
       votes: hallVoting.voteCounts?.[id] ?? hallVoteCounts?.[id] ?? 0,
     }),
   );
@@ -409,7 +426,7 @@ export function SeatView({
   const [rankingOpen, setRankingOpen] = useState(false);
   const hallRanking = inHall ? rankHallCandidates(hallResults) : [];
   const hallRankingMessage = hallVoting.unavailable
-    ? "Ранг-листа није доступна."
+    ? "Табела није доступна."
     : liveHall && hallVoting.poll === undefined
       ? "Учитавање…"
       : "Још нема гласова.";
@@ -467,23 +484,7 @@ export function SeatView({
     if (!hallVotePreview || hallVoteLocked) return;
     const candidateId = engine.current?.previewHallVote();
     if (!candidateId) return;
-    lastHallPreviewVote = {
-      candidateId,
-      expiresAt: Date.now() + hallPreviewLockMs,
-      counts: {
-        ...hallVoteCounts,
-        [candidateId]: (hallVoteCounts?.[candidateId] ?? 0) + 1,
-      },
-    };
-    try {
-      sessionStorage.setItem(
-        hallPreviewStorageKey,
-        JSON.stringify(lastHallPreviewVote),
-      );
-    } catch {
-      // The preview still locks voting for this page.
-    }
-    setHallPreviewVote(lastHallPreviewVote);
+    setHallPreviewVote(recordHallPreviewVote(candidateId, hallVoteCounts));
   }
 
   function visitCard(card: ChamberOccupant, animate: boolean) {
@@ -494,6 +495,26 @@ export function SeatView({
     }
     if (walking) leaveWalking("seated");
     onVisit(card, animate);
+  }
+
+  function rankedName(id: string, name: string) {
+    const occupant = occupants.find((card) => card.id === id);
+    return (
+      <a
+        className="text-link underline"
+        href={deputyCameraHref(id)}
+        onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+            return;
+          setRankingOpen(false);
+          if (!occupant) return;
+          event.preventDefault();
+          visitCard(occupant, true);
+        }}
+      >
+        {name}
+      </a>
+    );
   }
 
   function visitSceneCard(
@@ -1186,7 +1207,7 @@ export function SeatView({
             className="sr-only"
           >
             <p>
-              Притисните 1 за приближавање бројача или 2 за ранг-листу.
+              Притисните 1 за приближавање бројача или 2 за табелу.
               Поновите тастер за повратак.
             </p>
             {topDeputies?.length ? (
@@ -1239,76 +1260,78 @@ export function SeatView({
                 />
               }
             >
-              <ArrowLeft aria-hidden="true" />{" "}
-              <span className="assembly-nav-label">Назад</span>
+              <ArrowLeft aria-hidden="true" />
+              <span>Назад</span>
             </DialogClose>
-            {state === "ready" && (
-              <SeatSearch occupants={occupants} onVisit={visitCard} />
+            {state !== "unavailable" && (
+              <SeatSearch
+                occupants={occupants}
+                onVisit={visitCard}
+                disabled={state !== "ready"}
+              />
             )}
-            <Sheet open={rankingOpen} onOpenChange={setRankingOpen}>
-              <SheetTrigger render={<Button size="sm" variant="outline" />}>
-                <ListOrdered /> Ранг-листа
-              </SheetTrigger>
-              <SheetContent
-                side="left"
-                className="assembly-seat-ranking"
+            {!inHall && <PersonalRatingBoard members={members} chamber />}
+            <Dialog open={rankingOpen} onOpenChange={setRankingOpen}>
+              <DialogTrigger render={<Button size="sm" variant="outline" />}>
+                <ListOrdered aria-hidden="true" />
+                <span>Табела</span>
+              </DialogTrigger>
+              <DialogContent
+                className="assembly-standings-dialog assembly-seat-ranking"
                 initialFocus="content"
               >
                 {inHall ? (
                   <>
-                    <SheetTitle>Ранг-листа централног хола</SheetTitle>
-                    <div className="assembly-ranking-scroll">
-                      <table className="assembly-ranking">
-                        <thead>
-                          <tr>
-                            <th scope="col">Место</th>
-                            <th scope="col">Учесник</th>
-                            <th scope="col" aria-sort="descending">Гласови</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {hallRanking.length > 0 ? (
-                            hallRanking.map(({ id, name, place, votes }) => (
-                              <tr key={id}>
-                                <td>{ratingNumber.format(place)}</td>
-                                <td>{name}</td>
-                                <td>{ratingNumber.format(votes)}</td>
-                              </tr>
-                            ))
-                          ) : (
-                            <tr>
-                              <td colSpan={3}>{hallRankingMessage}</td>
+                    <DialogTitle>Табела централног хола</DialogTitle>
+                    <StandingsTable label="Табела по гласовима">
+                      <thead>
+                        <tr>
+                          <th scope="col">
+                            <span className="sr-only">Место</span>
+                          </th>
+                          <th scope="col">
+                            <span className="sr-only">Учесник</span>
+                          </th>
+                          <th scope="col" aria-sort="descending">Гласови</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {hallRanking.length > 0 ? (
+                          hallRanking.map(({ id, name, place, votes, portraitId }) => (
+                            <tr key={id} data-ranking-place={place <= 3 ? place : undefined}>
+                              <td>{ratingNumber.format(place)}</td>
+                              <th scope="row">
+                                <span className="assembly-ranking-person">
+                                  <RankingPortrait id={portraitId} />
+                                  {portraitId ? rankedName(portraitId, name) : name}
+                                </span>
+                              </th>
+                              <td>{ratingNumber.format(votes)}</td>
                             </tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={3}>{hallRankingMessage}</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </StandingsTable>
                   </>
                 ) : (
                   <RatingRanking
                     term={term}
                     members={members}
-                    heading={<SheetTitle>Ранг-листа</SheetTitle>}
-                    renderName={(id, name) => {
-                      const occupant = occupants.find((card) => card.id === id);
-                      if (!occupant || state !== "ready") return name;
-                      return (
-                        <SheetClose
-                          className="text-link text-start"
-                          onClick={() => visitCard(occupant, true)}
-                        >
-                          {name}
-                        </SheetClose>
-                      );
-                    }}
+                    heading={<DialogTitle>Табела</DialogTitle>}
+                    renderName={rankedName}
                   />
                 )}
-              </SheetContent>
-            </Sheet>
-            {state === "ready" && (
+              </DialogContent>
+            </Dialog>
+            {state !== "unavailable" && (
               <Button
                 size="sm"
                 variant={walking ? "default" : "outline"}
+                disabled={state !== "ready"}
                 aria-label="Шетња"
                 aria-pressed={walking}
                 onClick={(event) => {
@@ -1334,8 +1357,8 @@ export function SeatView({
                   }
                 }}
               >
-                <Footprints aria-hidden="true" />{" "}
-                <span className="assembly-nav-label">Шетња</span>
+                <Footprints aria-hidden="true" />
+                <span>Шетња</span>
               </Button>
             )}
             <ProjectSupport labeled />

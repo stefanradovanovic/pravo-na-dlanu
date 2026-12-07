@@ -13,6 +13,7 @@ import {
   changeSchedule,
   changeSiteLimit,
   privateRating,
+  privateRatingBoard,
   snapshotRows,
   saveRating,
 } from "../convex/ratings";
@@ -114,6 +115,7 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
   const closures: number[] = [];
   const args = { ...target, credentialHash: guest.credentialHash };
   type Read = typeof internal.ratings.privateRating;
+  type Board = typeof internal.ratings.privateRatingBoard;
   type Rank = typeof internal.ratings.snapshotRows;
   type Write = typeof internal.ratings.saveRating;
   // Call the registered handlers with the test clock and indexed fixture rows.
@@ -121,6 +123,10 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
     ctx: object,
     args: FunctionArgs<Read>,
   ) => Promise<FunctionReturnType<Read>>;
+  const readBoard = Reflect.get(privateRatingBoard, "_handler") as (
+    ctx: object,
+    args: FunctionArgs<Board>,
+  ) => Promise<FunctionReturnType<Board>>;
   const writeRating = Reflect.get(saveRating, "_handler") as (
     ctx: object,
     args: FunctionArgs<Write>,
@@ -133,6 +139,8 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
     readRanking(ctx, { term: target.term, weekStart: startsAt, archived: false });
   return {
     closures,
+    board: (credentialHash = guest.credentialHash) =>
+      readBoard(ctx, { credentialHash, now: Date.now() }),
     change: (revision: number, start: number, end: number, paused = false) =>
       Reflect.get(changeSchedule, "_handler")(ctx, {
         ...schedule,
@@ -454,16 +462,20 @@ test("Sunday accepts repeat grades through midnight and Monday starts a new ball
 test("grades are consumed once per browser and reset in the next voting round", async (t) => {
   let clock = Date.parse("2026-12-07T18:00:00Z");
   t.mock.method(Date, "now", () => clock);
-  const { change, submit, read } = ratingHandlers({
+  const { board, change, submit, read } = ratingHandlers({
     ratingGuests: [guest, { _id: "other", credentialHash: "other" }],
   });
   const [first, ...others] = directory.members;
   const differentDeputy = others[11].id;
+  assert.deepEqual((await board()).grades, []);
   assert.equal((await submit(first.id, 12)).status, "ok");
   assert.equal((await submit(first.id, 5)).status, "cooldown");
   assert.equal((await submit(first.id, 5, "other")).status, "network-cooldown");
-  assert.equal((await submit(differentDeputy, 12, "other")).status, "ok");
-  const reused = await submit(others[0].id, 12, "credential", "moved");
+  assert.equal(
+    (await submit(differentDeputy, 12, "other", "other-network")).status,
+    "ok",
+  );
+  const reused = await submit(others[0].id, 12);
   assert.equal(reused.status, "score-used");
   if (reused.status === "score-used") {
     assert.equal(reused.allowance.vote, 11);
@@ -474,20 +486,32 @@ test("grades are consumed once per browser and reset in the next voting round", 
     assert.equal((await submit(id, "warning")).status, "ok");
   assert.equal((await submit(others[4].id, "warning")).status, "daily-limit");
   assert.deepEqual((await read({ now: clock })).allowance.usedScores, [12]);
+  assert.deepEqual((await board()).grades, [{ score: 12, memberId: first.id }]);
+  assert.deepEqual((await board("other")).grades, [{ score: 12, memberId: differentDeputy }]);
+  assert.deepEqual((await board("unknown")).grades, []);
 
-  for (const [index, { id }] of others.slice(0, 11).entries())
-    assert.equal((await submit(id, index + 1, "credential", "moved")).status, "ok");
+  for (const [index, { id }] of others.slice(0, 11).entries()) {
+    const score = index + 1;
+    assert.equal((await submit(id, score)).status, "ok", `Grade ${score}`);
+  }
   const spent = (await read({ now: clock })).allowance;
   assert.equal(spent.vote, 0);
   assert.equal(spent.warning, 0);
   assert.deepEqual(spent.usedScores, [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   assert.equal((await submit(others[12].id, 12)).status, "daily-limit");
+  const grades = [
+    { score: 12, memberId: first.id },
+    ...others.slice(0, 11).map(({ id }, index) => ({ score: index + 1, memberId: id })),
+  ];
+  assert.deepEqual((await board()).grades, grades);
 
   await change(1, 1080, 1230);
   assert.deepEqual((await read({ now: clock })).allowance.usedScores, spent.usedScores);
+  assert.deepEqual(await board(), { endsAt: clock + 90 * 60_000, grades });
   await change(2, 1260, 1320);
   clock += 2 * hour;
   assert.deepEqual((await read({ now: clock })).allowance.usedScores, []);
+  assert.deepEqual((await board()).grades, []);
   assert.equal((await submit(first.id, 12)).status, "ok");
   assert.equal((await submit(first.id, "warning")).status, "ok");
 });

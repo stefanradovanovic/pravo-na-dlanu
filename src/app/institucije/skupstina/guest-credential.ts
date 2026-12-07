@@ -1,8 +1,8 @@
-const storageKey = "assembly-rating-guest";
+export const guestCredentialKey = "assembly-rating-guest";
 
 export function readCredential() {
   try {
-    return localStorage.getItem(storageKey);
+    return localStorage.getItem(guestCredentialKey);
   } catch {
     return null;
   }
@@ -13,10 +13,10 @@ export async function guestCredential() {
     const existing = readCredential();
     if (existing) return existing;
     const credential = crypto.randomUUID();
-    localStorage.setItem(storageKey, credential);
+    localStorage.setItem(guestCredentialKey, credential);
     return credential;
   }
   return navigator.locks
-    ? navigator.locks.request(storageKey, remember)
+    ? navigator.locks.request(guestCredentialKey, remember)
     : remember();
 }

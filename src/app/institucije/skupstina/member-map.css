@@ -322,21 +322,52 @@
 .assembly-seat-nav {
   display: grid;
   grid-auto-flow: column;
-  max-inline-size: 100%;
+  grid-auto-columns: minmax(0, 1fr);
+  inline-size: min(94%, 21.5rem);
+  gap: var(--space-2) calc(var(--space-1) / 2);
+  padding: calc(var(--space-1) / 4) var(--space-2);
   pointer-events: auto;
-  justify-content: center;
-  gap: var(--space-2) var(--space-1);
+  color: var(--brand);
+  background: var(--card);
+  border-radius: var(--radius);
+  outline: 1px solid var(--brand);
+  outline-offset: -1px;
+  box-shadow: 0 var(--space-1) var(--space-2) #0002;
 }
-.assembly-seat-nav > .ui-button-primary {
-  --seat-hover-background: var(--card);
-  --seat-hover-foreground: var(--brand);
+.assembly-seat-nav > .ui-button {
+  position: relative;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: var(--control-height);
+  gap: calc(var(--space-1) / 2);
+  padding: calc(var(--space-1) / 2) 0;
+  font-size: var(--text-caption);
+  line-height: 1.2;
+  color: inherit;
+  background: transparent;
+  border-color: transparent;
 }
-:is(.assembly-seat-nav, .assembly-card-actions) > .ui-button:focus-visible {
+.assembly-seat-nav > .ui-button::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+}
+.assembly-seat-nav > .ui-button:is([aria-pressed="true"], [aria-expanded="true"], [data-open]) {
+  font-weight: 650;
+}
+.assembly-seat-nav > .ui-button:focus-visible {
+  outline-color: var(--ring);
+  outline-offset: -2px;
+}
+.assembly-card-actions > .ui-button:focus-visible {
   background: var(--seat-hover-background, var(--brand));
   border-color: var(--brand);
   color: var(--seat-hover-foreground, var(--brand-foreground));
 }
 @media (hover: hover) and (pointer: fine) {
+  .assembly-seat-nav > .ui-button:hover:not(:disabled) {
+    color: black;
+  }
   .assembly-card-actions > .ui-button:not(.ui-button-outline, .ui-button-primary):hover {
     background: var(--seat-hover-background, var(--brand));
     border-color: var(--brand);
@@ -346,39 +377,29 @@
 .assembly-seat-search {
   order: 1;
   grid-column: 1 / -1;
+  min-inline-size: 0;
   text-align: start;
   color: var(--foreground);
 }
 .assembly-seat-nav:has(.assembly-seat-search) {
   grid-auto-flow: row;
-  grid-template-columns: repeat(5, auto);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.assembly-seat-nav:has(.assembly-seat-search):has(> [data-assembly-board-trigger]) {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .assembly-seat-ranking {
-  inline-size: min(max(28rem, 60%), calc(100% - var(--space-4)));
-  block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(50rem, calc(100dvw - 2 * var(--space-3)));
+  max-block-size: calc(100dvh - 2 * var(--space-3));
   text-align: start;
 }
-@media (any-pointer: fine) {
-  .assembly-seat-ranking {
-    inline-size: fit-content;
-    max-inline-size: 50%;
-  }
+.assembly-seat-ranking:has(.assembly-ranking-views) {
+  block-size: min(44rem, calc(100dvh - 2 * var(--space-3)));
 }
-@media (max-width: 48rem), (hover: none) and (pointer: coarse) {
-  .assembly-seat-ranking {
-    inline-size: 100%;
-    max-inline-size: none;
-    padding-block: max(var(--space-6), env(safe-area-inset-top))
-      max(var(--space-6), env(safe-area-inset-bottom));
-    padding-inline: max(var(--space-6), env(safe-area-inset-left))
-      max(var(--space-6), env(safe-area-inset-right));
-    border-radius: 0;
-  }
-
-  .assembly-seat-ranking .ui-dialog-close {
-    inset-block-start: max(var(--space-3), env(safe-area-inset-top));
-    inset-inline-end: max(var(--space-3), env(safe-area-inset-right));
-  }
+.assembly-seat-ranking .ui-dialog-title {
+  padding-inline-end: var(--control-height);
 }
 .assembly-walk-controls,
 .assembly-seat-view-footer {
@@ -654,9 +675,6 @@
   .assembly-seat-view:has(.assembly-seat-size-toggle[aria-expanded="true"])
     .assembly-seat-nav {
     align-self: flex-end;
-    & > .ui-button:not([data-support-trigger], :has(.assembly-nav-label)) > svg {
-      display: none;
-    }
   }
   .assembly-seat-artwork:has(> [aria-expanded="true"]) {
     position: fixed;
@@ -676,42 +694,10 @@
     gap: var(--space-2);
   }
   .assembly-seat-nav {
-    display: flex;
-    flex-wrap: wrap;
-    inline-size: 100%;
-    gap: var(--space-2);
+    padding-inline: var(--space-1);
   }
   .assembly-seat-nav > .ui-button {
-    position: relative;
-    min-height: calc(var(--control-height) - var(--space-2));
-    padding: var(--space-1);
-    gap: var(--space-1);
-    font-size: var(--text-caption);
-  }
-  /* Extend the touch target into the gap without enlarging the visible button. */
-  .assembly-seat-nav > .ui-button::after {
-    content: "";
-    position: absolute;
-    inset: calc(-1 * var(--space-1) - 1px);
-  }
-  .assembly-seat-nav > .ui-button:has(.assembly-nav-label) {
-    inline-size: calc(var(--control-height) - var(--space-2));
-    aspect-ratio: 1;
-  }
-  .assembly-seat-nav .assembly-nav-label {
-    display: none;
-  }
-  .assembly-seat-nav > .ui-button:not(:has(.assembly-nav-label)) {
-    flex: 1 0 auto;
-  }
-  .assembly-seat-search {
-    flex: 0 0 100%;
-    min-inline-size: 0;
-  }
-}
-@media (max-width: 22rem) {
-  .assembly-seat-nav > .ui-button:not([data-support-trigger], :has(.assembly-nav-label)) > svg {
-    display: none;
+    font-size: calc(var(--text-caption) - 1px);
   }
 }
 .assembly-seat-view .ui-button {

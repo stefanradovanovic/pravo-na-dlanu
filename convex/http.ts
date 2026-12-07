@@ -6,6 +6,8 @@ import {
   assemblyRatingPath,
   assemblyVotingPaused,
   isRatingScore,
+  type RatingBoardRequest,
+  type RatingBoardResponse,
   type RatingRequest,
   type RatingResponse,
 } from "./ratingContract";
@@ -41,7 +43,10 @@ function cors(origin: string) {
   };
 }
 
-function respond(origin: string, response: RatingResponse) {
+function respond(
+  origin: string,
+  response: RatingResponse | RatingBoardResponse,
+) {
   const statuses = {
     ok: 200,
     cooldown: 429,
@@ -90,7 +95,9 @@ function respond(origin: string, response: RatingResponse) {
   });
 }
 
-function parseRequest(value: unknown): RatingRequest | null {
+function parseRequest(
+  value: unknown,
+): RatingRequest | RatingBoardRequest | null {
   if (!value || typeof value !== "object") return null;
   const {
     term,
@@ -101,12 +108,13 @@ function parseRequest(value: unknown): RatingRequest | null {
     challenge,
     cooldownFor,
   } = value as Record<string, unknown>;
+  if (typeof credential !== "string" || !credentialPattern.test(credential))
+    return null;
+  if (operation === "board") return { operation, credential };
   if (
     typeof term !== "number" ||
     typeof memberId !== "string" ||
-    !isCurrentDeputy(term, memberId) ||
-    typeof credential !== "string" ||
-    !credentialPattern.test(credential)
+    !isCurrentDeputy(term, memberId)
   )
     return null;
   if (operation === "read") {
@@ -491,11 +499,20 @@ http.route({
     }
 
     try {
+      const credentialHash = await hash(input.credential);
+      if (input.operation === "board") {
+        const now = Date.now();
+        const board = await ctx.runQuery(internal.ratings.privateRatingBoard, {
+          credentialHash,
+          now,
+        });
+        return respond(origin, { status: "ok", now, ...board });
+      }
       const secret = process.env.TURNSTILE_SECRET_KEY;
       const target = {
         term: input.term,
         memberId: input.memberId,
-        credentialHash: await hash(input.credential),
+        credentialHash,
       };
       const networkKey = await ratingNetworkKey(ctx, request, origin, secret);
       if (!networkKey) return respond(origin, { status: "unavailable" });

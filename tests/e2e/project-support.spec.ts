@@ -141,6 +141,8 @@ test("mobile chamber controls stay in one row while search opens below", async (
   await search.click();
   const input = nav.getByRole("combobox");
   await expect(input).toBeVisible();
+  const board = nav.getByRole("button", { name: "Моје оцене" });
+  const hasBoard = await board.isVisible();
   const buttons = await nav.locator(":scope > button").evaluateAll((items) =>
     items.map((item) => {
       const { width, height, top, bottom } = item.getBoundingClientRect();
@@ -153,18 +155,31 @@ test("mobile chamber controls stay in one row while search opens below", async (
               ?.closest("button") === item,
         ),
       );
-      return { width, height, top, bottom, hitTarget };
+      const icon = item.querySelector("svg")?.getBoundingClientRect();
+      const label = item.querySelector("span")?.getBoundingClientRect();
+      return {
+        name: item.getAttribute("aria-label"),
+        width,
+        height,
+        top,
+        bottom,
+        hitTarget,
+        stacked: icon && label && icon.bottom < label.top,
+      };
     }),
   );
-  expect(buttons).toHaveLength(5);
-  await expect(nav.locator(":scope > button").nth(2)).toHaveAccessibleName("Ранг-листа");
-  await expect(nav.locator(":scope > button").nth(3)).toHaveAccessibleName("Шетња");
-  for (const button of buttons) expect(button.top).toBe(buttons[0].top);
-  for (const button of [buttons[0], buttons[1], buttons[3]]) {
-    expect(button.width).toBe(button.height);
-    expect(button.hitTarget).toBe(true);
+  expect(buttons).toHaveLength(hasBoard ? 6 : 5);
+  await expect(nav.getByRole("button", { name: "Табела", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Шетња", exact: true })).toBeVisible();
+  const middle = (button: (typeof buttons)[number]) => button.top + button.height / 2;
+  for (const button of buttons) expect(middle(button)).toBeCloseTo(middle(buttons[0]), 0);
+  for (const button of buttons) {
+    expect(button.width).toBeGreaterThanOrEqual(44);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    expect(button.stacked).toBe(true);
+    expect(button.hitTarget, button.name ?? "Unnamed navigation button").toBe(true);
   }
-  expect((await input.boundingBox())!.y).toBeGreaterThan(buttons[0].bottom);
+  expect((await input.boundingBox())!.y).toBeGreaterThan(Math.max(...buttons.map(({ bottom }) => bottom)));
   await input.press("Escape");
   await nav.getByRole("button", { name: "Назад на мапу" }).click();
   await expect(nav).toBeHidden();

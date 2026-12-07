@@ -17,6 +17,7 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CardRatings } from "./card-ratings";
 import { MemberRating } from "./member-rating";
+import { PersonalRatingBoard } from "./personal-rating-board";
 import { DeputyCardArt } from "./deputy-card-art";
 import { balconyGuest, type DeputyCard } from "./deputy-card";
 import { SeatView } from "./seat-view";
@@ -614,9 +615,27 @@ export function MemberMap({
       animateEntry: false,
     };
   }, [speaker]);
+  const getDeputySeat = useCallback(
+    (id: string) => {
+      const deputy = occupants.find((card) => card.id === id);
+      const map = mapRef.current;
+      if (!deputy || !map) return null;
+      const trigger = mapBodyRef.current?.querySelector<HTMLInputElement>(
+        `.member-seat input[value="${CSS.escape(id)}"]:enabled`,
+      );
+      return {
+        ...deputy.seat,
+        memberId: id,
+        trigger: trigger ?? map,
+        animateEntry: false,
+      };
+    },
+    [occupants],
+  );
   const { view, open, close } = useChamberView(
     enableSeatView || Boolean(openChamberRef),
     getDefaultSeat,
+    getDeputySeat,
   );
 
   useEffect(() => {
@@ -1045,7 +1064,9 @@ export function MemberMap({
             !event.defaultPrevented &&
             !(
               event.target instanceof Element &&
-              event.target.closest("[data-assembly-rating-dialog]")
+              event.target.closest(
+                "[data-assembly-rating-dialog], [data-assembly-board-dialog]",
+              )
             )
           ) {
             event.preventDefault();
@@ -1090,8 +1111,9 @@ export function MemberMap({
                 })}
                 href="/institucije/skupstina/rang-lista"
               >
-                Ранг-листа
+                Табела
               </Link>
+              {enableSeatView && <PersonalRatingBoard members={members} />}
             </div>
             {controls}
           </div>

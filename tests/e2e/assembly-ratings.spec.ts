@@ -88,8 +88,8 @@ async function selectDeputy(page: Page, deputy = defaultDeputy) {
 
 async function openRating(page: Page, deputy = defaultDeputy) {
   await selectDeputy(page, deputy);
-  await page.getByRole("button", { name: "Оцените рад" }).click();
-  const dialog = page.getByRole("dialog", { name: "Оцена рада", exact: true });
+  await page.getByRole("button", { name: "Додели бодове" }).click();
+  const dialog = page.getByRole("dialog", { name: "Додели бодове", exact: true });
   await expect(dialog).toHaveAccessibleDescription(deputy.name);
   return dialog;
 }
@@ -172,13 +172,13 @@ test("the ranking column headings stay visible while rows scroll", async ({
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(assemblyPath + "/rang-lista");
-  await checkHeader(page.getByRole("region", { name: "Табела ранг-листе" }));
+  await checkHeader(page.getByRole("region", { name: "Табела резултата" }));
 
   await page.goto(assemblyPath + "#mapa-poslanika");
   await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
-  await page.getByRole("button", { name: "Ранг-листа", exact: true }).click();
-  const panel = page.getByRole("dialog", { name: "Ранг-листа", exact: true });
-  await checkHeader(panel.getByRole("region", { name: "Табела ранг-листе" }));
+  await page.getByRole("button", { name: "Табела", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Табела", exact: true });
+  await checkHeader(panel.getByRole("region", { name: "Табела резултата" }));
 });
 
 test("ratings and warnings have separate 24-hour cooldowns capped at the weekly reset", async ({
@@ -343,7 +343,7 @@ test("ratings and warnings have separate 24-hour cooldowns capped at the weekly 
       exact: true,
     });
     await seatView
-      .getByRole("button", { name: "Изреци опомену", exact: true })
+      .getByRole("button", { name: "Опомени", exact: true })
       .click({ timeout: 10_000 });
     const warningDialog = page.getByRole("dialog", {
       name: "Опомена за посланика",
@@ -464,10 +464,10 @@ test("the outlined rating squares are discoverable and arrows move focus without
   await expect(next).toBeFocused();
   await next.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("button", { name: "Оцените рад" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Додели бодове" })).toBeFocused();
 });
 
-test("choosing a score shows confirmation before the save completes and rolls back on failure", async ({
+test("choosing a score closes the picker on success and allows retry on failure", async ({
   page,
   hasTouch,
 }) => {
@@ -485,13 +485,29 @@ test("choosing a score shows confirmation before the save completes and rolls ba
       submittedScores.push(request.score);
       if (submittedScores.length === 1) {
         await releaseWrite.promise;
-        return route.fulfill({ status: 503, json: { status: "unavailable" } });
+        return route.fulfill({
+          status: 503,
+          headers: { "Access-Control-Allow-Origin": "*" },
+          json: { status: "unavailable" },
+        });
       }
     }
     return route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
       json: {
         status: "ok",
-        rating: { registered: true, score: null, nextVoteAt: null },
+        rating: {
+          registered: true,
+          score: null,
+          nextVoteAt: null,
+          nextWarningAt: null,
+        },
+        allowance: {
+          vote: request.operation === "write" ? 9 : 10,
+          warning: 5,
+          full: false,
+          resetsAt: Date.now() + 60_000,
+        },
       },
     });
   });
@@ -507,8 +523,9 @@ test("choosing a score shows confirmation before the save completes and rolls ba
     name: "Глас је забележен",
   });
   try {
-    await expect(confirmation).toBeVisible({ timeout: 2_000 });
-    await expect(score).toBeHidden();
+    await expect(dialog.getByRole("status")).toHaveText("Чување оцене…");
+    await expect(score).toBeDisabled();
+    await expect(confirmation).toHaveCount(0);
   } finally {
     releaseWrite.resolve();
   }
@@ -517,7 +534,8 @@ test("choosing a score shows confirmation before the save completes and rolls ba
   await expect(confirmation).toBeHidden();
   await expect(score).toBeEnabled();
   await selectScore();
-  await expect(page.locator('[data-rating-feedback="saved"]')).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(confirmation).toHaveCount(0);
   expect(submittedScores).toEqual([0, 0]);
 });
 
@@ -539,11 +557,11 @@ test("homepage, Assembly and ranking share live vote totals", async ({
   await rankingPage.goto(assemblyPath);
   await rankingPage
     .getByRole("region", { name: "Распоред у Великој сали" })
-    .getByRole("link", { name: "Ранг-листа", exact: true })
+    .getByRole("link", { name: "Табела", exact: true })
     .click();
   await expect(rankingPage).toHaveURL(`${assemblyPath}/rang-lista`);
   const ranking = rankingPage.getByRole("table", {
-    name: "Ранг-листа по нето поенима",
+    name: "Табела по нето поенима",
   });
   await expect(ranking.locator("tbody tr")).toHaveCount(
     directory.members.length,
@@ -631,32 +649,8 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     else await scoreOption(6).click();
     visitorCredential = (await writeRequest).postDataJSON().credential;
     const popup = page.locator("[data-assembly-rating-dialog]");
-    await expect(
-      popup.getByRole("heading", { name: "Глас је забележен" }),
-    ).toBeVisible();
-    await expect(popup.getByText(deputy.name, { exact: true })).toBeVisible();
-    await expect(popup.getByRole("button", { name: "У реду" })).toBeVisible();
-    const closingRating = page.locator(
-      '[data-assembly-rating-dialog][data-rating-feedback="saved"][data-ending-style]',
-    );
-    const exit = await closingRating.evaluate((dialog) => {
-      const { transitionProperty, transitionDuration, scale } =
-        getComputedStyle(dialog);
-      return {
-        transitionProperty,
-        transitionDuration,
-        scale,
-        content: dialog.textContent,
-      };
-    });
-    expect(exit).toEqual({
-      transitionProperty: "opacity",
-      transitionDuration: "0.5s",
-      scale: "1",
-      content: expect.stringContaining("Глас је забележен"),
-    });
     await expect(popup).not.toBeAttached();
-    const trigger = page.getByRole("button", { name: "Оцените рад" });
+    const trigger = page.getByRole("button", { name: "Додели бодове" });
     await expect(trigger).toBeFocused();
     await expect(deputyTotals).toHaveText(["6", "6", "0", "6", "1"]);
     const duplicate = await write(visitorCredential!, 10);
@@ -817,9 +811,9 @@ test("card votes and warnings have independent cooldowns and update the live lea
     }
     const first = await openSeat(voted);
     const warnings = await warningCount(first);
-    const vote = first.getByRole("button", { name: "Оцени рад", exact: true });
+    const vote = first.getByRole("button", { name: "Додели бодове", exact: true });
     const warn = first.getByRole("button", {
-      name: "Изреци опомену",
+      name: "Опомени",
       exact: true,
     });
     const bounds = (await first.boundingBox())!;
@@ -839,8 +833,8 @@ test("card votes and warnings have independent cooldowns and update the live lea
       .getByRole("button", { name: "7", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Глас је забележен" }),
-    ).toBeVisible();
+      page.getByRole("dialog", { name: "Додели бодове" }),
+    ).toBeHidden();
     await expect(rankingTable.getByRole("columnheader")).toHaveText([
       "Место",
       "Посланик",
@@ -861,7 +855,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
     );
     if (hasTouch) {
       await expect(
-        ranking.getByRole("region", { name: "Табела ранг-листе" }),
+        ranking.getByRole("region", { name: "Табела резултата" }),
       ).toHaveAttribute("tabindex", "0");
       expect(
         await ranking.evaluate(() => document.documentElement.scrollWidth),
@@ -891,8 +885,8 @@ test("card votes and warnings have independent cooldowns and update the live lea
     await warn.click();
     await page.getByRole("button", { name: "Потврди опомену" }).click();
     await expect(
-      page.getByRole("heading", { name: "Опомена је забележена" }),
-    ).toBeVisible();
+      page.getByRole("dialog", { name: "Опомена за посланика" }),
+    ).toBeHidden();
     expect((await write(voted.id, "warning")).status()).toBe(429);
     expect((await write(voted.id, 8)).status()).toBe(429);
     await warn.click();
@@ -937,9 +931,9 @@ test("card votes and warnings have independent cooldowns and update the live lea
         expect(box.y + box.height / 2).toBeCloseTo(viewport.height / 2, 0);
       }).toPass();
     }
-    await panel.getByRole("button", { name: "Оцени рад", exact: true }).click();
+    await panel.getByRole("button", { name: "Додели бодове", exact: true }).click();
     const voteDialog = page.getByRole("dialog", {
-      name: "Оцена рада",
+      name: "Додели бодове",
       exact: true,
     });
     await expect(voteDialog).toHaveAccessibleDescription(warned.name);
@@ -962,7 +956,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
       page.locator("[data-assembly-rating-dialog]"),
     ).not.toBeAttached();
     await panel
-      .getByRole("button", { name: "Изреци опомену", exact: true })
+      .getByRole("button", { name: "Опомени", exact: true })
       .click();
     const warningDialog = page.getByRole("dialog", {
       name: "Опомена за посланика",
@@ -970,16 +964,11 @@ test("card votes and warnings have independent cooldowns and update the live lea
     });
     await expect(warningDialog).toHaveAccessibleDescription(warned.name);
     await expect(
-      warningDialog.getByText("Опомена одузима 1 поен на ранг-листи."),
+      warningDialog.getByText("Опомена одузима 1 поен у табели."),
     ).toBeVisible();
     await expectCompactCenteredDialog(warningDialog);
     await page.getByRole("button", { name: "Потврди опомену" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Опомена је забележена" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("dialog", { name: "Опомена је забележена" }),
-    ).toHaveAccessibleDescription(`${warned.name} (−1 поен)`);
+    await expect(warningDialog).toBeHidden();
     await expect(panel.getByRole("img")).toHaveAccessibleName(
       new RegExp(
         "Ранг: —.*Нето поени: " +

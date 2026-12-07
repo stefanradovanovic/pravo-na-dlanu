@@ -28,7 +28,7 @@ export function ProjectSupport({ labeled = false }: { labeled?: boolean }) {
           )
         }
         data-support-trigger=""
-        aria-label={labeled ? undefined : label}
+        aria-label={labeled ? "Донирај" : label}
         title={labeled ? undefined : label}
       >
         <Heart
@@ -36,7 +36,7 @@ export function ProjectSupport({ labeled = false }: { labeled?: boolean }) {
           fill="currentColor"
           aria-hidden="true"
         />
-        {labeled && "Донирај"}
+        {labeled && <span>Донирај</span>}
       </DialogTrigger>
     </SupportDialog>
   );
