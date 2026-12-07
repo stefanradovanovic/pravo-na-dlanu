@@ -139,6 +139,25 @@ function readHallPreviewVote() {
     }
   );
 }
+
+function recordHallPreviewVote(
+  candidateId: string,
+  counts: HallPreviewVote["counts"] | undefined,
+) {
+  const vote: HallPreviewVote = {
+    candidateId,
+    expiresAt: Date.now() + hallPreviewLockMs,
+    counts: { ...counts, [candidateId]: (counts?.[candidateId] ?? 0) + 1 },
+  };
+  lastHallPreviewVote = vote;
+  try {
+    sessionStorage.setItem(hallPreviewStorageKey, JSON.stringify(vote));
+  } catch {
+    // The preview still locks voting for this page.
+  }
+  return vote;
+}
+
 const lookPerPixel = 0.004;
 const hallSwipeIntentPx = 8;
 const hallSwipeDistancePx = 48;
@@ -465,23 +484,7 @@ export function SeatView({
     if (!hallVotePreview || hallVoteLocked) return;
     const candidateId = engine.current?.previewHallVote();
     if (!candidateId) return;
-    lastHallPreviewVote = {
-      candidateId,
-      expiresAt: Date.now() + hallPreviewLockMs,
-      counts: {
-        ...hallVoteCounts,
-        [candidateId]: (hallVoteCounts?.[candidateId] ?? 0) + 1,
-      },
-    };
-    try {
-      sessionStorage.setItem(
-        hallPreviewStorageKey,
-        JSON.stringify(lastHallPreviewVote),
-      );
-    } catch {
-      // The preview still locks voting for this page.
-    }
-    setHallPreviewVote(lastHallPreviewVote);
+    setHallPreviewVote(recordHallPreviewVote(candidateId, hallVoteCounts));
   }
 
   function visitCard(card: ChamberOccupant, animate: boolean) {
