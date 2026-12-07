@@ -17,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   assemblyResultsDuration,
   isClosingSnapshot,
@@ -95,13 +94,11 @@ export function useChamberSessionResults(
   else if ((open || showHallNotice) && introduction) setIntroduction(false);
 
   const timedResults = recent && end !== dismissedEnd;
-  const currentFinal = isClosingSnapshot(snapshot, end) ? snapshot : undefined;
   const currentWeeklyFinal =
     data?.weekStart === closingWeek?.startsAt && isClosingSnapshot(data, end)
       ? data
       : undefined;
-  const needsClosingSnapshot =
-    timedResults && (weeklyClose ? !currentWeeklyFinal : !currentFinal);
+  const needsClosingSnapshot = timedResults && !currentWeeklyFinal;
   const { data: closingData } = useAssemblySnapshot(
     term,
     needsClosingSnapshot ? closingWeek?.startsAt : undefined,
@@ -111,8 +108,9 @@ export function useChamberSessionResults(
   const closingFinal = isClosingSnapshot(closingData, end)
     ? closingData
     : undefined;
-  const totals = (closingFinal ?? currentFinal)?.votingWindow.totals;
-  const weeklyTotals = (closingFinal ?? currentWeeklyFinal)?.totals;
+  const totals = timedResults
+    ? (closingFinal ?? currentWeeklyFinal)?.totals
+    : data?.totals;
   const showIntroduction =
     ready && !open && !recent && !replacesIntroduction && introduction === true;
   const scheduledMessage =
@@ -175,7 +173,7 @@ export function useChamberSessionResults(
   const status = recent
     ? "Резултати се објављују…"
     : data || failed
-      ? "Резултати последње сесије тренутно нису доступни."
+      ? "Недељни резултати тренутно нису доступни."
       : "Учитавање…";
   return {
     visible,
@@ -183,7 +181,6 @@ export function useChamberSessionResults(
     showHallNotice,
     end,
     weeklyClose,
-    weeklyTotals,
     totals,
     status,
     scheduledMessage,
@@ -258,7 +255,7 @@ export function ChamberVotingNotice({
     ? "Гласање у главном холу"
     : scheduledMessage
       ? "Термин гласања"
-      : "Резултати последње сесије";
+      : "Недељни резултати";
 
   return (
     <div data-session-results="">
@@ -331,7 +328,6 @@ export function ChamberSessionResults({
     visible,
     totals,
     weeklyClose,
-    weeklyTotals,
     end,
     showNotice,
     panel,
@@ -342,14 +338,6 @@ export function ChamberSessionResults({
   if (!visible || showNotice) return null;
 
   const names = new Map(members.map(({ id, name }) => [id, name]));
-  const dailyRanking = (
-    <SessionRanking
-      totals={totals}
-      names={names}
-      ratingTime={end - 1}
-      emptyMessage="У овој сесији нема гласова ни опомена."
-    />
-  );
 
   return (
     <div className="assembly-session-results-layer" data-session-results="">
@@ -370,7 +358,7 @@ export function ChamberSessionResults({
       >
         <div className="assembly-session-results-header">
           <h2 id={labelId}>
-            {weeklyClose ? "Резултати гласања" : "Резултати последње сесије"}
+            {weeklyClose ? "Коначни недељни резултати" : "Недељни резултати"}
           </h2>
           <div className="assembly-session-results-copy">
             <p className="assembly-session-results-note text-sm text-muted-foreground">
@@ -388,35 +376,12 @@ export function ChamberSessionResults({
             </Button>
           </div>
         </div>
-        {weeklyClose ? (
-          <Tabs
-            key={end}
-            defaultValue="week"
-            className="assembly-ranking-views assembly-session-results-tabs"
-          >
-            <TabsList
-              variant="line"
-              className="assembly-ranking-tabs"
-              aria-label="Период резултата"
-            >
-              <TabsTrigger value="week">Недељни победник</TabsTrigger>
-              <TabsTrigger value="session">Данашња сесија</TabsTrigger>
-            </TabsList>
-            <TabsContent value="week" className="assembly-ranking-wrap">
-              <SessionRanking
-                totals={weeklyTotals}
-                names={names}
-                ratingTime={end - 1}
-                emptyMessage="Ове недеље нема гласова ни опомена."
-              />
-            </TabsContent>
-            <TabsContent value="session" className="assembly-ranking-wrap">
-              {dailyRanking}
-            </TabsContent>
-          </Tabs>
-        ) : (
-          dailyRanking
-        )}
+        <SessionRanking
+          totals={totals}
+          names={names}
+          ratingTime={weeklyClose ? end - 1 : votingNow()}
+          emptyMessage="Ове недеље нема гласова ни опомена."
+        />
       </section>
     </div>
   );

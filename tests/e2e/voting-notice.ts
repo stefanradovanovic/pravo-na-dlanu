@@ -6,9 +6,9 @@ export async function dismissVotingNotice({ page }: { page: Page }) {
     ? page.getByRole("dialog", { name: "Гласање је привремено обустављено" })
     : page
         .getByRole("dialog", {
-          name: /^(Резултати последње сесије|Термин гласања)$/,
+          name: /^(Недељни резултати|Термин гласања)$/,
         })
-        .or(page.getByRole("region", { name: "Резултати последње сесије" }));
+        .or(page.getByRole("region", { name: "Недељни резултати" }));
   await page.addLocatorHandler(notice, async () => {
     await notice
       .getByRole("button", {
