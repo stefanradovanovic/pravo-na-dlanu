@@ -1,7 +1,46 @@
 import { expect, test } from "@playwright/test";
+import { officeCandidatePresets } from "../../convex/hallPollContract";
+import emblems from "../../src/app/institucije/skupstina/city-emblems.json" with { type: "json" };
 import { dismissVotingNotice } from "./voting-notice";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
+
+test("Cabinet cities have visible emblems on the sheet loaded by the chamber", async ({
+  page,
+}) => {
+  // Returning visitors can still have the original sheet without Peć and Tuzla.
+  await page.route("**/assembly/city-emblems.webp", (route) => route.abort());
+  const sheet = page.waitForResponse(/\/assembly\/city-emblems\.webp\?/);
+  await page.goto("/institucije/skupstina#kabinet-predsednika");
+  const url = (await sheet).url();
+  const cities = officeCandidatePresets.map(({ city }) => city);
+  const missing = await page.evaluate(
+    async ({ url, cities, emblems }) => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const { columns, tileSize: size } = emblems;
+      const tiles: Record<string, number> = emblems.tiles;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext("2d")!;
+      return cities.filter((city) => {
+        const tile = tiles[city];
+        if (tile === undefined) return true;
+        ctx.clearRect(0, 0, size, size);
+        ctx.drawImage(
+          image,
+          -(tile % columns) * size,
+          -Math.floor(tile / columns) * size,
+        );
+        const pixels = ctx.getImageData(0, 0, size, size).data;
+        return !pixels.some((value, index) => index % 4 === 3 && value > 0);
+      });
+    },
+    { url, cities, emblems },
+  );
+  expect(missing).toEqual([]);
+});
 
 for (const [room, key, turns] of [
   ["centralni-hol", "ArrowRight", 36],

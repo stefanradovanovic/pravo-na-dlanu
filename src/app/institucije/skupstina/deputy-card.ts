@@ -80,7 +80,10 @@ function loadSheet(src: string) {
 export async function loadCardArtwork(): Promise<CardArtwork> {
   const [portraits, emblems] = await Promise.all([
     loadSheet("/assembly/card-portraits.webp"),
-    loadSheet("/assembly/city-emblems.webp"),
+    // A cached sheet from before a city was added has a blank tile at its index.
+    loadSheet(
+      `/assembly/city-emblems.webp?tiles=${Object.keys(cityTiles).length}`,
+    ),
   ]);
   const brand = getComputedStyle(document.documentElement)
     .getPropertyValue("--brand")

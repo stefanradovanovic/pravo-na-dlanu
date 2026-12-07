@@ -15,9 +15,8 @@ import {
   type CardArtwork,
 } from "./deputy-card";
 
-function cardFace(paint: (ctx: CanvasRenderingContext2D) => void) {
+function cardFace(paint: (ctx: CanvasRenderingContext2D) => void, density = 2) {
   const canvas = document.createElement("canvas");
-  const density = 2;
   canvas.width = cardWidth * density;
   canvas.height = cardHeight * density;
   const ctx = canvas.getContext("2d")!;
@@ -25,6 +24,7 @@ function cardFace(paint: (ctx: CanvasRenderingContext2D) => void) {
   paint(ctx);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
   return new THREE.MeshBasicMaterial({
     map,
     alphaTest: 0.4,
@@ -44,7 +44,15 @@ export function mountHallCandidateCards(
     x = 0,
     z,
     yaw = 0,
-  }: { width: number; gap: number; x?: number; z: number; yaw?: number } = {
+    faceDensity = 2,
+  }: {
+    width: number;
+    gap: number;
+    x?: number;
+    z: number;
+    yaw?: number;
+    faceDensity?: number;
+  } = {
     width: 1.08,
     gap: 0.25,
     z: hallDisplayZ + 1.86,
@@ -164,7 +172,10 @@ export function mountHallCandidateCards(
 
   const targets = candidates.map((candidate, index) => {
     const votes = counts[candidate.id] ?? 0;
-    const front = cardFace((ctx) => paintChoice(ctx, candidate, votes));
+    const front = cardFace(
+      (ctx) => paintChoice(ctx, candidate, votes),
+      faceDensity,
+    );
     const face = new THREE.Mesh(frontGeometry, front);
     face.position.z = halfDepth;
     const card = new THREE.Mesh(bodyGeometry, [back, rim]);
