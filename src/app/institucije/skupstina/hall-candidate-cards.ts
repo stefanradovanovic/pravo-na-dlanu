@@ -247,10 +247,11 @@ export function mountHallCandidateCards(
       hovered = target?.candidate.id === selectedId ? undefined : target;
       return target?.candidate;
     },
-    hoveredCardTop(position: THREE.Vector3) {
+    hoveredCardAnchor(position: THREE.Vector3, edge: "top" | "bottom") {
       if (!hovered) return;
       const { x, y } = hovered.card.position;
-      placePoint(x, row.position.y + y + height / 2, halfDepth, position);
+      const offset = edge === "top" ? height / 2 : -height / 2;
+      placePoint(x, row.position.y + y + offset, halfDepth, position);
       return hovered.candidate;
     },
     cardCameraTarget(candidateId: string, position: THREE.Vector3) {

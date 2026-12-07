@@ -342,11 +342,8 @@ export function SeatView({
     hallVotingConfigured && !hallVotePreview && !standingsPreview;
   const liveOffice = hallVotingConfigured && !standingsPreview;
   const mainHallVoting = useHallVoting(liveHall, inHall);
-  const officeVoting = useHallVoting(
-    liveOffice && inOffice,
-    inOffice,
-    "office",
-  );
+  // Load the cards before the doorway comes into view. Voting stays room-local.
+  const officeVoting = useHallVoting(liveOffice, inOffice, "office");
   const liveRoomPoll = inOffice ? liveOffice : liveHall;
   const hallVoting = inOffice ? officeVoting : mainHallVoting;
   const mainHallPoll = liveHall ? (mainHallVoting.poll ?? null) : undefined;
@@ -393,10 +390,16 @@ export function SeatView({
   const hallOpen =
     hallVotePreview ||
     (!mainHallVoting.unavailable && mainHallPoll?.status === "open");
+  const officeOpen = !officeVoting.unavailable && officePoll?.status === "open";
+  const returnAnnouncement =
+    votingEndsAt !== undefined ? "Гласање за посланике је у току" : undefined;
+  const hallAnnouncementText = hallOpen ? "гласање за премијера је у току" : "";
+  const officeAnnouncementText = officeOpen ? "гласање је у току" : "";
   const checkingHall =
     liveHall &&
     mainHallVoting.poll === undefined &&
     !mainHallVoting.unavailable;
+
   const sessionResults = useChamberSessionResults(
     term,
     assemblyVotingPaused ? null : voting,
@@ -412,15 +415,27 @@ export function SeatView({
         /^Гласање је отворено до /,
         "Гласање у овој сали је отворено до ",
       ) ?? "");
+  const invitations = [
+    hallOpen && hallVoteInvitation,
+    officeOpen && "Гласајте за председника Србије у Кабинету председника.",
+  ].filter(Boolean);
   let notice = assemblyNotice;
   if (assemblyFinished) {
-    notice = hallOpen
-      ? `Гласање за посланике је затворено ·\n${hallVoteInvitation}`
+    notice = invitations.length
+      ? `Гласање за посланике је затворено ·\n${invitations.join("\n")}`
       : "Гласање је завршено.";
-  } else if (hallOpen) {
+  } else if (invitations.length) {
+    const chamberNotice = officeOpen
+      ? assemblyNotice
+          .replace(
+            "Тренутно нема заказаног гласања.",
+            "Гласање за посланике није заказано.",
+          )
+          .replace(/^Гласање је /, "Гласање за посланике је ")
+      : assemblyNotice;
     notice = [
-      assemblyNotice.trimEnd().replace(/[^.!?…]$/, "$&."),
-      hallVoteInvitation,
+      chamberNotice.trimEnd().replace(/[^.!?…]$/, "$&."),
+      ...invitations,
     ]
       .filter(Boolean)
       .join("\n");
@@ -682,7 +697,7 @@ export function SeatView({
   const travelThroughOfficeDoor = useEffectEvent(onOfficeDoor);
   const initializeView = useEffectEvent(
     (mountedEngine: ReturnType<typeof mountChamber>) => {
-      mountedEngine.showTicker(showTicker, notice);
+      mountedEngine.showAnnouncements(notice, hallOpen, officeOpen);
       mountedEngine.updateStandings(ratings);
       mountedEngine.setVotingDeadline(votingEndsAt);
       mountedEngine.updateDisplayRanking(
@@ -693,6 +708,7 @@ export function SeatView({
       mountedEngine.updateRatingHighlights(recordedRatings);
       mountedEngine.updateHallPoll(mainHallPoll, mainHallVoting.voteCounts);
       mountedEngine.updateOfficePoll(officePoll, officeVoting.voteCounts);
+      mountedEngine.setOfficeRefreshTimer(officeVoting.refreshTimer);
       if (inHall) mountedEngine.setHallRefreshCaption(hallRefreshCaption);
       if (!liveHall) mountedEngine.updateHallVoteCounts(hallVoteCounts);
       visitRoom(mountedEngine, seat);
@@ -706,14 +722,17 @@ export function SeatView({
     },
   );
   useEffect(() => {
-    engine.current?.showTicker(showTicker, notice);
-  }, [showTicker, notice]);
+    engine.current?.showAnnouncements(notice, hallOpen, officeOpen);
+  }, [hallOpen, officeOpen, notice]);
   useEffect(() => {
     engine.current?.updateHallPoll(mainHallPoll, mainHallVoting.voteCounts);
   }, [mainHallPoll, mainHallVoting.voteCounts]);
   useEffect(() => {
     engine.current?.updateOfficePoll(officePoll, officeVoting.voteCounts);
   }, [officePoll, officeVoting.voteCounts]);
+  useEffect(() => {
+    engine.current?.setOfficeRefreshTimer(officeVoting.refreshTimer);
+  }, [officeVoting.refreshTimer]);
   useEffect(() => {
     if (inHall) engine.current?.setHallRefreshCaption(hallRefreshCaption);
   }, [inHall, hallRefreshCaption]);
@@ -1226,6 +1245,9 @@ export function SeatView({
           <Button
             variant="ghost"
             aria-label={inHall ? "Велика сала" : "Главни хол"}
+            aria-description={
+              inHall ? returnAnnouncement : hallAnnouncementText || undefined
+            }
             onClick={() => enterDoorway()}
           />
         </div>
@@ -1236,7 +1258,12 @@ export function SeatView({
         >
           <Button
             variant="ghost"
-            aria-label={inOffice ? "Велика сала" : "Председник Србије"}
+            aria-label={inOffice ? "Велика сала" : "Кабинет председника"}
+            aria-description={
+              inOffice
+                ? returnAnnouncement
+                : officeAnnouncementText || undefined
+            }
             onClick={() => enterDoorway("office-doorway")}
           />
         </div>
@@ -1332,7 +1359,11 @@ export function SeatView({
               if (!open) engine.current?.hover();
             }}
           >
-            <TooltipContent anchor={hint} className="pointer-events-none">
+            <TooltipContent
+              anchor={hint}
+              side={inOffice ? "bottom" : "top"}
+              className="pointer-events-none"
+            >
               {hint.name}
             </TooltipContent>
           </Tooltip>
@@ -1357,7 +1388,9 @@ export function SeatView({
                 size="sm"
                 variant="outline"
                 aria-label={
-                  inOffice ? "Назад до места Александра Чупића" : "Назад у Велику салу"
+                  inOffice
+                    ? "Назад до места Александра Чупића"
+                    : "Назад у Велику салу"
                 }
                 onClick={() => {
                   if (walking) pauseWalking();
@@ -1397,6 +1430,13 @@ export function SeatView({
                 chamber
                 previewGrades={standingsPreview?.personalGrades}
               />
+            )}
+            {inOffice && officePoll === undefined && (
+              <span role="status">
+                {officeVoting.unavailable
+                  ? "Картице тренутно нису доступне."
+                  : "Учитавање картица…"}
+              </span>
             )}
             {(!inOffice || officePoll) && (
               <Dialog open={rankingOpen} onOpenChange={setRankingOpen}>

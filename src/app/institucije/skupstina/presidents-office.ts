@@ -10,6 +10,7 @@ import {
 } from "./assembly-state-flags";
 import { timber } from "./chamber-textures";
 import { createWalkArea } from "./chamber-walk";
+import { createChamberLcd } from "./chamber-lcd";
 
 const halfWidth = 6;
 const entranceWallZ = 3.85;
@@ -186,6 +187,37 @@ function landscape() {
   });
 }
 
+function mountRefreshDisplay(scene: THREE.Scene, requestDraw: () => void) {
+  const { x, y, z, yaw } = officeTickerMount;
+  const lcd = createChamberLcd(officeTickerMount.width * 0.6, 0.28);
+  const { frame, canvas, ink, texture } = lcd;
+  frame.position.set(x - 0.055, y - 0.56, z);
+  frame.rotation.y = yaw;
+  scene.add(frame);
+
+  return {
+    dispose: lcd.dispose,
+    setTimer(timer: string | null) {
+      frame.visible = !!timer;
+      if (timer) {
+        ink.fillStyle = "#100609";
+        ink.fillRect(0, 0, canvas.width, canvas.height);
+        ink.textBaseline = "middle";
+        ink.textAlign = "left";
+        ink.font = "600 65px Arial, sans-serif";
+        ink.fillStyle = "#efaaa4";
+        ink.fillText("ПРЕСЕК ГЛАСАЊА", 40, 59, 668);
+        ink.textAlign = "right";
+        ink.font = "bold 86px monospace";
+        ink.fillStyle = "#ff514b";
+        ink.fillText(timer, canvas.width - 40, 58, 288);
+        texture.needsUpdate = true;
+      }
+      requestDraw();
+    },
+  };
+}
+
 export function buildPresidentsOffice(requestDraw: () => void) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x343028);
@@ -202,6 +234,7 @@ export function buildPresidentsOffice(requestDraw: () => void) {
     textures.add(texture);
     return texture;
   }
+  const refreshDisplay = mountRefreshDisplay(scene, requestDraw);
   const woodgrain = trackTexture(timber());
   const standard = (
     color: number,
@@ -839,7 +872,9 @@ export function buildPresidentsOffice(requestDraw: () => void) {
   return {
     scene,
     walk,
+    setRefreshTimer: refreshDisplay.setTimer,
     dispose() {
+      refreshDisplay.dispose();
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
       scene.traverse((object) => {

@@ -3,6 +3,88 @@ import { dismissVotingNotice } from "./voting-notice";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
+for (const [room, key, turns] of [
+  ["centralni-hol", "ArrowRight", 36],
+  ["kabinet-predsednika", "ArrowLeft", 18],
+] as const) {
+  test(`the Great Hall return LCD follows live voting in ${room}`, async ({
+    page,
+  }) => {
+    const now = Date.UTC(2026, 11, 10, 11);
+    const schedule = {
+      on: Date.UTC(2026, 11, 9, 23),
+      start: 540,
+      end: 1020,
+      paused: false,
+    };
+    await page.clock.setFixedTime(new Date(now));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.routeWebSocket("**/api/assembly-live", () => {});
+    await page.route("**/api/assembly-time", (route) =>
+      route.fulfill({
+        headers: { "Access-Control-Allow-Origin": "*" },
+        json: { now, schedule },
+      }),
+    );
+    await page.goto(`/institucije/skupstina#${room}`);
+    const scene = page.locator(".assembly-seat-scene[data-engine]");
+    await scene.evaluate(
+      (canvas, { key, turns }) => {
+        for (let i = 0; i < turns; i++)
+          canvas.dispatchEvent(
+            new KeyboardEvent("keydown", { key, bubbles: true }),
+          );
+      },
+      { key, turns },
+    );
+    const sign = page.getByRole("button", { name: "Велика сала", exact: true });
+    await expect(sign).toBeVisible();
+
+    // Inspect the rendered lettering behind the transparent doorway button.
+    async function lettering() {
+      const box = (await sign.boundingBox())!;
+      const clip = { ...box, y: box.y + box.height / 2 - 5, height: 10 };
+      const png = await page.screenshot({ clip });
+      return page.evaluate(async (data) => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + data;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(image, 0, 0);
+        const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+        let green = 0,
+          red = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+          const difference = pixels[i + 1] - pixels[i];
+          if (difference > 50) green++;
+          if (difference < -50) red++;
+        }
+        return green > red ? "green" : red > green ? "red" : "unknown";
+      }, png.toString("base64"));
+    }
+
+    await expect.poll(lettering).toBe("green");
+    for (const paused of [true, false]) {
+      await page.evaluate(
+        ({ now, schedule, paused }) => {
+          const channel = new BroadcastChannel("assembly-schedule");
+          channel.postMessage({
+            now,
+            received: now,
+            schedule: { ...schedule, paused },
+          });
+          channel.close();
+        },
+        { now, schedule, paused },
+      );
+      await expect.poll(lettering).toBe(paused ? "red" : "green");
+    }
+  });
+}
+
 test("the President’s Office is left of the Main Hall and connects back to the chamber", async ({
   page,
   hasTouch,
@@ -20,7 +102,7 @@ test("the President’s Office is left of the Main Hall and connects back to the
     exact: true,
   });
   const officeDoor = chamber.getByRole("button", {
-    name: "Председник Србије",
+    name: "Кабинет председника",
     exact: true,
   });
   await expect(mainHallDoor).toBeVisible();
@@ -83,9 +165,9 @@ test("the President’s Office is left of the Main Hall and connects back to the
   await move("w", 2);
   await move("ArrowLeft", 18);
   await office.locator("canvas").press("Escape");
-  const plaque = office.getByRole("button", { name: "Велика сала", exact: true });
-  if (hasTouch) await plaque.tap();
-  else await plaque.click();
+  const sign = office.getByRole("button", { name: "Велика сала", exact: true });
+  if (hasTouch) await sign.tap();
+  else await sign.click();
   await expect(page).toHaveURL(/#sala-3d-poslanik-1487$/);
   await expect(cupicCard).toBeVisible();
 });
@@ -290,7 +372,7 @@ test("Back in the Central Hall returns to Čupić, then the house returns to the
   await expect(entry).toBeFocused();
 });
 
-test("both hall entries share the center view and both return plaques open Čupić’s seat", async ({
+test("both hall entries share the center view and the return sign opens Čupić’s seat", async ({
   page,
 }, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -349,13 +431,12 @@ test("both hall entries share the center view and both return plaques open Čupi
     name: "Велика сала",
     exact: true,
   });
-  await expect(chamberButton).toBeVisible();
-  const displayPlaqueBounds = await chamberButton.boundingBox();
+  await expect(chamberButton).toBeHidden();
   for (let turn = 0; turn < 18; turn++) await hallScene.press("ArrowRight");
   await expect(chamberButton).toBeHidden();
   for (let turn = 0; turn < 18; turn++) await hallScene.press("ArrowRight");
   await expect(chamberButton).toBeVisible();
-  expect(await chamberButton.boundingBox()).not.toEqual(displayPlaqueBounds);
+  const returnBounds = await chamberButton.boundingBox();
   await hall.screenshot({
     path: testInfo.outputPath("assembly-doorway-marker.png"),
   });
@@ -379,10 +460,9 @@ test("both hall entries share the center view and both return plaques open Čupi
     hall.getByRole("button", { name: "Шетња", exact: true }),
   ).toHaveAttribute("aria-pressed", "false");
 
-  await expect(chamberButton).toBeVisible();
-  await expect
-    .poll(() => chamberButton.boundingBox())
-    .toEqual(displayPlaqueBounds);
+  await expect(chamberButton).toBeHidden();
+  for (let turn = 0; turn < 36; turn++) await hallScene.press("ArrowRight");
+  await expect.poll(() => chamberButton.boundingBox()).toEqual(returnBounds);
   if (testInfo.project.use.hasTouch) await chamberButton.tap();
   else await chamberButton.click();
   await expect(page).toHaveURL(/#sala-3d$/);
@@ -400,9 +480,8 @@ test("hall cards lift before selection and the closed vote button follows the ca
   const hall = page.getByRole("dialog", { name: "Централни хол", exact: true });
   const scene = hall.locator('canvas[tabindex="0"]');
   await expect(scene).toBeVisible();
-  const plaque = hall.getByRole("button", { name: "Велика сала", exact: true });
-  await expect(plaque).toBeVisible();
-  const openingPlaque = await plaque.boundingBox();
+  const sign = hall.getByRole("button", { name: "Велика сала", exact: true });
+  await expect(sign).toBeHidden();
   const vote = hall.getByRole("button", {
     name: "Анкета није отворена",
     exact: true,
@@ -485,7 +564,7 @@ test("hall cards lift before selection and the closed vote button follows the ca
   if (hasTouch) await scene.tap({ position: selectedCard });
   else await scene.click({ position: selectedCard });
   await expect(vote).toBeHidden();
-  await expect.poll(() => plaque.boundingBox()).toEqual(openingPlaque);
+  await expect(sign).toBeHidden();
 
   const outsideCard = { x: bounds.width * 0.82, y: bounds.height * 0.82 };
   if (hasTouch) {
@@ -498,7 +577,7 @@ test("hall cards lift before selection and the closed vote button follows the ca
     await scene.click({ position: outsideCard });
   }
   await expect(vote).toBeHidden();
-  await expect.poll(() => plaque.boundingBox()).toEqual(openingPlaque);
+  await expect(sign).toBeHidden();
   await expect(page).toHaveURL(/#centralni-hol$/);
 });
 
@@ -562,7 +641,7 @@ test("swiping a hall candidate close-up follows the card order on touch", async 
   await expect(selection).toHaveCount(0);
 });
 
-test("clicking the open doorway travels between rooms like the plaques", async ({
+test("clicking the open doorway travels between rooms like the signs", async ({
   page,
   hasTouch,
 }) => {
@@ -586,12 +665,10 @@ test("clicking the open doorway travels between rooms like the plaques", async (
   await expect(hallScene).not.toHaveAttribute("data-walking", "true");
 
   // The hall's initial view faces the display. Turn toward the open doorway.
-  const plaque = hall.getByRole("button", { name: "Велика сала" });
-  await expect(plaque).toBeVisible();
-  const displayPlaqueBounds = await plaque.boundingBox();
+  const sign = hall.getByRole("button", { name: "Велика сала" });
+  await expect(sign).toBeHidden();
   for (let turn = 0; turn < 36; turn++) await hallScene.press("ArrowRight");
-  await expect(plaque).toBeVisible();
-  await expect.poll(() => plaque.boundingBox()).not.toEqual(displayPlaqueBounds);
+  await expect(sign).toBeVisible();
   const hallBounds = (await hallScene.boundingBox())!;
   const entrance = { x: hallBounds.width / 2, y: hallBounds.height * 0.58 };
   if (hasTouch) await hallScene.tap({ position: entrance });
