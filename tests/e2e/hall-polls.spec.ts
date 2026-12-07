@@ -90,14 +90,15 @@ test("the office dashboard publishes new and reused cards and keeps voting separ
         .fill(`Пробни кандидат ${index}`);
     }
     await admin.getByRole("button", { name: "Сачувај нацрт" }).click();
-    await admin.getByRole("button", { name: "Отвори гласање" }).click();
+    await admin.getByRole("button", { name: "Прикажи картице" }).click();
     await expect(
-      admin.getByRole("button", { name: "Паузирај гласање" }),
+      admin.getByText("Картице су приказане · Гласање још није отворено"),
     ).toBeVisible();
     const office = await status("office");
     const poll = office.polls.find(
       ({ id }: { id: string }) => id === office.currentId,
     );
+    expect(poll).toMatchObject({ status: "draft", nextRefreshAt: null });
     expect(poll.options[0]).toMatchObject({
       deputyId: "1527",
       label: "Саичић Радомир",
@@ -172,6 +173,27 @@ test("the office dashboard publishes new and reused cards and keeps voting separ
       poll.options[1].portraitUrl,
     );
     expect(portrait).toBe(true);
+    await expect(
+      room.getByRole("button", { name: "Анкета није отворена" }),
+    ).toBeDisabled();
+    const closedVote = await request.post(voteUrl, {
+      headers: {
+        Origin: siteOrigin,
+        "x-assembly-rating-fixture-network": network,
+      },
+      data: {
+        operation: "cast",
+        room: "office",
+        pollId: poll.id,
+        optionId: poll.options[1].id,
+        credential,
+      },
+    });
+    expect(await closedVote.json()).toMatchObject({ status: "closed" });
+    await admin.getByRole("button", { name: "Отвори гласање" }).click();
+    await expect(
+      admin.getByRole("button", { name: "Паузирај гласање" }),
+    ).toBeVisible();
     const voteButton = room.getByRole("button", {
       name: "Гласај",
       exact: true,
@@ -197,12 +219,6 @@ test("the office dashboard publishes new and reused cards and keeps voting separ
       data: { operation: "cast", credential, pollId: hallId, optionId: "1" },
     });
     expect(hallVote.ok()).toBe(true);
-    await command({
-      room: "office",
-      operation: "finish",
-      pollId: poll.id,
-      revision: poll.revision,
-    });
   } finally {
     const hall = await status();
     const active = hall.polls.find(({ id }: { id: string }) => id === hallId);

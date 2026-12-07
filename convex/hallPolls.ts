@@ -305,31 +305,39 @@ export const manage = internalMutation({
         (poll.status === "open" || poll.status === "paused")
       ) {
         await publishAndSchedule(ctx, poll, revision);
-      } else if (command.operation === "open" && poll.status === "draft") {
+      } else if (
+        poll.status === "draft" &&
+        (command.operation === "open" ||
+          (room === "office" && command.operation === "show-candidates"))
+      ) {
         const published = await publication(ctx, room);
-        if (published) {
-          const previous = await ctx.db.get("hallPolls", published.pollId);
-          if (previous && previous.status !== "finished")
-            return { status: "conflict" as const };
-          await ctx.db.patch("hallPublication", published._id, {
-            pollId: poll._id,
-          });
-        } else {
+        if (!published) {
           await ctx.db.insert("hallPublication", {
             key: room === "office" ? "office" : "current",
             pollId: poll._id,
           });
+        } else if (published.pollId !== poll._id) {
+          const previous = await ctx.db.get("hallPolls", published.pollId);
+          if (previous?.status === "open" || previous?.status === "paused")
+            return { status: "conflict" as const };
+          await ctx.db.patch("hallPublication", published._id, {
+            pollId: poll._id,
+          });
         }
-        const nextRefreshAt = await scheduleNext(
-          ctx,
-          poll._id,
-          poll.refreshMinutes,
-        );
-        await ctx.db.patch("hallPolls", poll._id, {
-          status: "open",
-          revision,
-          nextRefreshAt,
-        });
+        if (command.operation === "open") {
+          const nextRefreshAt = await scheduleNext(
+            ctx,
+            poll._id,
+            poll.refreshMinutes,
+          );
+          await ctx.db.patch("hallPolls", poll._id, {
+            status: "open",
+            revision,
+            nextRefreshAt,
+          });
+        } else {
+          await ctx.db.patch("hallPolls", poll._id, { revision });
+        }
       } else if (command.operation === "pause" && poll.status === "open") {
         await ctx.db.patch("hallPolls", poll._id, {
           status: "paused",
