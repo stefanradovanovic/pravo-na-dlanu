@@ -10,6 +10,225 @@ const siteOrigin = "http://127.0.0.1:3000";
 const voteUrl = "http://127.0.0.1:3211/hall-vote";
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
+test("the office dashboard publishes new and reused cards and keeps voting separate from the hall", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(
+    !process.env.HALL_POLLS_INTEGRATION,
+    "Requires isolated local Convex and dashboard previews",
+  );
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "Exercises the dashboard and office keyboard controls",
+  );
+  test.setTimeout(95_000);
+  const endpoint = dashboardUrl + "/hall-polls";
+  const command = async (data: object) => {
+    const result = await request.post(endpoint, {
+      headers: { Origin: new URL(dashboardUrl).origin },
+      data,
+    });
+    expect(result.ok(), await result.text()).toBe(true);
+    return result.json();
+  };
+  const hallDraft = await command({
+    operation: "create",
+    question: "Проба независног гласања у холу",
+    ticker: "",
+    refreshMinutes: 15,
+    options: [{ label: "Прва опција" }, { label: "Друга опција" }],
+  });
+  const hallId = hallDraft.polls[0].id;
+  const status = async (room?: "office") => {
+    const result = await request.get(endpoint + (room ? "?room=office" : ""));
+    expect(result.ok()).toBe(true);
+    return result.json();
+  };
+  await command({ operation: "open", pollId: hallId, revision: 0 });
+  try {
+    await page.goto(dashboardUrl);
+    const admin = page.getByRole("region", {
+      name: "Анкете у Кабинету председника",
+    });
+    await admin.getByRole("button", { name: "Нова анкета" }).click();
+    await admin.getByLabel("Питање").fill("Проба гласања у кабинету");
+    await admin
+      .getByRole("combobox", { name: "Картица 1", exact: true })
+      .click();
+    await page
+      .getByRole("option", { name: "Саичић Радомир", exact: true })
+      .click();
+    await admin.getByLabel("Име кандидата 2").fill("Пробни кандидат");
+    const samplePortrait = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 220;
+      canvas.height = 290;
+      const ink = canvas.getContext("2d")!;
+      ink.fillStyle = "#d6cbc0";
+      ink.fillRect(0, 0, 220, 290);
+      ink.fillStyle = "#79665b";
+      ink.beginPath();
+      ink.arc(110, 104, 48, 0, 2 * Math.PI);
+      ink.ellipse(110, 241, 86, 71, 0, 0, 2 * Math.PI);
+      ink.fill();
+      return canvas.toDataURL("image/png").split(",")[1];
+    });
+    await admin
+      .getByLabel("Фотографија кандидата 2 (необавезно)")
+      .setInputFiles({
+        name: "probni-portret.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(samplePortrait, "base64"),
+      });
+    for (let index = 3; index <= 8; index++) {
+      await admin
+        .getByRole("button", { name: "Додај кандидата", exact: true })
+        .click();
+      await admin
+        .getByLabel(`Име кандидата ${index}`, { exact: true })
+        .fill(`Пробни кандидат ${index}`);
+    }
+    await admin.getByRole("button", { name: "Сачувај нацрт" }).click();
+    await admin.getByRole("button", { name: "Отвори гласање" }).click();
+    await expect(
+      admin.getByRole("button", { name: "Паузирај гласање" }),
+    ).toBeVisible();
+    const office = await status("office");
+    const poll = office.polls.find(
+      ({ id }: { id: string }) => id === office.currentId,
+    );
+    expect(poll.options[0]).toMatchObject({
+      deputyId: "1527",
+      label: "Саичић Радомир",
+    });
+    expect(poll.options[1]).toMatchObject({
+      label: "Пробни кандидат",
+      portraitUrl: expect.any(String),
+    });
+    expect(
+      (await request.get(poll.options[1].portraitUrl)).headers()[
+        "content-type"
+      ],
+    ).toContain("image/jpeg");
+    expect((await status()).currentId).toBe(hallId);
+
+    const credential = randomUUID();
+    const network = randomUUID();
+    const guest = await page.context().newPage();
+    await guest.addInitScript(
+      (id) => localStorage.setItem("assembly-rating-guest", id),
+      credential,
+    );
+    await guest.route(voteUrl, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      await route.fulfill({
+        response: await route.fetch({
+          headers: {
+            ...(await route.request().allHeaders()),
+            "x-assembly-rating-fixture-network": network,
+          },
+        }),
+      });
+    });
+    await guest.route(
+      "https://challenges.cloudflare.com/turnstile/v0/api.js?**",
+      (route) =>
+        route.fulfill({
+          contentType: "application/javascript",
+          body: 'window.turnstile={render(n,o){setTimeout(()=>o.callback("XXXX.DUMMY.TOKEN.XXXX"),0);return "office-test"},remove(){}};window.assemblyRatingTurnstileReady();',
+        }),
+    );
+    await guest.goto(
+      siteOrigin + "/institucije/skupstina?lcd=static#kabinet-predsednika",
+    );
+    const room = guest.getByRole("dialog", { name: "Кабинет председника" });
+    const list = room.getByRole("list", { name: "Кандидати у анкети" });
+    await expect(list.getByRole("listitem")).toHaveCount(8);
+    await expect(list.getByText("Пробни кандидат · Гласова: 0")).toBeAttached();
+    const canvas = room.locator('canvas[tabindex="0"]');
+    await expect(canvas).toBeVisible();
+    await canvas.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    await room.screenshot({ path: testInfo.outputPath("office-cards.png") });
+    await canvas.press("PageDown");
+    await canvas.press("PageDown");
+    await expect(
+      room.getByText("Изабрана картица: Пробни кандидат"),
+    ).toBeAttached();
+    const portrait = await guest.evaluate(
+      (url) =>
+        new Promise<boolean>((resolve) => {
+          const image = new Image();
+          image.crossOrigin = "anonymous";
+          image.onload = () => resolve(true);
+          image.onerror = () => resolve(false);
+          image.src = url;
+        }),
+      poll.options[1].portraitUrl,
+    );
+    expect(portrait).toBe(true);
+    const voteButton = room.getByRole("button", {
+      name: "Гласај",
+      exact: true,
+    });
+    await expect(voteButton).toBeVisible();
+    const [accepted] = await Promise.all([
+      guest.waitForResponse(
+        (response) =>
+          response.url() === voteUrl &&
+          response.request().method() === "POST" &&
+          Boolean(response.request().postDataJSON()?.challenge),
+        { timeout: 20_000 },
+      ),
+      voteButton.click({ timeout: 15_000 }),
+    ]);
+    expect(accepted.ok()).toBe(true);
+    await expect(list.getByText("Пробни кандидат · Гласова: 1")).toBeAttached();
+    const hallVote = await request.post(voteUrl, {
+      headers: {
+        Origin: siteOrigin,
+        "x-assembly-rating-fixture-network": network,
+      },
+      data: { operation: "cast", credential, pollId: hallId, optionId: "1" },
+    });
+    expect(hallVote.ok()).toBe(true);
+    await command({
+      room: "office",
+      operation: "finish",
+      pollId: poll.id,
+      revision: poll.revision,
+    });
+  } finally {
+    const hall = await status();
+    const active = hall.polls.find(({ id }: { id: string }) => id === hallId);
+    if (active.status === "open")
+      await command({
+        operation: "finish",
+        pollId: hallId,
+        revision: active.revision,
+      });
+    const office = await status("office");
+    const activeOffice = office.polls.find(
+      ({ id }: { id: string }) => id === office.currentId,
+    );
+    if (
+      activeOffice?.question === "Проба гласања у кабинету" &&
+      activeOffice.status === "open"
+    )
+      await command({
+        room: "office",
+        operation: "finish",
+        pollId: activeOffice.id,
+        revision: activeOffice.revision,
+      });
+  }
+});
+
 test("Hall voting enforces the hourly lock and publishes and finishes independently", async ({
   page,
   request,
@@ -36,10 +255,13 @@ test("Hall voting enforces the hourly lock and publishes and finishes independen
   await admin
     .getByRole("button", { name: "Учитај предлог за премијера" })
     .click();
-  await expect(admin.getByLabel("Текст за ЛЦД екран")).toHaveValue(
+  const draft = admin.locator("form").filter({
+    has: page.getByRole("button", { name: "Сачувај нацрт" }),
+  });
+  await expect(draft.getByLabel("Текст за ЛЦД екран")).toHaveValue(
     hallInitialTicker,
   );
-  await expect(admin.getByLabel("Пресек гласања (минути)")).toHaveValue("15");
+  await expect(draft.getByLabel("Пресек гласања (минути)")).toHaveValue("15");
   await admin.getByRole("button", { name: "Сачувај нацрт" }).click();
   await admin.getByRole("button", { name: "Отвори гласање" }).click();
   await expect(
@@ -168,8 +390,8 @@ test("Hall voting enforces the hourly lock and publishes and finishes independen
   ).toBeDisabled();
   await admin.getByRole("button", { name: "Објави пресек сада" }).click();
   await expect(localCount).toBeAttached();
+  await expect.poll(async () => (await getCurrent()).options[1].votes).toBe(1);
   const snapshot = await getCurrent();
-  expect(snapshot.options[1].votes).toBe(1);
   expect(snapshot.nextRefreshAt - snapshot.refreshedAt).toBe(3 * 60_000);
 
   await admin.getByRole("button", { name: "Паузирај гласање" }).click();

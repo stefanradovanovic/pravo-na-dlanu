@@ -15,6 +15,9 @@ import {
   hallPollMaxRefreshMinutes,
   hallPollTextLimit,
   hallVoteIntervalMs,
+  officeCandidatePresets,
+  pollPortraitLimit,
+  type PollRoom,
 } from "./hallPollContract";
 import {
   adminCommand,
@@ -22,6 +25,7 @@ import {
   castResult,
   hallCooldown,
   publicPoll,
+  pollRoom,
 } from "./hallPollValidators";
 import { findGuest } from "./ratings";
 
@@ -37,21 +41,33 @@ const limiter = new RateLimiter(components.rateLimiter, {
   },
 });
 
-function publication(ctx: QueryCtx) {
+function publication(ctx: QueryCtx, room: PollRoom) {
   return ctx.db
     .query("hallPublication")
-    .withIndex("by_key", (q) => q.eq("key", "current"))
+    .withIndex("by_key", (q) =>
+      q.eq("key", room === "office" ? "office" : "current"),
+    )
     .unique();
 }
 
-function asPublic(poll: Doc<"hallPolls">) {
+async function asPublic(ctx: QueryCtx, poll: Doc<"hallPolls">) {
   return {
     id: poll._id,
     revision: poll.revision,
     question: poll.question,
     ticker: poll.ticker,
     status: poll.status,
-    options: poll.options,
+    options: await Promise.all(
+      poll.options.map(async ({ portraitId, ...option }) => {
+        const preset = officeCandidatePresets.find(
+          ({ id }) => id === option.presetId,
+        );
+        const portraitUrl =
+          preset?.portraitUrl ??
+          (portraitId && (await ctx.storage.getUrl(portraitId)));
+        return { ...option, ...(portraitUrl && { portraitUrl }) };
+      }),
+    ),
     resultsVersion: poll.resultsVersion ?? 0,
     winnerIds: poll.winnerIds,
     refreshMinutes: poll.refreshMinutes,
@@ -116,42 +132,72 @@ async function publishAndSchedule(
   });
 }
 
-async function listPolls(ctx: QueryCtx) {
+async function listPolls(ctx: QueryCtx, room: PollRoom) {
   const [published, polls] = await Promise.all([
-    publication(ctx),
-    ctx.db.query("hallPolls").order("desc").take(20),
+    publication(ctx, room),
+    ctx.db
+      .query("hallPolls")
+      .withIndex("by_room", (q) =>
+        q.eq("room", room === "office" ? "office" : undefined),
+      )
+      .order("desc")
+      .take(20),
   ]);
   if (published && !polls.some((poll) => poll._id === published.pollId)) {
     const current = await ctx.db.get("hallPolls", published.pollId);
     if (current) polls.unshift(current);
   }
-  return { currentId: published?.pollId ?? null, polls: polls.map(asPublic) };
+  return {
+    currentId: published?.pollId ?? null,
+    polls: await Promise.all(polls.map((poll) => asPublic(ctx, poll))),
+  };
 }
 
 export const current = query({
-  args: {},
+  args: { room: pollRoom },
   returns: v.union(publicPoll, v.null()),
-  handler: async (ctx) => {
-    const published = await publication(ctx);
+  handler: async (ctx, { room = "hall" }) => {
+    const published = await publication(ctx, room);
     if (!published) return null;
     const poll = await ctx.db.get("hallPolls", published.pollId);
-    return poll && asPublic(poll);
+    return poll ? await asPublic(ctx, poll) : null;
   },
 });
 
 export const list = internalQuery({
-  args: {},
+  args: { room: pollRoom },
   returns: adminState,
-  handler: listPolls,
+  handler: (ctx, { room = "hall" }) => listPolls(ctx, room),
 });
 
+function readPortrait(value: string) {
+  if (value.length > pollPortraitLimit || !/^[A-Za-z0-9+/]+={0,2}$/.test(value))
+    return null;
+  try {
+    const bytes = Uint8Array.from(atob(value), (character) =>
+      character.charCodeAt(0),
+    );
+    if (
+      bytes.length < 4 ||
+      bytes[0] !== 255 ||
+      bytes[1] !== 216 ||
+      bytes.at(-2) !== 255 ||
+      bytes.at(-1) !== 217
+    )
+      return null;
+    return new Blob([bytes], { type: "image/jpeg" });
+  } catch {
+    return null;
+  }
+}
+
 export const manage = internalMutation({
-  args: { command: adminCommand },
+  args: { command: adminCommand, room: pollRoom },
   returns: v.union(
     v.object({ status: v.literal("ok"), data: adminState }),
     v.object({ status: v.union(v.literal("invalid"), v.literal("conflict")) }),
   ),
-  handler: async (ctx, { command }) => {
+  handler: async (ctx, { command, room = "hall" }) => {
     if (command.operation === "create") {
       const question = command.question.trim();
       const ticker = command.ticker.trim() || question;
@@ -165,24 +211,52 @@ export const manage = internalMutation({
       )
         return { status: "invalid" as const };
       const keys = new Set<string>();
-      const options = [];
+      const candidates = [];
       for (const option of command.options) {
+        const preset = officeCandidatePresets.find(
+          ({ id }) => id === option.presetId,
+        );
+        if (
+          option.presetId !== undefined &&
+          (room !== "office" ||
+            !preset ||
+            option.deputyId !== undefined ||
+            option.portraitJpeg !== undefined)
+        )
+          return { status: "invalid" as const };
         const label =
-          option.deputyId === undefined
+          preset?.label ??
+          (option.deputyId === undefined
             ? option.label.trim()
-            : deputyNames.get(option.deputyId);
+            : deputyNames.get(option.deputyId));
         if (!label || label.length > 85) return { status: "invalid" as const };
         const key = label.normalize("NFKC").toLocaleLowerCase("sr");
         if (keys.has(key)) return { status: "invalid" as const };
         keys.add(key);
-        options.push({
-          id: String(options.length + 1),
+        const portrait =
+          option.portraitJpeg === undefined
+            ? undefined
+            : room === "office" && !option.deputyId
+              ? readPortrait(option.portraitJpeg)
+              : null;
+        if (portrait === null) return { status: "invalid" as const };
+        candidates.push({
+          id: String(candidates.length + 1),
           label,
           ...(option.deputyId !== undefined && { deputyId: option.deputyId }),
+          ...(preset && { presetId: preset.id }),
+          portrait,
           votes: 0,
         });
       }
+      const options = await Promise.all(
+        candidates.map(async ({ portrait, ...option }) => ({
+          ...option,
+          ...(portrait && { portraitId: await ctx.storage.store(portrait) }),
+        })),
+      );
       const pollId = await ctx.db.insert("hallPolls", {
+        ...(room === "office" && { room }),
         question,
         ticker,
         options,
@@ -201,7 +275,8 @@ export const manage = internalMutation({
     } else {
       const id = ctx.db.normalizeId("hallPolls", command.pollId);
       const poll = id && (await ctx.db.get("hallPolls", id));
-      if (!poll) return { status: "invalid" as const };
+      if (!poll || (poll.room ?? "hall") !== room)
+        return { status: "invalid" as const };
       if (poll.revision !== command.revision)
         return { status: "conflict" as const };
       const revision = poll.revision + 1;
@@ -231,7 +306,7 @@ export const manage = internalMutation({
       ) {
         await publishAndSchedule(ctx, poll, revision);
       } else if (command.operation === "open" && poll.status === "draft") {
-        const published = await publication(ctx);
+        const published = await publication(ctx, room);
         if (published) {
           const previous = await ctx.db.get("hallPolls", published.pollId);
           if (previous && previous.status !== "finished")
@@ -241,7 +316,7 @@ export const manage = internalMutation({
           });
         } else {
           await ctx.db.insert("hallPublication", {
-            key: "current",
+            key: room === "office" ? "office" : "current",
             pollId: poll._id,
           });
         }
@@ -299,7 +374,7 @@ export const manage = internalMutation({
         });
       } else return { status: "conflict" as const };
     }
-    return { status: "ok" as const, data: await listPolls(ctx) };
+    return { status: "ok" as const, data: await listPolls(ctx, room) };
   },
 });
 
@@ -324,20 +399,24 @@ export const recoverOverdueRefresh = internalMutation({
       .withIndex("by_status_and_next_refresh_at", (q) =>
         q.eq("status", "open").lte("nextRefreshAt", Date.now() - MINUTE),
       )
-      .first();
-    if (overdue) await publishAndSchedule(ctx, overdue);
+      .take(2);
+    for (const poll of overdue) await publishAndSchedule(ctx, poll);
     return null;
   },
 });
 
-const identityArgs = { credentialHash: v.string(), networkKey: v.string() };
+const identityArgs = {
+  credentialHash: v.string(),
+  networkKey: v.string(),
+  room: pollRoom,
+};
 
-function voteLocks(ctx: QueryCtx, credentialHash: string, networkKey: string) {
+function voteLocks(ctx: QueryCtx, browserKey: string, networkKey: string) {
   return Promise.all([
     ctx.db
       .query("hallVoteLocks")
       .withIndex("by_source_key", (q) =>
-        q.eq("source", "browser").eq("key", credentialHash),
+        q.eq("source", "browser").eq("key", browserKey),
       )
       .unique(),
     ctx.db
@@ -369,11 +448,19 @@ function cooldown(
 export const status = internalQuery({
   args: { ...identityArgs, now: v.number() },
   returns: v.union(hallCooldown, v.null()),
-  handler: async (ctx, { credentialHash, networkKey, now }) => {
-    const [browser, network] = await voteLocks(ctx, credentialHash, networkKey);
+  handler: async (ctx, { credentialHash, networkKey, now, room = "hall" }) => {
+    const [browser, network] = await voteLocks(
+      ctx,
+      lockKey(room, credentialHash),
+      lockKey(room, networkKey),
+    );
     return cooldown(browser, network, now);
   },
 });
+
+function lockKey(room: PollRoom, key: string) {
+  return room === "office" ? "office:" + key : key;
+}
 
 export const allowChallenge = internalMutation({
   args: {},
@@ -391,16 +478,23 @@ export const cast = internalMutation({
   returns: castResult,
   handler: async (
     ctx,
-    { pollId, optionId, credentialHash, networkKey, proof },
+    { pollId, optionId, credentialHash, networkKey, proof, room = "hall" },
   ) => {
     const id = ctx.db.normalizeId("hallPolls", pollId);
     const poll = id && (await ctx.db.get("hallPolls", id));
-    if (!poll || poll.status !== "open") return { status: "closed" as const };
+    if (!poll || (poll.room ?? "hall") !== room || poll.status !== "open")
+      return { status: "closed" as const };
     const optionIndex = poll.options.findIndex(
       (option) => option.id === optionId,
     );
     if (optionIndex < 0) return { status: "invalid" as const };
-    const [browser, network] = await voteLocks(ctx, credentialHash, networkKey);
+    const browserKey = lockKey(room, credentialHash);
+    const scopedNetworkKey = lockKey(room, networkKey);
+    const [browser, network] = await voteLocks(
+      ctx,
+      browserKey,
+      scopedNetworkKey,
+    );
     const now = Date.now();
     const locked = cooldown(browser, network, now);
     if (locked) return { status: "cooldown" as const, cooldown: locked };
@@ -435,7 +529,7 @@ export const cast = internalMutation({
     else
       await ctx.db.insert("hallVoteLocks", {
         source: "browser",
-        key: credentialHash,
+        key: browserKey,
         expiresAt,
         ownVote,
       });
@@ -444,7 +538,7 @@ export const cast = internalMutation({
     else
       await ctx.db.insert("hallVoteLocks", {
         source: "network",
-        key: networkKey,
+        key: scopedNetworkKey,
         expiresAt,
       });
     const counts = [...total.counts];

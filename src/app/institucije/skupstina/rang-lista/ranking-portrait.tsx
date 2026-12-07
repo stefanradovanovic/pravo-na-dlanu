@@ -7,7 +7,13 @@ export function rankingPortraitSrc(id?: string) {
     : undefined;
 }
 
-export function RankingPortrait({ id }: { id?: string | null }) {
+export function RankingPortrait({
+  id,
+  portraitUrl,
+}: {
+  id?: string | null;
+  portraitUrl?: string;
+}) {
   if (id === null) {
     return (
       <span
@@ -18,11 +24,11 @@ export function RankingPortrait({ id }: { id?: string | null }) {
       </span>
     );
   }
-  const src = rankingPortraitSrc(id);
+  const src = portraitUrl ?? rankingPortraitSrc(id);
   return (
     <span className="assembly-ranking-portrait" aria-hidden="true">
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element -- Local static portrait thumbnails.
+        // eslint-disable-next-line @next/next/no-img-element -- Static and uploaded portrait thumbnails.
         <img src={src} alt="" width={150} height={209} loading="lazy" />
       ) : (
         <UserRound />

@@ -133,27 +133,45 @@ export function mountHallTicker(
   notice: string,
   maxTextureSize: number,
   requestDraw: () => void,
+  {
+    width,
+    x = 0,
+    y,
+    z,
+    yaw = 0,
+  }: { width: number; x?: number; y: number; z: number; yaw?: number } = {
+    width: hallTickerMount.width,
+    y: hallTickerMount.y,
+    z: -hallHalfLength + hallTickerMount.frontOfPillars + 0.155,
+  },
 ) {
-  const { width, y, frontOfPillars } = hallTickerMount;
   const bezelDepth = 0.15;
-  const z = -hallHalfLength + frontOfPillars + bezelDepth + 0.005;
+  const behind = bezelDepth / 2 + 0.005;
   return mountTicker(scene, layerParent, notice, maxTextureSize, requestDraw, {
     width,
-    displayGeometry: new THREE.PlaneGeometry(width, displayHeight).translate(
-      0,
-      y,
-      z,
-    ),
+    displayGeometry: new THREE.PlaneGeometry(width, displayHeight)
+      .rotateY(yaw)
+      .translate(x, y, z),
     bezelGeometry: new THREE.BoxGeometry(
       width + 0.1,
       displayHeight + 0.1,
       bezelDepth,
-    ).translate(0, y, z - bezelDepth / 2 - 0.005),
+    )
+      .rotateY(yaw)
+      .translate(x - behind * Math.sin(yaw), y, z - behind * Math.cos(yaw)),
     side: THREE.FrontSide,
     layerEdges: () =>
-      [-width / 2, width / 2].map((x) => ({
-        top: new THREE.Vector3(x, y + displayHeight / 2, z),
-        bottom: new THREE.Vector3(x, y - displayHeight / 2, z),
+      [-width / 2, width / 2].map((offset) => ({
+        top: new THREE.Vector3(
+          x + offset * Math.cos(yaw),
+          y + displayHeight / 2,
+          z - offset * Math.sin(yaw),
+        ),
+        bottom: new THREE.Vector3(
+          x + offset * Math.cos(yaw),
+          y - displayHeight / 2,
+          z - offset * Math.sin(yaw),
+        ),
       })),
   });
 }

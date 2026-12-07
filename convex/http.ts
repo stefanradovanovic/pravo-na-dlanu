@@ -16,6 +16,8 @@ import {
   hallPollControlPath,
   hallVoteAction,
   hallVotePath,
+  isPollRoom,
+  pollRequestLimit,
   type HallPollCommand,
   type HallVoteResult,
 } from "./hallPollContract";
@@ -239,19 +241,23 @@ http.route({
     const key = process.env.ASSEMBLY_CONTROL_KEY;
     if (!key || request.headers.get("Authorization") !== "Bearer " + key)
       return new Response(null, { status: 403 });
-    if (Number(request.headers.get("Content-Length")) > 8192)
+    if (Number(request.headers.get("Content-Length")) > pollRequestLimit)
       return Response.json({ status: "invalid" }, { status: 400 });
-    const command = await request.json().catch(() => null);
+    const body = await request.text();
     const headers = { "Cache-Control": "no-store" };
-    if (!command || typeof command.operation !== "string")
+    if (new TextEncoder().encode(body).byteLength > pollRequestLimit)
       return Response.json({ status: "invalid" }, { status: 400, headers });
-    if (command.operation === "list")
-      return Response.json(await ctx.runQuery(internal.hallPolls.list, {}), {
-        headers,
-      });
     try {
+      const input = JSON.parse(body);
+      if (!input || typeof input.operation !== "string" ||
+        (input.room !== undefined && !isPollRoom(input.room)))
+        return Response.json({ status: "invalid" }, { status: 400, headers });
+      const { room, ...command } = input;
+      if (command.operation === "list")
+        return Response.json(await ctx.runQuery(internal.hallPolls.list, { room }), { headers });
       const result = await ctx.runMutation(internal.hallPolls.manage, {
         command: command as HallPollCommand,
+        room,
       });
       return Response.json(result.status === "ok" ? result.data : result, {
         status:
@@ -323,6 +329,7 @@ http.route({
     if (
       !input ||
       typeof input.credential !== "string" ||
+      (input.room !== undefined && !isPollRoom(input.room)) ||
       !credentialPattern.test(input.credential)
     )
       return reply({ status: "invalid" });
@@ -353,6 +360,7 @@ http.route({
       const identity = {
         credentialHash: await hash(input.credential),
         networkKey,
+        room: input.room,
       };
       if (!cast)
         return reply({

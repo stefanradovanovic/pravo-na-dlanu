@@ -1,6 +1,6 @@
 import { votingDay } from "../src/lib/assembly-voting-week.ts";
 import { ratingLimitsAt, validLimits } from "../convex/ratingContract.ts";
-import { hallPollControlPath } from "../convex/hallPollContract.ts";
+import { hallPollControlPath, pollRequestLimit } from "../convex/hallPollContract.ts";
 import { DurableObject } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import html from "./dashboard.html";
@@ -51,7 +51,7 @@ async function allowed(request, env) {
   }
 }
 export async function route(request, env, authorize = allowed) {
-  const { pathname, origin, protocol } = new URL(request.url);
+  const { pathname, origin, protocol, searchParams } = new URL(request.url);
   const deny = () =>
     new Response(null, {
       status: 403,
@@ -69,13 +69,13 @@ export async function route(request, env, authorize = allowed) {
     const headers = { "Cache-Control": "private, no-store" };
     if (!env.VOTING_ORIGIN || !env.ASSEMBLY_CONTROL_KEY)
       return new Response(null, { status: 503, headers });
-    if (Number(request.headers.get("Content-Length")) > 8192)
+    if (Number(request.headers.get("Content-Length")) > pollRequestLimit)
       return new Response(null, { status: 413, headers });
     const body =
       request.method === "GET"
-        ? JSON.stringify({ operation: "list" })
+        ? JSON.stringify({ operation: "list", room: searchParams.get("room") ?? undefined })
         : await request.text();
-    if (new TextEncoder().encode(body).byteLength > 8192)
+    if (new TextEncoder().encode(body).byteLength > pollRequestLimit)
       return new Response(null, { status: 413, headers });
     try {
       const response = await fetch(

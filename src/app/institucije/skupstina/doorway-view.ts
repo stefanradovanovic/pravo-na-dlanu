@@ -1,12 +1,56 @@
 import * as THREE from "three";
 
-type DoorOpening = {
+export type DoorOpening = {
+  x?: number;
   z: number;
-  entranceZ: number;
+  angle?: number;
+  entranceDepth: number;
   floor: number;
   width: number;
   height: number;
 };
+
+const up = new THREE.Vector3(0, 1, 0);
+
+function distancePastOpening(position: THREE.Vector3, opening: DoorOpening) {
+  const angle = opening.angle ?? 0;
+  return (
+    (position.x - (opening.x ?? 0)) * Math.sin(angle) +
+    (position.z - opening.z) * Math.cos(angle)
+  );
+}
+
+function acrossOpening(position: THREE.Vector3, opening: DoorOpening) {
+  const angle = opening.angle ?? 0;
+  return (
+    (position.x - (opening.x ?? 0)) * Math.cos(angle) -
+    (position.z - opening.z) * Math.sin(angle)
+  );
+}
+
+export function doorwayTurn(from: DoorOpening, to: DoorOpening) {
+  return Math.PI + (to.angle ?? 0) - (from.angle ?? 0);
+}
+
+export function crossedOpening(
+  before: THREE.Vector3,
+  after: THREE.Vector3,
+  opening: DoorOpening,
+) {
+  const start = distancePastOpening(before, opening);
+  const end = distancePastOpening(after, opening);
+  if (start >= 0 || end < 0) return false;
+  return (
+    Math.abs(
+      THREE.MathUtils.lerp(
+        acrossOpening(before, opening),
+        acrossOpening(after, opening),
+        -start / (end - start),
+      ),
+    ) <=
+    opening.width / 2
+  );
+}
 
 type Room = {
   scene: THREE.Scene;
@@ -20,11 +64,16 @@ export function positionAcrossDoor(
   to: DoorOpening,
   result: THREE.Vector3,
 ) {
-  result.set(
-    -position.x,
-    position.y - from.floor + to.floor,
-    from.z + to.z - position.z,
-  );
+  result
+    .set(
+      position.x - (from.x ?? 0),
+      position.y - from.floor,
+      position.z - from.z,
+    )
+    .applyAxisAngle(up, doorwayTurn(from, to));
+  result.x += to.x ?? 0;
+  result.y += to.floor;
+  result.z += to.z;
 }
 
 export function createDoorwayView(renderer: THREE.WebGLRenderer) {
@@ -54,10 +103,7 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
   });
   const rooms: Room[] = [];
   const destinationCamera = new THREE.PerspectiveCamera();
-  const halfTurn = new THREE.Quaternion().setFromAxisAngle(
-    new THREE.Vector3(0, 1, 0),
-    Math.PI,
-  );
+  const rotation = new THREE.Quaternion();
   const viewProjection = new THREE.Matrix4();
   const frustum = new THREE.Frustum();
   const corner = new THREE.Vector4();
@@ -66,6 +112,16 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
   const clippingPlanes = [openingClip];
   const entrancePlane = new THREE.Plane(new THREE.Vector3(0, 0, -1));
   const entranceHit = new THREE.Vector3();
+  const planePoint = new THREE.Vector3();
+
+  function setPlane(plane: THREE.Plane, opening: DoorOpening, depth = 0) {
+    const angle = opening.angle ?? 0;
+    const normal = plane.normal.set(-Math.sin(angle), 0, -Math.cos(angle));
+    planePoint
+      .set(opening.x ?? 0, opening.floor, opening.z)
+      .addScaledVector(normal, depth);
+    plane.setFromNormalAndCoplanarPoint(normal, planePoint);
+  }
 
   function projectOpening(opening: DoorOpening, width: number, height: number) {
     let left = width;
@@ -74,7 +130,15 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
     let top = 0;
     for (const x of [-opening.width / 2, opening.width / 2]) {
       for (const y of [opening.floor, opening.floor + opening.height]) {
-        corner.set(x, y, opening.z, 1).applyMatrix4(viewProjection);
+        const angle = opening.angle ?? 0;
+        corner
+          .set(
+            (opening.x ?? 0) + x * Math.cos(angle),
+            y,
+            opening.z - x * Math.sin(angle),
+            1,
+          )
+          .applyMatrix4(viewProjection);
         if (corner.w <= 0) {
           // The opening crosses the camera plane, where projecting corners is unsafe.
           openingScissor.set(0, 0, width, height);
@@ -106,8 +170,12 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
   return {
     attach(scene: THREE.Scene, opening: DoorOpening): Room {
       const window = new THREE.Mesh(geometry, material);
-      window.position.set(0, opening.floor + opening.height / 2, opening.z);
-      window.rotation.y = Math.PI;
+      window.position.set(
+        opening.x ?? 0,
+        opening.floor + opening.height / 2,
+        opening.z,
+      );
+      window.rotation.y = Math.PI + (opening.angle ?? 0);
       window.scale.set(opening.width, opening.height, 1);
       scene.add(window);
       const room = { scene, opening, window };
@@ -115,14 +183,19 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
       return room;
     },
     hitsOpening(ray: THREE.Ray, opening: DoorOpening) {
-      if (ray.direction.z <= 0 || ray.origin.z >= opening.z) return false;
+      const distance = distancePastOpening(ray.origin, opening);
+      if (distance >= 0) return false;
       // Inside the doorway, aim at the passage ahead instead of the frame behind.
-      entrancePlane.constant =
-        ray.origin.z <= opening.entranceZ ? opening.entranceZ : opening.z;
+      setPlane(
+        entrancePlane,
+        opening,
+        distance <= -opening.entranceDepth ? opening.entranceDepth : 0,
+      );
+      if (ray.direction.dot(entrancePlane.normal) >= 0) return false;
       const hit = ray.intersectPlane(entrancePlane, entranceHit);
       return (
         hit !== null &&
-        Math.abs(hit.x) <= opening.width / 2 &&
+        Math.abs(acrossOpening(hit, opening)) <= opening.width / 2 &&
         hit.y >= opening.floor &&
         hit.y <= opening.floor + opening.height
       );
@@ -140,7 +213,7 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
       );
       frustum.setFromProjectionMatrix(viewProjection);
       if (
-        camera.position.z >= source.opening.z ||
+        distancePastOpening(camera.position, source.opening) >= 0 ||
         !frustum.intersectsObject(source.window)
       )
         return;
@@ -158,7 +231,6 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
       // aligned with the screen coordinates used by the doorway shader.
       buffer.scissor.copy(openingScissor);
 
-      // The half turn matches the two outward-facing doorways and preserves parallax.
       destinationCamera.copy(camera, false);
       positionAcrossDoor(
         camera.position,
@@ -166,8 +238,12 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
         destination.opening,
         destinationCamera.position,
       );
-      destinationCamera.quaternion.premultiply(halfTurn);
-      openingClip.constant = destination.opening.z;
+      rotation.setFromAxisAngle(
+        up,
+        doorwayTurn(source.opening, destination.opening),
+      );
+      destinationCamera.quaternion.premultiply(rotation);
+      setPlane(openingClip, destination.opening);
 
       const oldTarget = renderer.getRenderTarget();
       const oldClipping = renderer.clippingPlanes;

@@ -3,6 +3,93 @@ import { dismissVotingNotice } from "./voting-notice";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
+test("the President’s Office is left of the Main Hall and connects back to the chamber", async ({
+  page,
+  hasTouch,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await dismissVotingNotice({ page });
+  await page.goto("/institucije/skupstina#sala-3d");
+  const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
+  const office = page.getByRole("dialog", {
+    name: "Кабинет председника",
+    exact: true,
+  });
+  const mainHallDoor = chamber.getByRole("button", {
+    name: "Главни хол",
+    exact: true,
+  });
+  const officeDoor = chamber.getByRole("button", {
+    name: "Председник Србије",
+    exact: true,
+  });
+  await expect(mainHallDoor).toBeVisible();
+  if (hasTouch) {
+    const canvas = chamber.locator(".assembly-seat-scene");
+    for (let turn = 0; turn < 4; turn++) await canvas.press("ArrowLeft");
+  } else {
+    await expect(officeDoor).toBeVisible();
+    expect((await officeDoor.boundingBox())!.x).toBeLessThan(
+      (await mainHallDoor.boundingBox())!.x,
+    );
+  }
+  if (hasTouch) await officeDoor.tap();
+  else await officeDoor.press("Enter");
+  await expect(page).toHaveURL(/#kabinet-predsednika$/);
+  await expect(office.locator("canvas")).toBeFocused();
+  await expect(office.getByRole("button", { name: "Шетња" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await office.screenshot({
+    path: testInfo.outputPath("presidents-office.png"),
+  });
+
+  await page.reload();
+  const walk = office.getByRole("button", { name: "Шетња" });
+  await expect(walk).toBeEnabled();
+  if (hasTouch) await walk.tap();
+  else await walk.click();
+  const move = (key: "a" | "s" | "w" | "ArrowLeft", steps: number) =>
+    page.locator("canvas[data-walking=true]").evaluate((canvas, { key, steps }) => {
+      const startingRoom = location.hash;
+      const code = key === "ArrowLeft" ? key : `Key${key.toUpperCase()}`;
+      for (let step = 0; step < steps && location.hash === startingRoom; step++) {
+        canvas.dispatchEvent(new KeyboardEvent("keydown", { key, code, bubbles: true }));
+        canvas.dispatchEvent(new KeyboardEvent("keyup", { key, code, bubbles: true }));
+      }
+    }, { key, steps });
+  await move("a", 8);
+  await move("w", 2);
+  await move("ArrowLeft", 18);
+  await move("w", 32);
+  await expect(page).toHaveURL(/#sala-3d$/);
+  await expect(chamber.locator("canvas[data-walking=true]")).toBeVisible();
+  await move("s", 20);
+  await expect(page).toHaveURL(/#kabinet-predsednika$/);
+  const back = office.getByRole("button", {
+    name: "Назад до места Александра Чупића",
+  });
+  const cupicCard = chamber.getByRole("img", { name: /Картица: Чупић Александар/ });
+  if (hasTouch) await back.tap();
+  else await back.press("Enter");
+  await expect(page).toHaveURL(/#sala-3d-poslanik-1487$/);
+  await expect(cupicCard).toBeVisible();
+
+  await page.goto("/institucije/skupstina#kabinet-predsednika");
+  await expect(walk).toBeEnabled();
+  if (hasTouch) await walk.tap();
+  else await walk.click();
+  await move("w", 2);
+  await move("ArrowLeft", 18);
+  await office.locator("canvas").press("Escape");
+  const plaque = office.getByRole("button", { name: "Велика сала", exact: true });
+  if (hasTouch) await plaque.tap();
+  else await plaque.click();
+  await expect(page).toHaveURL(/#sala-3d-poslanik-1487$/);
+  await expect(cupicCard).toBeVisible();
+});
+
 test("the chamber navigation keeps the same controls while the scene loads", async ({
   page,
   hasTouch,
@@ -99,7 +186,9 @@ test("the central hall and Assembly share a walk-through doorway", async ({
     await expect(
       hallRanking.getByRole("button", { name: "Затвори" }),
     ).toBeInViewport({ ratio: 1 });
-    await hallRanking.screenshot({ path: testInfo.outputPath("hall-ranking.png") });
+    await hallRanking.screenshot({
+      path: testInfo.outputPath("hall-ranking.png"),
+    });
   }
   await page.keyboard.press("Escape");
   await expect(hallRanking).toBeHidden();
@@ -174,7 +263,10 @@ test("Back in the Central Hall returns to Čupić, then the house returns to the
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/institucije/skupstina#mapa-poslanika");
-  const entry = page.getByRole("button", { name: "Централни хол", exact: true });
+  const entry = page.getByRole("button", {
+    name: "Централни хол",
+    exact: true,
+  });
   await entry.click();
 
   const hall = page.getByRole("dialog", { name: "Централни хол", exact: true });
@@ -482,7 +574,9 @@ test("clicking the open doorway travels between rooms like the plaques", async (
   const chamberScene = chamber.locator(".assembly-seat-scene");
   const hallScene = hall.locator(".assembly-seat-scene");
 
-  await expect(chamber.getByRole("button", { name: "Главни хол" })).toBeVisible();
+  await expect(
+    chamber.getByRole("button", { name: "Главни хол" }),
+  ).toBeVisible();
   const chamberBounds = (await chamberScene.boundingBox())!;
   const exit = { x: chamberBounds.width / 2, y: chamberBounds.height * 0.46 };
   if (hasTouch) await chamberScene.tap({ position: exit });

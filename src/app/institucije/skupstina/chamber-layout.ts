@@ -63,6 +63,16 @@ export const floorPassages = sectors.slice(1).map(([nextStart], index) => {
   };
 });
 
+// Facing the rear wall from the dais, positive world X is on the viewer's left.
+export const chamberOfficeDoorAngle = floorPassages[4].angle;
+
+export function chamberDoorCoordinates(x: number, z: number, angle: number) {
+  const depth = z - seatingCenterZ;
+  const sin = Math.sin(angle);
+  const cos = Math.cos(angle);
+  return { across: x * cos - depth * sin, depth: x * sin + depth * cos };
+}
+
 // Give each aisle a door bay on its axis, then fill the intervening spans
 // with blind arcades. Each view supplies angles from its actual seat layout.
 export function galleryBays(passageAngles: number[]) {

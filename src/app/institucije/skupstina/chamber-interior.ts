@@ -11,6 +11,7 @@ import {
   type CardArtwork,
 } from "./deputy-card";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { assemblyFlagFabric, loadAssemblyStateFlag } from "./assembly-state-flags";
 import { breccia, timber, marble, wool } from "./chamber-textures";
 import type { TopDeputies } from "./deputy-ranking";
 import { ratingNumber } from "./rating-client";
@@ -21,6 +22,7 @@ import {
   chamberHallDoorHalfWidth,
   chamberHallDoorHeight,
   chamberHallThresholdZ,
+  chamberOfficeDoorAngle,
   floorDeskTop,
   floorOuterAngle,
   floorPassages,
@@ -458,18 +460,22 @@ export function buildInterior(
   const doorHalfAngle = THREE.MathUtils.radToDeg(
     Math.asin(chamberHallDoorHalfWidth / lowerWall),
   );
-  function bandAroundDoor(
+  function bandAroundDoors(
     finish: Finish,
     inner: number,
     outer: number,
     bottom: number,
     height: number,
   ) {
-    const run = sweep / 2 - doorHalfAngle;
-    for (const side of [-1, 1]) {
-      origin(0, 0, seatingCenterZ, side * (doorHalfAngle + run / 2) * radians);
+    const officeAngle = THREE.MathUtils.radToDeg(chamberOfficeDoorAngle);
+    for (const [start, end] of [
+      [-sweep / 2, -doorHalfAngle],
+      [doorHalfAngle, officeAngle - doorHalfAngle],
+      [officeAngle + doorHalfAngle, sweep / 2],
+    ]) {
+      origin(0, 0, seatingCenterZ, ((start + end) / 2) * radians);
       shape(
-        curvedSlab(inner, outer, run, height),
+        curvedSlab(inner, outer, end - start, height),
         finish,
         0,
         bottom,
@@ -484,8 +490,8 @@ export function buildInterior(
   band("plaster", gallery.wall, outerRadius, 0, 12.5);
   band("walnut", rearLanding, lowerWall + 0.02, -0.02, landingHeight);
   band("rug", rearLanding, lowerWall + 0.02, landingHeight - 0.02, 0.02);
-  bandAroundDoor("porphyry", lowerWall, gallery.wall, 0, 4.39);
-  bandAroundDoor(
+  bandAroundDoors("porphyry", lowerWall, gallery.wall, 0, 4.39);
+  bandAroundDoors(
     "darkWood",
     lowerWall - 0.16,
     lowerWall + 0.02,
@@ -565,13 +571,12 @@ export function buildInterior(
     block("darkWood", 0, 3.17, 0.21, 2.56, 0.09, 0.46);
   }
 
-  function hallDoorway() {
+  function openDoorway(angle: number) {
     const width = chamberHallDoorHalfWidth * 2;
     const floor = landingHeight;
     const height = chamberHallDoorHeight;
     const depth = 1.9;
-    const wallZ = seatingCenterZ + lowerWall;
-    faceAisle(lowerWall, 0, floor);
+    faceAisle(lowerWall, angle, floor);
     block("rug", 0, -0.022, -0.91, width, 0.04, depth + 0.12);
     block("plaster", 0, height + 0.12, -0.87, width, 0.24, depth);
     block("darkWood", 0, height + 0.045, 0.147, width + 0.24, 0.15, 0.3);
@@ -598,7 +603,14 @@ export function buildInterior(
     }
     for (const side of [-1, 1]) {
       const leafWidth = width / 2 - 0.07;
-      origin(side * (width / 2 - 0.05), floor, wallZ, Math.PI / 2 - side * 0.2);
+      const hinge = side * (width / 2 - 0.05);
+      const { x, depth: z } = radialPoint(lowerWall, angle);
+      origin(
+        x + hinge * Math.cos(angle),
+        floor,
+        seatingCenterZ + z - hinge * Math.sin(angle),
+        angle + Math.PI / 2 - side * 0.2,
+      );
       block(
         "darkWood",
         -leafWidth / 2,
@@ -635,7 +647,11 @@ export function buildInterior(
     if (doorway) {
       // Keep the cap below the stone trim and the door face ahead of the
       // curved skirting, where the overlapping surfaces can flicker.
-      if (Math.abs(angle) < 0.0001) hallDoorway();
+      if (
+        Math.abs(angle) < 0.0001 ||
+        Math.abs(angle - chamberOfficeDoorAngle) < 0.0001
+      )
+        openDoorway(angle);
       else doubleDoors(lowerWall, angle, landingHeight, 0.69, 1.55);
       doubleDoors(gallery.wall, angle, balconyDeck(2), 0.88);
     }
@@ -844,16 +860,13 @@ export function buildInterior(
     return map;
   }
   const arms = art("great-arms");
-  const flag = art("state-flag");
+  const { texture: flag, silk } = loadAssemblyStateFlag(() => {
+    if (active) redraw();
+  });
   const emblem = new THREE.MeshBasicMaterial({
     map: arms,
     transparent: true,
     toneMapped: false,
-  });
-  const silk = new THREE.MeshStandardMaterial({
-    map: flag,
-    side: THREE.DoubleSide,
-    roughness: 0.87,
   });
   const styles = getComputedStyle(document.documentElement);
   const labelFont = styles.getPropertyValue("--type-ui").trim();
@@ -925,23 +938,7 @@ export function buildInterior(
     const x = side * 2.09;
     shape(cylinder, "brass", x, 2.7, -7.78, 0.05, 3.58, 0.05);
     shape(sphere, "brass", x, 4.52, -7.78, 0.095, 0.15, 0.095);
-    const fabric = new THREE.PlaneGeometry(1, 1, 24, 16);
-    const points = fabric.attributes.position;
-    const uv = fabric.attributes.uv;
-    for (let i = 0; i < points.count; i++) {
-      const u = uv.getX(i),
-        fall = 1 - uv.getY(i);
-      const spread = 0.44 + 0.41 * fall;
-      points.setXYZ(
-        i,
-        side * (u * spread + 0.09 * fall),
-        -1.83 * fall - u * 0.77,
-        Math.sin(u * Math.PI * 4.5 + fall * 1.3) * (0.055 + fall * 0.105) +
-          fall * 0.12,
-      );
-    }
-    fabric.computeVertexNormals();
-    decoration(fabric, silk, x, 4.43, -7.78);
+    decoration(assemblyFlagFabric(side), silk, x, 4.43, -7.78);
   }
 
   const benchRows = new Map<
@@ -1055,6 +1052,10 @@ export function buildInterior(
       scene.add(mesh);
     }
   }
+  const officeThreshold = radialPoint(
+    chamberHallThresholdZ + 0.14 - seatingCenterZ,
+    chamberOfficeDoorAngle,
+  );
   return {
     walk,
     balconyWalk,
@@ -1062,7 +1063,16 @@ export function buildInterior(
     displaySize: { width: screenWidth, height: screenHeight },
     hallDoorOpening: {
       z: chamberHallThresholdZ + 0.14,
-      entranceZ: seatingCenterZ + lowerWall,
+      entranceDepth: chamberHallThresholdZ + 0.14 - seatingCenterZ - lowerWall,
+      floor: landingHeight,
+      width: chamberHallDoorHalfWidth * 2,
+      height: chamberHallDoorHeight,
+    },
+    officeDoorOpening: {
+      x: officeThreshold.x,
+      z: seatingCenterZ + officeThreshold.depth,
+      angle: chamberOfficeDoorAngle,
+      entranceDepth: chamberHallThresholdZ + 0.14 - seatingCenterZ - lowerWall,
       floor: landingHeight,
       width: chamberHallDoorHalfWidth * 2,
       height: chamberHallDoorHeight,

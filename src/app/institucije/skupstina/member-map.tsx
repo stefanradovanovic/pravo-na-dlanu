@@ -21,7 +21,7 @@ import { PersonalRatingBoard } from "./personal-rating-board";
 import { DeputyCardArt } from "./deputy-card-art";
 import { balconyGuest, type DeputyCard } from "./deputy-card";
 import { SeatView } from "./seat-view";
-import { isHallView, useChamberView } from "./use-chamber-view";
+import { isHallView, isOfficeView, useChamberView } from "./use-chamber-view";
 import type { ChamberSeat } from "./chamber-scene";
 import "./member-map.css";
 
@@ -322,6 +322,7 @@ function chamberAddress(position: SeatPosition) {
   if (index >= 0) return { bench: index - Math.floor(dais.length / 2) };
 }
 
+const officeExitMemberId = "1487";
 const officers = new Map(
   presidingIds.map((id, index) => [id, dais[index + 2]] as const),
 );
@@ -996,6 +997,24 @@ export function MemberMap({
             open({
               ...view,
               location: arrival === "walk" ? "hall-entrance" : "hall",
+              animateEntry: false,
+            });
+          }}
+          onOfficeDoor={(arrival) => {
+            if (isOfficeView(view) && arrival === "portal") {
+              const seat = getDeputySeat(officeExitMemberId);
+              if (seat) {
+                open({ ...seat, trigger: view.trigger }, { linkToSeat: true });
+                return;
+              }
+            }
+            open({
+              ...view,
+              location: isOfficeView(view)
+                ? "office-return"
+                : arrival === "walk"
+                  ? "office-entrance"
+                  : "office",
               animateEntry: false,
             });
           }}

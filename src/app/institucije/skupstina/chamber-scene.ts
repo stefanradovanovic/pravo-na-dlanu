@@ -40,10 +40,28 @@ import {
   type HallPoll,
 } from "../../../../convex/hallPollContract";
 import { voteGlowColor } from "./vote-sparks";
-import { createDoorwayView, positionAcrossDoor } from "./doorway-view";
+import {
+  createDoorwayView,
+  crossedOpening,
+  doorwayTurn,
+  positionAcrossDoor,
+} from "./doorway-view";
 import { mountDoorwaySign } from "./doorway-sign";
 import { createPlaneOverlayProjection } from "./plane-overlay";
-import { gallery, seatingCenterZ } from "./chamber-layout";
+import {
+  chamberOfficeDoorAngle,
+  gallery,
+  radialPoint,
+  seatingCenterZ,
+} from "./chamber-layout";
+import {
+  buildPresidentsOffice,
+  officeCardLayout,
+  officeDoorOpening,
+  officeEyeHeight,
+  officeStartingView,
+  officeTickerMount,
+} from "./presidents-office";
 import {
   mountChamberRatingActivity,
   type SelectedRatingCard,
@@ -60,6 +78,7 @@ const sightlineTargetHeight = 1.3;
 const defaultHallOverviewZ = -2.2;
 const hallOverviewPitch = 0.07;
 const hallOverviewMinHorizontalFov = 48;
+const officeMinHorizontalFov = 57;
 const hallSwipeSettleMs = 300;
 const hallSwipeDamping = 25;
 const walkSpeed = 4;
@@ -74,6 +93,7 @@ export type WalkDirection = keyof typeof walkDirections;
 export type WalkVector = readonly [forward: number, right: number];
 export type CardHint = { name: string; x: number; y: number };
 export type DoorwayArrival = "walk" | "portal";
+export type DoorwayTarget = "doorway" | "office-doorway";
 const displayNames = ["countdown", "ranking"] as const;
 export type ChamberDisplay = (typeof displayNames)[number];
 
@@ -84,6 +104,7 @@ export function mountChamber(
   artwork: CardArtwork,
   activityLayer: HTMLDivElement,
   doorwayMarker: HTMLDivElement,
+  officeDoorwayMarker: HTMLDivElement,
   hallVoteMarker: HTMLDivElement,
   showHint: (hint: CardHint | null) => void,
   showCountdown: (countdown: string) => void,
@@ -91,6 +112,7 @@ export function mountChamber(
   tickerNotice: string,
   onHallExit: (arrival: DoorwayArrival) => void,
   onEnterHall: (arrival: DoorwayArrival) => void,
+  onOfficeDoor: (arrival: DoorwayArrival) => void,
 ) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -128,9 +150,25 @@ export function mountChamber(
     parseFloat(panelDuration) * (panelDuration.endsWith("ms") ? 1 : 1000);
   const doorway = createDoorwayView(renderer);
   const chamberRoom = doorway.attach(scene, interior.hallDoorOpening);
+  const officeDoorway = createDoorwayView(renderer);
+  const chamberOfficeDoor = officeDoorway.attach(
+    scene,
+    interior.officeDoorOpening,
+  );
   const chamberSign = mountDoorwaySign(scene, "ГЛАВНИ ХОЛ", {
     y: 4.035,
     z: seatingCenterZ + gallery.edge - 0.04,
+    corniceMount: true,
+  });
+  const officeSignPosition = radialPoint(
+    gallery.edge - 0.04,
+    chamberOfficeDoorAngle,
+  );
+  const chamberOfficeSign = mountDoorwaySign(scene, "ПРЕДСЕДНИК СРБИЈЕ", {
+    x: officeSignPosition.x,
+    y: 4.035,
+    z: seatingCenterZ + officeSignPosition.depth,
+    angle: chamberOfficeDoorAngle,
     corniceMount: true,
   });
   const ticker = mountVotingTicker(
@@ -156,13 +194,21 @@ export function mountChamber(
     ReturnType<typeof mountHallCandidateCards> | undefined;
   let hallTicker: ReturnType<typeof mountHallTicker> | undefined;
   const hallSigns: ReturnType<typeof mountDoorwaySign>[] = [];
-  let arrivingFromDoor: "hall" | "chamber" | undefined;
+  let office: ReturnType<typeof buildPresidentsOffice> | undefined;
+  let officeCandidateCards: typeof hallCandidateCards;
+  let officeTicker: typeof hallTicker;
+  let officePoll: HallPoll | null | undefined;
+  let officeVoteCounts: Readonly<Record<string, number>> = {};
+  let officeOptions: typeof hallOptions = [];
+  let officeRoom: ReturnType<typeof officeDoorway.attach> | undefined;
+  let officeSign: ReturnType<typeof mountDoorwaySign> | undefined;
+  let arrivingFromDoor: "hall" | "office" | "chamber" | undefined;
   let inHall = false;
+  let inOffice = false;
   let hallOverview = false;
   let selectedHallCandidate: string | undefined;
   let hallSwipe:
-    | { index: number; originX: number; worldPerPixel: number }
-    | undefined;
+    { index: number; origin: THREE.Vector3; worldPerPixel: number } | undefined;
   let votedHallCandidate: string | undefined;
   let hallVoteStartedAt: number | undefined;
   let hallVoteCounts: Readonly<Record<string, number>> = {};
@@ -173,6 +219,7 @@ export function mountChamber(
   let recordedRatingGlows = new Map<string, string>();
   let onBalcony = false;
   let walkingEye: THREE.Vector3 | undefined;
+  const previousWalkingEye = new THREE.Vector3();
   let pausedWalking = false;
   const walkInputs = new Map<number | string, WalkDirection>();
   let walkingEyeHeight = viewerEyeHeight;
@@ -218,6 +265,7 @@ export function mountChamber(
   const hallVoteTopRight = new THREE.Vector3();
   const hallVoteAcross = new THREE.Vector3();
   const hallVoteDown = new THREE.Vector3();
+  const swayOffset = new THREE.Vector3();
   const hallViewProjection = new THREE.Matrix4();
   const hallVoteProjection = createPlaneOverlayProjection();
 
@@ -259,8 +307,12 @@ export function mountChamber(
     delete canvas.dataset.zoomedDisplay;
   }
 
-  function toggleDisplay(display: ChamberDisplay | undefined, animate: boolean) {
-    if (inHall || !cards || (!display && !zoomedDisplay)) return false;
+  function toggleDisplay(
+    display: ChamberDisplay | undefined,
+    animate: boolean,
+  ) {
+    if (inHall || inOffice || !cards || (!display && !zoomedDisplay))
+      return false;
     const next = display === zoomedDisplay ? undefined : display;
     resetDisplayZoom();
     if (next) {
@@ -316,7 +368,7 @@ export function mountChamber(
   }
 
   function interruptHallTravel() {
-    if (!inHall || !travel) return;
+    if ((!inHall && !inOffice) || !travel) return;
     eye.copy(camera.position);
     heading = camera.rotation.y;
     level = camera.rotation.x;
@@ -326,12 +378,13 @@ export function mountChamber(
 
   function currentWalk() {
     if (inHall && hall) return hall.walk;
+    if (inOffice && office) return office.walk;
     return onBalcony ? interior.balconyWalk : interior.walk;
   }
 
   function moveWalkingEye(forward: number, right: number, distance: number) {
     if (!walkingEye || (!forward && !right)) return;
-    const previousZ = walkingEye.z;
+    previousWalkingEye.copy(walkingEye);
     const viewHeading = heading + yaw;
     const stride = distance / Math.max(1, Math.hypot(forward, right));
     const sin = Math.sin(viewHeading);
@@ -341,19 +394,29 @@ export function mountChamber(
       (right * cos - forward * sin) * stride,
       -(right * sin + forward * cos) * stride,
     );
-    const source = inHall ? hallRoom : chamberRoom;
-    if (
-      source &&
-      !onBalcony &&
-      previousZ < source.opening.z &&
-      walkingEye.z >= source.opening.z
-    ) {
-      crossDoorway(source, walkingEye);
-      return;
+    if (!onBalcony) {
+      const hallSource = inHall ? hallRoom : chamberRoom;
+      const officeSource = inOffice ? officeRoom : chamberOfficeDoor;
+      if (
+        !inOffice &&
+        hallSource &&
+        crossedOpening(previousWalkingEye, walkingEye, hallSource.opening)
+      ) {
+        crossDoorway(hallSource, walkingEye, "hall");
+        return;
+      }
+      if (
+        !inHall &&
+        officeSource &&
+        crossedOpening(previousWalkingEye, walkingEye, officeSource.opening)
+      ) {
+        crossDoorway(officeSource, walkingEye, "office");
+        return;
+      }
     }
     walkingEyeHeight = THREE.MathUtils.lerp(
       walkingEyeHeight,
-      inHall ? hallEyeHeight : viewerEyeHeight,
+      inHall ? hallEyeHeight : inOffice ? officeEyeHeight : viewerEyeHeight,
       Math.min(distance * 0.4, 1),
     );
     const height = walkingHeight(walkingEye);
@@ -366,7 +429,7 @@ export function mountChamber(
   }
 
   function walkingHeight(position: THREE.Vector3) {
-    if (inHall) return walkingEyeHeight;
+    if (inHall || inOffice) return walkingEyeHeight;
     const floor = onBalcony ? interior.balconyFloor : interior.walkingFloor;
     return floor(position) + walkingEyeHeight;
   }
@@ -374,7 +437,7 @@ export function mountChamber(
   function stepMovement([forward, right]: WalkVector) {
     if (!walkingEye || zoomedDisplay) return;
     cards?.hover(null);
-    hallCandidateCards?.hover(null);
+    votingCards()?.hover(null);
     canvas.style.cursor = "";
     moveWalkingEye(forward, right, 0.24);
     requestDraw();
@@ -384,19 +447,26 @@ export function mountChamber(
     stepMovement(walkDirections[direction]);
   }
 
-  function visit(seat: ChamberPlace, animate: boolean, fromHallDoor = false) {
-    if (fromHallDoor && arrivingFromDoor === "chamber") {
+  function visit(
+    seat: ChamberPlace,
+    animate: boolean,
+    fromDoor?: "hall" | "office",
+  ) {
+    if (fromDoor && arrivingFromDoor === "chamber") {
       arrivingFromDoor = undefined;
       return;
     }
     arrivingFromDoor = undefined;
     resetDisplayZoom();
-    if (inHall) {
+    if (inHall || inOffice) {
+      clearRoomVoteEffect();
       hallTicker?.pause();
+      officeTicker?.pause();
       activity.clear();
       renderer.shadowMap.needsUpdate = true;
     }
     inHall = false;
+    inOffice = false;
     hallOverview = false;
     selectHallCandidate(undefined);
     walkingEyeHeight = viewerEyeHeight;
@@ -431,15 +501,14 @@ export function mountChamber(
     yaw = pitch = targetYaw = targetPitch = 0;
     turning = false;
     travel = undefined;
-    if (fromHallDoor) {
-      walkingEye = new THREE.Vector3(
-        0,
-        0,
-        seatingCenterZ + gallery.edge + 0.44,
-      );
+    if (fromDoor) {
+      const angle = fromDoor === "office" ? chamberOfficeDoorAngle : 0;
+      const { x, depth } = radialPoint(gallery.edge + 0.44, angle);
+      walkingEye = new THREE.Vector3(x, 0, seatingCenterZ + depth);
       interior.walk.place(walkingEye);
       walkingEye.y = walkingHeight(walkingEye);
-      heading = level = 0;
+      heading = angle;
+      level = 0;
       pendingSeat = undefined;
       mountCards(undefined, walkingEye);
       canvas.style.cursor = "";
@@ -478,7 +547,7 @@ export function mountChamber(
     const halfWidth =
       (camera.aspect * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) /
       camera.zoom;
-    return Math.max(2.65, 0.72 / halfWidth);
+    return Math.max(inOffice ? 2 : 2.65, 0.72 / halfWidth);
   }
 
   function hallOverviewZ() {
@@ -491,11 +560,31 @@ export function mountChamber(
     );
   }
 
+  function votingCards() {
+    return inOffice
+      ? officeCandidateCards
+      : inHall
+        ? hallCandidateCards
+        : undefined;
+  }
+
+  function clearRoomVoteEffect() {
+    votingCards()?.updateVoteEffect(undefined, undefined);
+    votedHallCandidate = undefined;
+    hallVoteStartedAt = undefined;
+  }
+
+  function votingOptions() {
+    return inOffice ? officeOptions : hallOptions;
+  }
+
   function selectHallCandidate(candidateId: string | undefined) {
     hallSwipe = undefined;
     if (candidateId === selectedHallCandidate) return;
     selectedHallCandidate = candidateId;
-    showHallCandidate(hallOptions.find(({ id }) => id === candidateId)?.name);
+    showHallCandidate(
+      votingOptions().find(({ id }) => id === candidateId)?.name,
+    );
   }
 
   function focusHallCandidate(
@@ -503,23 +592,32 @@ export function mountChamber(
     animate: boolean,
     swipe?: { from: THREE.Vector3; velocityX: number },
   ) {
-    if (!inHall || !hallCandidateCards) return false;
-    if (candidateId) {
-      if (!hallCandidateCards.cardCameraTarget(candidateId, cardTop))
-        return false;
-      const distance = hallCandidateDistance();
-      eye.set(cardTop.x, cardTop.y, cardTop.z + distance);
-      level = 0;
-    } else {
-      if (!selectedHallCandidate) return false;
-      hallOverview = true;
-      camera.fov = 63;
-      updateProjection();
-      eye.set(0, hallEyeHeight, hallOverviewZ());
-      level = hallOverviewPitch;
-    }
+    const candidates = votingCards();
+    if (!candidates) return false;
+    if (
+      candidateId
+        ? !candidates.cardCameraTarget(candidateId, cardTop)
+        : !selectedHallCandidate
+    )
+      return false;
     selectHallCandidate(candidateId);
-    heading = 0;
+    if (candidateId) {
+      if (inOffice) updateProjection();
+      const distance = hallCandidateDistance();
+      eye.copy(cardTop).addScaledVector(candidates.front, distance);
+      level = inOffice ? -0.1 : 0;
+    } else {
+      hallOverview = inHall;
+      camera.fov = inOffice ? 61 : 63;
+      updateProjection();
+      eye.set(
+        inOffice ? officeStartingView.x : 0,
+        inOffice ? officeEyeHeight : hallEyeHeight,
+        inOffice ? officeStartingView.z : hallOverviewZ(),
+      );
+      level = inOffice ? officeStartingView.pitch : hallOverviewPitch;
+    }
+    heading = inOffice ? officeStartingView.heading : 0;
     yaw = pitch = targetYaw = targetPitch = 0;
     turning = false;
     stopWalking();
@@ -529,13 +627,13 @@ export function mountChamber(
     if (animate && !reducedMotion.matches) {
       startCameraTravel(
         swipe?.from ?? camera.position.clone(),
-        camera.rotation.y,
+        camera.rotation.y - heading,
         camera.rotation.x - level,
         false,
         swipe?.velocityX,
       );
     }
-    hallCandidateCards.hover(null);
+    candidates.hover(null);
     showHint(null);
     canvas.style.cursor = "";
     lastFrame = performance.now();
@@ -545,18 +643,20 @@ export function mountChamber(
 
   function canSwipeHallCandidates() {
     return (
-      inHall && selectedHallCandidate !== undefined && hallOptions.length > 1
+      (inHall || inOffice) &&
+      selectedHallCandidate !== undefined &&
+      votingOptions().length > 1
     );
   }
 
   function startHallCandidateSwipe() {
     if (!canSwipeHallCandidates() || !selectedHallCandidate) return false;
-    const index = hallOptions.findIndex(
+    const index = votingOptions().findIndex(
       ({ id }) => id === selectedHallCandidate,
     );
     if (
       index === -1 ||
-      !hallCandidateCards?.cardCameraTarget(selectedHallCandidate, cardTop)
+      !votingCards()?.cardCameraTarget(selectedHallCandidate, cardTop)
     )
       return false;
     // Pick up a swipe from the pose that is already on screen.
@@ -566,25 +666,31 @@ export function mountChamber(
     turning = false;
     hallSwipe = {
       index,
-      originX: eye.x,
+      origin: eye.clone(),
       worldPerPixel:
-        (2 * (eye.z - cardTop.z)) /
+        (2 * eye.distanceTo(cardTop)) /
         (viewportWidth * camera.projectionMatrix.elements[0]),
     };
     return true;
   }
 
   function moveHallCandidateSwipe(offsetX: number) {
-    if (!hallSwipe) return;
-    const { index, originX, worldPerPixel } = hallSwipe;
-    const neighbor = hallOptions[index - Math.sign(offsetX)];
-    eye.x = originX - offsetX * worldPerPixel * (neighbor ? 1 : 0.2);
+    const candidates = votingCards();
+    if (!hallSwipe || !candidates) return;
+    const { index, origin, worldPerPixel } = hallSwipe;
+    const neighbor = votingOptions()[index - Math.sign(offsetX)];
+    eye
+      .copy(origin)
+      .addScaledVector(
+        candidates.right,
+        -offsetX * worldPerPixel * (neighbor ? 1 : 0.2),
+      );
     requestDraw();
   }
 
   function endHallCandidateSwipe(direction: number, velocity: number) {
     if (!hallSwipe) return;
-    const next = hallOptions[hallSwipe.index + direction];
+    const next = votingOptions()[hallSwipe.index + direction];
     focusHallCandidate(next?.id ?? selectedHallCandidate, true, {
       from: eye.clone(),
       velocityX:
@@ -636,29 +742,92 @@ export function mountChamber(
     return chamberRoom;
   }
 
-  function crossDoorway(source: typeof chamberRoom, position: THREE.Vector3) {
-    const destination = inHall ? prepareChamber() : prepareHall();
+  function prepareOffice() {
+    if (!officeRoom) {
+      office = buildPresidentsOffice(requestDraw);
+      officeRoom = officeDoorway.attach(office.scene, officeDoorOpening);
+      officeSign = mountDoorwaySign(office.scene, "ВЕЛИКА САЛА", {
+        y: officeDoorOpening.height + 0.36,
+        z: officeDoorOpening.z - 0.45,
+        scale: 0.64,
+      });
+      mountOfficePoll();
+    }
+    return officeRoom;
+  }
+
+  function mountOfficePoll() {
+    officeCandidateCards?.dispose();
+    officeTicker?.dispose();
+    officeCandidateCards = officeTicker = undefined;
+    if (!officeRoom || !officePoll || !officeOptions.length) return;
+    officeCandidateCards = mountHallCandidateCards(
+      officeRoom.scene,
+      officeOptions,
+      artwork,
+      officeVoteCounts,
+      officeCardLayout,
+      requestDraw,
+    );
+    officeTicker = mountHallTicker(
+      officeRoom.scene,
+      activityLayer,
+      officePoll.ticker,
+      renderer.capabilities.maxTextureSize,
+      requestDraw,
+      officeTickerMount,
+    );
+  }
+
+  function prepareOfficeDoorInChamber() {
+    prepareChamber();
+    return chamberOfficeDoor;
+  }
+
+  function crossDoorway(
+    source: typeof chamberRoom,
+    position: THREE.Vector3,
+    connectedRoom: "hall" | "office",
+  ) {
+    const nextRoom = inHall || inOffice ? "chamber" : connectedRoom;
+    const destination =
+      nextRoom === "hall"
+        ? prepareHall()
+        : nextRoom === "office"
+          ? prepareOffice()
+          : connectedRoom === "hall"
+            ? prepareChamber()
+            : prepareOfficeDoorInChamber();
     positionAcrossDoor(position, source.opening, destination.opening, position);
     // Never leave the eye exactly on the shared plane after a fixed-size step.
-    position.z = Math.min(position.z, destination.opening.z - 0.001);
+    position.x -= 0.001 * Math.sin(destination.opening.angle ?? 0);
+    position.z -= 0.001 * Math.cos(destination.opening.angle ?? 0);
     walkingEyeHeight = position.y - destination.opening.floor;
-    heading += Math.PI;
-    inHall = !inHall;
+    heading += doorwayTurn(source.opening, destination.opening);
+    clearRoomVoteEffect();
+    inHall = nextRoom === "hall";
+    inOffice = nextRoom === "office";
     hallOverview = false;
     selectHallCandidate(undefined);
+    if (connectedRoom === "office") camera.fov = inOffice ? 61 : 52;
     updateProjection();
     pausedWalking = false;
-    if (inHall) ticker.pause();
-    else {
+    if (inHall || inOffice) ticker.pause();
+    if (!inHall) {
       hallTicker?.pause();
       hallCandidateCards?.hover(null);
     }
-    arrivingFromDoor = inHall ? "hall" : "chamber";
+    if (!inOffice) {
+      officeTicker?.pause();
+      officeCandidateCards?.hover(null);
+    }
+    arrivingFromDoor = nextRoom;
     renderer.shadowMap.needsUpdate = true;
     cards?.hover(null);
     activity.clear();
     showHint(null);
-    if (inHall) onEnterHall("walk");
+    if (connectedRoom === "office") onOfficeDoor("walk");
+    else if (inHall) onEnterHall("walk");
     else onHallExit("walk");
   }
 
@@ -670,7 +839,10 @@ export function mountChamber(
     arrivingFromDoor = undefined;
     resetDisplayZoom();
     prepareHall();
+    if (!inHall) clearRoomVoteEffect();
+    officeTicker?.pause();
     inHall = true;
+    inOffice = false;
     hallOverview = !fromChamberDoor;
     selectHallCandidate(undefined);
     ticker.pause();
@@ -696,8 +868,49 @@ export function mountChamber(
     requestDraw();
   }
 
-  function enterDoorway() {
+  function visitOffice(fromWalk = false) {
+    if (fromWalk && arrivingFromDoor === "office") {
+      arrivingFromDoor = undefined;
+      return;
+    }
+    arrivingFromDoor = undefined;
+    resetDisplayZoom();
+    prepareOffice();
+    if (!inOffice) clearRoomVoteEffect();
+    inHall = false;
+    inOffice = true;
+    onBalcony = hallOverview = pausedWalking = turning = false;
+    selectHallCandidate(undefined);
+    ticker.pause();
+    hallTicker?.pause();
+    officeCandidateCards?.hover(null);
+    stopWalking();
+    walkingEye = pendingSeat = travel = undefined;
+    deferredRating = undefined;
+    walkingEyeHeight = officeEyeHeight;
+    eye.set(officeStartingView.x, officeEyeHeight, officeStartingView.z);
+    heading = officeStartingView.heading;
+    yaw = pitch = targetYaw = targetPitch = 0;
+    level = officeStartingView.pitch;
+    camera.fov = 61;
+    updateProjection();
+    cards?.hover(null);
+    activity.clear();
+    showHint(null);
+    canvas.style.cursor = "";
+    lastFrame = performance.now();
+    requestDraw();
+  }
+
+  function enterDoorway(target: DoorwayTarget) {
     if (onBalcony) return false;
+    if (target === "office-doorway") {
+      if (inHall) return false;
+      officeDoorwayMarker.hidden = true;
+      onOfficeDoor("portal");
+      return true;
+    }
+    if (inOffice) return false;
     doorwayMarker.hidden = true;
     if (inHall) onHallExit("portal");
     else onEnterHall("portal");
@@ -706,9 +919,9 @@ export function mountChamber(
 
   function showHallVote(candidateId: string, pollId?: string) {
     if (
-      !inHall ||
-      (pollId !== undefined && pollId !== hallPollKey) ||
-      !hallCandidateCards?.cardTop(candidateId, cardTop)
+      (pollId !== undefined &&
+        pollId !== (inOffice ? officePoll?.id : hallPollKey)) ||
+      !votingCards()?.cardTop(candidateId, cardTop)
     )
       return;
     votedHallCandidate = candidateId;
@@ -717,9 +930,13 @@ export function mountChamber(
     requestDraw();
   }
 
-  function positionDoorwayMarker(sign: ReturnType<typeof mountDoorwaySign>) {
-    const { facing, width, height, position } = sign;
-    if ((camera.position.z - position.z) * facing <= 0) return false;
+  function positionDoorwayMarker(
+    sign: ReturnType<typeof mountDoorwaySign>,
+    marker: HTMLDivElement,
+  ) {
+    const { normal, right, width, height, position } = sign;
+    if (markerPosition.copy(camera.position).sub(position).dot(normal) <= 0)
+      return false;
     markerPosition.copy(position).project(camera);
     const x = ((markerPosition.x + 1) * viewportWidth) / 2;
     const y = ((1 - markerPosition.y) * viewportHeight) / 2;
@@ -731,34 +948,35 @@ export function mountChamber(
       y > viewportHeight - 44
     )
       return false;
-    markerTopLeft
-      .set((-facing * width) / 2, position.y + height / 2, position.z)
-      .project(camera);
-    markerBottomRight
-      .set((facing * width) / 2, position.y - height / 2, position.z)
-      .project(camera);
-    doorwayMarker.style.width = `${Math.round((Math.abs(markerTopLeft.x - markerBottomRight.x) * viewportWidth) / 2)}px`;
-    doorwayMarker.style.height = `${Math.round((Math.abs(markerTopLeft.y - markerBottomRight.y) * viewportHeight) / 2)}px`;
-    doorwayMarker.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    markerTopLeft.copy(position).addScaledVector(right, width / 2);
+    markerTopLeft.y += height / 2;
+    markerTopLeft.project(camera);
+    markerBottomRight.copy(position).addScaledVector(right, -width / 2);
+    markerBottomRight.y -= height / 2;
+    markerBottomRight.project(camera);
+    marker.style.width = `${Math.round((Math.abs(markerTopLeft.x - markerBottomRight.x) * viewportWidth) / 2)}px`;
+    marker.style.height = `${Math.round((Math.abs(markerTopLeft.y - markerBottomRight.y) * viewportHeight) / 2)}px`;
+    marker.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     return true;
   }
 
   function positionHallVoteMarker() {
+    const candidates = votingCards();
     if (
-      !inHall ||
+      (!inHall && !inOffice) ||
       travel ||
       hallSwipe ||
       !selectedHallCandidate ||
-      !hallCandidateCards?.voteButtonTopEdge(
+      !candidates?.voteButtonTopEdge(
         selectedHallCandidate,
         hallVoteTopLeft,
         hallVoteTopRight,
       ) ||
-      camera.position.z <= hallVoteTopLeft.z
+      !candidates.isInFront(camera.position, hallVoteTopLeft)
     )
       return false;
 
-    const worldWidth = hallVoteTopRight.x - hallVoteTopLeft.x;
+    const worldWidth = hallVoteTopRight.distanceTo(hallVoteTopLeft);
     markerTopLeft.copy(hallVoteTopLeft).project(camera);
     markerBottomRight.copy(hallVoteTopRight).project(camera);
     const x =
@@ -786,7 +1004,7 @@ export function mountChamber(
         (2 * hallCandidateDistance()),
     );
     const worldPerPixel = worldWidth / layoutWidth;
-    hallVoteAcross.set(worldPerPixel, 0, 0);
+    hallVoteAcross.copy(candidates.right).multiplyScalar(worldPerPixel);
     hallVoteDown.set(0, -worldPerPixel, 0);
     hallViewProjection.multiplyMatrices(
       camera.projectionMatrix,
@@ -815,20 +1033,40 @@ export function mountChamber(
         )
       : fullRatio;
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
-    const room = inHall && hallRoom ? hallRoom : chamberRoom;
-    doorway.update(camera, room, inHall ? prepareChamber : prepareHall);
+    const room =
+      inHall && hallRoom
+        ? hallRoom
+        : inOffice && officeRoom
+          ? officeRoom
+          : chamberRoom;
+    if (!inOffice)
+      doorway.update(camera, room, inHall ? prepareChamber : prepareHall);
+    if (!inHall)
+      officeDoorway.update(
+        camera,
+        inOffice ? room : chamberOfficeDoor,
+        inOffice ? prepareOfficeDoorInChamber : prepareOffice,
+      );
     renderer.render(room.scene, camera);
     doorwayMarker.hidden =
       onBalcony ||
+      inOffice ||
       !(inHall
-        ? hallSigns.some(positionDoorwayMarker)
-        : positionDoorwayMarker(chamberSign));
+        ? hallSigns.some((sign) => positionDoorwayMarker(sign, doorwayMarker))
+        : positionDoorwayMarker(chamberSign, doorwayMarker));
+    const officeMarkerSign = inOffice ? officeSign : chamberOfficeSign;
+    officeDoorwayMarker.hidden =
+      onBalcony ||
+      inHall ||
+      !officeMarkerSign ||
+      !positionDoorwayMarker(officeMarkerSign, officeDoorwayMarker);
     hallVoteMarker.hidden = !positionHallVoteMarker();
     activity.position((memberId) => {
-      if (inHall) {
+      if (inHall || inOffice) {
+        const candidates = votingCards();
         if (
-          !hallCandidateCards?.cardTop(memberId, cardTop) ||
-          camera.position.z <= cardTop.z
+          !candidates?.cardTop(memberId, cardTop) ||
+          !candidates.isInFront(camera.position, cardTop)
         )
           return null;
       } else if (!cards?.cardTop(memberId, cardTop)) return null;
@@ -844,7 +1082,7 @@ export function mountChamber(
 
   function draw() {
     frame = 0;
-    if (!cards && !inHall) return;
+    if (!cards && !inHall && !inOffice) return;
     const now = performance.now();
     if (walkLookChanged) {
       walkLookUntil = now + walkLookSettleMs;
@@ -895,15 +1133,27 @@ export function mountChamber(
           travel.duration,
         );
         camera.position.lerpVectors(travel.from, eye, t);
-        if (travel.swipeVelocityX !== undefined) {
+        const swipeAxis = votingCards()?.right;
+        if (travel.swipeVelocityX !== undefined && swipeAxis) {
           // Critically damped spring with the finger's release velocity.
           const seconds = travel.elapsed / 1000;
-          const displacement = travel.from.x - eye.x;
-          camera.position.x =
-            eye.x +
+          const displacement = swayOffset
+            .copy(travel.from)
+            .sub(eye)
+            .dot(swipeAxis);
+          const easedDisplacement =
             (displacement +
-              (travel.swipeVelocityX + hallSwipeDamping * displacement) * seconds) *
-              Math.exp(-hallSwipeDamping * seconds);
+              (travel.swipeVelocityX + hallSwipeDamping * displacement) *
+                seconds) *
+            Math.exp(-hallSwipeDamping * seconds);
+          const currentDisplacement = swayOffset
+            .copy(camera.position)
+            .sub(eye)
+            .dot(swipeAxis);
+          camera.position.addScaledVector(
+            swipeAxis,
+            easedDisplacement - currentDisplacement,
+          );
         }
         camera.position.y += 4 * t * (1 - t) * travel.lift;
         viewHeading += (1 - t) * travel.headingOffset;
@@ -934,29 +1184,34 @@ export function mountChamber(
       }
     }
     camera.rotation.set(viewPitch, viewHeading, 0, "YXZ");
-    if (inHall) {
+    if (inHall || inOffice) {
+      const candidates = votingCards();
       const moving = Boolean(travel) || turning || walkingMotion;
       const lifting =
-        hallCandidateCards?.updateLift(
+        candidates?.updateLift(
           cardMotionSeconds,
           reducedMotion.matches,
           selectedHallCandidate !== undefined && !walkingEye,
         ) ?? false;
       const bursting =
-        hallCandidateCards?.updateVoteEffect(
+        candidates?.updateVoteEffect(
           votedHallCandidate,
           hallVoteStartedAt === undefined || reducedMotion.matches
             ? undefined
             : now - hallVoteStartedAt,
         ) ?? false;
-      const tickerDelay = hallTicker?.update(now, camera, {
-        settled: !moving && !hallSwipe && walkLookDelay <= 0,
-        cardsMoving: lifting || bursting,
-        reduce: reducedMotion.matches,
-      });
+      const tickerDelay = (inOffice ? officeTicker : hallTicker)?.update(
+        now,
+        camera,
+        {
+          settled: !moving && !hallSwipe && walkLookDelay <= 0,
+          cardsMoving: lifting || bursting,
+          reduce: reducedMotion.matches,
+        },
+      );
       renderFrame(moving || !!hallSwipe || bursting || walkLookDelay > 0);
       positionCardHint(
-        travel ? undefined : hallCandidateCards?.hoveredCardTop(cardTop),
+        travel ? undefined : candidates?.hoveredCardTop(cardTop),
       );
       if (moving || lifting || bursting) requestDraw();
       else scheduleIdleFrame(tickerDelay, walkLookDelay);
@@ -1021,11 +1276,23 @@ export function mountChamber(
   function updateProjection() {
     const halfWidth =
       camera.aspect * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const hallHalfWidth = Math.tan(
-      THREE.MathUtils.degToRad(hallOverviewMinHorizontalFov / 2),
-    );
-    // Keep the full candidate row in the starting view on narrow screens.
-    camera.zoom = hallOverview ? Math.min(1, halfWidth / hallHalfWidth) : 1;
+    const minimumFov = inOffice
+      ? officeMinHorizontalFov
+      : hallOverview
+        ? hallOverviewMinHorizontalFov
+        : 0;
+    let minimumHalfWidth = Math.tan(THREE.MathUtils.degToRad(minimumFov / 2));
+    if (inOffice && officeOptions.length && !selectedHallCandidate) {
+      const { width, gap, x } = officeCardLayout;
+      const rowWidth = officeOptions.length * (width + gap) - gap;
+      minimumHalfWidth = Math.max(
+        minimumHalfWidth,
+        (rowWidth + 0.65) / (2 * (officeStartingView.x - x)),
+      );
+    }
+    camera.zoom = minimumHalfWidth
+      ? Math.min(1, halfWidth / minimumHalfWidth)
+      : 1;
     camera.updateProjectionMatrix();
   }
   let viewportWidth = 0;
@@ -1057,7 +1324,10 @@ export function mountChamber(
       week = assemblyVotingWeek(now);
     const title =
       votingEndsAt === undefined ? "Ресет табеле за:" : "Крај гласања за:";
-    const seconds = Math.max(0, Math.ceil(((votingEndsAt ?? now) - now) / 1000));
+    const seconds = Math.max(
+      0,
+      Math.ceil(((votingEndsAt ?? now) - now) / 1000),
+    );
     const timePart = (part: number) => String(part).padStart(2, "0");
     const countdown =
       votingEndsAt === undefined
@@ -1083,6 +1353,7 @@ export function mountChamber(
       window.clearTimeout(idleDrawTimer);
       ticker.pause();
       hallTicker?.pause();
+      officeTicker?.pause();
     } else {
       requestDraw();
     }
@@ -1095,6 +1366,7 @@ export function mountChamber(
   return {
     visit,
     visitHall,
+    visitOffice,
     toggleDisplay,
     setVotingDeadline(endsAt: number | undefined) {
       if (votingEndsAt === endsAt) return;
@@ -1120,7 +1392,11 @@ export function mountChamber(
     },
     showHallVote,
     rollbackHallVote(pollId: string, ownOptionId?: string) {
-      if (!inHall || pollId !== hallPollKey) return;
+      if (
+        (!inHall && !inOffice) ||
+        pollId !== (inOffice ? officePoll?.id : hallPollKey)
+      )
+        return;
       activity.clear();
       votedHallCandidate = ownOptionId;
       hallVoteStartedAt = undefined;
@@ -1131,7 +1407,9 @@ export function mountChamber(
       hall?.setRefreshCaption(caption);
     },
     hallSelection() {
-      return inHall && !travel && !hallSwipe ? selectedHallCandidate : undefined;
+      return (inHall || inOffice) && !travel && !hallSwipe
+        ? selectedHallCandidate
+        : undefined;
     },
     updateHallPoll(
       poll: HallPoll | null | undefined,
@@ -1162,12 +1440,32 @@ export function mountChamber(
       }
       requestDraw();
     },
+    updateOfficePoll(
+      poll: HallPoll | null | undefined,
+      counts: Readonly<Record<string, number>> | undefined,
+    ) {
+      const changed = poll?.id !== officePoll?.id;
+      officePoll = poll;
+      officeVoteCounts = counts ?? {};
+      if (changed) {
+        if (inOffice) clearRoomVoteEffect();
+        if (inOffice && selectedHallCandidate)
+          focusHallCandidate(undefined, false);
+        officeOptions = hallPollCandidates(occupants, poll ?? null);
+        mountOfficePoll();
+        if (inOffice) updateProjection();
+      } else officeCandidateCards?.updateVoteCounts(officeVoteCounts);
+      if (poll)
+        officeTicker?.setNotice(
+          poll.status === "paused" ? hallPausedAnnouncement : poll.ticker,
+        );
+      requestDraw();
+    },
     highlightHallVote(candidateId: string | undefined) {
       if (votedHallCandidate === candidateId) return;
       votedHallCandidate = candidateId;
       hallVoteStartedAt = undefined;
-      if (!candidateId)
-        hallCandidateCards?.updateVoteEffect(undefined, undefined);
+      if (!candidateId) votingCards()?.updateVoteEffect(undefined, undefined);
       requestDraw();
     },
     updateHallVoteCounts(counts: Readonly<Record<string, number>> | undefined) {
@@ -1191,13 +1489,15 @@ export function mountChamber(
       resetDisplayZoom();
       interruptHallTravel();
       hallSwipe = undefined;
-      hallCandidateCards?.hover(null);
+      votingCards()?.hover(null);
       const resuming = pausedWalking;
       pausedWalking = false;
-      walkingEye = (resuming || inHall ? eye : standingPoint).clone();
+      walkingEye = (
+        resuming || inHall || inOffice ? eye : standingPoint
+      ).clone();
       if (!resuming) {
         currentWalk().place(walkingEye);
-        walkingEyeHeight = inHall ? eye.y : viewerEyeHeight;
+        walkingEyeHeight = inHall || inOffice ? eye.y : viewerEyeHeight;
         walkingEye.y = walkingHeight(walkingEye);
       }
       yaw = targetYaw = camera.rotation.y - heading;
@@ -1205,7 +1505,7 @@ export function mountChamber(
       turning = false;
       travel = pendingSeat = undefined;
       canvas.style.cursor = "";
-      if (!inHall && !resuming) mountCards(undefined, walkingEye);
+      if (!inHall && !inOffice && !resuming) mountCards(undefined, walkingEye);
       requestDraw();
     },
     step,
@@ -1238,13 +1538,17 @@ export function mountChamber(
     updateStandings(next: CardRatingSnapshot | undefined) {
       if (ratings?.weekStart !== next?.weekStart) {
         deferredRating = undefined;
-        if (!inHall) activity.clear();
+        if (!inHall && !inOffice) activity.clear();
       }
       ratings = next;
       cards?.updateStandings(next?.cards);
       requestDraw();
     },
-    updateDisplayRanking(deputies: TopDeputies, title: string, message?: string) {
+    updateDisplayRanking(
+      deputies: TopDeputies,
+      title: string,
+      message?: string,
+    ) {
       interior.paintTopDeputies(deputies, title, message);
       requestDraw();
     },
@@ -1258,7 +1562,7 @@ export function mountChamber(
       requestDraw();
     },
     showRating(increase: RatingIncrease, selected?: SelectedRatingCard) {
-      if (inHall || document.hidden) return;
+      if (inHall || inOffice || document.hidden) return;
       if (increase.memberId !== selected?.memberId) {
         activity.show(increase);
         requestDraw();
@@ -1290,7 +1594,8 @@ export function mountChamber(
         );
       }
       const ray = hasPointer ? raycaster.ray : null;
-      const display = ray && !inHall && (zoomedDisplay ?? displayAt());
+      const display =
+        ray && !inHall && !inOffice && (zoomedDisplay ?? displayAt());
       if (display) {
         cards?.hover(null);
         canvas.style.cursor = zoomedDisplay ? "" : "zoom-in";
@@ -1298,25 +1603,36 @@ export function mountChamber(
         requestDraw();
         return display;
       }
-      const card = inHall
-        ? hallCandidateCards?.hover(ray, selectedHallCandidate)
-        : cards?.hover(ray);
-      const room = inHall ? hallRoom : chamberRoom;
-      const doorHit =
-        ray &&
-        !card &&
-        !onBalcony &&
-        room &&
-        doorway.hitsOpening(ray, room.opening);
+      const card =
+        inHall || inOffice
+          ? votingCards()?.hover(ray, selectedHallCandidate)
+          : cards?.hover(ray);
+      let doorHit: DoorwayTarget | undefined;
+      if (ray && !card && !onBalcony) {
+        const hallSource = inHall ? hallRoom : chamberRoom;
+        const officeSource = inOffice ? officeRoom : chamberOfficeDoor;
+        if (
+          !inOffice &&
+          hallSource &&
+          doorway.hitsOpening(ray, hallSource.opening)
+        )
+          doorHit = "doorway";
+        else if (
+          !inHall &&
+          officeSource &&
+          officeDoorway.hitsOpening(ray, officeSource.opening)
+        )
+          doorHit = "office-doorway";
+      }
       canvas.style.cursor = card || doorHit ? "pointer" : "";
       requestDraw();
-      return doorHit ? "doorway" : card;
+      return doorHit ?? card;
     },
     turn(horizontal: number, vertical: number) {
       if (zoomedDisplay) return;
       interruptHallTravel();
       cards?.hover(null);
-      hallCandidateCards?.hover(null);
+      votingCards()?.hover(null);
       canvas.style.cursor = "";
       targetYaw += horizontal;
       if (walkingEye) {
@@ -1341,6 +1657,7 @@ export function mountChamber(
     dispose() {
       resetDisplayZoom();
       doorwayMarker.hidden = true;
+      officeDoorwayMarker.hidden = true;
       hallVoteMarker.hidden = true;
       observer.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -1352,10 +1669,16 @@ export function mountChamber(
       activity.clear();
       cards?.dispose();
       doorway.dispose();
+      officeDoorway.dispose();
       chamberSign.dispose();
+      chamberOfficeSign.dispose();
+      officeSign?.dispose();
+      office?.dispose();
       for (const sign of hallSigns) sign.dispose();
       hallCandidateCards?.dispose();
       hallTicker?.dispose();
+      officeCandidateCards?.dispose();
+      officeTicker?.dispose();
       hall?.dispose();
       interior.dispose();
       ticker.dispose();
