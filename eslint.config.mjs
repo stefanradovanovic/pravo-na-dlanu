@@ -12,7 +12,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "public/pagefind/**",
-    "public/pdfjs/**",
     "convex/_generated/**",
     "work/**",
     "analytics/.wrangler/**",

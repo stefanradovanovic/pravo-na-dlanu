@@ -7,12 +7,11 @@ export const metadata = {
   ...siteMetadata("/o-projektu"),
   title: "Обухват, извори и актуелност",
   description:
-    "Шта збирка обухвата, како преузимамо прописе из ПИС-а и како приказујемо верзије, изворе, факсимиле и примере за учење.",
+    "Шта збирка обухвата, како преузимамо прописе из ПИС-а и како приказујемо верзије, изворе и примере за учење.",
 };
 export default function AboutPage() {
   const { report, records } = getRegistry();
   const full = records.filter((r) => r.textStatus === "complete").length;
-  const scans = records.filter((r) => r.textStatus === "facsimile").length;
   const pdf = records.filter((r) => r.textStatus === "source-only").length;
   return (
     <main id="main" className="about-page">
@@ -36,7 +35,7 @@ export default function AboutPage() {
           <span>записа у каталогу</span>
         </div>
         <div>
-          <strong>{(full + scans).toLocaleString("sr-RS")}</strong>
+          <strong>{full.toLocaleString("sr-RS")}</strong>
           <span>докумената читљивих у апликацији</span>
         </div>
         <div>
@@ -71,7 +70,7 @@ export default function AboutPage() {
         </p>
       </section>
       <section>
-        <h2>Текст и факсимил у једном документу</h2>
+        <h2>Цео текст у једном документу</h2>
         <p>
           За HTML записе преузима се цело тело документа и чува у једној
           Markdown датотеци, заједно са напоменама и табелама. Чланови су део
@@ -80,13 +79,9 @@ export default function AboutPage() {
           није засебно архивиран.
         </p>
         <p>
-          Збирка садржи {full.toLocaleString("sr-RS")} HTML текстова и{" "}
-          {scans.toLocaleString("sr-RS")} целих закона у факсимилу. Факсимили
-          чувају изглед изворних страница ПИС-а и читају се у апликацији, са
-          прилозима у истом документу. Приказује се конкретна објава, без
-          самосталног пречишћавања текста. OCR се користи за проверу граница,
-          али се не објављује као нормативни препис. Претрага тела документа
-          обухвата HTML текстове; факсимили се проналазе по наслову и објави.
+          Претрага обухвата свих {full.toLocaleString("sr-RS")} потпуних
+          текстова. Када је пропис преписан из службеног гласила, уз текст
+          наводимо издање и странице.
         </p>
         {pdf > 0 && (
           <p>

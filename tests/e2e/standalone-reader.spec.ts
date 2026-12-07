@@ -117,7 +117,7 @@ test("catalog opens a standalone reader with working examples, copy and print", 
   page.on("response", (response) => {
     if (
       response.status() >= 400 &&
-      /\/(propisi|zakoni|reader-assets|pdfjs)\//.test(response.url())
+      /\/(propisi|zakoni|reader-assets)\//.test(response.url())
     )
       errors.push(`${response.status()} ${response.url()}`);
   });

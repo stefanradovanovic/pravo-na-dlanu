@@ -5,15 +5,6 @@ export const featuredDocuments = [
   { title: "Кривични законик" },
 ];
 
-export type Facsimile = {
-  sourceUrl: string;
-  sourceSha256: string;
-  fetchedAt: string;
-  version: string;
-  coverage: string;
-  pageLabels: string[];
-  parts: { url: string; sha256: string; pages: number }[];
-};
 export type RegistryRecord = {
   id: string;
   slug?: string;
@@ -33,8 +24,13 @@ export type RegistryRecord = {
   sourceFormat?: "html" | "pdf";
   register?: number;
   pages?: number;
-  textStatus?: "complete" | "facsimile" | "source-only";
-  facsimile?: Facsimile;
+  textStatus?: "complete" | "source-only";
+  transcription?: {
+    sourceUrl: string;
+    sourceSha256: string;
+    fetchedAt: string;
+    bodySha256: string;
+  };
   textSha256?: string;
   sourceIssue?: "wrong-text" | "editorial-only" | "unavailable";
   sourceNote?: string;
@@ -60,7 +56,6 @@ export type RegistryReport = {
   status: string;
   meaning: string;
   fullTextRecords?: number;
-  facsimileRecords?: number;
   sourceOnlyRecords?: number;
   sourceRecords?: number;
   mergedSourceRecords?: number;

@@ -24,6 +24,10 @@ async function walk(folder: string) {
 await walk(root);
 const paths = new Set(files.map((file) => file.file));
 const registry = getRegistry();
+assert.ok(
+  ![...paths].some((p) => /\.pdf$|^pdfjs\//i.test(p)),
+  "Unexpected local PDF or viewer assets",
+);
 assert.ok(paths.has("index.html"), "Missing static homepage");
 assert.ok(paths.has("404.html"), "Missing static 404 page");
 const sitemap = load(
@@ -126,9 +130,6 @@ for (const record of registry.records) {
       `Missing search excerpts: ${record.id}`,
     );
   }
-  for (const part of record.facsimile?.parts ?? []) {
-    assert.ok(paths.has(part.url.slice(1)), `Missing local scan: ${part.url}`);
-  }
 }
 assert.ok(
   !files.some(({ file }) => /^(propisi|zakoni)\/.*\.txt$/.test(file)),
@@ -147,9 +148,8 @@ const report = {
   bytes: files.reduce((sum, file) => sum + file.bytes, 0),
   largestFiles: files.toSorted((a, b) => b.bytes - a.bytes).slice(0, 10),
   conditions: [
-    "Vercel Hobby requires personal, non-commercial use and staying within its usage limits.",
-    "Use the Git integration. The CLI's Hobby source-upload limit is 100 MB.",
-    "A successful local build is not proof of a successful Vercel deployment.",
+    "Cloudflare Pages must restore the Next.js build cache for reuse across deployments.",
+    "Check the deployed build log to confirm cache hits.",
   ],
 };
 await fs.mkdir(".cache", { recursive: true });

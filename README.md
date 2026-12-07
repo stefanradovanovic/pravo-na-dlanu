@@ -21,7 +21,7 @@ npm run build
 npm start
 ```
 
-`npm run build` creates a static site in `out/`; `npm start` serves that export. Run `npm run hosting:check` to verify the export. The checked-in Vercel configuration publishes it without runtime functions. See [free hosting setup and limits](docs/hosting.md).
+`npm run build` exports the site to `out/`. Run `npm run hosting:check` to validate it and `npm start` to serve it locally. See [Cloudflare Pages hosting and build caching](docs/hosting.md).
 
 ## Reading and search navigation
 
@@ -53,7 +53,7 @@ All scenarios are fictional and the explanations remain machine-prepared editori
 - Official register categories connect to laws on the canvas. Articles stay headings within a continuous document.
 - `content/registry.json` records exact coverage, source IDs, citations, checksums and retrieval dates.
 - The catalog covers records classified as Закон or Устав in PIS's current national and education registers (458, 459) and includes the National Assembly Rules of Procedure. Treaty register 206 and the historical Gazette archive are excluded. The catalog retains older laws still listed in the current registers.
-- Every document in the snapshot is readable in the app. One incorrect PIS HTML response is quarantined, and the reader displays the complete law from a local PIS Gazette scan with page provenance. Body search covers HTML texts. Scans are searchable by title and citation. Linked HTML attachments remain available at their source URLs.
+- Every document in the snapshot has searchable text. Where PIS returns the wrong HTML, the reader uses a reviewed Gazette transcription with publication and page details. External attachments remain at the source.
 - Learning examples are explicitly fictional, machine-prepared editorial drafts, not professionally reviewed legal advice. Their source references lead to complete laws.
 
 Legal sources are **PIS only**. No alternate publishers or Parliament fallbacks are used.
@@ -72,7 +72,7 @@ A daily GitHub Action refreshes public official sources, audits them and commits
 
 ## Stack
 
-Next.js App Router, React, TypeScript, Tailwind, shadcn/ui component APIs backed by UI SDK, React Flow, sanitized Markdown, PDF.js and Pagefind. Existing input, button, tab and badge primitives are reused throughout. Searches normalize Serbian Cyrillic, Latin and diacritic-free input.
+Next.js App Router, React, TypeScript, Tailwind, shadcn/ui component APIs backed by UI SDK, React Flow, sanitized Markdown and Pagefind. Existing input, button, tab and badge primitives are reused throughout. Searches normalize Serbian Cyrillic, Latin and diacritic-free input.
 
 ### Design system
 

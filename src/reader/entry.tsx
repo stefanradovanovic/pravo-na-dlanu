@@ -55,16 +55,3 @@ for (const container of document.querySelectorAll<HTMLElement>(
     identifierPrefix: container.id,
   });
 }
-
-// PDF.js is loaded only for the documents which actually contain facsimiles.
-const scan = document.querySelector<HTMLElement>("[data-reader-scan]");
-if (scan) {
-  const data = document.getElementById(`${scan.id}-props`);
-  if (!data?.textContent) throw new Error("Missing facsimile data");
-  const props = JSON.parse(data.textContent);
-  void import("@/components/facsimile-reader").then(({ FacsimileReader }) => {
-    hydrateRoot(scan, <FacsimileReader {...props} />, {
-      identifierPrefix: scan.id,
-    });
-  });
-}
