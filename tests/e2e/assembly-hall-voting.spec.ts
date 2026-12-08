@@ -1,6 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import directory from "../../content/assembly-directory.json" with { type: "json" };
-import type { HallPoll } from "../../convex/hallPollContract";
+import {
+  officeCandidatePresets,
+  type HallPoll,
+} from "../../convex/hallPollContract";
 import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week";
 
 test.skip(
@@ -9,10 +12,21 @@ test.skip(
 );
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
+async function paintedCard(row: Locator) {
+  const card = row.locator("canvas.assembly-card-thumbnail");
+  await expect(card).toBeInViewport();
+  await expect.poll(() => card.evaluate((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext("2d");
+    return ctx?.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3];
+  })).toBe(255);
+  return card;
+}
+
 test("doorway displays follow each vote and office cards load before entry", async ({
   page,
   hasTouch,
-}) => {
+}, testInfo) => {
+  const preset = officeCandidatePresets[0];
   let subscriptions = 0;
   let setOfficeOpen!: (open: boolean) => void;
   let setHallOpen!: (open: boolean) => void;
@@ -33,7 +47,17 @@ test("doorway displays follow each vote and office cards load before entry", asy
             question: "Избор председника",
             ticker: "Избор председника",
             status: "open",
-            options: [{ id: "1", label: "Ана", votes: 4 }],
+            options: [
+              office
+                ? {
+                    id: "1",
+                    label: preset.label,
+                    votes: 4,
+                    presetId: preset.id,
+                    portraitUrl: preset.portraitUrl,
+                  }
+                : { id: "1", label: "Ана", votes: 4 },
+            ],
             resultsVersion: 1,
             winnerIds: [],
             refreshMinutes: 15,
@@ -126,7 +150,9 @@ test("doorway displays follow each vote and office cards load before entry", asy
   const beforeEntry = subscriptions;
   if (hasTouch) await door.tap();
   else await door.press("Enter");
-  await expect(page.getByText("Ана · Гласова: 4")).toBeAttached();
+  await expect(
+    page.getByRole("list", { name: "Кандидати у анкети" }).getByRole("listitem"),
+  ).toHaveText(new RegExp(`${preset.label} .* · Гласова: 4`));
   await expect(page.getByText(/Пресек гласања: \d+:\d+/)).toBeAttached();
   expect(subscriptions).toBe(beforeEntry);
 
@@ -135,12 +161,16 @@ test("doorway displays follow each vote and office cards load before entry", asy
   const ranking = page.getByRole("dialog", {
     name: "Табела Кабинета председника",
   });
-  const ana = ranking.getByText("Ана", { exact: true });
-  if (hasTouch) await ana.tap();
-  else await ana.click();
+  const card = await paintedCard(
+    ranking.getByRole("row", { name: new RegExp(preset.label) }),
+  );
+  await ranking.screenshot({ path: testInfo.outputPath("office-ranking.png") });
+  const { x, y, width, height } = (await card.boundingBox())!;
+  if (hasTouch) await page.touchscreen.tap(x + width / 2, y + height / 2);
+  else await page.mouse.click(x + width / 2, y + height / 2);
   await expect(ranking).toBeHidden();
   await expect(page).toHaveURL(/#kabinet-predsednika$/);
-  await expect(office.getByText("Изабрана картица: Ана")).toBeAttached();
+  await expect(office.getByText(`Изабрана картица: ${preset.label}`)).toBeAttached();
   await expect(office.getByRole("button", { name: "Гласај", exact: true })).toBeInViewport();
 });
 
@@ -276,7 +306,8 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await expect(candidate.getByRole("cell")).toHaveText(["3", "2"]);
   await expect(candidate.getByRole("img", { name: "Треће место" })).toBeVisible();
   await expect(candidate).toHaveAttribute("data-ranking-place", "3");
-  await expect(candidate.locator("img")).toHaveAttribute("src", `/assembly/portraits/${deputy.id}.jpg`);
+  await paintedCard(candidate);
+  await paintedCard(ranking.getByRole("row", { name: /Бојан/ }));
   const tiedColors = await ranking.locator('tr[data-ranking-place="1"]').evaluateAll((rows) => rows.map((row) => getComputedStyle(row).backgroundColor));
   expect(tiedColors).toHaveLength(2);
   expect(tiedColors[0]).toBe(tiedColors[1]);

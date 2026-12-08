@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { StandingsDialog } from "./rang-lista/standings-dialog";
-import { DeputyCardThumbnail } from "./deputy-card-thumbnail";
+import { AssemblyCardThumbnail } from "./assembly-card-thumbnail";
 import { Search } from "lucide-react";
 import {
   Command,
@@ -93,7 +93,7 @@ export function SeatSearch({
             {matches.map((card) => (
               <CommandItem key={card.id} value={card.id}>
                 <span className="assembly-ranking-person">
-                  <DeputyCardThumbnail card={card} />
+                  <AssemblyCardThumbnail card={card} />
                   <span className="text-link underline">{card.name}</span>
                 </span>
               </CommandItem>

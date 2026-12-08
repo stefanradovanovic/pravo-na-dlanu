@@ -2,16 +2,13 @@ import * as THREE from "three";
 import { hallDisplayZ } from "./central-hall-layout";
 import { cardLiftHeight, createCardBody, nextCardLift } from "./chamber-cards";
 import { createHallVoteEffect } from "./hall-vote-effect";
+import { paintHallCard } from "./hall-card-art";
 import type { HallCard } from "./hall-poll";
 import {
   cardEdge,
   cardHeight,
   cardWidth,
-  formatCardStat,
-  paintAssemblyPortraitCard,
   paintCardBack,
-  paintDeputyCard,
-  traceCardShield,
   type CardArtwork,
 } from "./deputy-card";
 
@@ -91,72 +88,6 @@ export function mountHallCandidateCards(
     roughness: 0.58,
   });
 
-  function paintChoice(
-    ctx: CanvasRenderingContext2D,
-    candidate: HallCard,
-    votes: number,
-    portrait?: HTMLImageElement,
-  ) {
-    if (candidate.deputy) {
-      paintDeputyCard(ctx, candidate.deputy, artwork, { votes });
-      return;
-    }
-    if (candidate.preset) {
-      paintAssemblyPortraitCard(
-        ctx,
-        {
-          id: candidate.preset.id,
-          name: candidate.preset.portraitName,
-          birthDate: candidate.preset.birthDate,
-          city: candidate.preset.city,
-          occupation: candidate.preset.occupation,
-          affiliation: candidate.preset.affiliation,
-        },
-        artwork,
-        { votes },
-        portrait,
-      );
-      return;
-    }
-    paintCardBack(ctx, artwork.brand);
-    ctx.save();
-    if (portrait) {
-      ctx.beginPath();
-      traceCardShield(ctx);
-      ctx.clip();
-      ctx.drawImage(portrait, 28, 22, 136, 171);
-    }
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#fff9ee";
-    ctx.font = portrait
-      ? "700 17px Arial, sans-serif"
-      : "700 21px Arial, sans-serif";
-    const lines: string[] = [];
-    for (const word of candidate.name.split(/\s+/)) {
-      const previous = lines.at(-1);
-      if (previous && ctx.measureText(previous + " " + word).width <= 145)
-        lines[lines.length - 1] = previous + " " + word;
-      else lines.push(word);
-    }
-    const lineHeight = portrait
-      ? Math.min(17, 31 / lines.length)
-      : Math.min(25, 150 / lines.length);
-    lines.forEach((line, index) =>
-      ctx.fillText(
-        line,
-        cardWidth / 2,
-        (portrait ? 205 : 135) + (index - (lines.length - 1) / 2) * lineHeight,
-        145,
-      ),
-    );
-    ctx.fillStyle = "#c89585";
-    ctx.fillRect(26, 220, 140, 0.8);
-    ctx.fillStyle = "#efd4c9";
-    ctx.font = "700 12px Arial, sans-serif";
-    ctx.fillText(`Гласова: ${formatCardStat(votes)}`, cardWidth / 2, 245);
-    ctx.restore();
-  }
-
   function repaint(
     front: THREE.MeshBasicMaterial,
     candidate: HallCard,
@@ -166,14 +97,14 @@ export function mountHallCandidateCards(
     const map = front.map!;
     const ctx = (map.image as HTMLCanvasElement).getContext("2d")!;
     ctx.clearRect(0, 0, cardWidth, cardHeight);
-    paintChoice(ctx, candidate, votes, portrait);
+    paintHallCard(ctx, candidate, artwork, { votes }, portrait);
     map.needsUpdate = true;
   }
 
   const targets = candidates.map((candidate, index) => {
     const votes = counts[candidate.id] ?? 0;
     const front = cardFace(
-      (ctx) => paintChoice(ctx, candidate, votes),
+      (ctx) => paintHallCard(ctx, candidate, artwork, { votes }),
       faceDensity,
     );
     const face = new THREE.Mesh(frontGeometry, front);

@@ -6,6 +6,7 @@ import {
   useEffectEvent,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -47,7 +48,7 @@ import { hallVoteAction } from "../../../../convex/hallPollContract";
 import { Turnstile } from "./turnstile";
 import { SeatSearch } from "./seat-search";
 import { readStandingsPreview } from "./standings-preview";
-import { ChamberRankingCards } from "./rang-lista/ranking-portrait";
+import { AssemblyRankingCards } from "./rang-lista/ranking-portrait";
 import { RatingRanking } from "./rang-lista/rating-ranking";
 import { StandingsDialog } from "./rang-lista/standings-dialog";
 import { RankedStandingsTable } from "./rang-lista/standings-table";
@@ -355,13 +356,16 @@ export function SeatView({
       ? hallPausedAnnouncement
       : (hallPoll?.question ??
         (hallPoll === null ? hallClosedAnnouncement : hallAnnouncement));
-  const hallResults = hallPollCandidates(occupants, hallPoll).map(
-    ({ id, name, deputy, preset, portraitUrl }) => ({
+  const hallCards = useMemo(
+    () => hallPollCandidates(occupants, hallPoll),
+    [occupants, hallPoll],
+  );
+  const hallResults = hallCards.map(
+    ({ id, name, preset }) => ({
       id,
       name,
-      portraitId: deputy?.id,
+      portraitId: id,
       preset,
-      portraitUrl,
       votes: standingsPreview
         ? (standingsPreview.hallVotes[id] ?? 0)
         : (hallVoting.voteCounts?.[id] ??
@@ -1456,44 +1460,46 @@ export function SeatView({
                   }
                   initialFocus="content"
                 >
-                  {!inChamber ? (
-                    <>
-                      {standingsPreview && (
-                        <p className="ui-dialog-description">
-                          Пробни резултати
-                        </p>
-                      )}
-                      <RankedStandingsTable
-                        label="Табела по гласовима"
-                        nameHeading="Учесник"
-                        rows={hallRanking}
-                        columns={[
-                          {
-                            label: "Гласови",
-                            sort: "descending",
-                            cell: ({ votes }) => ratingNumber.format(votes),
-                          },
-                        ]}
-                        showPortraits
-                        showMedals
-                        renderName={({ id, name }) => (
-                          <Button
-                            variant="link"
-                            size="sm"
-                            className="text-link whitespace-normal text-start"
-                            disabled={state !== "ready"}
-                            onClick={(event) =>
-                              visitRankedCandidate(id, event.detail > 0)
-                            }
-                          >
-                            {name}
-                          </Button>
+                  <AssemblyRankingCards
+                    cards={inChamber ? occupants : hallCards}
+                  >
+                    {!inChamber ? (
+                      <>
+                        {standingsPreview && (
+                          <p className="ui-dialog-description">
+                            Пробни резултати
+                          </p>
                         )}
-                        emptyMessage={hallRankingMessage}
-                      />
-                    </>
-                  ) : (
-                    <ChamberRankingCards cards={occupants}>
+                        <RankedStandingsTable
+                          label="Табела по гласовима"
+                          nameHeading="Учесник"
+                          rows={hallRanking}
+                          columns={[
+                            {
+                              label: "Гласови",
+                              sort: "descending",
+                              cell: ({ votes }) => ratingNumber.format(votes),
+                            },
+                          ]}
+                          showPortraits
+                          showMedals
+                          renderName={({ id, name }) => (
+                            <Button
+                              variant="link"
+                              size="sm"
+                              className="text-link px-0 whitespace-normal text-start"
+                              disabled={state !== "ready"}
+                              onClick={(event) =>
+                                visitRankedCandidate(id, event.detail > 0)
+                              }
+                            >
+                              {name}
+                            </Button>
+                          )}
+                          emptyMessage={hallRankingMessage}
+                        />
+                      </>
+                    ) : (
                       <RatingRanking
                         personal={
                           ratingConfiguration ||
@@ -1512,8 +1518,8 @@ export function SeatView({
                         renderName={rankedName}
                         preview={standingsPreview}
                       />
-                    </ChamberRankingCards>
-                  )}
+                    )}
+                  </AssemblyRankingCards>
                 </StandingsDialog>
               </Dialog>
             )}

@@ -22,7 +22,6 @@ export type HallCard = {
 type HallCandidateResult = Pick<HallCard, "id" | "name"> & {
   votes: number;
   portraitId?: string;
-  portraitUrl?: string;
 };
 
 export function hallPollCandidates(
