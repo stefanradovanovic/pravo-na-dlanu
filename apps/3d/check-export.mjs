@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
+import { assemblyModelHref } from "../../src/lib/assembly-site.ts";
+import { modelPagePaths } from "../../src/lib/public-page-paths.ts";
 
 const output = new URL("./out/", import.meta.url);
 const entries = await readdir(output);
@@ -8,6 +10,7 @@ for (const name of [
   "skupstina.html",
   "404.html",
   "_headers",
+  "_redirects",
   "_routes.json",
 ]) {
   assert(entries.includes(name), `Missing from 3D export: ${name}`);
@@ -15,15 +18,30 @@ for (const name of [
 for (const name of ["pis", "zakoni", "pagefind", "institucije", "_worker.js"]) {
   assert(!entries.includes(name), `Unexpected in 3D export: ${name}`);
 }
-const ranking = await readFile(
-  new URL("skupstina/rang-lista.html", output),
+for (const path of modelPagePaths) {
+  const file = path === "/" ? "index.html" : path.slice(1) + ".html";
+  const page = await readFile(new URL(file, output), "utf8");
+  const canonical = page.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  assert(canonical, `Missing canonical URL for ${path}`);
+  assert.equal(new URL(canonical).href, new URL(path, assemblyModelHref).href);
+  assert.match(
+    page,
+    /<meta name="robots" content="noindex, nofollow"\s*\/?\s*>/,
+  );
+  assert.doesNotMatch(page, /id="mapa-poslanika"/);
+}
+const previousDirectory = await readFile(
+  new URL("skupstina.html", output),
   "utf8",
 );
-assert.match(ranking, /Посланици по нето поенима/);
-const page = await readFile(new URL("skupstina.html", output), "utf8");
-assert.match(page, /Народни посланици/);
-assert.match(page, /id="mapa-poslanika"/);
-assert.match(page, /<meta name="robots" content="noindex, nofollow"\s*\/?\s*>/);
+assert.doesNotMatch(previousDirectory, /id="mapa-poslanika"/);
+assert.match(
+  previousDirectory,
+  /https:\/\/pravonadlanu\.com\/institucije\/skupstina/,
+);
+await assert.rejects(stat(new URL("skupstina/rang-lista.html", output)), {
+  code: "ENOENT",
+});
 
 const routes = JSON.parse(
   await readFile(new URL("_routes.json", output), "utf8"),

@@ -5,7 +5,7 @@
   "scripts": {
     "predev": "node copy-assets.mjs",
     "dev": "next dev",
-    "build": "node copy-assets.mjs && next build && node check-export.mjs",
+    "build": "node copy-assets.mjs && next build && tsx check-export.mjs",
     "check:preview": "node check-preview.mjs"
   }
 }

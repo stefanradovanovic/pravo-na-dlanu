@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SeatViewSelection } from "./seat-view";
 
-import { assemblyPath, liveAssemblyHref } from "@/lib/assembly-site";
+import {
+  assemblyPath,
+  assemblyViewOnly,
+  liveAssemblyHref,
+} from "@/lib/assembly-site";
 const chamberHash = "#sala-3d";
 const deputyHashPrefix = `${chamberHash}-poslanik-`;
 export const centralHallHash = "#centralni-hol";
@@ -29,14 +33,20 @@ function roomForView(seat: SeatViewSelection) {
   return isHallView(seat) ? "hall" : isOfficeView(seat) ? "office" : "chamber";
 }
 
-function currentRoom() {
-  if (window.location.pathname !== assemblyPath) return null;
-  if (window.location.hash === centralHallHash) return "hall";
-  if (window.location.hash === presidentsOfficeHash) return "office";
-  const hash = window.location.hash;
+export function assemblyRoomFromHash(hash: string) {
+  if (hash === centralHallHash) return "hall";
+  if (hash === presidentsOfficeHash) return "office";
   return hash === chamberHash || hash.startsWith(deputyHashPrefix)
     ? "chamber"
     : null;
+}
+
+function currentRoom() {
+  if (window.location.pathname !== assemblyPath) return null;
+  return (
+    assemblyRoomFromHash(window.location.hash) ??
+    (assemblyViewOnly ? "chamber" : null)
+  );
 }
 
 export function useChamberView(
@@ -91,6 +101,10 @@ export function useChamberView(
   );
 
   function close() {
+    if (assemblyViewOnly) {
+      window.location.replace("/");
+      return;
+    }
     if (currentRoom()) {
       if (window.history.state?.assemblyChamberEntry === true) {
         window.history.back();
@@ -120,7 +134,14 @@ export function useChamberView(
           return;
         const seat = getDeputySeat(id);
         if (seat) visit(seat);
-        else window.location.replace(`${assemblyPath}#poslanik-${id}`);
+        else {
+          const fallback = `#poslanik-${id}`;
+          window.location.replace(
+            assemblyViewOnly
+              ? liveAssemblyHref(fallback)
+              : assemblyPath + fallback,
+          );
+        }
         return;
       }
       if (active.current && roomForView(active.current) === room) return;

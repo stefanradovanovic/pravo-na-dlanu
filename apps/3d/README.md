@@ -1,8 +1,10 @@
 # Assembly on the 3D site
 
-Install dependencies from the repository root with `npm ci`. In this directory, use `npm run dev -- --hostname 127.0.0.1 --port 3000` for UI development, or `npm run build` to export `out/`. The deployed Pages preview includes the public feeds. Plain Next development serves the interface and omits the Pages Functions. Run `npm run check:preview -- <base URL>` against a Pages preview with Playwright Chromium installed.
+Install dependencies from the repository root with `npm ci`. In this directory, use `npm run dev -- --hostname 127.0.0.1 --port 3001` for UI development, or `npm run build` to export `out/`. Set `NEXT_PUBLIC_ASSEMBLY_MODEL_URL=http://127.0.0.1:3001/modeli/skupstina` when starting the main site's local dev server to try the directory link. The deployed Pages preview includes the public feeds. Plain Next development serves the interface and omits the Pages Functions. Run `npm run check:preview -- <Pages preview URL> [main-site preview URL]` with Playwright Chromium installed.
 
-The 3D site imports the existing Assembly directory, seating view, cards, room controls and rankings. The Great Hall receives the public rating clock and snapshots through same-origin read-only Pages Functions. The Central Hall and President’s Office subscribe to the existing public Convex results. Their candidate cards show the published data.
+The 3D site lists models at `/`. The Assembly model at `/modeli/skupstina` opens the existing Great Hall viewer with the shared deputy cards and room controls. The Great Hall receives the public rating clock and snapshots through same-origin read-only Pages Functions. The Central Hall and President’s Office subscribe to the existing public Convex results.
+
+The directory and rankings live on `pravonadlanu.com`. The old 3D directory URL preserves room and deputy bookmarks and sends directory visits to the main site. The old 3D rankings URL forwards to the main-site rankings.
 
 Voting and private ratings open on `pravonadlanu.com` using the corresponding room or deputy link. Vote credentials, Turnstile and voting administration stay on the main origin. The 3D build omits the write endpoint and site key. Its response headers permit only same-origin connections and the public Convex results subscription.
 

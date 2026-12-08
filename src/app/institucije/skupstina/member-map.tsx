@@ -3,7 +3,7 @@
 import { Box, DoorOpen, Minus, Plus, RotateCcw, UserRound } from "lucide-react";
 import Link from "next/link";
 import { presidingIds, speakerId } from "@/lib/assembly-presidium";
-import { assemblyPath } from "@/lib/assembly-site";
+import { assemblyModelHref, assemblyPath } from "@/lib/assembly-site";
 import {
   useCallback,
   useEffect,
@@ -21,8 +21,8 @@ import { MemberRating } from "./member-rating";
 import { PersonalRatingBoard } from "./personal-rating-board";
 import { DeputyCardArt } from "./deputy-card-art";
 import { balconyGuest, type DeputyCard } from "./deputy-card";
-import { SeatView } from "./seat-view";
-import { isHallView, isOfficeView, useChamberView } from "./use-chamber-view";
+import { AssemblyRoomView } from "./assembly-room-view";
+import { useChamberView } from "./use-chamber-view";
 import type { ChamberSeat } from "./chamber-scene";
 import "./member-map.css";
 
@@ -323,7 +323,6 @@ function chamberAddress(position: SeatPosition) {
   if (index >= 0) return { bench: index - Math.floor(dais.length / 2) };
 }
 
-const officeExitMemberId = "1487";
 const officers = new Map(
   presidingIds.map((id, index) => [id, dais[index + 2]] as const),
 );
@@ -437,6 +436,46 @@ function MemberCard({
 }
 
 export type OpenChamber = (trigger: HTMLElement, animateEntry: boolean) => void;
+
+function placedDeputies(
+  areas: ReturnType<typeof placeMembers>,
+  groups: Groups,
+) {
+  const placed: DeputyCard[] = [];
+  for (const { dots } of areas) {
+    for (const { member, position } of dots) {
+      if (!position) continue;
+      const seat = chamberAddress(position);
+      if (seat)
+        placed.push({
+          id: member.id,
+          name: member.name,
+          office: office(member.id),
+          birthYear: member.birthYear,
+          occupation: member.occupation,
+          city: member.residence?.split(",", 1)[0].trim(),
+          seat,
+          affiliation:
+            member.nominatingParty ||
+            member.electoralList ||
+            groups[member.group].name,
+          affiliationType: member.nominatingParty
+            ? "Странка предлагач"
+            : member.electoralList
+              ? "Изборна листа"
+              : "Посланичка група",
+        });
+    }
+  }
+  return placed;
+}
+
+export function assemblyModelSeating(members: Member[], groups: Groups) {
+  return {
+    deputies: placedDeputies(placeMembers(members), groups),
+    rows: rowCounts,
+  };
+}
 
 export function AssemblyChamberButton({
   onOpen,
@@ -572,35 +611,10 @@ export function MemberMap({
   }, [onSelect]);
 
   const areas = useMemo(() => placeMembers(members), [members]);
-  const occupants = useMemo(() => {
-    const placed: DeputyCard[] = [];
-    for (const { dots } of areas) {
-      for (const { member, position } of dots) {
-        if (!position) continue;
-        const seat = chamberAddress(position);
-        if (seat)
-          placed.push({
-            id: member.id,
-            name: member.name,
-            office: office(member.id),
-            birthYear: member.birthYear,
-            occupation: member.occupation,
-            city: member.residence?.split(",", 1)[0].trim(),
-            seat,
-            affiliation:
-              member.nominatingParty ||
-              member.electoralList ||
-              groups[member.group].name,
-            affiliationType: member.nominatingParty
-              ? "Странка предлагач"
-              : member.electoralList
-                ? "Изборна листа"
-                : "Посланичка група",
-          });
-      }
-    }
-    return placed;
-  }, [areas, groups]);
+  const occupants = useMemo(
+    () => placedDeputies(areas, groups),
+    [areas, groups],
+  );
   const chamberOccupants = useMemo(
     () => [...occupants, balconyGuest],
     [occupants],
@@ -967,65 +981,24 @@ export function MemberMap({
         </ul>
       </div>
       {view && (
-        <SeatView
-          onVisit={(card, animateEntry) => {
-            if (!isHallView(view) && card.id === view.memberId) return;
+        <AssemblyRoomView
+          view={view}
+          open={open}
+          close={close}
+          getDefaultSeat={getDefaultSeat}
+          getDeputySeat={getDeputySeat}
+          selectSeat={(id) => {
             const trigger = mapBodyRef.current?.querySelector<HTMLInputElement>(
-              `.member-seat input[value="${CSS.escape(card.id)}"]`,
+              `.member-seat input[value="${CSS.escape(id)}"]`,
             );
-            if (trigger && !trigger.disabled) onSelect(card.id);
-            open({
-              ...card.seat,
-              memberId: card.id,
-              trigger:
-                enableSeatView && trigger && !trigger.disabled
-                  ? trigger
-                  : view.trigger,
-              animateEntry: !isHallView(view) && animateEntry,
-            });
+            if (!trigger || trigger.disabled) return;
+            onSelect(id);
+            if (enableSeatView) return trigger;
           }}
-          onHallExit={(arrival) => {
-            if (!isHallView(view)) return;
-            const destination = getDefaultSeat();
-            if (destination)
-              open({
-                ...destination,
-                trigger: view.trigger,
-                location: arrival === "walk" ? "rear-entrance" : undefined,
-              });
-          }}
-          onEnterHall={(arrival) => {
-            if (isHallView(view)) return;
-            open({
-              ...view,
-              location: arrival === "walk" ? "hall-entrance" : "hall",
-              animateEntry: false,
-            });
-          }}
-          onOfficeDoor={(arrival) => {
-            if (isOfficeView(view) && arrival === "portal") {
-              const seat = getDeputySeat(officeExitMemberId);
-              if (seat) {
-                open({ ...seat, trigger: view.trigger }, { linkToSeat: true });
-                return;
-              }
-            }
-            open({
-              ...view,
-              location: isOfficeView(view)
-                ? "office-return"
-                : arrival === "walk"
-                  ? "office-entrance"
-                  : "office",
-              animateEntry: false,
-            });
-          }}
-          seat={view}
           rows={rowCounts}
           term={term}
           occupants={chamberOccupants}
           members={members}
-          onClose={close}
         />
       )}
     </div>
@@ -1105,7 +1078,18 @@ export function MemberMap({
           </header>
           <div className="member-map-tools">
             <div className="member-map-actions">
-              {enableSeatView && <AssemblyChamberButton onOpen={openChamber} />}
+              {enableSeatView && (
+                <a
+                  className={buttonVariants({ size: "sm" })}
+                  href={
+                    process.env.NEXT_PUBLIC_ASSEMBLY_MODEL_URL ||
+                    assemblyModelHref
+                  }
+                  data-assembly-chamber-entry=""
+                >
+                  <Box aria-hidden="true" /> Скупштина у 3Д
+                </a>
+              )}
               {enableSeatView && (
                 <Button
                   size="sm"

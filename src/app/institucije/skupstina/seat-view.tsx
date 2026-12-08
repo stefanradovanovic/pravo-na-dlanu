@@ -1466,7 +1466,9 @@ export function SeatView({
                   <Button
                     size="sm"
                     variant="outline"
-                    aria-label="Назад на мапу"
+                    aria-label={
+                      assemblyViewOnly ? "Назад на 3Д моделе" : "Назад на мапу"
+                    }
                   />
                 }
               >

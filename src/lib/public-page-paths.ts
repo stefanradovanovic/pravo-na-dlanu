@@ -1,4 +1,7 @@
 import { timelineMonths, timelinePath } from "./political-timeline";
+import { assemblyModelPath } from "./assembly-site";
+
+export const modelPagePaths = ["/", assemblyModelPath] as const;
 
 export const publicPagePaths = [
   "/",
