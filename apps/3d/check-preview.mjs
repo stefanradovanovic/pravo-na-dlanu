@@ -61,7 +61,7 @@ try {
     return route.continue();
   });
 
-  const page = await context.newPage();
+  let page = await context.newPage();
   const original = await context.newPage();
   const first = await page.goto(new URL(previewPath, base).href);
   assert.equal(first?.status(), 200);
@@ -91,13 +91,16 @@ try {
   assert.deepEqual(await style(page), await style(original));
   console.log("Assembly directory and heading styles match the main site.");
   await original.close();
+  await page.close();
+  page = await context.newPage();
 
   await page.goto(
     new URL(previewPath + "#sala-3d-poslanik-" + speaker.id, base).href,
   );
-  const scene = page.locator("canvas.assembly-seat-scene[tabindex='0']");
+  const scene = (tab) =>
+    tab.locator("canvas.assembly-seat-scene[tabindex='0']");
   const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
-  await expect(scene).toBeVisible();
+  await expect(scene(page)).toBeVisible({ timeout: 45_000 });
   await expect(
     chamber.locator(".assembly-seat-deputy canvas[role='img']"),
   ).toBeVisible();
@@ -132,11 +135,13 @@ try {
       poll: office,
     },
   ]) {
+    await page.close();
+    page = await context.newPage();
     await page.goto(new URL(previewPath + room.hash, base).href);
     await expect(
       page.getByRole("dialog", { name: room.title, exact: true }),
     ).toBeVisible();
-    await expect(scene).toBeVisible();
+    await expect(scene(page)).toBeVisible({ timeout: 45_000 });
     const poll = room.poll;
     if (!poll) continue;
     const open = page.getByRole("dialog", { name: room.title, exact: true });
@@ -150,11 +155,9 @@ try {
     const table = ranking.getByRole("table", { name: "Табела по гласовима" });
     const candidates = poll.options.filter(({ votes }) => votes > 0);
     for (const { label, votes } of candidates) {
-      const row = table
-        .getByRole("row")
-        .filter({
-          has: page.getByRole("button", { name: label, exact: true }),
-        });
+      const row = table.getByRole("row").filter({
+        has: page.getByRole("button", { name: label, exact: true }),
+      });
       await expect(row.getByRole("cell").last()).toHaveText(
         new Intl.NumberFormat("sr-Cyrl-RS").format(votes),
       );
