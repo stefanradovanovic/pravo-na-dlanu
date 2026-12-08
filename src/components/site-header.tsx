@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Scale } from "lucide-react";
+import { mainSiteHref, navigationPath } from "@/lib/assembly-site";
 import { buttonVariants } from "@/components/ui/button";
 import { ProjectSupport } from "./project-support";
 import { HeaderSearch } from "./header-search";
@@ -14,13 +15,13 @@ import {
 } from "./site-navigation";
 
 export function SiteHeader() {
-  const currentHref = getCurrentNavigationHref(usePathname());
+  const currentHref = getCurrentNavigationHref(navigationPath(usePathname()));
 
   return (
     <header className="site-header">
       <Link
         id="site-brand"
-        href="/"
+        href={mainSiteHref("/")}
         className="brand"
         aria-label="Право на длану — почетна"
       >
@@ -51,7 +52,7 @@ export function SiteHeader() {
                       {links.map((link) => (
                         <a
                           key={link.href}
-                          href={link.href}
+                          href={mainSiteHref(link.href)}
                           aria-current={
                             currentHref === link.href ? "page" : undefined
                           }
@@ -69,7 +70,7 @@ export function SiteHeader() {
           return (
             <Link
               key={href}
-              href={href}
+              href={mainSiteHref(href)}
               aria-label={desktop.accessibleLabel}
               aria-current={currentHref === href ? "page" : undefined}
             >

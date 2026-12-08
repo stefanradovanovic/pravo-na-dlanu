@@ -1,5 +1,6 @@
 import directory from "../../../../../content/assembly-directory.json";
 import { siteMetadata } from "@/lib/social-metadata";
+import { assemblyPath } from "@/lib/assembly-site";
 import { AssemblyShell } from "../assembly-shell";
 import { RatingRanking } from "./rating-ranking";
 
@@ -14,7 +15,7 @@ export default function AssemblyRankingPage() {
   return (
     <AssemblyShell
       title={metadata.title}
-      backHref="/institucije/skupstina#mapa-poslanika"
+      backHref={assemblyPath + "#mapa-poslanika"}
       description="Посланици по нето поенима"
       accessedAt={directory.accessedAt}
     >

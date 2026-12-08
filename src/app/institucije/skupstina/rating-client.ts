@@ -1,4 +1,5 @@
 import archive from "../../../../content/assembly-ranking-archive.json";
+import { assemblyViewOnly } from "@/lib/assembly-site";
 import {
   assemblyRatingPath,
   assemblyVotingPaused,
@@ -14,7 +15,7 @@ const siteUrl = process.env.NEXT_PUBLIC_CONVEX_SITE_URL;
 const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 export const ratingConfiguration =
-  !assemblyVotingPaused && siteUrl && siteKey
+  !assemblyViewOnly && !assemblyVotingPaused && siteUrl && siteKey
     ? {
         endpoint: new URL(assemblyRatingPath, siteUrl),
         siteKey,

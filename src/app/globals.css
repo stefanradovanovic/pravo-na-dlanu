@@ -1,5 +1,5 @@
 @layer ui-sdk;
-@import "tailwindcss";
+@import "tailwindcss" source("../..");
 @import "@fontsource-variable/ibm-plex-sans/wght.css";
 @import "@fontsource-variable/literata/wght.css";
 @import "@fontsource-variable/literata/wght-italic.css";

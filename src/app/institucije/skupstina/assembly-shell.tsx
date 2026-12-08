@@ -1,20 +1,20 @@
 import type { ReactNode } from "react";
+import { assemblyPath, mainSiteHref } from "@/lib/assembly-site";
 import { SourceAccessDate } from "../ministry-profile";
 import "../institutions.css";
 import "./assembly.css";
 
-const root = "/institucije/skupstina";
 const routes = [
-  { name: "Народни посланици", href: root },
-  { name: "Табела", href: root + "/rang-lista" },
-  { name: "Одбори", href: root + "/odbori" },
+  { name: "Народни посланици", href: assemblyPath },
+  { name: "Табела", href: assemblyPath + "/rang-lista" },
+  { name: "Одбори", href: mainSiteHref("/institucije/skupstina/odbori") },
 ];
 
 export function AssemblyShell({
   title,
   description,
   accessedAt,
-  backHref = "/institucije#institucija-narodna-skupstina",
+  backHref = mainSiteHref("/institucije#institucija-narodna-skupstina"),
   children,
 }: {
   title: string;

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SeatViewSelection } from "./seat-view";
 
-const assemblyPath = "/institucije/skupstina";
+import { assemblyPath, liveAssemblyHref } from "@/lib/assembly-site";
 const chamberHash = "#sala-3d";
 const deputyHashPrefix = `${chamberHash}-poslanik-`;
 export const centralHallHash = "#centralni-hol";
@@ -11,6 +11,10 @@ export const presidentsOfficeHash = "#kabinet-predsednika";
 
 export function deputyCameraHref(memberId: string) {
   return assemblyPath + deputyHashPrefix + memberId;
+}
+
+export function liveDeputyCameraHref(memberId: string) {
+  return liveAssemblyHref(deputyHashPrefix + memberId);
 }
 
 export function isHallView(seat: SeatViewSelection) {

@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { mainSiteHref } from "@/lib/assembly-site";
 import { buttonVariants } from "@/components/ui/button";
 import {
   NavigationMenu,
@@ -46,7 +47,7 @@ export function SiteNavigationGroup({
                 {links.map(({ href, label }) => (
                   <NavigationMenuLink
                     key={href}
-                    href={href}
+                    href={mainSiteHref(href)}
                     current={href === currentHref}
                     className={buttonVariants({
                       variant: "ghost",
@@ -84,7 +85,7 @@ export function SiteNavigationGroup({
           {links.map(({ href, label }) => (
             <a
               key={href}
-              href={href}
+              href={mainSiteHref(href)}
               aria-current={href === currentHref ? "page" : undefined}
               className={buttonVariants({
                 variant: "ghost",

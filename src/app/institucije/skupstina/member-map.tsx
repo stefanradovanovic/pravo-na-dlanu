@@ -3,6 +3,7 @@
 import { Box, DoorOpen, Minus, Plus, RotateCcw, UserRound } from "lucide-react";
 import Link from "next/link";
 import { presidingIds, speakerId } from "@/lib/assembly-presidium";
+import { assemblyPath } from "@/lib/assembly-site";
 import {
   useCallback,
   useEffect,
@@ -1129,7 +1130,7 @@ export function MemberMap({
                   size: "sm",
                   className: "assembly-rating-action",
                 })}
-                href="/institucije/skupstina/rang-lista"
+                href={assemblyPath + "/rang-lista"}
               >
                 Табела
               </Link>

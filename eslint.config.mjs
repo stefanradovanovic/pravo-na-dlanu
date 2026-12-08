@@ -11,6 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "apps/3d/.next/**",
+    "apps/3d/.wrangler/**",
     "apps/3d/out/**",
     "build/**",
     "public/pagefind/**",
