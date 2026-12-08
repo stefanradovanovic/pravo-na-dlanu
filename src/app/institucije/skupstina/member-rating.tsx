@@ -13,6 +13,8 @@ import { recordRatingHighlight } from "./recorded-rating-highlights";
 import { Flag, Vote } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { assemblyViewOnly } from "@/lib/assembly-site";
+import { liveDeputyCameraHref } from "./use-chamber-view";
 import {
   Dialog,
   DialogContent,
@@ -564,6 +566,33 @@ function RatingDialog({
 }) {
   const warning = action === "warning";
   const [open, setOpen] = useState(false);
+  const label = warning ? "Опомени" : "Додели бодове";
+  const content =
+    action === "profile" ? (
+      label
+    ) : (
+      <>
+        {warning ? <Flag aria-hidden="true" /> : <Vote aria-hidden="true" />}
+        <span>{label}</span>
+      </>
+    );
+  if (assemblyViewOnly) {
+    return (
+      <a
+        className={buttonVariants({
+          size: "sm",
+          variant: action === "profile" ? "default" : "outline",
+          className:
+            action === "profile" ? "assembly-rating-action" : undefined,
+        })}
+        data-theme={action === "profile" ? undefined : "light"}
+        href={liveDeputyCameraHref(member.id)}
+        title={label + " на главном сајту"}
+      >
+        {content}
+      </a>
+    );
+  }
 
   return (
     <Dialog
@@ -590,19 +619,7 @@ function RatingDialog({
           )
         }
       >
-        {action === "profile" ? (
-          "Додели бодове"
-        ) : warning ? (
-          <>
-            <Flag aria-hidden="true" />
-            <span>Опомени</span>
-          </>
-        ) : (
-          <>
-            <Vote aria-hidden="true" />
-            <span>Додели бодове</span>
-          </>
-        )}
+        {content}
       </DialogTrigger>
       <DialogContent
         className="text-start text-base"

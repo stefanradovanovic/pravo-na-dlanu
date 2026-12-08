@@ -1,21 +1,14 @@
-# Assembly 3D preview
+# Assembly on the 3D site
 
-Install the repository dependencies at the root with `npm ci`. In this directory, run `npm run dev -- --hostname 127.0.0.1 --port 3000` for development or `npm run build` to export `out/`. Run `npm run check:preview -- <base URL>` with a Playwright Chromium installation to check the three rooms and the vote links.
+Install dependencies from the repository root with `npm ci`. In this directory, use `npm run dev -- --hostname 127.0.0.1 --port 3000` for UI development, or `npm run build` to export `out/`. The deployed Pages preview includes the public feeds. Plain Next development serves the interface and omits the Pages Functions. Run `npm run check:preview -- <base URL>` against a Pages preview with Playwright Chromium installed.
 
-The tour uses the shared Assembly renderer. Central Hall and the Office show example results for fictional candidates. When a visitor chooses to vote, the room link opens `pravonadlanu.com` as a top-level page so the browser can use its existing voter session. The preview's Cloudflare headers restrict programmatic connections to its own origin. It has no voting bindings or secrets.
+The 3D site imports the existing Assembly directory, seating view, cards, room controls and rankings. The Great Hall receives the public rating clock and snapshots through same-origin read-only Pages Functions. The Central Hall and President’s Office subscribe to the existing public Convex results. Their candidate cards show the published data.
+
+Voting and private ratings open on `pravonadlanu.com` using the corresponding room or deputy link. Vote credentials, Turnstile and voting administration stay on the main origin. The 3D build omits the write endpoint and site key. Its response headers permit only same-origin connections and the public Convex results subscription.
 
 ## Pages settings
 
-Connect `pravo-na-dlanu-3d` to the same Git repository and set the following on the new project.
-
-| Setting                | Value                                                                                                                                                                                                                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Root directory         | `apps/3d`                                                                                                                                                                                                                                                                      |
-| Build command          | `npm --prefix ../.. ci && npm run build`                                                                                                                                                                                                                                       |
-| Build output directory | `out`                                                                                                                                                                                                                                                                          |
-| Build environment      | Node 24, build system v3, `SKIP_DEPENDENCY_INSTALL=true`                                                                                                                                                                                                                       |
-| Production branch      | `master`, with automatic production builds disabled during preview                                                                                                                                                                                                             |
-| Preview branches       | `codex/assembly-3d-preview` during the first PR                                                                                                                                                                                                                                |
-| Watch paths            | `apps/3d/*`, `package.json`, `package-lock.json`, `tsconfig.json`, `src/app/institucije/skupstina/*`, `src/app/design-tokens.css`, `src/app/components.css`, `src/components/ui/*`, `src/lib/*`, `convex/hallPollContract.ts`, `convex/ratingContract.ts`, `public/assembly/*` |
-
-Check the Pages preview before attaching the custom domain. Keep the Assembly directory, live voting URLs, Worker routes, and results bindings on the main project.
+- Project `pravo-na-dlanu-3d` uses root directory `apps/3d`, build command `npm --prefix ../.. ci && npm run build`, and output `out`.
+- Set Node 24, build system v3 and `SKIP_DEPENDENCY_INSTALL=true`.
+- Use `master` for production and enable only the designated review branch for this preview.
+- Watch `apps/3d/*`, the shared Assembly and navigation components, shared styles and utilities, the Assembly content and assets, and the root dependency files. The main build owns the legal corpus and law index.

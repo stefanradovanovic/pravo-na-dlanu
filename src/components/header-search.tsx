@@ -6,6 +6,7 @@ import { Search, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Autocomplete, AutocompleteInput } from "@/components/ui/autocomplete";
 import { normalizeSearch, searchLawTitles } from "@/lib/search";
+import { assemblyViewOnly, mainSiteHref } from "@/lib/assembly-site";
 import { featuredDocuments } from "@/lib/registry-types";
 import { LawSuggestions, type LawSuggestion } from "./law-title-suggestions";
 
@@ -113,7 +114,7 @@ export function HeaderSearch() {
         className="header-search"
         data-expanded={expanded || undefined}
         data-animate={animate || undefined}
-        action="/"
+        action={mainSiteHref("/")}
         method="get"
         role="search"
         aria-label="Претрага из заглавља"
@@ -162,7 +163,14 @@ export function HeaderSearch() {
             }}
           />
           <LawSuggestions
-            matches={matches}
+            matches={
+              assemblyViewOnly
+                ? matches.map((law) => ({
+                    ...law,
+                    href: mainSiteHref(law.href),
+                  }))
+                : matches
+            }
             contentProps={{
               align: "end",
               className: "header-search-suggestions",

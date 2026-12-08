@@ -1,3 +1,5 @@
 /.next/
+/.wrangler/
 /out/
 /public/assembly/
+/public/project-support.png

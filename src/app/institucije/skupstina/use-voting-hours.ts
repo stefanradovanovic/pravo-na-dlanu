@@ -1,5 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { assemblyViewOnly } from "@/lib/assembly-site";
 import {
   defaultSchedule,
   statusAt,
@@ -42,6 +43,7 @@ let localFull:
   { until: number; revision: number; windowId: number } | undefined;
 function productionClock() {
   return (
+    assemblyViewOnly ||
     location.hostname === "pravonadlanu.com" ||
     location.hostname.endsWith(".pages.dev") ||
     location.hostname === "www.pravonadlanu.com"
@@ -107,7 +109,7 @@ function update() {
       refresh,
       Math.min(
         state.until - now + 20,
-        pending || unavailable ? 30000 : 15 * 60000,
+        pending || unavailable ? 30000 : assemblyViewOnly ? 60000 : 15 * 60000,
       ),
     );
 }
@@ -144,11 +146,13 @@ function refresh() {
   if (document.hidden || loading) return;
   loading = true;
   const start = Date.now();
-  const origin = localAssemblyPreview()
-    ? `http://${localAssemblyWorker}`
-    : productionClock()
-      ? "https://pravonadlanu.com"
-      : "";
+  const origin = assemblyViewOnly
+    ? ""
+    : localAssemblyPreview()
+      ? `http://${localAssemblyWorker}`
+      : productionClock()
+        ? "https://pravonadlanu.com"
+        : "";
   fetch(origin + "/api/assembly-time", {
     cache: "no-store",
     signal: AbortSignal.timeout(3500),
@@ -169,16 +173,18 @@ export function subscribeVoting(notify: () => void) {
   if (listeners.size === 1) {
     // Background tabs disconnect from the socket. Apply the confirmed schedule
     // directly when the owner saves in another tab of this browser.
-    if (typeof BroadcastChannel !== "undefined") {
+    if (!assemblyViewOnly && typeof BroadcastChannel !== "undefined") {
       dashboard = new BroadcastChannel("assembly-schedule");
       dashboard.onmessage = ({ data }) => {
         if (Number.isFinite(data?.received)) accept(data, data.received);
       };
     }
-    unsubscribeAssemblyLive = subscribeAssemblyLive((data, received) => {
-      if (typeof data.now === "number")
-        accept({ ...data, now: data.now }, received);
-    });
+    if (!assemblyViewOnly) {
+      unsubscribeAssemblyLive = subscribeAssemblyLive((data, received) => {
+        if (typeof data.now === "number")
+          accept({ ...data, now: data.now }, received);
+      });
+    }
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("pageshow", refresh);
     window.addEventListener("online", refresh);

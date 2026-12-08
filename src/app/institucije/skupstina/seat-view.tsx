@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, Footprints, House, ListOrdered } from "lucide-react";
+import { assemblyViewOnly, liveAssemblyHref } from "@/lib/assembly-site";
 import {
   useEffect,
   useEffectEvent,
@@ -29,7 +30,13 @@ import type { Member } from "./member-map";
 import { PersonalGrades } from "./personal-rating-board";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
-import { deputyCameraHref, isHallView, isOfficeView } from "./use-chamber-view";
+import {
+  centralHallHash,
+  deputyCameraHref,
+  isHallView,
+  isOfficeView,
+  presidentsOfficeHash,
+} from "./use-chamber-view";
 import {
   hallAnnouncement,
   hallClosedAnnouncement,
@@ -41,6 +48,7 @@ import {
   type HallCard,
 } from "./hall-poll";
 import {
+  hallResultsConfigured,
   hallTurnstileKey,
   hallVotingConfigured,
   useHallVoting,
@@ -67,7 +75,7 @@ import {
 } from "./deputy-card";
 import { SupportBanner } from "@/components/support-banner";
 import { ProjectSupport } from "@/components/project-support";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip, TooltipContent } from "@/components/ui/tooltip";
 import {
   Dialog,
@@ -329,9 +337,12 @@ export function SeatView({
   const doorwayMarker = useRef<HTMLDivElement>(null);
   const officeDoorwayMarker = useRef<HTMLDivElement>(null);
   const hallVoteMarker = useRef<HTMLDivElement>(null);
-  const [standingsPreview] = useState(() => readStandingsPreview(occupants));
+  const [standingsPreview] = useState(() =>
+    assemblyViewOnly ? undefined : readStandingsPreview(occupants),
+  );
   const [hallVotePreview] = useState(
     () =>
+      !assemblyViewOnly &&
       process.env.NODE_ENV === "development" &&
       typeof window !== "undefined" &&
       new URLSearchParams(window.location.search).has("hall-vote-preview"),
@@ -341,9 +352,11 @@ export function SeatView({
   );
   const hallVoteLocked = (hallPreviewVote?.expiresAt ?? 0) > 0;
   const hallVoteCounts = hallPreviewVote?.counts;
-  const liveHall =
-    hallVotingConfigured && !hallVotePreview && !standingsPreview;
-  const liveOffice = hallVotingConfigured && !standingsPreview;
+  const publicPolls = assemblyViewOnly
+    ? hallResultsConfigured
+    : hallVotingConfigured;
+  const liveHall = publicPolls && !hallVotePreview && !standingsPreview;
+  const liveOffice = publicPolls && !standingsPreview;
   const mainHallVoting = useHallVoting(liveHall, inHall);
   // Load the cards before the doorway comes into view. Voting stays room-local.
   const officeVoting = useHallVoting(liveOffice, inOffice, "office");
@@ -590,6 +603,7 @@ export function SeatView({
   }
 
   function voteInHall() {
+    if (assemblyViewOnly) return;
     if (!liveRoomPoll) {
       if (inHall) previewHallVote();
       return;
@@ -1189,31 +1203,49 @@ export function SeatView({
           }}
         />
         <div ref={hallVoteMarker} className="assembly-hall-vote-marker" hidden>
-          {(!hallVoteLocked || inOffice) && (
-            <Button
-              variant="outline"
-              className="w-full whitespace-normal disabled:opacity-100"
-              disabled={
-                liveRoomPoll
-                  ? hallVoting.pendingVote !== null ||
-                    hallVoting.unavailable ||
-                    (!hallCountdown && hallPoll?.status !== "open")
-                  : !(inHall && hallVotePreview)
-              }
-              onClick={voteInHall}
+          {assemblyViewOnly &&
+          liveRoomPoll &&
+          !hallVoting.unavailable &&
+          hallPoll?.status === "open" ? (
+            <a
+              className={buttonVariants({
+                variant: "outline",
+                className: "w-full whitespace-normal",
+              })}
+              href={liveAssemblyHref(
+                inOffice ? presidentsOfficeHash : centralHallHash,
+              )}
+              title="Гласај на главном сајту"
             >
-              {hallCountdown
-                ? hallVoting.timer
-                : hallVoting.pendingVote
-                  ? "Бележи се глас…"
-                  : (inHall && hallVotePreview) || hallPoll?.status === "open"
-                    ? "Гласај"
-                    : hallPoll?.status === "paused"
-                      ? "Гласање је паузирано"
-                      : hallPoll?.status === "finished"
-                        ? "Анкета је завршена"
-                        : hallClosedAnnouncement}
-            </Button>
+              Гласај
+            </a>
+          ) : (
+            (!hallVoteLocked || inOffice) && (
+              <Button
+                variant="outline"
+                className="w-full whitespace-normal disabled:opacity-100"
+                disabled={
+                  liveRoomPoll
+                    ? hallVoting.pendingVote !== null ||
+                      hallVoting.unavailable ||
+                      (!hallCountdown && hallPoll?.status !== "open")
+                    : !(inHall && hallVotePreview)
+                }
+                onClick={voteInHall}
+              >
+                {hallCountdown
+                  ? hallVoting.timer
+                  : hallVoting.pendingVote
+                    ? "Бележи се глас…"
+                    : (inHall && hallVotePreview) || hallPoll?.status === "open"
+                      ? "Гласај"
+                      : hallPoll?.status === "paused"
+                        ? "Гласање је паузирано"
+                        : hallPoll?.status === "finished"
+                          ? "Анкета је завршена"
+                          : hallClosedAnnouncement}
+              </Button>
+            )
           )}
         </div>
         {inHall && hallVotePreview && (
@@ -1516,6 +1548,7 @@ export function SeatView({
                     ) : (
                       <RatingRanking
                         personal={
+                          assemblyViewOnly ||
                           ratingConfiguration ||
                           standingsPreview?.personalGrades ? (
                             <PersonalGrades

@@ -2,7 +2,8 @@
 
 import { ClipboardList, Share2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { assemblyViewOnly, liveAssemblyHref } from "@/lib/assembly-site";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import {
   singleUseRatingScores,
@@ -244,18 +245,35 @@ export function PersonalGrades({
       <p className="ui-dialog-description">
         {previewGrades ? "Пробне оцене" : "Приватна табела за текући термин."}
       </p>
-      <BoardSlots
-        endpoint={ratingConfiguration?.endpoint}
-        members={members}
-        onVisit={onVisit}
-        previewGrades={previewGrades}
-      />
+      {assemblyViewOnly ? (
+        <a className="text-link" href={liveAssemblyHref("#sala-3d")}>
+          Отвори моје оцене на главном сајту
+        </a>
+      ) : (
+        <BoardSlots
+          endpoint={ratingConfiguration?.endpoint}
+          members={members}
+          onVisit={onVisit}
+          previewGrades={previewGrades}
+        />
+      )}
     </div>
   );
 }
 export function PersonalRatingBoard({ members }: { members: BoardMember[] }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  if (assemblyViewOnly)
+    return (
+      <a
+        className={buttonVariants({ size: "sm", variant: "outline" })}
+        href={liveAssemblyHref("#mapa-poslanika")}
+        title="Моје оцене на главном сајту"
+      >
+        <ClipboardList aria-hidden="true" />
+        <span>Моје оцене</span>
+      </a>
+    );
   if (!ratingConfiguration) return null;
   return (
     <Dialog open={open} onOpenChange={setOpen}>

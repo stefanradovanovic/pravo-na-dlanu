@@ -1,6 +1,7 @@
 "use client";
 
 import { ConvexClient } from "convex/browser";
+import { assemblyViewOnly } from "@/lib/assembly-site";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import {
@@ -27,9 +28,9 @@ const deploymentUrl =
     ? siteUrl.replace(".convex.site", ".convex.cloud")
     : undefined);
 const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-export const hallVotingConfigured = Boolean(
-  siteUrl && deploymentUrl && siteKey,
-);
+export const hallResultsConfigured = Boolean(deploymentUrl);
+export const hallVotingConfigured =
+  !assemblyViewOnly && Boolean(siteUrl && deploymentUrl && siteKey);
 export const hallTurnstileKey = siteKey;
 
 type Target = { pollId: string; optionId: string };
@@ -84,19 +85,24 @@ export function useHallVoting(
   inRoom: boolean,
   room: PollRoom = "hall",
 ) {
-  const votingEnabled = enabled && inRoom;
+  const observing = enabled && inRoom;
+  const votingEnabled = observing && !assemblyViewOnly;
   const [poll, setPoll] = useState<HallPoll | null>();
   const [cooldown, setCooldown] = useState<LocalCooldown | null>(null);
   const [now, setNow] = useState(Date.now);
   const [clockOffset, setClockOffset] = useState(0);
   const [pendingVote, setPendingVote] = useState<PendingHallVote | null>(null);
-  const [receipts, setReceipts] = useState(() => readHallVoteReceipts(room));
+  const [receipts, setReceipts] = useState(() =>
+    assemblyViewOnly ? [] : readHallVoteReceipts(room),
+  );
   const [verifying, setVerifying] = useState(false);
   const activeAttempt = useRef<VoteAttempt | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [unavailable, setUnavailable] = useState(false);
 
-  useEffect(() => saveHallVoteReceipts(receipts, room), [receipts, room]);
+  useEffect(() => {
+    if (!assemblyViewOnly) saveHallVoteReceipts(receipts, room);
+  }, [receipts, room]);
 
   useEffect(() => {
     if (!enabled || !deploymentUrl) return;
@@ -148,17 +154,17 @@ export function useHallVoting(
   const locked = localUntil > now;
   const nextRefreshAt = poll?.status === "open" ? poll.nextRefreshAt : null;
   useEffect(() => {
-    if (!votingEnabled || (!locked && nextRefreshAt === null)) return;
+    if (!observing || (!locked && nextRefreshAt === null)) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(timer);
-  }, [votingEnabled, locked, nextRefreshAt]);
+  }, [observing, locked, nextRefreshAt]);
   useEffect(() => {
-    if (!votingEnabled) return;
+    if (!observing) return;
     const tick = () => setNow(Date.now());
     tick();
     window.addEventListener("focus", tick);
     return () => window.removeEventListener("focus", tick);
-  }, [votingEnabled]);
+  }, [observing]);
 
   function settle(
     attempt: VoteAttempt,

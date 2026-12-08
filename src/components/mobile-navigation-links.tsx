@@ -1,10 +1,11 @@
 import { buttonVariants } from "@/components/ui/button";
+import { mainSiteHref, navigationPath } from "@/lib/assembly-site";
 import { getCurrentNavigationHref, siteNavigation } from "./site-navigation";
 import { SiteNavigationGroup } from "./site-navigation-group";
 
 /** Also rendered directly into standalone laws, where there is no Next router. */
 export function MobileNavigationLinks({ pathname }: { pathname: string }) {
-  const selectedHref = getCurrentNavigationHref(pathname);
+  const selectedHref = getCurrentNavigationHref(navigationPath(pathname));
 
   return (
     <nav
@@ -28,7 +29,7 @@ export function MobileNavigationLinks({ pathname }: { pathname: string }) {
           // Ordinary links keep every destination usable in standalone laws and without JavaScript.
           <a
             key={href}
-            href={href}
+            href={mainSiteHref(href)}
             aria-current={selectedHref === href ? "page" : undefined}
             className={buttonVariants({
               variant: "ghost",

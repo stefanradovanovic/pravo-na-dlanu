@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "include": [
+    "/api/assembly-results",
+    "/api/assembly-time",
+    "/law-titles.json"
+  ],
+  "exclude": []
+}

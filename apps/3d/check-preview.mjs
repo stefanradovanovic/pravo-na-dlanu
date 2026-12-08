@@ -1,112 +1,187 @@
 import assert from "node:assert/strict";
-import { chromium, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { chromium, expect as playwrightExpect } from "@playwright/test";
+import { ConvexHttpClient } from "convex/browser";
+import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week.ts";
+import { speakerId } from "../../src/lib/assembly-presidium.ts";
 
-const base = new URL(process.argv[2] ?? "http://127.0.0.1:3000");
-const assembly = "https://pravonadlanu.com/institucije/skupstina";
-const external = new Set();
-const errors = [];
+const expect = playwrightExpect.configure({ timeout: 20_000 });
+const base = new URL(process.argv[2] ?? "http://127.0.0.1:3001");
+const main = "https://pravonadlanu.com";
+const mainPath = "/institucije/skupstina";
+const previewPath = "/skupstina";
+const directory = JSON.parse(
+  await readFile(
+    new URL("../../content/assembly-directory.json", import.meta.url),
+    "utf8",
+  ),
+);
+const speaker = directory.members.find(({ id }) => id === speakerId);
+assert(speaker);
+const published = new ConvexHttpClient(
+  "https://valuable-warbler-786.convex.cloud",
+);
+
+async function read(origin, path) {
+  const response = await fetch(new URL(path, origin), {
+    signal: AbortSignal.timeout(10_000),
+  });
+  assert(response.ok, `${origin}${path} returned ${response.status}`);
+  return response.json();
+}
+
+const clock = await read(base, "/api/assembly-time");
+assert(Number.isSafeInteger(clock.now));
+const week = assemblyVotingWeek(clock.now).startsAt;
+const resultsPath = `/api/assembly-results?term=${directory.term}&week=${week}&period=current`;
+const [viewResults, mainResults, centralHall, office] = await Promise.all([
+  read(base, resultsPath),
+  read(main, resultsPath),
+  published.query("hallPolls:current", {}),
+  published.query("hallPolls:current", { room: "office" }),
+]);
+assert.equal(viewResults.weekStart, week);
+assert.deepEqual(viewResults.totals, mainResults.totals);
+
 const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
 });
+const votingRequests = [];
 
 try {
-  const context = await browser.newContext();
-  await context.route("**/*", (route) => {
-    const url = new URL(route.request().url());
-    if (url.origin === base.origin) return route.continue();
-    external.add(url.origin);
-    return route.abort();
+  const context = await browser.newContext({
+    viewport: { width: 1366, height: 900 },
   });
-  await context.addInitScript(() => {
-    const tools = new Map();
-    window.testAgentTools = tools;
-    Object.defineProperty(document, "modelContext", {
-      value: {
-        async registerTool(tool) {
-          tools.set(tool.name, tool);
-        },
-        unregisterTool(name) {
-          tools.delete(name);
-        },
-      },
-    });
+  await context.route("**/*", (route) => {
+    const req = route.request();
+    if (/\/(hall-vote|assembly-ratings)$/.test(new URL(req.url()).pathname)) {
+      votingRequests.push(req.method() + " " + req.url());
+      return route.abort();
+    }
+    return route.continue();
   });
 
   const page = await context.newPage();
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("response", (asset) => {
-    if (asset.status() >= 400) errors.push(asset.status() + " " + asset.url());
-  });
-  const response = await page.goto(new URL("/skupstina", base).href);
-  assert.equal(response?.status(), 200);
-  if (base.hostname.endsWith(".pages.dev")) {
-    const headers = response.headers();
-    assert.match(headers["x-robots-tag"], /noindex/);
-    assert.match(headers["content-security-policy"], /connect-src 'self'/);
+  const original = await context.newPage();
+  const first = await page.goto(new URL(previewPath, base).href);
+  assert.equal(first?.status(), 200);
+  assert.match(
+    first.headers()["content-security-policy"],
+    /connect-src 'self' wss:\/\/valuable-warbler-786\.convex\.cloud/,
+  );
+  if (base.protocol === "https:") {
+    assert.match(first.headers()["x-robots-tag"], /noindex/);
   }
-  await expect(page.locator(".tour-viewport")).toHaveAttribute(
-    "data-renderer",
-    "ready",
-    { timeout: 30_000 },
-  );
-  const canvas = page.locator(".tour-canvas");
-  await expect(canvas).toHaveAccessibleName("Велика сала у 3Д");
-  await expect(
-    page.getByRole("link", { name: "Оцените посланике" }),
-  ).toHaveAttribute("href", assembly + "#sala-3d");
+  await original.goto(main + mainPath);
+  for (const tab of [page, original]) {
+    await expect(
+      tab.getByRole("heading", { name: "Народни посланици" }),
+    ).toBeVisible();
+    await expect(tab.locator("#mapa-poslanika")).toBeVisible();
+    await tab.evaluate(() => document.fonts.ready.then(() => true));
+  }
+  const style = async (tab) =>
+    tab
+      .locator(".assembly-page h1")
+      .evaluate((node) => [
+        getComputedStyle(node).fontFamily,
+        getComputedStyle(node).fontSize,
+        getComputedStyle(node).fontWeight,
+      ]);
+  assert.deepEqual(await style(page), await style(original));
+  console.log("Assembly directory and heading styles match the main site.");
+  await original.close();
 
-  const chamber = await canvas.screenshot();
-  await canvas.press("ArrowLeft");
-  await expect
-    .poll(async () => chamber.equals(await canvas.screenshot()))
-    .toBe(false);
-  await expect
-    .poll(async () => {
-      const snapshot = await page.evaluate(() =>
-        window.testAgentTools.get("snapshot")?.execute({}),
+  await page.goto(
+    new URL(previewPath + "#sala-3d-poslanik-" + speaker.id, base).href,
+  );
+  const scene = page.locator("canvas.assembly-seat-scene[tabindex='0']");
+  const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
+  await expect(scene).toBeVisible();
+  await expect(
+    chamber.locator(".assembly-seat-deputy canvas[role='img']"),
+  ).toBeVisible();
+  await expect(chamber.locator(".assembly-seat-deputy")).toHaveAttribute(
+    "aria-label",
+    speaker.name,
+  );
+  if (clock.schedule.start < clock.schedule.end && !clock.schedule.paused) {
+    const gradeLink = chamber
+      .locator(".assembly-seat-deputy a")
+      .filter({ hasText: "Додели бодове" });
+    if (await gradeLink.count()) {
+      await expect(gradeLink).toHaveAttribute(
+        "href",
+        main + mainPath + "#sala-3d-poslanik-" + speaker.id,
       );
-      return JSON.stringify(snapshot ?? []);
-    })
-    .toContain("Вратите поглед");
-  await page.getByRole("button", { name: "Вратите поглед" }).press("Enter");
+    }
+  }
+  console.log("The original chamber, deputy deep link and card render.");
 
-  await page.getByRole("link", { name: "Централни хол" }).click();
-  await expect(canvas).toHaveAccessibleName("Централни хол у 3Д");
-  await expect(
-    page.getByRole("link", { name: "Централни хол" }),
-  ).toHaveAttribute("aria-current", "location");
-  await expect(
-    page.getByRole("link", { name: "Гласајте у холу" }),
-  ).toHaveAttribute("href", assembly + "#centralni-hol");
-  const hall = await canvas.screenshot();
-  await page.getByRole("link", { name: "Кабинет председника" }).click();
-  await expect(canvas).toHaveAccessibleName("Кабинет председника у 3Д");
-  await expect(
-    page.getByRole("link", { name: "Гласајте у кабинету" }),
-  ).toHaveAttribute("href", assembly + "#kabinet-predsednika");
-  await expect
-    .poll(async () => hall.equals(await canvas.screenshot()))
-    .toBe(false);
-  await page.goBack();
-  await expect(canvas).toHaveAccessibleName("Централни хол у 3Д");
+  for (const room of [
+    {
+      hash: "#centralni-hol",
+      title: "Централни хол",
+      table: "Табела централног хола",
+      poll: centralHall,
+    },
+    {
+      hash: "#kabinet-predsednika",
+      title: "Кабинет председника",
+      table: "Табела Кабинета председника",
+      poll: office,
+    },
+  ]) {
+    await page.goto(new URL(previewPath + room.hash, base).href);
+    await expect(
+      page.getByRole("dialog", { name: room.title, exact: true }),
+    ).toBeVisible();
+    await expect(scene).toBeVisible();
+    const poll = room.poll;
+    if (!poll) continue;
+    const open = page.getByRole("dialog", { name: room.title, exact: true });
+    const rankingButton = open.getByRole("button", {
+      name: "Табела",
+      exact: true,
+    });
+    await rankingButton.click();
+    const ranking = page.getByRole("dialog", { name: room.table, exact: true });
+    await expect(ranking).toBeVisible();
+    const table = ranking.getByRole("table", { name: "Табела по гласовима" });
+    const candidates = poll.options.filter(({ votes }) => votes > 0);
+    for (const { label, votes } of candidates) {
+      const row = table
+        .getByRole("row")
+        .filter({
+          has: page.getByRole("button", { name: label, exact: true }),
+        });
+      await expect(row.getByRole("cell").last()).toHaveText(
+        new Intl.NumberFormat("sr-Cyrl-RS").format(votes),
+      );
+    }
+    if (!candidates.length)
+      await expect(table).toContainText("Још нема гласова.");
+    if (poll.status === "open") {
+      await expect(
+        page.locator(".assembly-hall-vote-marker a"),
+      ).toHaveAttribute("href", main + mainPath + room.hash);
+    }
+    await page.keyboard.press("Escape");
+    await expect(ranking).toBeHidden();
+    console.log(
+      room.title + ": " + candidates.length + " published vote totals matched.",
+    );
+  }
 
-  await page.setViewportSize({ width: 375, height: 700 });
-  await page.goto(new URL("/skupstina#kabinet-predsednika", base).href);
-  await expect(page.locator(".tour-viewport")).toHaveAttribute(
-    "data-renderer",
-    "ready",
-    { timeout: 30_000 },
-  );
-  await expect(canvas).toHaveAccessibleName("Кабинет председника у 3Д");
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto(new URL(previewPath + "/rang-lista", base).href);
+  await expect(page.getByRole("tab", { name: "Ова недеља" })).toBeVisible();
   assert.equal(
     await page.evaluate(() => document.documentElement.scrollWidth),
-    375,
+    390,
   );
-  assert.deepEqual([...external], []);
-  assert.deepEqual(errors, []);
-  console.log(
-    "Three rooms, keyboard, mobile deep link and voting isolation verified.",
-  );
+  assert.deepEqual(votingRequests, []);
+  console.log("Mobile rankings and voting isolation verified.");
 } finally {
   await browser.close();
 }

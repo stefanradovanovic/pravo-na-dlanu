@@ -8,6 +8,7 @@ import { SiteAnalytics } from "@/components/site-analytics";
 import { SitePresence } from "@/components/site-presence";
 import { UIAgentBridge } from "@/components/ui/agent-bridge";
 import { siteName, siteMetadata } from "@/lib/social-metadata";
+import { assemblyViewOnly, mainSiteHref } from "@/lib/assembly-site";
 import { initializeTheme } from "@/lib/theme";
 import Link from "next/link";
 import "./globals.css";
@@ -43,7 +44,7 @@ export default function RootLayout({
       </head>
       <body>
         {process.env.NODE_ENV === "development" && <UIAgentBridge />}
-        <SitePresence />
+        {!assemblyViewOnly && <SitePresence />}
         <a className="skip-link" href="#main">
           Пређи на садржај
         </a>
@@ -58,7 +59,7 @@ export default function RootLayout({
         <footer className="site-footer">
           <span>© 2026 Право на длану</span>
           <span>Право које разумете. Знање које делите.</span>
-          <Link href="/o-projektu">О збирци и изворима ↗</Link>
+          <Link href={mainSiteHref("/o-projektu")}>О збирци и изворима ↗</Link>
           <div id="site-analytics">
             <SiteAnalytics />
           </div>
