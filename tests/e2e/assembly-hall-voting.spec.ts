@@ -161,6 +161,7 @@ test("doorway displays follow each vote and office cards load before entry", asy
   const ranking = page.getByRole("dialog", {
     name: "Табела Кабинета председника",
   });
+  await expect(ranking.getByRole("button", { name: preset.label })).toBeEnabled();
   const card = await paintedCard(
     ranking.getByRole("row", { name: new RegExp(preset.label) }),
   );
@@ -364,7 +365,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await expect(candidate.getByRole("cell")).toHaveText(["1", "6"]);
   await expect(candidate.getByRole("img", { name: "Прво место" })).toBeVisible();
 
-  const deputyName = candidate.getByText(deputy.name, { exact: true });
+  const deputyName = candidate.getByRole("button", { name: deputy.name, exact: true });
   await deputyName.click();
   await expect(page).toHaveURL(/#centralni-hol$/);
   await expect(ranking).toBeHidden();
@@ -379,7 +380,7 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await expect(vote).toBeInViewport();
 
   await rankingButton.click();
-  await ranking.getByText("Бојан", { exact: true }).click();
+  await ranking.getByRole("button", { name: "Бојан", exact: true }).click();
   await expect(ranking).toBeHidden();
   await expect(hall.getByText("Изабрана картица: Бојан")).toBeAttached();
   await expect(vote).toBeInViewport();

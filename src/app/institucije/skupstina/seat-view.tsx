@@ -1483,17 +1483,18 @@ export function SeatView({
                           ]}
                           showPortraits
                           showMedals
-                          renderName={({ id, name }) => (
+                          renderPerson={({ id, name }, content) => (
                             <Button
                               variant="link"
                               size="sm"
-                              className="text-link px-0 whitespace-normal text-start"
+                              className="assembly-ranking-person text-link justify-start px-0 whitespace-normal text-start"
+                              aria-label={name}
                               disabled={state !== "ready"}
                               onClick={(event) =>
                                 visitRankedCandidate(id, event.detail > 0)
                               }
                             >
-                              {name}
+                              {content}
                             </Button>
                           )}
                           emptyMessage={hallRankingMessage}

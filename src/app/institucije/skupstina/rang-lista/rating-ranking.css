@@ -245,6 +245,10 @@
   text-align: center;
 }
 
+.assembly-ranking .assembly-card-thumbnail {
+  inline-size: calc(var(--space-16) - var(--space-2));
+}
+
 .assembly-ranking thead {
   color: var(--muted-foreground);
 }
@@ -495,6 +499,7 @@
   background: color-mix(in srgb, var(--warning) 38%, var(--card));
 }
 
+.assembly-ranking-person.text-link,
 .assembly-ranking-person .text-link {
   font-size: inherit;
 }
