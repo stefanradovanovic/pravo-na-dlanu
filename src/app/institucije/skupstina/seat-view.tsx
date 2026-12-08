@@ -1156,7 +1156,19 @@ export function SeatView({
               engine.current?.endHallCandidateSwipe(direction, speed);
               return;
             }
-            pendingCardClick.current = prev.travel < 5;
+            const tapped = prev.travel < 5;
+            if (
+              tapped &&
+              event.pointerType === "touch" &&
+              !inChamber &&
+              walkMode === "seated"
+            ) {
+              // A preceding swipe can suppress the browser's synthesized click.
+              pendingCardClick.current = false;
+              activateSceneAt(event.clientX, event.clientY, true);
+              return;
+            }
+            pendingCardClick.current = tapped;
           }}
           onClick={(event) => {
             const locked = document.pointerLockElement === event.currentTarget;
