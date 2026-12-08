@@ -9,7 +9,8 @@ const expect = playwrightExpect.configure({ timeout: 20_000 });
 const base = new URL(process.argv[2] ?? "http://127.0.0.1:3001");
 const main = "https://pravonadlanu.com";
 const mainPath = "/institucije/skupstina";
-const previewPath = "/skupstina";
+const previewPath = "/modeli/skupstina";
+const directoryOrigin = new URL(process.argv[3] ?? main).origin;
 const directory = JSON.parse(
   await readFile(
     new URL("../../content/assembly-directory.json", import.meta.url),
@@ -54,7 +55,12 @@ try {
   });
   await context.route(/\/(hall-vote|assembly-ratings)(\?|$)/, (route) => {
     const req = route.request();
-    if (!req.frame().url().startsWith(main + "/")) {
+    if (
+      !req
+        .frame()
+        .url()
+        .startsWith(main + "/")
+    ) {
       votingRequests.push(req.method() + " " + req.url());
     }
     return route.abort();
@@ -62,7 +68,7 @@ try {
 
   let page = await context.newPage();
   const original = await context.newPage();
-  const first = await page.goto(new URL(previewPath, base).href);
+  const first = await page.goto(base.href);
   assert.equal(first?.status(), 200);
   assert.match(
     first.headers()["content-security-policy"],
@@ -71,31 +77,48 @@ try {
   if (base.protocol === "https:") {
     assert.match(first.headers()["x-robots-tag"], /noindex/);
   }
-  await original.goto(main + mainPath);
-  for (const tab of [page, original]) {
+  await original.goto(directoryOrigin + mainPath);
+  await expect(
+    original.getByRole("heading", { name: "Народни посланици" }),
+  ).toBeVisible();
+  await expect(original.locator("#mapa-poslanika")).toBeVisible();
+  if (directoryOrigin !== main) {
     await expect(
-      tab.getByRole("heading", { name: "Народни посланици" }),
-    ).toBeVisible();
-    await expect(tab.locator("#mapa-poslanika")).toBeVisible();
-    await tab.evaluate(() => document.fonts.ready.then(() => true));
+      original.getByRole("link", { name: "Скупштина у 3Д" }),
+    ).toHaveAttribute("href", /\/modeli\/skupstina$/);
   }
-  const style = async (tab) =>
-    tab
-      .locator(".assembly-page h1")
-      .evaluate((node) => [
-        getComputedStyle(node).fontFamily,
-        getComputedStyle(node).fontSize,
-        getComputedStyle(node).fontWeight,
-      ]);
-  assert.deepEqual(await style(page), await style(original));
-  console.log("Assembly directory and heading styles match the main site.");
   await original.close();
-  await page.close();
-  page = await context.newPage();
 
   const scene = (tab) =>
     tab.locator("canvas.assembly-seat-scene[tabindex='0']");
   const officeHash = "#kabinet-predsednika";
+  await expect(page.getByRole("heading", { name: "3Д модели" })).toBeVisible();
+  const modelLink = page.getByRole("link", {
+    name: "Народна скупштина",
+    exact: true,
+  });
+  const reveal = modelLink.locator(".model-card-enter");
+  const enterButton = reveal.locator(".model-card-enter-button");
+  await expect(modelLink).toHaveAttribute("href", previewPath);
+  await expect(enterButton).toHaveCSS("opacity", "0");
+  await modelLink.hover();
+  await expect
+    .poll(() =>
+      reveal.evaluate((node) => getComputedStyle(node, "::before").transform),
+    )
+    .toBe("none");
+  await expect(enterButton).toHaveCSS("opacity", "1");
+  await expect(enterButton).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(enterButton).toHaveText("Уђи у скупштину");
+  await expect(modelLink.locator(".model-card-content")).toHaveCSS(
+    "opacity",
+    "0",
+  );
+  await modelLink.click();
+  await expect(page).toHaveURL(new URL(previewPath, base).href);
+  await expect(scene(page)).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator("#mapa-poslanika")).toHaveCount(0);
+  console.log("The 3D catalog opens the Great Hall directly.");
 
   await page.goto(
     new URL(previewPath + "#sala-3d-poslanik-" + speaker.id, base).href,
@@ -138,7 +161,9 @@ try {
   ]) {
     await page.close();
     page = await context.newPage();
-    await page.goto(new URL(previewPath + room.hash, base).href);
+    const roomPath = room.hash === officeHash ? "/skupstina" : previewPath;
+    await page.goto(new URL(roomPath + room.hash, base).href);
+    await expect(page).toHaveURL(new URL(previewPath + room.hash, base).href);
     await expect(
       page.getByRole("dialog", { name: room.title, exact: true }),
     ).toBeVisible();
@@ -177,14 +202,57 @@ try {
     );
   }
 
-  await page.setViewportSize({ width: 390, height: 780 });
-  await page.goto(new URL(previewPath + "/rang-lista", base).href);
-  await expect(page.getByRole("tab", { name: "Ова недеља" })).toBeVisible();
+  const rankingRedirect = await fetch(new URL("/skupstina/rang-lista", base), {
+    redirect: "manual",
+  });
+  assert.equal(rankingRedirect.status, 302);
   assert.equal(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-    390,
+    rankingRedirect.headers.get("location"),
+    main + mainPath + "/rang-lista",
   );
-  console.log("Mobile rankings verified.");
+  await page.goto(new URL("/skupstina", base).href);
+  await expect(page).toHaveURL(main + mainPath);
+  console.log("Previous directory and rankings links open the main site.");
+
+  await page.goto(base.href);
+  await expect(page.getByRole("heading", { name: "3Д модели" })).toBeVisible();
+  const card = page.getByRole("article", { name: "Народна скупштина" });
+  const image = card.getByRole("img");
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() => image.evaluate((node) => node.naturalWidth))
+    .toBeGreaterThan(0);
+  for (const width of [832, 390]) {
+    await page.setViewportSize({ width, height: 780 });
+    const layout = await page.evaluate(() => {
+      const bounds = (selector) =>
+        document.querySelector(selector).getBoundingClientRect();
+      const image = bounds(".model-card-preview");
+      const content = bounds(".model-card-content");
+      return {
+        cardWidth: bounds(".model-card").width,
+        scrollWidth: document.documentElement.scrollWidth,
+        footerGap: bounds(".site-footer").top - bounds(".model-card").bottom,
+        contentOverImage:
+          content.top >= image.top &&
+          content.right <= image.right &&
+          content.bottom <= image.bottom,
+      };
+    });
+    assert.equal(layout.scrollWidth, width);
+    assert(layout.cardWidth <= 448, `Catalog card at ${width}px is too wide`);
+    assert(
+      layout.contentOverImage,
+      `Catalog text should overlay the image at ${width}px`,
+    );
+    assert(
+      layout.footerGap >= 48,
+      `Catalog footer gap at ${width}px is too small`,
+    );
+  }
+  console.log(
+    "The catalog text overlays the model image with space above the footer.",
+  );
 
   await page.goto(new URL(previewPath + officeHash, base).href);
   const originalOffice = await context.newPage();

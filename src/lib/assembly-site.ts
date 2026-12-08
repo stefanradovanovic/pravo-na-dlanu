@@ -3,7 +3,12 @@ import { siteUrl } from "./social-metadata";
 export const assemblyViewOnly =
   process.env.NEXT_PUBLIC_ASSEMBLY_VIEW_ONLY === "1";
 const mainAssemblyPath = "/institucije/skupstina";
-export const assemblyPath = assemblyViewOnly ? "/skupstina" : mainAssemblyPath;
+export const assemblyModelPath = "/modeli/skupstina";
+export const assemblyModelHref =
+  "https://3d.pravonadlanu.com" + assemblyModelPath;
+export const assemblyPath = assemblyViewOnly
+  ? assemblyModelPath
+  : mainAssemblyPath;
 
 export function mainSiteHref(path: string) {
   return assemblyViewOnly ? siteUrl(path) : path;

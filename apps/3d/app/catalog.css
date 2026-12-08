@@ -1,0 +1,185 @@
+body:has(> .model-catalog) {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100svh;
+}
+
+.model-catalog {
+  flex: 1 0 auto;
+  padding-block: var(--space-12) var(--space-16);
+}
+
+.model-catalog h1 {
+  margin-block: 0 var(--space-8);
+  font: 400 clamp(var(--text-title), 4.8vw, var(--text-display)) /
+    var(--leading-title) var(--type-editorial);
+}
+
+.model-catalog-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.model-catalog-list > :only-child {
+  grid-column: 1 / -1;
+  max-inline-size: 28rem;
+}
+
+.model-card {
+  block-size: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.model-card:has(.model-card-link:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.model-card-link {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-block-size: clamp(12.5rem, 42vw, 15rem);
+  block-size: 100%;
+  overflow: clip;
+  border-radius: inherit;
+  background: var(--card);
+  color: var(--card-foreground);
+  text-decoration: none;
+}
+
+.model-card-preview {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center 52%;
+}
+
+.model-card-link::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--background) 93%, transparent),
+    color-mix(in srgb, var(--background) 74%, transparent) 28%,
+    transparent 64%
+  );
+  pointer-events: none;
+  content: "";
+}
+
+.model-card-content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+
+.model-card-content h2 {
+  margin: 0;
+  font: 400 clamp(var(--text-reading), 4.6vw, var(--text-title)) /
+    var(--leading-title) var(--type-editorial);
+}
+
+.model-card-content p {
+  margin: var(--space-1) 0 0;
+  color: var(--foreground);
+}
+
+.model-card-content svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.model-card-enter {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  pointer-events: none;
+}
+
+.model-card-enter::before {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--brand) 74%, transparent);
+  transform: translateX(-100%);
+  content: "";
+}
+
+.model-card-enter-button.ui-button {
+  position: relative;
+  border-color: var(--brand-foreground);
+  background: var(--brand-foreground);
+  color: var(--brand);
+  opacity: 0;
+}
+
+.model-card-link:focus-visible .model-card-enter::before {
+  transform: none;
+}
+
+.model-card-link:focus-visible .model-card-enter-button {
+  opacity: 1;
+}
+
+.model-card-link:focus-visible .model-card-content,
+.model-card-link:focus-visible::after {
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .model-card-link:hover .model-card-enter::before {
+    transform: none;
+  }
+
+  .model-card-link:hover .model-card-enter-button {
+    opacity: 1;
+  }
+
+  .model-card-link:hover .model-card-content,
+  .model-card-link:hover::after {
+    opacity: 0;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .model-card-link:not(:focus-visible) .model-card-enter::before {
+    transition: transform var(--motion-duration-panel) var(--motion-ease-out);
+  }
+
+  .model-card-link:not(:focus-visible) .model-card-enter-button,
+  .model-card-link:not(:focus-visible) .model-card-content,
+  .model-card-link:not(:focus-visible)::after {
+    transition: opacity var(--motion-duration-feedback) ease;
+  }
+
+  .model-card-link:hover:not(:focus-visible) .model-card-enter-button {
+    transition-delay: var(--motion-duration-feedback);
+  }
+}
+
+@media (width < 640px) {
+  .model-catalog {
+    padding-block: var(--space-8) var(--space-12);
+  }
+
+  .model-card-content {
+    padding: var(--space-4);
+  }
+}
