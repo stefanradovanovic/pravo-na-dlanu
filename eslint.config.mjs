@@ -10,6 +10,8 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
+    "apps/3d/.next/**",
+    "apps/3d/out/**",
     "build/**",
     "public/pagefind/**",
     "convex/_generated/**",

@@ -1,0 +1,11 @@
+{
+  "name": "pravo-na-dlanu-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node copy-assets.mjs",
+    "dev": "next dev",
+    "build": "node copy-assets.mjs && next build && node check-export.mjs",
+    "check:preview": "node check-preview.mjs"
+  }
+}
