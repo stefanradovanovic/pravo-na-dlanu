@@ -19,6 +19,7 @@ export default function ModelsPage() {
           <article
             className="model-card"
             aria-labelledby="assembly-model-title"
+            data-theme="dark"
           >
             <Image
               className="model-card-preview"

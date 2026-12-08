@@ -26,12 +26,15 @@ body:has(> .model-catalog) {
 
 .model-catalog-list > :only-child {
   grid-column: 1 / -1;
-  max-inline-size: 36rem;
+  max-inline-size: 50rem;
 }
 
 .model-card {
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-block-size: 18rem;
   block-size: 100%;
   overflow: clip;
   border: 1px solid var(--border);
@@ -40,34 +43,59 @@ body:has(> .model-catalog) {
   color: var(--card-foreground);
 }
 
+.model-catalog-list > :only-child .model-card {
+  min-block-size: clamp(20rem, 40vw, 21rem);
+}
+
 .model-card-preview {
+  position: absolute;
+  inset: 0;
   display: block;
   inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 2 / 1;
+  block-size: 100%;
   object-fit: cover;
-  object-position: center 56%;
-  border-block-end: 1px solid var(--border);
-  background: var(--surface-subtle);
+  object-position: center 52%;
+}
+
+.model-card::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to top,
+      var(--background),
+      color-mix(in srgb, var(--background) 90%, transparent) 22%,
+      color-mix(in srgb, var(--background) 73%, transparent) 52%,
+      transparent 82%
+    ),
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--background) 55%, transparent),
+      transparent 76%
+    );
+  pointer-events: none;
+  content: "";
 }
 
 .model-card-content {
+  position: relative;
+  z-index: 1;
   display: grid;
-  flex: 1;
   justify-items: start;
-  grid-template-rows: auto 1fr auto;
+  max-inline-size: 36rem;
   gap: var(--space-2);
-  padding: var(--space-6);
+  padding: var(--space-8);
 }
 
 .model-card-content h2 {
   margin: 0;
-  font: 400 var(--text-reading) / var(--leading-title) var(--type-editorial);
+  font: 400 clamp(var(--text-title), 4.2vw, var(--text-display)) /
+    var(--leading-title) var(--type-editorial);
 }
 
 .model-card-content p {
   margin: 0;
-  color: var(--muted-foreground);
+  color: var(--foreground);
 }
 
 .model-card-content .ui-button {
@@ -75,25 +103,8 @@ body:has(> .model-catalog) {
 }
 
 @media (width >= 640px) {
-  .model-catalog-list > :only-child {
-    max-inline-size: 50rem;
-  }
-
-  .model-catalog-list > :only-child .model-card {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-  }
-
-  .model-catalog-list > :only-child .model-card-preview {
-    block-size: 100%;
-    aspect-ratio: 16 / 9;
-    border-block-end: 0;
-    border-inline-end: 1px solid var(--border);
-  }
-
-  .model-catalog-list > :only-child .model-card-content {
-    align-self: center;
-    grid-template-rows: none;
+  .model-catalog-list > :only-child .model-card::after {
+    mask-image: linear-gradient(to right, var(--background) 56%, transparent);
   }
 }
 
@@ -103,6 +114,6 @@ body:has(> .model-catalog) {
   }
 
   .model-card-content {
-    padding: var(--space-4);
+    padding: var(--space-6);
   }
 }

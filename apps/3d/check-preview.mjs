@@ -203,20 +203,32 @@ try {
     .toBeGreaterThan(0);
   for (const width of [832, 390]) {
     await page.setViewportSize({ width, height: 780 });
-    const layout = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      footerGap:
-        document.querySelector(".site-footer").getBoundingClientRect().top -
-        document.querySelector(".model-card").getBoundingClientRect().bottom,
-    }));
+    const layout = await page.evaluate(() => {
+      const bounds = (selector) =>
+        document.querySelector(selector).getBoundingClientRect();
+      const image = bounds(".model-card-preview");
+      const content = bounds(".model-card-content");
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        footerGap: bounds(".site-footer").top - bounds(".model-card").bottom,
+        contentOverImage:
+          content.top >= image.top &&
+          content.right <= image.right &&
+          content.bottom <= image.bottom,
+      };
+    });
     assert.equal(layout.scrollWidth, width);
+    assert(
+      layout.contentOverImage,
+      `Catalog text should overlay the image at ${width}px`,
+    );
     assert(
       layout.footerGap >= 48,
       `Catalog footer gap at ${width}px is too small`,
     );
   }
   console.log(
-    "The model image loads and the catalog has space above the footer.",
+    "The catalog text overlays the model image with space above the footer.",
   );
 
   await page.goto(new URL(previewPath + officeHash, base).href);
