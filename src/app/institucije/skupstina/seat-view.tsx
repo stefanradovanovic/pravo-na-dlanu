@@ -25,7 +25,7 @@ import {
 } from "../../../../convex/ratingContract";
 import { CardRatingActions, PausedVotingNotice } from "./member-rating";
 import type { Member } from "./member-map";
-import { PersonalRatingBoard } from "./personal-rating-board";
+import { PersonalGrades } from "./personal-rating-board";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
 import { deputyCameraHref, isHallView, isOfficeView } from "./use-chamber-view";
@@ -47,11 +47,12 @@ import { hallVoteAction } from "../../../../convex/hallPollContract";
 import { Turnstile } from "./turnstile";
 import { SeatSearch } from "./seat-search";
 import { readStandingsPreview } from "./standings-preview";
+import { ChamberRankingCards } from "./rang-lista/ranking-portrait";
 import { RatingRanking } from "./rang-lista/rating-ranking";
 import { StandingsDialog } from "./rang-lista/standings-dialog";
 import { RankedStandingsTable } from "./rang-lista/standings-table";
 import { topDeputiesMessage } from "./deputy-ranking";
-import { ratingNumber } from "./rating-client";
+import { ratingNumber, ratingConfiguration } from "./rating-client";
 import { useRecordedRatingHighlights } from "./recorded-rating-highlights";
 import { voteGlowColor } from "./vote-sparks";
 import {
@@ -1425,13 +1426,7 @@ export function SeatView({
                 disabled={state !== "ready"}
               />
             )}
-            {inChamber && (
-              <PersonalRatingBoard
-                members={members}
-                chamber
-                previewGrades={standingsPreview?.personalGrades}
-              />
-            )}
+
             {inOffice && officePoll === undefined && (
               <span role="status">
                 {officeVoting.unavailable
@@ -1482,12 +1477,26 @@ export function SeatView({
                       />
                     </>
                   ) : (
-                    <RatingRanking
-                      term={term}
-                      members={members}
-                      renderName={rankedName}
-                      preview={standingsPreview}
-                    />
+                    <ChamberRankingCards cards={occupants}>
+                      <RatingRanking
+                        personal={
+                          ratingConfiguration ||
+                          standingsPreview?.personalGrades ? (
+                            <PersonalGrades
+                              members={members}
+                              previewGrades={standingsPreview?.personalGrades}
+                              onVisit={() => setRankingOpen(false)}
+                            />
+                          ) : (
+                            <p role="status">Оцене тренутно нису доступне.</p>
+                          )
+                        }
+                        term={term}
+                        members={members}
+                        renderName={rankedName}
+                        preview={standingsPreview}
+                      />
+                    </ChamberRankingCards>
                   )}
                 </StandingsDialog>
               </Dialog>

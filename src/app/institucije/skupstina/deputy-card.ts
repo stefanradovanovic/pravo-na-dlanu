@@ -184,7 +184,7 @@ export function paintDeputyCard(
   ctx: CanvasRenderingContext2D,
   member: ChamberCard,
   artwork: CardArtwork,
-  footer?: CardStats | { votes: number },
+  footer?: CardStats | { votes: number } | "identity",
   detailPortrait?: HTMLImageElement,
   bottomRadius?: number,
 ) {
@@ -214,7 +214,7 @@ export function paintAssemblyPortraitCard(
   ctx: CanvasRenderingContext2D,
   member: PortraitCard,
   artwork: CardArtwork,
-  footer?: CardStats | { votes: number },
+  footer?: CardStats | { votes: number } | "identity",
   detailPortrait?: HTMLImageElement,
   bottomRadius?: number,
 ) {
@@ -381,7 +381,9 @@ export function paintAssemblyPortraitCard(
   }
   ctx.fillStyle = "#c89585";
   ctx.fillRect(26, 220, 140, 0.8);
-  if (footer && "votes" in footer) {
+  if (footer === "identity") {
+    label(member.office || member.city || "", 96, 244, 12, 150, "#efd4c9");
+  } else if (footer && "votes" in footer) {
     label(
       `Гласова: ${numberFormat.format(footer.votes)}`,
       cardWidth / 2,

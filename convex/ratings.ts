@@ -349,7 +349,59 @@ export const snapshotRows = internalQuery({
   },
 });
 
+type RankingEvent = {
+  recordedAt: number;
+  memberId: string;
+  guestId: string;
+  score: number | "warning" | null;
+};
+function createRankingTotals() {
+  const byMember = new Map<
+    string,
+    Map<string, { count: number; sum: number; warnings: number }>
+  >();
+  return {
+    add({ memberId, guestId, score }: RankingEvent) {
+      let guests = byMember.get(memberId);
+      if (!guests) byMember.set(memberId, (guests = new Map()));
+      if (score === null) {
+        guests.delete(guestId);
+        return;
+      }
+      const total = guests.get(guestId) ?? {
+        count: 0,
+        sum: 0,
+        warnings: 0,
+      };
+      if (score === "warning") total.warnings++;
+      else {
+        total.count++;
+        total.sum += score;
+      }
+      guests.set(guestId, total);
+    },
+    totals() {
+      return [...byMember].flatMap(([memberId, guests]) => {
+        if (!guests.size) return [];
+        const total = {
+          memberId,
+          memberName: memberNames.get(memberId) ?? null,
+          count: 0,
+          sum: 0,
+          warnings: 0,
+        };
+        for (const guest of guests.values()) {
+          total.count += guest.count;
+          total.sum += guest.sum;
+          total.warnings += guest.warnings;
+        }
+        return [total];
+      });
+    },
+  };
+}
 const windowEventFields = {
+  recordedAt: v.number(),
   memberId: v.string(),
   guestId: v.id("ratingGuests"),
   score: v.union(v.number(), v.literal("warning"), v.null()),
@@ -373,7 +425,8 @@ export const rankingWindowEvents = internalQuery({
       )
       .paginate(paginationOpts);
     return {
-      events: page.map(({ memberId, guestId, score }) => ({
+      events: page.map(({ recordedAt, memberId, guestId, score }) => ({
+        recordedAt,
         memberId,
         guestId,
         score,
@@ -492,69 +545,47 @@ export const publishSnapshot = internalAction({
           archived,
         },
       );
-      let votingWindow: AssemblySnapshot["votingWindow"];
+
+      const day = votingDay(rows.asOf);
+      const daily = archived
+        ? undefined
+        : { ...day, totals: [] as AssemblySnapshot["totals"] };
+      let votingWindow: AssemblySnapshot["votingWindow"] =
+        windowRange === null ? null : undefined;
       if (windowRange) {
-        const byMember = new Map<
-          string,
-          Map<string, { count: number; sum: number; warnings: number }>
-        >();
+        // Read today's sessions once. A previous day's last session can be
+        // published independently without carrying its votes into today.
+        const overlaps = windowRange.endsAt > day.startsAt;
+        const session = createRankingTotals();
+        const today = createRankingTotals();
         let cursor: string | null = null;
         do {
-          const page: {
-            events: {
-              memberId: string;
-              guestId: string;
-              score: number | "warning" | null;
-            }[];
-            cursor: string | null;
-          } = await ctx.runQuery(internal.ratings.rankingWindowEvents, {
-            term,
-            startsAt: windowRange.startsAt,
-            endsAt: Math.min(windowRange.endsAt, rows.asOf + 1),
-            paginationOpts: { numItems: 512, cursor },
-          });
+          const page: { events: RankingEvent[]; cursor: string | null } =
+            await ctx.runQuery(internal.ratings.rankingWindowEvents, {
+              term,
+              startsAt: overlaps
+                ? Math.min(day.startsAt, windowRange.startsAt)
+                : windowRange.startsAt,
+              endsAt: overlaps
+                ? rows.asOf + 1
+                : Math.min(windowRange.endsAt, rows.asOf + 1),
+              paginationOpts: { numItems: 512, cursor },
+            });
           cursor = page.cursor;
-          for (const { memberId, guestId, score } of page.events) {
-            let guests = byMember.get(memberId);
-            if (!guests) byMember.set(memberId, (guests = new Map()));
-            if (score === null) {
-              guests.delete(guestId);
-              continue;
-            }
-            const total = guests.get(guestId) ?? {
-              count: 0,
-              sum: 0,
-              warnings: 0,
-            };
-            if (score === "warning") total.warnings++;
-            else {
-              total.count++;
-              total.sum += score;
-            }
-            guests.set(guestId, total);
+          for (const event of page.events) {
+            if (event.recordedAt >= day.startsAt) today.add(event);
+            if (
+              event.recordedAt >= windowRange.startsAt &&
+              event.recordedAt < windowRange.endsAt
+            )
+              session.add(event);
           }
         } while (cursor !== null);
-        votingWindow = {
-          ...windowRange,
-          totals: [...byMember].flatMap(([memberId, guests]) => {
-            if (!guests.size) return [];
-            const total = {
-              memberId,
-              memberName: memberNames.get(memberId) ?? null,
-              count: 0,
-              sum: 0,
-              warnings: 0,
-            };
-            for (const guest of guests.values()) {
-              total.count += guest.count;
-              total.sum += guest.sum;
-              total.warnings += guest.warnings;
-            }
-            return [total];
-          }),
-        };
-      } else if (windowRange === null) votingWindow = null;
+        votingWindow = { ...windowRange, totals: session.totals() };
+        if (daily) daily.totals = today.totals();
+      }
       const snapshot: AssemblySnapshot = {
+        ...(daily && { daily }),
         ...rows,
         ...(votingWindow !== undefined && { votingWindow }),
         term,
@@ -980,7 +1011,10 @@ export const saveRating = internalMutation({
       allowance: allowanceValidator,
       retryAt: v.optional(v.number()),
     }),
-    v.object({ status: v.literal("score-used"), allowance: allowanceValidator }),
+    v.object({
+      status: v.literal("score-used"),
+      allowance: allowanceValidator,
+    }),
     v.object({ status: v.literal("cooldown"), nextVoteAt: v.number() }),
     v.object({ status: v.literal("network-cooldown"), nextVoteAt: v.number() }),
     v.object({ status: v.literal("limited"), retryAfter: v.number() }),
@@ -1365,8 +1399,7 @@ async function plan(
 ) {
   const now = siteUsage.confirmedAt;
   const publish =
-    publishSlot !== null &&
-    (used < publicationLimit || fixedSlot);
+    publishSlot !== null && (used < publicationLimit || fixedSlot);
   if (publish) used++;
   const anchor =
     publishSlot !== null && now - publishSlot < 60000 ? publishSlot : now;
@@ -1473,9 +1506,7 @@ export const changeSchedule = internalMutation({
     const used = old.day === day.startsAt ? old.used : 0;
     const extending = extendsVotingSchedule(old, schedule);
     const adoptingInterval =
-      !!publicationInterval &&
-      sameWindow &&
-      !old.publicationInterval;
+      !!publicationInterval && sameWindow && !old.publicationInterval;
     if (extending || adoptingInterval || (sameHours && old.publicationInterval))
       schedule.publicationInterval = extendedRefreshMinutes;
     const customInterval =

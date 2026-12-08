@@ -37,6 +37,7 @@ export const snapshotSchema = z.object({
   intervalMinutes: z.union([z.literal(10), z.literal(30), z.literal(60)]),
   archived: z.boolean(),
   totals: z.array(rankingTotal),
+  daily: votingWindow.optional(),
   votingWindow: votingWindow.nullable().optional(),
   profiles: z.array(score),
 });

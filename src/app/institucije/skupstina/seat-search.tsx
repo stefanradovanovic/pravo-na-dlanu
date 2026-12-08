@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { StandingsDialog } from "./rang-lista/standings-dialog";
+import { DeputyCardThumbnail } from "./deputy-card-thumbnail";
 import { Search } from "lucide-react";
 import {
   Command,
@@ -24,116 +27,83 @@ export function SeatSearch({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const panelId = useId();
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
+
   const input = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    input.current?.focus();
-    function closeOutside(event: Event) {
-      const target = event.target;
-      if (
-        target instanceof Node &&
-        !trigger.current?.contains(target) &&
-        !panel.current?.contains(target)
-      )
-        setOpen(false);
-    }
-    document.addEventListener("pointerdown", closeOutside, true);
-    document.addEventListener("focusin", closeOutside);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside, true);
-      document.removeEventListener("focusin", closeOutside);
-    };
-  }, [open]);
-
-  function closeSearch() {
-    setOpen(false);
-    trigger.current?.focus();
-  }
+  const directory = useMemo(() => {
+    const collator = new Intl.Collator("sr-Cyrl");
+    return occupants
+      .map((card) => ({ ...card, normalized: normalizePersonName(card.name) }))
+      .sort((a, b) => collator.compare(a.name, b.name));
+  }, [occupants]);
   const words = normalizePersonName(query).split(" ").filter(Boolean);
-  const matches = words.length
-    ? occupants
-        .filter(({ name }) => {
-          const normalized = normalizePersonName(name);
-          return words.every((word) => normalized.includes(word));
-        })
-        .slice(0, 8)
-    : [];
-
+  const matches = directory.filter(({ normalized }) =>
+    words.every((word) => normalized.includes(word)),
+  );
   return (
-    <>
-      <Button
-        ref={trigger}
-        size="sm"
-        variant="outline"
-        disabled={disabled}
-        aria-label="Претрага"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={() => {
-          setQuery("");
-          setOpen(!open);
-        }}
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setQuery("");
+      }}
+    >
+      <DialogTrigger
+        render={<Button size="sm" variant="outline" disabled={disabled} />}
       >
         <Search aria-hidden="true" />
         <span>Претрага</span>
-      </Button>
-      {open && (
-        <div
-          id={panelId}
-          ref={panel}
-          className="assembly-seat-search"
+      </DialogTrigger>
+      <StandingsDialog
+        title="Претрага посланика"
+        className="assembly-seat-search"
+        initialFocus={() => input.current}
+      >
+        <Command
+          className="assembly-ranking-content"
           onKeyDownCapture={(event) => {
             if (event.key !== "Escape") return;
             event.preventDefault();
             event.stopPropagation();
-            closeSearch();
+            setOpen(false);
+          }}
+          query={query}
+          onQueryChange={setQuery}
+          filter={false}
+          announcement={(change) =>
+            change.type === "results"
+              ? "Број посланика: " + change.count + "."
+              : null
+          }
+          onAction={(value) => {
+            const deputy = occupants.find((card) => card.id === value);
+            if (deputy) {
+              setOpen(false);
+              onVisit(deputy, true);
+            }
           }}
         >
-          <Command
-            query={query}
-            onQueryChange={setQuery}
-            filter={false}
-            announcement={(change) =>
-              change.type === "results"
-                ? `Број предлога: ${change.count}.`
-                : null
-            }
-            onAction={(value) => {
-              const deputy = matches.find(({ id }) => id === value);
-              if (!deputy) return;
-              closeSearch();
-              onVisit(deputy, true);
-            }}
-          >
-            <CommandInput
-              ref={input}
-              aria-label="Име или презиме посланика"
-              placeholder="Име или презиме"
-              type="search"
-              autoComplete="off"
-            />
-            <div
-              className="assembly-seat-search-results"
-              hidden={!words.length}
-            >
-              <CommandList>
-                {matches.map(({ id, name }) => (
-                  <CommandItem key={id} value={id}>
-                    {name}
-                  </CommandItem>
-                ))}
-              </CommandList>
-              <CommandEmpty className="p-2">
-                Нема посланика са тим именом.
-              </CommandEmpty>
-            </div>
-          </Command>
-        </div>
-      )}
-    </>
+          <CommandInput
+            ref={input}
+            aria-label="Име или презиме посланика"
+            placeholder="Име или презиме"
+            type="search"
+            autoComplete="off"
+          />
+          <CommandList className="assembly-seat-search-results">
+            {matches.map((card) => (
+              <CommandItem key={card.id} value={card.id}>
+                <span className="assembly-ranking-person">
+                  <DeputyCardThumbnail card={card} />
+                  <span className="text-link underline">{card.name}</span>
+                </span>
+              </CommandItem>
+            ))}
+          </CommandList>
+          <CommandEmpty className="p-2">
+            Нема посланика са тим именом.
+          </CommandEmpty>
+        </Command>
+      </StandingsDialog>
+    </Dialog>
   );
 }

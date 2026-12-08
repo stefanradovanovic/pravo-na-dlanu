@@ -2,7 +2,7 @@
 
 import { useVotingWindow, votingNow } from "../use-voting-hours";
 import { useAssemblySnapshot } from "../use-assembly-snapshot";
-import { useLocalStandings } from "../local-standings";
+import { useLocalStandings, useLocalWindowStandings } from "../local-standings";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Select,
@@ -22,7 +22,8 @@ import {
   type RankingMember,
 } from "../deputy-ranking";
 import type { StandingsPreview } from "../standings-preview";
-import { useVotingWeek } from "../use-voting-week";
+import { useVotingDay } from "../use-voting-week";
+import { votingDay } from "@/lib/assembly-voting-week";
 import { deputyCameraHref } from "../use-chamber-view";
 import { RankedStandingsTable, type StandingsColumn } from "./standings-table";
 
@@ -49,6 +50,7 @@ const weekDate = new Intl.DateTimeFormat("sr-Cyrl-RS", {
 });
 
 type RankingProps = {
+  personal?: ReactNode;
   term: number;
   members: RankingMember[];
   renderName?: (memberId: string, name: string) => ReactNode;
@@ -165,7 +167,7 @@ function RankingCountdowns({
   );
 }
 
-function WeeklyRanking({
+function PeriodRanking({
   ranked,
   ratingTime,
   failed,
@@ -198,9 +200,17 @@ function WeeklyRanking({
   );
 }
 
-function RankingContent({ term, members, renderName, preview }: RankingProps) {
+function RankingContent({
+  term,
+  members,
+  renderName,
+  preview,
+  personal,
+}: RankingProps) {
   const voting = useVotingWindow();
-  const currentWeek = useVotingWeek();
+  const day = useVotingDay();
+  const currentWeek =
+    day === undefined ? undefined : assemblyVotingWeek(day).startsAt;
   const [view, setView] = useState("weekly");
   const [archiveWeek, setArchiveWeek] = useState<string>();
   const current = useAssemblySnapshot(term, preview ? undefined : currentWeek);
@@ -210,6 +220,17 @@ function RankingContent({ term, members, renderName, preview }: RankingProps) {
   );
   const previewRows =
     preview && rankSessionDeputies(preview.totals, memberNames);
+  const daily = useMemo(() => {
+    if (day === undefined) return;
+    const data = current.data;
+    if (data?.daily?.startsAt === day)
+      return { ...data.daily, asOf: data.asOf ?? data.updatedAt };
+    return { ...votingDay(day), totals: [] };
+  }, [day, current.data]);
+  const dailyTotals = useLocalWindowStandings(term, daily);
+  const todayRows =
+    previewRows ??
+    (dailyTotals && rankSessionDeputies(dailyTotals, memberNames));
   const firstVotingWeek =
     current.data?.firstWeek ?? current.lastWindow?.firstWeek;
   const options = useMemo(() => {
@@ -267,10 +288,26 @@ function RankingContent({ term, members, renderName, preview }: RankingProps) {
         className="assembly-ranking-tabs"
       >
         <TabsTrigger value="weekly">Ова недеља</TabsTrigger>
+        <TabsTrigger value="today">Данас</TabsTrigger>
+        {personal && <TabsTrigger value="personal">Моје оцене</TabsTrigger>}
         <TabsTrigger value="history">Архива</TabsTrigger>
       </TabsList>
+      {personal && (
+        <TabsContent value="personal" className="assembly-ranking-content">
+          {personal}
+        </TabsContent>
+      )}
+      <TabsContent value="today" className="assembly-ranking-content">
+        <PeriodRanking
+          ranked={todayRows?.length || current.data ? todayRows : undefined}
+          ratingTime={preview?.endsAt ?? day ?? 0}
+          failed={current.failed}
+          empty="Још нема објављених резултата за данас."
+          renderName={rankingName}
+        />
+      </TabsContent>
       <TabsContent value="weekly" className="assembly-ranking-content">
-        <WeeklyRanking
+        <PeriodRanking
           ranked={previewRows ?? (totals && rankDeputies(members, totals))}
           ratingTime={preview?.endsAt ?? currentWeek ?? 0}
           failed={current.failed}
@@ -303,7 +340,7 @@ function RankingContent({ term, members, renderName, preview }: RankingProps) {
           </Select>
         )}
         {selectedWeek ? (
-          <WeeklyRanking
+          <PeriodRanking
             key={selectedWeek}
             ratingTime={Number(selectedWeek)}
             ranked={
@@ -336,6 +373,32 @@ function RankingContent({ term, members, renderName, preview }: RankingProps) {
 
 export function RatingRanking(props: RankingProps) {
   if (props.preview) return <RankingContent {...props} />;
+  if (!pausedRanking) return <RankingContent {...props} />;
+  const archive = <PausedRanking {...props} />;
+  if (!props.personal) return archive;
+  return (
+    <Tabs
+      defaultValue="history"
+      className="assembly-ranking-content assembly-ranking-views"
+    >
+      <TabsList
+        aria-label="Приказ табеле"
+        variant="line"
+        className="assembly-ranking-tabs"
+      >
+        <TabsTrigger value="history">Архива</TabsTrigger>
+        <TabsTrigger value="personal">Моје оцене</TabsTrigger>
+      </TabsList>
+      <TabsContent value="history" className="assembly-ranking-content">
+        {archive}
+      </TabsContent>
+      <TabsContent value="personal" className="assembly-ranking-content">
+        {props.personal}
+      </TabsContent>
+    </Tabs>
+  );
+}
+function PausedRanking(props: RankingProps) {
   if (pausedRanking?.term === props.term) {
     const { weekStart, archivedAt, totals } = pausedRanking;
     const members = totals.map(({ memberId, memberName }) => ({
@@ -361,11 +424,9 @@ export function RatingRanking(props: RankingProps) {
       </div>
     );
   }
-  if (pausedRanking)
-    return (
-      <div className="assembly-ranking-content">
-        <p role="status">Оцене тренутно нису доступне.</p>
-      </div>
-    );
-  return <RankingContent {...props} />;
+  return (
+    <div className="assembly-ranking-content">
+      <p role="status">Оцене тренутно нису доступне.</p>
+    </div>
+  );
 }

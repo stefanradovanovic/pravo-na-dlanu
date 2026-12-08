@@ -186,40 +186,14 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
     "border-top-left-radius",
     hasTouch ? "0px" : "6px",
   );
-  const seatBoard = nav.getByRole("button", {
-    name: "Моје оцене",
-    exact: true,
-  });
-  const icon = (await seatBoard.locator("svg").boundingBox())!;
-  const label = (await seatBoard
-    .getByText("Оцене", { exact: true })
-    .boundingBox())!;
-  expect(label.y).toBeGreaterThan(icon.y + icon.height);
-  await expect(seatBoard).toHaveCSS("color", "rgb(150, 62, 53)");
-  await expect(seatBoard.locator("svg")).toHaveCSS("color", "rgb(150, 62, 53)");
-  if (!hasTouch) {
-    await seatBoard.hover();
-    await expect(seatBoard).toHaveCSS("color", "rgb(0, 0, 0)");
-    await expect(seatBoard.locator("svg")).toHaveCSS("color", "rgb(0, 0, 0)");
-  }
-  await seatBoard.click();
-  await expect(page.getByRole("dialog", { name: "Моје оцене" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(seat).toBeVisible();
-  await expect(seatBoard).toBeFocused();
-
   const tableTrigger = nav.getByRole("button", { name: "Табела", exact: true });
   await tableTrigger.click();
   const table = page.getByRole("dialog", { name: "Табела", exact: true });
   await expect(table).toBeVisible();
-  const rankingClose = (await table
-    .getByRole("button", { name: "Затвори", exact: true })
-    .boundingBox())!;
-  const boardClose = (await board
-    .getByRole("button", { name: "Затвори", exact: true })
-    .boundingBox())!;
-  expect(boardClose.width).toBe(rankingClose.width);
-  expect(boardClose.height).toBe(rankingClose.height);
+  await table.getByRole("tab", { name: "Моје оцене" }).click();
+  await expect(
+    table.getByText("Приватна табела за текући термин."),
+  ).toBeVisible();
   await table.getByRole("button", { name: "Затвори", exact: true }).click();
   await expect(tableTrigger).toBeFocused();
 

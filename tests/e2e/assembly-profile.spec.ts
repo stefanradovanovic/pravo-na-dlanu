@@ -388,7 +388,7 @@ test("the rear-row sightline clears the cards in front of the speaker", async ({
   ).toBeVisible();
 });
 
-test("search beneath the chamber navigation and visit the suggested seat", async ({
+test("filter the alphabetical chamber directory and visit a seat", async ({
   page,
   hasTouch,
 }) => {
@@ -401,7 +401,8 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   const nav = view.getByRole("navigation", { name: "Навигација у сали" });
   const toggle = nav.getByRole("button", { name: "Претрага" });
   const ranking = nav.getByRole("button", { name: "Табела" });
-  const input = nav.getByRole("combobox");
+  const directory = page.getByRole("dialog", { name: "Претрага посланика" });
+  const input = directory.getByRole("combobox");
   const viewport = page.viewportSize()!;
   const sightline = () =>
     page.screenshot({
@@ -416,29 +417,18 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   const initial = await sightline();
   await toggle.click();
   await expect(input).toBeFocused();
-  await expect(view.getByRole("dialog")).toHaveCount(0);
-  const buttons = await nav.getByRole("button").all();
-  const first = (await buttons[0].boundingBox())!;
-  const last = (await buttons.at(-1)!.boundingBox())!;
-  const rail = (await nav.boundingBox())!;
-  const field = (await input.boundingBox())!;
-  await expect(input).toHaveCSS("outline-style", "none");
-  expect(field.y).toBeGreaterThan(last.y + last.height);
-  expect(field.x + field.width / 2).toBeCloseTo(rail.x + rail.width / 2, 0);
-  expect(rail.y + rail.height - (field.y + field.height)).toBeCloseTo(
-    field.x - rail.x,
-    0,
-  );
-  expect(field.x).toBeLessThanOrEqual(first.x);
-  expect(field.x + field.width).toBeGreaterThanOrEqual(last.x + last.width);
+  const names = await directory.getByRole("option").allTextContents();
+  expect(names.length).toBeGreaterThan(200);
+  expect(names).toEqual([...names].sort(new Intl.Collator("sr-Cyrl").compare));
   await input.fill("cupic");
-  const speaker = nav.getByRole("option", { name: "Чупић Александар" });
-  await expect(speaker).toBeVisible();
-  const expandedNav = (await nav.boundingBox())!;
-  const results = (await nav.getByRole("listbox").boundingBox())!;
-  expect(expandedNav.width).toBe(rail.width);
-  expect(results.y).toBeGreaterThanOrEqual(field.y + field.height);
-  expect(results.y + results.height).toBeLessThan(expandedNav.y + expandedNav.height);
+  const speaker = directory.getByText("Чупић Александар", { exact: true });
+  const card = directory
+    .getByRole("option", { name: "Чупић Александар" })
+    .locator("canvas");
+  await expect.poll(() => card.evaluate((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext("2d")!;
+    return ctx.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3];
+  })).toBe(255);
   if (hasTouch) await speaker.tap();
   else await speaker.click();
   await expect(input).toHaveCount(0);
@@ -469,6 +459,10 @@ test("search beneath the chamber navigation and visit the suggested seat", async
   else await ranking.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Табела", exact: true });
   await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("tab")).toHaveText(["Ова недеља", "Данас", "Моје оцене", "Архива"]);
+  await sheet.getByRole("tab", { name: "Данас" }).click();
+  await sheet.getByRole("tab", { name: "Моје оцене" }).click();
+  await expect(sheet.getByRole("tab", { name: "Моје оцене" })).toHaveAttribute("aria-selected", "true");
   const bounds = (await sheet.boundingBox())!;
   expect(bounds.x).toBeGreaterThan(0);
   expect(bounds.y).toBeGreaterThan(0);
@@ -693,9 +687,9 @@ test("the Student balcony card opens a seat with walking controls", async ({
   await page.goto(chamberUrl);
   const view = page.getByRole("dialog", { name: "Поглед са седишта" });
   await view.getByRole("button", { name: "Претрага" }).click();
-  const input = view.getByRole("combobox");
+  const input = page.getByRole("combobox");
   await input.fill("student");
-  await view.getByRole("option", { name: "Студент", exact: true }).click();
+  await page.getByRole("option", { name: "Студент", exact: true }).click();
   await expect(view).toHaveAccessibleDescription(/Студент · Балкон · први ред/);
   const card = view.getByRole("img", { name: "Картица: Студент · 3" });
   await expect(card).toBeVisible();
@@ -897,9 +891,9 @@ test("travel across the chamber lands at the selected deputy's seat", async ({
   const search = view.getByRole("button", { name: "Претрага" });
   for (const name of ["Бодирога Дејан", "Чупић Александар"]) {
     await search.press("Enter");
-    const input = view.getByRole("combobox");
+    const input = page.getByRole("combobox");
     await input.fill(name);
-    await expect(view.getByRole("option", { name })).toBeVisible();
+    await expect(page.getByRole("option", { name })).toBeVisible();
     await input.press("Enter");
     await expect(view.getByRole("region", { name, exact: true })).toBeVisible();
     await page.clock.runFor(32);
@@ -1019,7 +1013,7 @@ test("open the 3D chamber from the homepage title", async ({
     cupicOccupation,
   );
   await view.getByRole("button", { name: "Претрага" }).click();
-  const search = view.getByRole("combobox");
+  const search = page.getByRole("combobox");
   await search.fill("Валентик Сара");
   await search.press("Enter");
   await expect(view).toHaveAccessibleDescription(/Валентик Сара/);
