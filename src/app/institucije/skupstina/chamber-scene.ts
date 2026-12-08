@@ -1385,6 +1385,7 @@ export function mountChamber(
         animate,
       );
     },
+    focusHallCandidate,
     canSwipeHallCandidates,
     startHallCandidateSwipe,
     moveHallCandidateSwipe,

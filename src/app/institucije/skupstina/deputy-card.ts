@@ -52,8 +52,9 @@ export type CardArtwork = {
 };
 const cityTiles: Record<string, number> = emblems.tiles;
 const sheets = new Map<string, Promise<HTMLImageElement | null>>();
-function loadImage(src: string) {
+export function loadCardImage(src: string, crossOrigin?: "anonymous") {
   const image = new Image();
+  if (crossOrigin) image.crossOrigin = crossOrigin;
   image.src = src;
   return image.decode().then(
     () => image,
@@ -64,13 +65,13 @@ function loadImage(src: string) {
 export function loadDetailPortrait(id: string) {
   if (tileById[id] === undefined) return Promise.resolve(null);
   // The browser can release the decoded portrait once it has been painted.
-  return loadImage(`/assembly/card-portraits/${id}.webp`);
+  return loadCardImage(`/assembly/card-portraits/${id}.webp`);
 }
 
 function loadSheet(src: string) {
   const cached = sheets.get(src);
   if (cached) return cached;
-  const ready = loadImage(src).then((image) => {
+  const ready = loadCardImage(src).then((image) => {
     if (!image) sheets.delete(src);
     return image;
   });

@@ -86,6 +86,7 @@ export function RankedStandingsTable<Row extends RankedRow>({
   rows,
   columns,
   renderName,
+  renderPerson,
   showRank = true,
   showPortraits = false,
   showMedals = false,
@@ -97,6 +98,7 @@ export function RankedStandingsTable<Row extends RankedRow>({
   rows: readonly Row[];
   columns: readonly StandingsColumn<Row>[];
   renderName?: (row: Row) => ReactNode;
+  renderPerson?: (row: Row, content: ReactNode) => ReactNode;
   showRank?: boolean;
   showPortraits?: boolean;
   showMedals?: boolean;
@@ -139,6 +141,23 @@ export function RankedStandingsTable<Row extends RankedRow>({
               aria-label={medalLabel}
             />
           );
+          const person = (
+            <>
+              {showPortraits && (
+                <span className="assembly-ranking-avatar">
+                  <RankingPortrait
+                    id={row.portraitId}
+                    portraitUrl={row.portraitUrl}
+                  />
+                  {medal}
+                </span>
+              )}
+              <span className="assembly-ranking-name" title={row.name}>
+                {renderName ? renderName(row) : row.name}
+              </span>
+              {!showPortraits && medal}
+            </>
+          );
           return (
             <tr
               key={row.id}
@@ -155,21 +174,11 @@ export function RankedStandingsTable<Row extends RankedRow>({
                 </td>
               )}
               <th scope="row">
-                <span className="assembly-ranking-person">
-                  {showPortraits && (
-                    <span className="assembly-ranking-avatar">
-                      <RankingPortrait
-                        id={row.portraitId}
-                        portraitUrl={row.portraitUrl}
-                      />
-                      {medal}
-                    </span>
-                  )}
-                  <span className="assembly-ranking-name" title={row.name}>
-                    {renderName ? renderName(row) : row.name}
-                  </span>
-                  {!showPortraits && medal}
-                </span>
+                {renderPerson ? (
+                  renderPerson(row, person)
+                ) : (
+                  <span className="assembly-ranking-person">{person}</span>
+                )}
               </th>
               {columns.map(({ label, cell }) => (
                 <td key={label} className="assembly-ranking-score">
