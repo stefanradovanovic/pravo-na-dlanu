@@ -94,11 +94,13 @@ try {
   await page.close();
   page = await context.newPage();
 
+  const scene = (tab) =>
+    tab.locator("canvas.assembly-seat-scene[tabindex='0']");
+  const officeHash = "#kabinet-predsednika";
+
   await page.goto(
     new URL(previewPath + "#sala-3d-poslanik-" + speaker.id, base).href,
   );
-  const scene = (tab) =>
-    tab.locator("canvas.assembly-seat-scene[tabindex='0']");
   const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
   await expect(scene(page)).toBeVisible({ timeout: 45_000 });
   await expect(
@@ -129,7 +131,7 @@ try {
       poll: centralHall,
     },
     {
-      hash: "#kabinet-predsednika",
+      hash: officeHash,
       title: "Кабинет председника",
       table: "Табела Кабинета председника",
       poll: office,
@@ -183,8 +185,40 @@ try {
     await page.evaluate(() => document.documentElement.scrollWidth),
     390,
   );
-  assert.deepEqual(votingRequests, []);
   console.log("Mobile rankings and voting isolation verified.");
+
+  await page.goto(new URL(previewPath + officeHash, base).href);
+  const originalOffice = await context.newPage();
+  await originalOffice.goto(main + mainPath + officeHash);
+  const officeHeader = (tab) =>
+    tab.locator(".assembly-seat-view-header").evaluate((header) => {
+      const title = header.querySelector(".ui-dialog-title");
+      const titleStyle = getComputedStyle(title.parentElement);
+      const bannerStyle = getComputedStyle(
+        header.querySelector(".support-banner"),
+      );
+      return {
+        title: title.textContent,
+        titlePosition: titleStyle.position,
+        titleOverflow: titleStyle.overflow,
+        titleWidth: titleStyle.width,
+        bannerFontSize: bannerStyle.fontSize,
+        bannerLineHeight: bannerStyle.lineHeight,
+      };
+    });
+  for (const width of [1366, 390]) {
+    for (const tab of [originalOffice, page]) {
+      await tab.setViewportSize({ width, height: 900 });
+      await tab.evaluate(() => document.fonts.ready.then(() => true));
+    }
+    await expect
+      .poll(() => officeHeader(page), { message: `Room header at ${width}px` })
+      .toEqual(await officeHeader(originalOffice));
+  }
+  console.log(
+    "President’s Office title visibility and banner styles match on desktop and mobile.",
+  );
+  assert.deepEqual(votingRequests, []);
 } finally {
   await browser.close();
 }
