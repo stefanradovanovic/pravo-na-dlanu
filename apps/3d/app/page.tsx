@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { assemblyModelHref, assemblyModelPath } from "@/lib/assembly-site";
 import "./catalog.css";
 
@@ -46,7 +47,14 @@ export default function ModelsPage() {
                 <ArrowUpRight aria-hidden="true" />
               </div>
               <span className="model-card-enter" aria-hidden="true">
-                Уђи у скупштину
+                <span
+                  className={buttonVariants({
+                    variant: "secondary",
+                    className: "model-card-enter-button",
+                  })}
+                >
+                  Уђи у скупштину
+                </span>
               </span>
             </Link>
           </article>

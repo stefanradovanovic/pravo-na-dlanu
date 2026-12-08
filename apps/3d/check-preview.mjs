@@ -98,12 +98,18 @@ try {
     exact: true,
   });
   const reveal = modelLink.locator(".model-card-enter");
+  const enterButton = reveal.locator(".model-card-enter-button");
   await expect(modelLink).toHaveAttribute("href", previewPath);
-  await expect(reveal).toHaveCSS("opacity", "0");
+  await expect(enterButton).toHaveCSS("opacity", "0");
   await modelLink.hover();
-  await expect(reveal).toHaveCSS("opacity", "1");
-  await expect(reveal).toHaveCSS("transform", "none");
-  await expect(reveal).toHaveText("Уђи у скупштину");
+  await expect
+    .poll(() =>
+      reveal.evaluate((node) => getComputedStyle(node, "::before").transform),
+    )
+    .toBe("none");
+  await expect(enterButton).toHaveCSS("opacity", "1");
+  await expect(enterButton).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(enterButton).toHaveText("Уђи у скупштину");
   await modelLink.click();
   await expect(page).toHaveURL(new URL(previewPath, base).href);
   await expect(scene(page)).toBeVisible({ timeout: 45_000 });
