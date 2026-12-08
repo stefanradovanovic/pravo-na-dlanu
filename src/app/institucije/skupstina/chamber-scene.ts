@@ -81,6 +81,7 @@ const roomFov = 52;
 const candidateFov = 63;
 const hallSwipeSettleMs = 300;
 const hallSwipeDamping = 25;
+const hallSwipePixelBudget = 640_000;
 const walkSpeed = 4;
 const walkLookSettleMs = 120;
 const walkDirections = {
@@ -578,8 +579,12 @@ export function mountChamber(
     hallSwipe = undefined;
     if (candidateId === selectedHallCandidate) return;
     selectedHallCandidate = candidateId;
-    hallCandidateCards?.focus(inHall ? candidateId : undefined);
-    officeCandidateCards?.focus(inOffice ? candidateId : undefined);
+    if (candidateId) {
+      votingCards()?.prepareCloseup(candidateId);
+    } else {
+      hallCandidateCards?.focus();
+      officeCandidateCards?.focus();
+    }
     showHallCandidate(
       votingOptions().find(({ id }) => id === candidateId)?.name,
     );
@@ -1023,12 +1028,12 @@ export function mountChamber(
     return true;
   }
 
-  function renderFrame(inMotion: boolean) {
+  function renderFrame(inMotion: boolean, pixelBudget = 1_440_000) {
     const fullRatio = Math.min(window.devicePixelRatio, 2);
     const ratio = inMotion
       ? Math.min(
           fullRatio,
-          Math.sqrt(1_440_000 / (viewportWidth * viewportHeight)),
+          Math.sqrt(pixelBudget / (viewportWidth * viewportHeight)),
         )
       : fullRatio;
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
@@ -1186,6 +1191,9 @@ export function mountChamber(
     if (inHall || inOffice) {
       const candidates = votingCards();
       const moving = Boolean(travel) || turning || walkingMotion;
+      const swiping = !!hallSwipe || travel?.swipeVelocityX !== undefined;
+      // Keep the previous close-up sharp until the new card settles.
+      if (!moving && !hallSwipe) candidates?.focus(selectedHallCandidate);
       const lifting =
         candidates?.updateLift(
           cardMotionSeconds,
@@ -1208,7 +1216,10 @@ export function mountChamber(
           reduce: reducedMotion.matches,
         },
       );
-      renderFrame(moving || !!hallSwipe || bursting || walkLookDelay > 0);
+      renderFrame(
+        moving || swiping || bursting || walkLookDelay > 0,
+        swiping ? hallSwipePixelBudget : undefined,
+      );
       positionCardHint(
         travel
           ? undefined

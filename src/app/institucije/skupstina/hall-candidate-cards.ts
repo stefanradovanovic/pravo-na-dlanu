@@ -100,12 +100,11 @@ export function mountHallCandidateCards(
   });
 
   function repaint(
-    front: THREE.MeshBasicMaterial,
+    map: THREE.CanvasTexture,
     candidate: HallCard,
     votes: number,
     portrait?: HTMLImageElement,
   ) {
-    const map = front.map!;
     const ctx = (map.image as HTMLCanvasElement).getContext("2d")!;
     ctx.clearRect(0, 0, cardWidth, cardHeight);
     paintHallCard(ctx, candidate, artwork, { votes }, portrait);
@@ -117,7 +116,7 @@ export function mountHallCandidateCards(
     const votes = counts[candidate.id] ?? 0;
     const overview = cardTexture(faceDensity);
     const front = cardFace(overview);
-    repaint(front, candidate, votes);
+    repaint(overview, candidate, votes);
     const face = new THREE.Mesh(frontGeometry, front);
     face.position.z = halfDepth;
     const card = new THREE.Mesh(bodyGeometry, [back, rim]);
@@ -132,6 +131,8 @@ export function mountHallCandidateCards(
       lift: 0,
       votes,
       portrait: undefined as HTMLImageElement | undefined,
+      closeupPortrait: undefined as HTMLImageElement | undefined,
+      loadingCloseup: false,
     };
     const portrait = candidate.deputy
       ? loadDetailPortrait(candidate.deputy.id)
@@ -141,7 +142,7 @@ export function mountHallCandidateCards(
     void portrait?.then((image) => {
       if (!active || !image) return;
       target.portrait = image;
-      repaintTarget(target);
+      repaintOverview(target);
       requestDraw();
     });
     return target;
@@ -156,33 +157,48 @@ export function mountHallCandidateCards(
   let hovered: (typeof targets)[number] | undefined;
   let focused: (typeof targets)[number] | undefined;
   let focusMap: THREE.CanvasTexture | undefined;
-  let focusPortrait: HTMLImageElement | undefined;
+  let focusDirty = false;
   let dropProgress = 0;
   let voteEffect: ReturnType<typeof createHallVoteEffect> | undefined;
 
-  function repaintTarget(target: (typeof targets)[number]) {
-    const portrait =
-      target === focused ? (focusPortrait ?? target.portrait) : target.portrait;
-    repaint(target.front, target.candidate, target.votes, portrait);
+  function repaintOverview(target: (typeof targets)[number]) {
+    repaint(target.overview, target.candidate, target.votes, target.portrait);
+    if (target === focused) focusDirty = true;
   }
 
   return {
     front,
     right,
+    prepareCloseup(candidateId: string) {
+      const target = byId.get(candidateId);
+      const deputyId = target?.candidate.deputy?.id;
+      if (
+        !target ||
+        !deputyId ||
+        !closeupPortraits?.has(deputyId) ||
+        target.closeupPortrait ||
+        target.loadingCloseup
+      )
+        return;
+      target.loadingCloseup = true;
+      void loadCardImage(
+        `/assembly/hall-candidate-portraits/${deputyId}.webp`,
+      ).then((image) => {
+        target.loadingCloseup = false;
+        if (!active || !image) return;
+        target.closeupPortrait = image;
+        if (focused !== target) return;
+        focusDirty = true;
+        requestDraw();
+      });
+    },
     focus(candidateId?: string) {
       const target = candidateId ? byId.get(candidateId) : undefined;
-      if (focused === target) return;
-      if (focused) {
-        focused.front.map = focused.overview;
-        repaint(
-          focused.front,
-          focused.candidate,
-          focused.votes,
-          focused.portrait,
-        );
-      }
+      const changed = focused !== target;
+      if (!changed && !focusDirty) return;
+      if (changed && focused) focused.front.map = focused.overview;
       focused = target;
-      focusPortrait = undefined;
+      focusDirty = false;
       if (!target) {
         focusMap?.dispose();
         focusMap = undefined;
@@ -191,18 +207,12 @@ export function mountHallCandidateCards(
       // Keep the close-up texture within the 2048px card budget used in the chamber.
       focusMap ??= cardTexture(6);
       target.front.map = focusMap;
-      repaintTarget(target);
-      const deputyId = target.candidate.deputy?.id;
-      if (deputyId && closeupPortraits?.has(deputyId)) {
-        void loadCardImage(
-          `/assembly/hall-candidate-portraits/${deputyId}.webp`,
-        ).then((image) => {
-          if (!active || focused !== target || !image) return;
-          focusPortrait = image;
-          repaintTarget(target);
-          requestDraw();
-        });
-      }
+      repaint(
+        focusMap,
+        target.candidate,
+        target.votes,
+        target.closeupPortrait ?? target.portrait,
+      );
     },
     isInFront(viewer: THREE.Vector3, anchor: THREE.Vector3) {
       return (
@@ -222,7 +232,7 @@ export function mountHallCandidateCards(
         const votes = counts[target.candidate.id] ?? 0;
         if (target.votes === votes) continue;
         target.votes = votes;
-        repaintTarget(target);
+        repaintOverview(target);
       }
     },
     hover(ray: THREE.Ray | null, selectedId?: string) {
