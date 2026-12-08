@@ -94,6 +94,15 @@ for (const pathname of publicPagePaths) {
   const file = pathname === "/" ? "index.html" : pathname.slice(1) + ".html";
   const html = await fs.readFile(path.join(root, file), "utf8");
   publicDescriptions.add(checkPageMetadata(html, pathname));
+  if (pathname === "/") {
+    const $ = load(html);
+    for (const selector of [".support-banner", ".member-map-chamber"]) {
+      assert.ok(
+        $(selector).closest("div[data-nosnippet], section[data-nosnippet]").length,
+        selector + " must stay out of homepage search snippets",
+      );
+    }
+  }
 }
 assert.equal(
   publicDescriptions.size,

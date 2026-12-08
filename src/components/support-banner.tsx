@@ -35,6 +35,7 @@ export function SupportBanner() {
     <div
       ref={banner}
       className="support-banner"
+      data-nosnippet=""
       data-paused={paused || undefined}
     >
       <SupportDialog>

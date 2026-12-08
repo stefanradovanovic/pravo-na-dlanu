@@ -22,11 +22,11 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   ...siteMetadata(),
   title: {
-    default: `${siteName} — разумите своја права`,
+    default: `${siteName} — Устав, закони и институције Србије`,
     template: `%s | ${siteName}`,
   },
   description:
-    "Истражите Устав и каталог закона Србије кроз правне области, целовите текстове, званичне изворе и примере из живота.",
+    "Претражите Устав и законе Србије, прочитајте цео текст прописа и проверите званичне изворе. Упознајте своја права кроз примере из свакодневног живота.",
 };
 export default function RootLayout({
   children,
