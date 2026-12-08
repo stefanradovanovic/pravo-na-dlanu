@@ -245,10 +245,6 @@
   text-align: center;
 }
 
-.assembly-ranking .assembly-card-thumbnail {
-  inline-size: calc(var(--space-16) - var(--space-2));
-}
-
 .assembly-ranking thead {
   color: var(--muted-foreground);
 }
@@ -478,9 +474,9 @@
 }
 
 .assembly-ranking-avatar:has(.assembly-card-thumbnail) .assembly-ranking-medal {
-  inline-size: calc(var(--space-6) + var(--space-1) / 2);
+  inline-size: var(--space-6);
   inset-block-end: calc(-1 * var(--space-1));
-  inset-inline-end: calc(-1 * var(--medal-overhang) + var(--space-1));
+  inset-inline-end: calc(var(--space-1) / 2 - var(--medal-overhang));
 }
 
 .assembly-ranking tr[data-ranking-winner] {

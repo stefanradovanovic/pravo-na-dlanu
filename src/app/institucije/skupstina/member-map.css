@@ -395,7 +395,7 @@
 }
 .assembly-card-thumbnail {
   flex: none;
-  inline-size: var(--space-16);
+  inline-size: calc(var(--space-16) - var(--space-2));
   block-size: auto;
 }
 .assembly-seat-search-results {
