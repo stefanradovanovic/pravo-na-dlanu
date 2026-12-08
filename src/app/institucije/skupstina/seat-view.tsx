@@ -36,6 +36,7 @@ import {
   hallPausedAnnouncement,
   hallPollCandidates,
   hallVoteInvitation,
+  officePreviewPoll,
   rankHallCandidates,
   type HallCard,
 } from "./hall-poll";
@@ -349,7 +350,7 @@ export function SeatView({
   const liveRoomPoll = inOffice ? liveOffice : liveHall;
   const hallVoting = inOffice ? officeVoting : mainHallVoting;
   const mainHallPoll = liveHall ? (mainHallVoting.poll ?? null) : undefined;
-  const officePoll = liveOffice ? officeVoting.poll : null;
+  const officePoll = liveOffice ? officeVoting.poll : officePreviewPoll;
   const hallPoll = inOffice ? (officePoll ?? null) : mainHallPoll;
   const hallDescription =
     hallPoll?.status === "paused"

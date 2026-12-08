@@ -153,6 +153,51 @@ export default function AboutPage() {
           важећи текст, околности случаја и одговарајућа стручна помоћ.
         </p>
       </section>
+      <section id="portreti-kabineta">
+        <h2>Портрети у Кабинету председника</h2>
+        <p>
+          Фотографије су исечене, скалиране и приказане без позадине.
+        </p>
+        <ul>
+          <li>Богољуб Карић. Фотографија достављена за пројекат.</li>
+          <li>
+            Ивица Дачић, 2023. © European Union / Xavier Lejeune.{" "}
+            <a
+              className="text-link"
+              href="https://commons.wikimedia.org/wiki/File:Ivica_Da%C4%8Di%C4%87_(cropped).jpg"
+            >
+              Изворна фотографија
+            </a>
+            {" · "}
+            <a className="text-link" href="https://creativecommons.org/licenses/by/4.0/">
+              CC BY 4.0
+            </a>
+          </li>
+          <li>
+            Зорана Михајловић, 2014. Фотографија Safoleto.{" "}
+            <a
+              className="text-link"
+              href="https://commons.wikimedia.org/wiki/File:Prof_dr_Zorana_Mihajlovic_(cropped).JPG"
+            >
+              Изворна фотографија
+            </a>
+            {" · "}
+            <a className="text-link" href="https://creativecommons.org/licenses/by-sa/3.0/">
+              CC BY-SA 3.0
+            </a>
+          </li>
+          <li>
+            Бранимир Несторовић. Фотографија са сајта Покрета „Ми — снага народа“,
+            објављена уз дозволу.{" "}
+            <a
+              className="text-link"
+              href="https://mi-snaganaroda.rs/o-nama/struktura/predsednik/"
+            >
+              Изворна фотографија
+            </a>
+          </li>
+        </ul>
+      </section>
       <section>
         <h2>Отворен пројекат</h2>
         <p>

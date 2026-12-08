@@ -8,20 +8,24 @@ import {
   cardEdge,
   cardHeight,
   cardWidth,
+  loadCardImage,
+  loadDetailPortrait,
   paintCardBack,
   type CardArtwork,
 } from "./deputy-card";
 
-function cardFace(paint: (ctx: CanvasRenderingContext2D) => void, density = 2) {
+function cardTexture(density: number) {
   const canvas = document.createElement("canvas");
   canvas.width = cardWidth * density;
   canvas.height = cardHeight * density;
-  const ctx = canvas.getContext("2d")!;
-  ctx.scale(density, density);
-  paint(ctx);
+  canvas.getContext("2d")!.scale(density, density);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
+  return map;
+}
+
+function cardFace(map: THREE.CanvasTexture) {
   return new THREE.MeshBasicMaterial({
     map,
     alphaTest: 0.4,
@@ -35,13 +39,14 @@ export function mountHallCandidateCards(
   candidates: readonly HallCard[],
   artwork: CardArtwork,
   counts: Readonly<Record<string, number>>,
+  requestDraw: () => void,
   {
     width,
     gap,
     x = 0,
     z,
     yaw = 0,
-    faceDensity = 2,
+    faceDensity = 3,
   }: {
     width: number;
     gap: number;
@@ -54,7 +59,6 @@ export function mountHallCandidateCards(
     gap: 0.25,
     z: hallDisplayZ + 1.86,
   },
-  requestDraw?: () => void,
 ) {
   const height = (width * cardHeight) / cardWidth;
   const halfDepth = 0.026;
@@ -82,7 +86,9 @@ export function mountHallCandidateCards(
   bodyGeometry.computeBoundingBox();
   const cardBounds = bodyGeometry.boundingBox!;
   const frontGeometry = new THREE.PlaneGeometry(width, height);
-  const back = cardFace((ctx) => paintCardBack(ctx, artwork.brand));
+  const backMap = cardTexture(2);
+  paintCardBack(backMap.image.getContext("2d")!, artwork.brand);
+  const back = cardFace(backMap);
   const rim = new THREE.MeshStandardMaterial({
     color: cardEdge,
     roughness: 0.58,
@@ -101,37 +107,38 @@ export function mountHallCandidateCards(
     map.needsUpdate = true;
   }
 
+  let active = true;
   const targets = candidates.map((candidate, index) => {
     const votes = counts[candidate.id] ?? 0;
-    const front = cardFace(
-      (ctx) => paintHallCard(ctx, candidate, artwork, { votes }),
-      faceDensity,
-    );
+    const overview = cardTexture(faceDensity);
+    const front = cardFace(overview);
+    repaint(front, candidate, votes);
     const face = new THREE.Mesh(frontGeometry, front);
     face.position.z = halfDepth;
     const card = new THREE.Mesh(bodyGeometry, [back, rim]);
     card.position.x = (index - (candidates.length - 1) / 2) * spacing;
     card.add(face);
     row.add(card);
-    const image = candidate.portraitUrl ? new Image() : undefined;
     const target = {
       candidate,
       card,
       front,
+      overview,
       lift: 0,
       votes,
-      image,
       portrait: undefined as HTMLImageElement | undefined,
     };
-    if (image && candidate.portraitUrl) {
-      image.crossOrigin = "anonymous";
-      image.onload = () => {
-        target.portrait = image;
-        repaint(front, candidate, target.votes, image);
-        requestDraw?.();
-      };
-      image.src = candidate.portraitUrl;
-    }
+    const portrait = candidate.deputy
+      ? loadDetailPortrait(candidate.deputy.id)
+      : candidate.portraitUrl
+        ? loadCardImage(candidate.portraitUrl, "anonymous")
+        : undefined;
+    void portrait?.then((image) => {
+      if (!active || !image) return;
+      target.portrait = image;
+      repaint(front, candidate, target.votes, image);
+      requestDraw();
+    });
     return target;
   });
   scene.add(row);
@@ -142,12 +149,32 @@ export function mountHallCandidateCards(
   );
   const point = new THREE.Vector3();
   let hovered: (typeof targets)[number] | undefined;
+  let focused: (typeof targets)[number] | undefined;
+  let focusMap: THREE.CanvasTexture | undefined;
   let dropProgress = 0;
   let voteEffect: ReturnType<typeof createHallVoteEffect> | undefined;
 
   return {
     front,
     right,
+    focus(candidateId?: string) {
+      const target = candidateId ? byId.get(candidateId) : undefined;
+      if (focused === target) return;
+      if (focused) {
+        focused.front.map = focused.overview;
+        repaint(focused.front, focused.candidate, focused.votes, focused.portrait);
+      }
+      focused = target;
+      if (!target) {
+        focusMap?.dispose();
+        focusMap = undefined;
+        return;
+      }
+      // Keep the close-up texture within the 2048px card budget used in the chamber.
+      focusMap ??= cardTexture(6);
+      target.front.map = focusMap;
+      repaint(target.front, target.candidate, target.votes, target.portrait);
+    },
     isInFront(viewer: THREE.Vector3, anchor: THREE.Vector3) {
       return (
         (viewer.x - anchor.x) * front.x + (viewer.z - anchor.z) * front.z > 0
@@ -251,15 +278,18 @@ export function mountHallCandidateCards(
       return voteEffect.update(elapsed);
     },
     dispose() {
+      active = false;
       row.removeFromParent();
       voteEffect?.dispose();
       bodyGeometry.dispose();
       frontGeometry.dispose();
       rim.dispose();
-      for (const { image } of targets) if (image) image.onload = null;
-      for (const material of [back, ...targets.map(({ front }) => front)]) {
-        material.map?.dispose();
-        material.dispose();
+      backMap.dispose();
+      back.dispose();
+      focusMap?.dispose();
+      for (const { front, overview } of targets) {
+        overview.dispose();
+        front.dispose();
       }
     },
   };

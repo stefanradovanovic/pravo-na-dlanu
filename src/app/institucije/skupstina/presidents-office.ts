@@ -32,7 +32,7 @@ export const officeStartingView = {
   pitch: -0.04,
 };
 export const officeCardLayout = {
-  // Preserve the 512px portraits and fine lettering when a card fills the view.
+  // The closer starting viewpoint shows more portrait detail before selection.
   faceDensity: 4,
   width: 1.08,
   gap: 0.2,

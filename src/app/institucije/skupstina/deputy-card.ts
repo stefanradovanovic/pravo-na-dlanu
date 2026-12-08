@@ -45,6 +45,7 @@ const portraitFrame = [
   150,
   (150 * portraits.height) / portraits.width,
 ] as const;
+let portraitTile: HTMLCanvasElement | undefined;
 export type CardArtwork = {
   brand: string;
   portraits: HTMLImageElement | null;
@@ -242,14 +243,20 @@ export function paintAssemblyPortraitCard(
   if (detailPortrait) {
     ctx.drawImage(detailPortrait, ...portraitFrame);
   } else if (artwork.portraits && tile !== undefined) {
-    ctx.drawImage(
+    // Isolate the tile before resampling so the filter cannot read adjacent portraits.
+    if (!portraitTile) {
+      portraitTile = document.createElement("canvas");
+      portraitTile.width = portraits.width;
+      portraitTile.height = portraits.height;
+    }
+    const tileContext = portraitTile.getContext("2d")!;
+    tileContext.clearRect(0, 0, portraits.width, portraits.height);
+    tileContext.drawImage(
       artwork.portraits,
-      (tile % portraits.columns) * portraits.width,
-      Math.floor(tile / portraits.columns) * portraits.height,
-      portraits.width,
-      portraits.height,
-      ...portraitFrame,
+      -(tile % portraits.columns) * portraits.width,
+      -Math.floor(tile / portraits.columns) * portraits.height,
     );
+    ctx.drawImage(portraitTile, ...portraitFrame);
   } else {
     ctx.fillStyle = "#d8a89a";
     ctx.beginPath();
