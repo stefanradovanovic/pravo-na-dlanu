@@ -129,6 +129,19 @@ test("doorway displays follow each vote and office cards load before entry", asy
   await expect(page.getByText("Ана · Гласова: 4")).toBeAttached();
   await expect(page.getByText(/Пресек гласања: \d+:\d+/)).toBeAttached();
   expect(subscriptions).toBe(beforeEntry);
+
+  const office = page.getByRole("dialog", { name: "Кабинет председника" });
+  await office.getByRole("button", { name: "Табела", exact: true }).click();
+  const ranking = page.getByRole("dialog", {
+    name: "Табела Кабинета председника",
+  });
+  const ana = ranking.getByText("Ана", { exact: true });
+  if (hasTouch) await ana.tap();
+  else await ana.click();
+  await expect(ranking).toBeHidden();
+  await expect(page).toHaveURL(/#kabinet-predsednika$/);
+  await expect(office.getByText("Изабрана картица: Ана")).toBeAttached();
+  await expect(office.getByRole("button", { name: "Гласај", exact: true })).toBeInViewport();
 });
 
 test("the Assembly replaces its final results with a shortcut to the open hall poll after ten minutes", async ({
@@ -258,13 +271,12 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   });
   const cells = ranking.locator("tbody tr > *");
   const candidate = ranking.getByRole("row").filter({
-    has: page.getByRole("link", { name: deputy.name, exact: true }),
+    has: page.getByText(deputy.name, { exact: true }),
   });
   await expect(candidate.getByRole("cell")).toHaveText(["3", "2"]);
   await expect(candidate.getByRole("img", { name: "Треће место" })).toBeVisible();
   await expect(candidate).toHaveAttribute("data-ranking-place", "3");
   await expect(candidate.locator("img")).toHaveAttribute("src", `/assembly/portraits/${deputy.id}.jpg`);
-  await expect(candidate.getByRole("link", { name: deputy.name })).toHaveAttribute("href", `${assembly}#sala-3d-poslanik-${deputy.id}`);
   const tiedColors = await ranking.locator('tr[data-ranking-place="1"]').evaluateAll((rows) => rows.map((row) => getComputedStyle(row).backgroundColor));
   expect(tiedColors).toHaveLength(2);
   expect(tiedColors[0]).toBe(tiedColors[1]);
@@ -320,7 +332,26 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await rankingButton.click();
   await expect(candidate.getByRole("cell")).toHaveText(["1", "6"]);
   await expect(candidate.getByRole("img", { name: "Прво место" })).toBeVisible();
-  await page.keyboard.press("Escape");
+
+  const deputyName = candidate.getByText(deputy.name, { exact: true });
+  await deputyName.click();
+  await expect(page).toHaveURL(/#centralni-hol$/);
+  await expect(ranking).toBeHidden();
+  await expect(hall.getByText(`Изабрана картица: ${deputy.name}`)).toBeAttached();
+  const vote = hall.getByRole("button", { name: "Гласај", exact: true });
+  await expect(vote).toBeInViewport();
+
+  // Choosing the same row again focuses the card instead of toggling back to the room overview.
+  await rankingButton.click();
+  await deputyName.press("Enter");
+  await expect(ranking).toBeHidden();
+  await expect(vote).toBeInViewport();
+
+  await rankingButton.click();
+  await ranking.getByText("Бојан", { exact: true }).click();
+  await expect(ranking).toBeHidden();
+  await expect(hall.getByText("Изабрана картица: Бојан")).toBeAttached();
+  await expect(vote).toBeInViewport();
 
   await page.goto(`${assembly}?lcd=static#sala-3d`);
   const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
@@ -393,6 +424,10 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await expect(assemblyRanking.getByText("Бојан", { exact: true })).toHaveCount(
     0,
   );
+  await deputyRow.getByRole("link", { name: deputy.name, exact: true }).click();
+  await expect(assemblyRanking).toBeHidden();
+  await expect(page).toHaveURL(/#sala-3d$/);
+  await expect(chamber.getByRole("region", { name: deputy.name, exact: true })).toBeVisible();
 
   await page.reload();
   await hallNotice

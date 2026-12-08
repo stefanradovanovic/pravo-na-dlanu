@@ -563,6 +563,12 @@ export function SeatView({
     );
   }
 
+  function visitRankedCandidate(id: string, animate: boolean) {
+    if (!engine.current?.focusHallCandidate(id, animate)) return;
+    if (walkMode !== "seated") leaveWalking("seated");
+    setRankingOpen(false);
+  }
+
   function visitSceneCard(
     card: ChamberOccupant | HallCard | undefined,
     animate: boolean,
@@ -1470,9 +1476,19 @@ export function SeatView({
                         ]}
                         showPortraits
                         showMedals
-                        renderName={({ portraitId, name }) =>
-                          portraitId ? rankedName(portraitId, name) : name
-                        }
+                        renderName={({ id, name }) => (
+                          <Button
+                            variant="link"
+                            size="sm"
+                            className="text-link whitespace-normal text-start"
+                            disabled={state !== "ready"}
+                            onClick={(event) =>
+                              visitRankedCandidate(id, event.detail > 0)
+                            }
+                          >
+                            {name}
+                          </Button>
+                        )}
                         emptyMessage={hallRankingMessage}
                       />
                     </>
