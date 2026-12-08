@@ -52,13 +52,12 @@ try {
   const context = await browser.newContext({
     viewport: { width: 1366, height: 900 },
   });
-  await context.route("**/*", (route) => {
+  await context.route(/\/(hall-vote|assembly-ratings)(\?|$)/, (route) => {
     const req = route.request();
-    if (/\/(hall-vote|assembly-ratings)$/.test(new URL(req.url()).pathname)) {
+    if (!req.frame().url().startsWith(main + "/")) {
       votingRequests.push(req.method() + " " + req.url());
-      return route.abort();
     }
-    return route.continue();
+    return route.abort();
   });
 
   let page = await context.newPage();
@@ -185,7 +184,7 @@ try {
     await page.evaluate(() => document.documentElement.scrollWidth),
     390,
   );
-  console.log("Mobile rankings and voting isolation verified.");
+  console.log("Mobile rankings verified.");
 
   await page.goto(new URL(previewPath + officeHash, base).href);
   const originalOffice = await context.newPage();
@@ -219,6 +218,7 @@ try {
     "President’s Office title visibility and banner styles match on desktop and mobile.",
   );
   assert.deepEqual(votingRequests, []);
+  console.log("Preview made no requests to the voting endpoints.");
 } finally {
   await browser.close();
 }
