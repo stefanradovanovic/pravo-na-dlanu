@@ -110,6 +110,10 @@ try {
   await expect(enterButton).toHaveCSS("opacity", "1");
   await expect(enterButton).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(enterButton).toHaveText("Уђи у скупштину");
+  await expect(modelLink.locator(".model-card-content")).toHaveCSS(
+    "opacity",
+    "0",
+  );
   await modelLink.click();
   await expect(page).toHaveURL(new URL(previewPath, base).href);
   await expect(scene(page)).toBeVisible({ timeout: 45_000 });
@@ -226,6 +230,7 @@ try {
       const image = bounds(".model-card-preview");
       const content = bounds(".model-card-content");
       return {
+        cardWidth: bounds(".model-card").width,
         scrollWidth: document.documentElement.scrollWidth,
         footerGap: bounds(".site-footer").top - bounds(".model-card").bottom,
         contentOverImage:
@@ -235,6 +240,7 @@ try {
       };
     });
     assert.equal(layout.scrollWidth, width);
+    assert(layout.cardWidth <= 448, `Catalog card at ${width}px is too wide`);
     assert(
       layout.contentOverImage,
       `Catalog text should overlay the image at ${width}px`,

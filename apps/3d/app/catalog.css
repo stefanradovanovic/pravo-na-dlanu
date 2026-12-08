@@ -26,7 +26,7 @@ body:has(> .model-catalog) {
 
 .model-catalog-list > :only-child {
   grid-column: 1 / -1;
-  max-inline-size: 34rem;
+  max-inline-size: 28rem;
 }
 
 .model-card {
@@ -45,7 +45,7 @@ body:has(> .model-catalog) {
   isolation: isolate;
   display: grid;
   align-items: end;
-  min-block-size: clamp(14rem, 45vw, 18rem);
+  min-block-size: clamp(12.5rem, 42vw, 15rem);
   block-size: 100%;
   overflow: clip;
   border-radius: inherit;
@@ -117,7 +117,7 @@ body:has(> .model-catalog) {
 .model-card-enter::before {
   position: absolute;
   inset: 0;
-  background: var(--brand);
+  background: color-mix(in srgb, var(--brand) 74%, transparent);
   transform: translateX(-100%);
   content: "";
 }
@@ -138,6 +138,11 @@ body:has(> .model-catalog) {
   opacity: 1;
 }
 
+.model-card-link:focus-visible .model-card-content,
+.model-card-link:focus-visible::after {
+  opacity: 0;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .model-card-link:hover .model-card-enter::before {
     transform: none;
@@ -146,6 +151,11 @@ body:has(> .model-catalog) {
   .model-card-link:hover .model-card-enter-button {
     opacity: 1;
   }
+
+  .model-card-link:hover .model-card-content,
+  .model-card-link:hover::after {
+    opacity: 0;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -153,7 +163,9 @@ body:has(> .model-catalog) {
     transition: transform var(--motion-duration-panel) var(--motion-ease-out);
   }
 
-  .model-card-link:not(:focus-visible) .model-card-enter-button {
+  .model-card-link:not(:focus-visible) .model-card-enter-button,
+  .model-card-link:not(:focus-visible) .model-card-content,
+  .model-card-link:not(:focus-visible)::after {
     transition: opacity var(--motion-duration-feedback) ease;
   }
 
