@@ -578,6 +578,8 @@ export function mountChamber(
     hallSwipe = undefined;
     if (candidateId === selectedHallCandidate) return;
     selectedHallCandidate = candidateId;
+    hallCandidateCards?.focus(inHall ? candidateId : undefined);
+    officeCandidateCards?.focus(inOffice ? candidateId : undefined);
     showHallCandidate(
       votingOptions().find(({ id }) => id === candidateId)?.name,
     );
@@ -714,6 +716,7 @@ export function mountChamber(
         hallOptions,
         artwork,
         hallVoteCounts,
+        requestDraw,
       );
       hallSign = mountVotingSign(hallScene, "ВЕЛИКА САЛА", hallReturnSign);
       hallSign.setOpen(votingEndsAt !== undefined);
@@ -762,8 +765,8 @@ export function mountChamber(
       officeOptions,
       artwork,
       officeVoteCounts,
-      officeCardLayout,
       requestDraw,
+      officeCardLayout,
     );
     officeTicker = mountHallTicker(
       officeRoom.scene,
@@ -1443,6 +1446,7 @@ export function mountChamber(
             hallOptions,
             artwork,
             hallVoteCounts,
+            requestDraw,
           );
         }
         if (inHall) visitHall();

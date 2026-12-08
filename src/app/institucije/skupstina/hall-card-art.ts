@@ -17,7 +17,7 @@ export function paintHallCard(
   portrait?: HTMLImageElement,
 ) {
   if (candidate.deputy) {
-    paintDeputyCard(ctx, candidate.deputy, artwork, footer);
+    paintDeputyCard(ctx, candidate.deputy, artwork, footer, portrait);
     return;
   }
   if (candidate.preset) {

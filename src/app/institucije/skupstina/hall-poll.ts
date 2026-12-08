@@ -1,4 +1,5 @@
 import {
+  hallPollDefaultRefreshMinutes,
   officeCandidatePresets,
   type HallPoll,
 } from "../../../../convex/hallPollContract";
@@ -9,6 +10,32 @@ export const hallClosedAnnouncement = "Анкета није отворена";
 export const hallPausedAnnouncement = "Гласање је тренутно затворено.";
 export const hallVoteInvitation =
   "Гласајте за премијера/премијерку у главном холу.";
+
+export const officePreviewPoll: HallPoll | null =
+  process.env.NODE_ENV === "development"
+    ? {
+        id: "office-card-preview",
+        revision: 1,
+        question: "Пробне картице",
+        ticker: "Пробне картице",
+        status: "draft",
+        options: [
+          ...officeCandidatePresets.map(({ id, label, portraitUrl }) => ({
+            id,
+            label,
+            presetId: id,
+            portraitUrl,
+            votes: 0,
+          })),
+          { id: "1527", label: "Радомир Саичић", deputyId: "1527", votes: 0 },
+        ],
+        resultsVersion: 0,
+        winnerIds: [],
+        refreshMinutes: hallPollDefaultRefreshMinutes,
+        refreshedAt: null,
+        nextRefreshAt: null,
+      }
+    : null;
 
 const candidateIds = ["1559", "1532", "1561", "1476"];
 
@@ -34,13 +61,17 @@ export function hallPollCandidates(
   };
   if (poll === null) return [];
   if (poll)
-    return poll.options.map(({ id, label, deputyId, presetId, portraitUrl }) => ({
-      id,
-      name: label,
-      deputy: deputy(deputyId),
-      preset: officeCandidatePresets.find(({ id }) => id === presetId),
-      portraitUrl,
-    }));
+    return poll.options.map(({ id, label, deputyId, presetId, portraitUrl }) => {
+      const preset = officeCandidatePresets.find(({ id }) => id === presetId);
+      return {
+        id,
+        name: label,
+        deputy: deputy(deputyId),
+        preset,
+        // Refresh cached portraits when preset artwork changes.
+        portraitUrl: preset ? `${preset.portraitUrl}?v=5` : portraitUrl,
+      };
+    });
   return candidateIds.flatMap((id) => {
     const card = deputy(id);
     return card ? [{ id, name: card.name, deputy: card }] : [];
