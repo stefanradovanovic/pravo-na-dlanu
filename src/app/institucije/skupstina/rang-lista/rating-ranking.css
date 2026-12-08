@@ -277,6 +277,23 @@
   gap: var(--space-3);
 }
 
+/* Extend the existing link over the card without adding a second tab stop. */
+.assembly-ranking-person:has(.assembly-card-thumbnail) {
+  position: relative;
+}
+
+.assembly-ranking-person:has(.assembly-card-thumbnail) .text-link::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.assembly-ranking-person:has(.assembly-card-thumbnail) .assembly-ranking-name {
+  min-inline-size: 22ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .assembly-ranking-avatar {
   position: relative;
   display: flex;
@@ -313,6 +330,12 @@
     flex: 1;
     min-inline-size: min(23ch, 63dvw);
     contain: inline-size;
+  }
+
+  .assembly-seat-ranking
+    .assembly-ranking:has(.assembly-card-thumbnail)
+    .assembly-ranking-name {
+    min-inline-size: clamp(10ch, calc(100dvw - 15.25rem), 25ch);
   }
 
   .assembly-seat-ranking .assembly-ranking .assembly-ranking-score {
@@ -448,6 +471,12 @@
   position: absolute;
   inset-block-end: calc(-1 * var(--space-2));
   inset-inline-end: calc(-1 * var(--medal-overhang));
+}
+
+.assembly-ranking-avatar:has(.assembly-card-thumbnail) .assembly-ranking-medal {
+  inline-size: calc(var(--space-6) + var(--space-1) / 2);
+  inset-block-end: calc(-1 * var(--space-1));
+  inset-inline-end: calc(-1 * var(--medal-overhang) + var(--space-1));
 }
 
 .assembly-ranking tr[data-ranking-winner] {

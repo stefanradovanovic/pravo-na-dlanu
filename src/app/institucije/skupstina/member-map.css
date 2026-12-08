@@ -385,20 +385,21 @@
     color: var(--seat-hover-foreground, var(--brand-foreground));
   }
 }
-.assembly-seat-search {
-  order: 1;
-  grid-column: 1 / -1;
-  min-inline-size: 0;
-  text-align: start;
-  color: var(--foreground);
+.ui-dialog.assembly-seat-search {
+  block-size: min(44rem, calc(100dvh - 2 * var(--space-3)));
 }
-.assembly-seat-search .ui-input:focus-visible {
-  outline: none;
-  background: var(--accent);
+@media (width > 48rem) and ((height > 30rem) or (pointer: fine)) {
+  .ui-dialog.assembly-seat-search {
+    max-inline-size: 33rem;
+  }
+}
+.assembly-card-thumbnail {
+  flex: none;
+  inline-size: var(--space-16);
+  block-size: auto;
 }
 .assembly-seat-search-results {
-  max-block-size: min(14rem, 35dvh);
-  margin-block-start: var(--space-1);
+  min-block-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }

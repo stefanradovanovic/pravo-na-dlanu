@@ -1,14 +1,15 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
+import { votingNow } from "./use-voting-hours";
+import { votingDay, assemblyVotingWeek } from "@/lib/assembly-voting-week";
 
 function subscribe(onChange: () => void) {
   let timeout: number;
   function schedule() {
     window.clearTimeout(timeout);
-    const now = Date.now();
-    timeout = window.setTimeout(schedule, assemblyVotingWeek(now).endsAt - now);
+    const now = votingNow();
+    timeout = window.setTimeout(schedule, votingDay(now).endsAt - now);
     onChange();
   }
   schedule();
@@ -21,10 +22,15 @@ function subscribe(onChange: () => void) {
   };
 }
 
-export function useVotingWeek() {
+export function useVotingDay() {
   return useSyncExternalStore(
     subscribe,
-    () => assemblyVotingWeek(Date.now()).startsAt,
+    () => votingDay(votingNow()).startsAt,
     () => undefined,
   );
+}
+
+export function useVotingWeek() {
+  const day = useVotingDay();
+  return day === undefined ? undefined : assemblyVotingWeek(day).startsAt;
 }

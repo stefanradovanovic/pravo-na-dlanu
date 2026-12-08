@@ -108,6 +108,7 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
   const frustum = new THREE.Frustum();
   const corner = new THREE.Vector4();
   const openingScissor = new THREE.Vector4();
+  const crop = new THREE.Matrix4();
   const openingClip = new THREE.Plane(new THREE.Vector3(0, 0, -1));
   const clippingPlanes = [openingClip];
   const entrancePlane = new THREE.Plane(new THREE.Vector3(0, 0, -1));
@@ -227,11 +228,20 @@ export function createDoorwayView(renderer: THREE.WebGLRenderer) {
       const destination = otherRoom();
       if (width !== buffer.width || height !== buffer.height)
         buffer.setSize(width, height);
-      // Shade only across the opening. The full viewport keeps the texture
-      // aligned with the screen coordinates used by the doorway shader.
+      // Scissoring alone still submits objects across the entire camera view.
+      // Crop the frustum for culling, then map it back to the same texels so
+      // the screen-space doorway shader stays aligned as the viewer turns.
       buffer.scissor.copy(openingScissor);
+      buffer.viewport.copy(openingScissor);
 
       destinationCamera.copy(camera, false);
+      const { x, y, z: w, w: h } = openingScissor;
+      crop.makeScale(width / w, height / h, 1);
+      crop.setPosition((width - 2 * x - w) / w, (height - 2 * y - h) / h, 0);
+      destinationCamera.projectionMatrix.premultiply(crop);
+      destinationCamera.projectionMatrixInverse
+        .copy(destinationCamera.projectionMatrix)
+        .invert();
       positionAcrossDoor(
         camera.position,
         source.opening,

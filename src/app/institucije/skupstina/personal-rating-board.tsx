@@ -3,11 +3,7 @@
 import { ClipboardList, Share2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogDescription,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import {
   singleUseRatingScores,
   type RatingBoard,
@@ -231,46 +227,52 @@ function BoardSlots({
   );
 }
 
-export function PersonalRatingBoard({
+export function PersonalGrades({
   members,
-  chamber = false,
+  onVisit,
   previewGrades,
 }: {
   members: BoardMember[];
-  chamber?: boolean;
+  onVisit: () => void;
   previewGrades?: RatingBoard["grades"];
 }) {
+  return (
+    <div
+      className="assembly-ranking-content assembly-board-dialog"
+      data-assembly-board-dialog={previewGrades ? "preview" : ""}
+    >
+      <p className="ui-dialog-description">
+        {previewGrades ? "Пробне оцене" : "Приватна табела за текући термин."}
+      </p>
+      <BoardSlots
+        endpoint={ratingConfiguration?.endpoint}
+        members={members}
+        onVisit={onVisit}
+        previewGrades={previewGrades}
+      />
+    </div>
+  );
+}
+export function PersonalRatingBoard({ members }: { members: BoardMember[] }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  if (!ratingConfiguration && !previewGrades) return null;
+  if (!ratingConfiguration) return null;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         ref={trigger}
-        render={<Button size="sm" variant={chamber ? "ghost" : "outline"} />}
-        aria-label={chamber ? "Моје оцене" : undefined}
-        data-assembly-board-trigger={chamber ? "" : undefined}
+        render={<Button size="sm" variant="outline" />}
       >
         <ClipboardList aria-hidden="true" />
-        <span>{chamber ? "Оцене" : "Моје оцене"}</span>
+        <span>Моје оцене</span>
       </DialogTrigger>
       <StandingsDialog
         title="Моје оцене"
-        className="assembly-board-dialog"
-        data-assembly-board-dialog={previewGrades ? "preview" : ""}
         initialFocus="content"
         finalFocus={() => trigger.current}
       >
-        <DialogDescription>
-          {previewGrades ? "Пробне оцене" : "Приватна табела за текући термин."}
-        </DialogDescription>
         {open && (
-          <BoardSlots
-            endpoint={ratingConfiguration?.endpoint}
-            members={members}
-            onVisit={() => setOpen(false)}
-            previewGrades={previewGrades}
-          />
+          <PersonalGrades members={members} onVisit={() => setOpen(false)} />
         )}
       </StandingsDialog>
     </Dialog>

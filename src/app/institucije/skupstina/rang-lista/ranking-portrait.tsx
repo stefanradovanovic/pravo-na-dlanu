@@ -1,5 +1,26 @@
+import { createContext, useContext, useMemo, type ReactNode } from "react";
+import type { ChamberCard } from "../deputy-card";
+import { DeputyCardThumbnail } from "../deputy-card-thumbnail";
 import { UserRound } from "lucide-react";
 import portraits from "../card-portraits.json";
+
+const RankingCards = createContext<ReadonlyMap<string, ChamberCard> | null>(
+  null,
+);
+
+export function ChamberRankingCards({
+  cards,
+  children,
+}: {
+  cards: readonly ChamberCard[];
+  children: ReactNode;
+}) {
+  const byId = useMemo(
+    () => new Map(cards.map((card) => [card.id, card])),
+    [cards],
+  );
+  return <RankingCards value={byId}>{children}</RankingCards>;
+}
 
 export function rankingPortraitSrc(id?: string) {
   return id && Object.hasOwn(portraits.tiles, id)
@@ -14,6 +35,9 @@ export function RankingPortrait({
   id?: string | null;
   portraitUrl?: string;
 }) {
+  const cards = useContext(RankingCards);
+  const card = id && cards?.get(id);
+  if (card) return <DeputyCardThumbnail card={card} />;
   if (id === null) {
     return (
       <span

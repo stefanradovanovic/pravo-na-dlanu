@@ -96,7 +96,7 @@ test("public rankings use the shared snapshot and display the local schedule", a
     });
   });
   await page.goto("/institucije/skupstina/rang-lista");
-  await expect(page.getByRole("tab")).toHaveText(["Ова недеља", "Архива"]);
+  await expect(page.getByRole("tab")).toHaveText(["Ова недеља", "Данас", "Архива"]);
   const countdowns = page.getByRole("timer");
   await expect(countdowns).toContainText("Крај гласања за:");
   await expect(page.getByText(/^Текући термин · /)).toHaveCount(0);
@@ -220,19 +220,7 @@ test("the chamber displays the current ranking and countdown and zooms both LCDs
     expect(y).toBeGreaterThan(0);
     expect(x + width / 2).toBeCloseTo(viewport.width / 2, 0);
     expect(y + height / 2).toBeCloseTo(viewport.height / 2, 0);
-    await expect(leaderLink).toHaveCSS("text-overflow", "ellipsis");
-    const nameBounds = await leaderLink.evaluate((link, surnameLength) => {
-      const surname = document.createRange();
-      surname.setStart(link.firstChild!, 0);
-      surname.setEnd(link.firstChild!, surnameLength);
-      return {
-        surnameRight: surname.getBoundingClientRect().right,
-        nameRight: link.getBoundingClientRect().right,
-        truncated: link.scrollWidth > link.clientWidth,
-      };
-    }, weeklyLeader.name.indexOf(" проф."));
-    expect(nameBounds.truncated).toBe(true);
-    expect(nameBounds.surnameRight).toBeLessThan(nameBounds.nameRight);
+    await expect(leaderLink).toHaveCSS("white-space", "normal");
     const netPoints = ranking.getByRole("columnheader", { name: "Укупно" });
     await expect(netPoints).toHaveCSS("white-space", "nowrap");
     await expect(netPoints).toBeInViewport({ ratio: 1 });
@@ -1334,9 +1322,10 @@ test("the ranking modal tints the leading rows and preserves weekly totals acros
   await expect(goldMedal).toHaveCSS("position", "absolute");
   await expect(weekly.getByRole("img", { name: "Друго место" })).toBeVisible();
   await expect(weekly.getByRole("img", { name: "Треће место" })).toBeVisible();
-  const portrait = await weeklyWinner.locator("img").boundingBox();
+  const portrait = await weeklyWinner.locator("canvas").boundingBox();
   if (hasTouch) expect(portrait!.width).toBeGreaterThanOrEqual(28);
   const badge = await goldMedal.boundingBox();
+  expect(badge!.width).toBeCloseTo(26);
   expect(badge!.x).toBeLessThan(portrait!.x + portrait!.width);
   expect(badge!.x + badge!.width).toBeGreaterThan(portrait!.x + portrait!.width);
   expect(badge!.y).toBeLessThan(portrait!.y + portrait!.height);
@@ -1347,9 +1336,11 @@ test("the ranking modal tints the leading rows and preserves weekly totals acros
   expect(new Set(leaderColors).size).toBe(3);
   const cameraLink = `/institucije/skupstina#sala-3d-poslanik-${deputy.id}`;
   await expect(weeklyWinner.getByRole("link", { name: deputy.name })).toHaveAttribute("href", cameraLink);
-  const winnerPortrait = weeklyWinner.locator("img");
-  await expect(winnerPortrait).toHaveAttribute("src", `/assembly/portraits/${deputy.id}.jpg`);
-  await expect.poll(() => winnerPortrait.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const winnerCard = weeklyWinner.locator("canvas");
+  await expect(winnerCard).toHaveCSS("width", "64px");
+  await expect.poll(() => winnerCard.evaluate((canvas: HTMLCanvasElement) =>
+    canvas.getContext("2d")!.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3],
+  )).toBe(255);
   await expect(weeklyWinner.getByRole("rowheader")).toHaveCSS("vertical-align", "middle");
   const deputyHeader = weekly.getByRole("columnheader", { name: "Посланик" });
   await expect(deputyHeader).toBeVisible();
@@ -1373,7 +1364,7 @@ test("the ranking modal tints the leading rows and preserves weekly totals acros
     };
   }
   const closedHeaderPositions = await headerPositions();
-  await expect(drawer.getByRole("tab")).toHaveText(["Ова недеља", "Архива"]);
+  await expect(drawer.getByRole("tab")).toHaveText(["Ова недеља", "Данас", "Моје оцене", "Архива"]);
   expect(await headerPositions()).toEqual(closedHeaderPositions);
   await expect(drawer.getByText(/^Термин · /)).toHaveCount(0);
   const title = (await drawer
@@ -1513,7 +1504,12 @@ test("the ranking modal tints the leading rows and preserves weekly totals acros
   expect(await headerPositions()).toEqual(liveHeaderPositions);
 
   await page.getByRole("tab", { name: "Ова недеља" }).click();
-  await weeklyWinner.getByRole("link", { name: deputy.name }).click();
+  if (hasTouch) {
+    const card = (await winnerCard.boundingBox())!;
+    await page.touchscreen.tap(card.x + card.width / 2, card.y + card.height / 2);
+  } else {
+    await weeklyWinner.getByRole("link", { name: deputy.name }).click();
+  }
   await expect(drawer).toBeHidden();
   const selectedCard = page.locator(".assembly-seat-deputy");
   await expect(selectedCard).toHaveAttribute("aria-label", deputy.name);

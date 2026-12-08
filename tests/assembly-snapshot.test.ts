@@ -15,7 +15,7 @@ import { onRequestGet } from "../functions/api/assembly-time";
 import { onRequest } from "../functions/api/assembly-results";
 import { publishSnapshot, snapshotRows } from "../convex/ratings";
 import directory from "../content/assembly-directory.json" with { type: "json" };
-import { assemblyVotingWeek } from "../src/lib/assembly-voting-week";
+import { assemblyVotingWeek, votingDay } from "../src/lib/assembly-voting-week";
 import {
   snapshotUrl,
   type AssemblySnapshot,
@@ -274,6 +274,7 @@ test("window results publish only running-window aggregates across event pages",
   const event = (guestId: string, score: number | "warning" | null) => ({
     memberId: row.memberId,
     guestId,
+    recordedAt: now,
     score,
   });
   const cursors: (string | null)[] = [];
@@ -289,13 +290,17 @@ test("window results publish only running-window aggregates across event pages",
     ) {
       if (args.weekStart) return { ...rows, asOf, windowRange };
       if (!args.paginationOpts) return { next: null, revision: 7 };
-      assert.equal(args.startsAt, windowRange.startsAt);
+      assert.equal(args.startsAt, votingDay(now).startsAt);
       assert.equal(args.endsAt, asOf + 1);
       cursors.push(args.paginationOpts.cursor);
       return args.paginationOpts.cursor === null
         ? {
             cursor: "next",
-            events: [event("private-a", 9), event("private-b", 0)],
+            events: [
+              { ...event("private-early", 5), recordedAt: now - 1000 },
+              event("private-a", 9),
+              event("private-b", 0),
+            ],
           }
         : {
             cursor: null,
@@ -310,6 +315,10 @@ test("window results publish only running-window aggregates across event pages",
   await Reflect.get(publishSnapshot, "_handler")(ctx, { manual: true });
   const data = await (await get()).json();
   assert.deepEqual(cursors, [null, "next"]);
+  assert.deepEqual(data.daily, {
+    ...votingDay(now),
+    totals: [{ ...data.votingWindow.totals[0], count: 3, sum: 8 }],
+  });
   assert.deepEqual(data.votingWindow, {
     ...windowRange,
     totals: [

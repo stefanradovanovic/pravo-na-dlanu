@@ -186,6 +186,7 @@ export async function onRequest({
       term + "/archive/" + week,
       JSON.stringify({
         ...data,
+        daily: undefined,
         votingWindow: undefined,
         archived: true,
         profiles: [],
