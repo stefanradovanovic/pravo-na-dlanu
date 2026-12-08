@@ -93,7 +93,18 @@ try {
     tab.locator("canvas.assembly-seat-scene[tabindex='0']");
   const officeHash = "#kabinet-predsednika";
   await expect(page.getByRole("heading", { name: "3Д модели" })).toBeVisible();
-  await page.getByRole("link", { name: "Скупштина у 3Д" }).click();
+  const modelLink = page.getByRole("link", {
+    name: "Народна скупштина",
+    exact: true,
+  });
+  const reveal = modelLink.locator(".model-card-enter");
+  await expect(modelLink).toHaveAttribute("href", previewPath);
+  await expect(reveal).toHaveCSS("opacity", "0");
+  await modelLink.hover();
+  await expect(reveal).toHaveCSS("opacity", "1");
+  await expect(reveal).toHaveCSS("transform", "none");
+  await expect(reveal).toHaveText("Уђи у скупштину");
+  await modelLink.click();
   await expect(page).toHaveURL(new URL(previewPath, base).href);
   await expect(scene(page)).toBeVisible({ timeout: 45_000 });
   await expect(page.locator("#mapa-poslanika")).toHaveCount(0);
