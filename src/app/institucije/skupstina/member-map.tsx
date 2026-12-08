@@ -806,6 +806,7 @@ export function MemberMap({
     <div className="member-map-body" ref={mapBodyRef}>
       <div
         className="member-map-chamber"
+        data-nosnippet=""
         data-zoomed={zoomed || undefined}
         style={
           {

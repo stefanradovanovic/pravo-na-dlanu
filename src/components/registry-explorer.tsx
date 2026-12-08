@@ -257,7 +257,8 @@ export function RegistryExplorer({
           <h1>Упознајте своја права.</h1>
           {headerAction}
           <p className="heading-description">
-            Пронађите пропис, прочитајте цео текст и проверите извор.
+            Претражите Устав и законе Србије, прочитајте цео текст прописа и
+            проверите званичне изворе.
           </p>
           <nav className="home-document-links" aria-label="Издвојени прописи">
             {featuredDocuments.map(({ title, label }) => {

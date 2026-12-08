@@ -901,6 +901,7 @@ export function SeatView({
     >
       <DialogContent
         className="assembly-seat-view"
+        data-nosnippet=""
         style={voteGlowStyle}
         data-theme="light"
         data-seat-view=""
