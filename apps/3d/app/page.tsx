@@ -1,6 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { assemblyModelHref, assemblyModelPath } from "@/lib/assembly-site";
+import "./catalog.css";
 
 export const metadata = {
   title: "3Д модели",
@@ -10,19 +12,30 @@ export const metadata = {
 
 export default function ModelsPage() {
   return (
-    <main id="main" className="institution-page">
+    <main id="main" className="institution-page model-catalog">
       <h1>3Д модели</h1>
-      <ul className="mt-6 grid list-none gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="model-catalog-list">
         <li>
-          <article className="flex h-full flex-col items-start gap-3 rounded-lg border border-border bg-background p-6">
-            <h2>Народна скупштина</h2>
-            <p>Велика сала, Централни хол и Кабинет председника.</p>
-            <Link
-              className={buttonVariants({ className: "mt-auto" })}
-              href={assemblyModelPath}
-            >
-              Скупштина у 3Д
-            </Link>
+          <article
+            className="model-card"
+            aria-labelledby="assembly-model-title"
+          >
+            <Image
+              className="model-card-preview"
+              src="/modeli/skupstina-preview.webp"
+              alt="Поглед са балкона Велике сале Народне скупштине у 3Д моделу"
+              width={1440}
+              height={810}
+              unoptimized
+              loading="eager"
+            />
+            <div className="model-card-content">
+              <h2 id="assembly-model-title">Народна скупштина</h2>
+              <p>Велика сала, Централни хол и Кабинет председника.</p>
+              <Link className={buttonVariants()} href={assemblyModelPath}>
+                Скупштина у 3Д
+              </Link>
+            </div>
           </article>
         </li>
       </ul>

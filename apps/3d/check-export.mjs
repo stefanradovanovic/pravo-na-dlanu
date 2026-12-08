@@ -70,5 +70,6 @@ async function verifyAssets(folder) {
 }
 await verifyAssets(new URL("assembly/", output));
 await stat(new URL("assembly/card-portraits.webp", output));
+await stat(new URL("modeli/skupstina-preview.webp", output));
 
 console.log("3D Assembly export verified.");

@@ -1,0 +1,108 @@
+body:has(> .model-catalog) {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100svh;
+}
+
+.model-catalog {
+  flex: 1 0 auto;
+  padding-block: var(--space-12) var(--space-16);
+}
+
+.model-catalog h1 {
+  margin-block: 0 var(--space-8);
+  font: 400 clamp(var(--text-title), 4.8vw, var(--text-display)) /
+    var(--leading-title) var(--type-editorial);
+}
+
+.model-catalog-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.model-catalog-list > :only-child {
+  grid-column: 1 / -1;
+  max-inline-size: 36rem;
+}
+
+.model-card {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.model-card-preview {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  object-position: center 56%;
+  border-block-end: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.model-card-content {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-2);
+  padding: var(--space-6);
+}
+
+.model-card-content h2 {
+  margin: 0;
+  font: 400 var(--text-reading) / var(--leading-title) var(--type-editorial);
+}
+
+.model-card-content p {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.model-card-content .ui-button {
+  margin-block-start: var(--space-3);
+}
+
+@media (width >= 640px) {
+  .model-catalog-list > :only-child {
+    max-inline-size: 50rem;
+  }
+
+  .model-catalog-list > :only-child .model-card {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  }
+
+  .model-catalog-list > :only-child .model-card-preview {
+    block-size: 100%;
+    aspect-ratio: 16 / 9;
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--border);
+  }
+
+  .model-catalog-list > :only-child .model-card-content {
+    align-self: center;
+    grid-template-rows: none;
+  }
+}
+
+@media (width < 640px) {
+  .model-catalog {
+    padding-block: var(--space-8) var(--space-12);
+  }
+
+  .model-card-content {
+    padding: var(--space-4);
+  }
+}

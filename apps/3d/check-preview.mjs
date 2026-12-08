@@ -193,14 +193,31 @@ try {
   await expect(page).toHaveURL(main + mainPath);
   console.log("Previous directory and rankings links open the main site.");
 
-  await page.setViewportSize({ width: 390, height: 780 });
   await page.goto(base.href);
   await expect(page.getByRole("heading", { name: "3Д модели" })).toBeVisible();
-  assert.equal(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-    390,
+  const card = page.getByRole("article", { name: "Народна скупштина" });
+  const image = card.getByRole("img");
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() => image.evaluate((node) => node.naturalWidth))
+    .toBeGreaterThan(0);
+  for (const width of [832, 390]) {
+    await page.setViewportSize({ width, height: 780 });
+    const layout = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      footerGap:
+        document.querySelector(".site-footer").getBoundingClientRect().top -
+        document.querySelector(".model-card").getBoundingClientRect().bottom,
+    }));
+    assert.equal(layout.scrollWidth, width);
+    assert(
+      layout.footerGap >= 48,
+      `Catalog footer gap at ${width}px is too small`,
+    );
+  }
+  console.log(
+    "The model image loads and the catalog has space above the footer.",
   );
-  console.log("Mobile catalog verified.");
 
   await page.goto(new URL(previewPath + officeHash, base).href);
   const originalOffice = await context.newPage();
