@@ -25,7 +25,7 @@ export function createHallVoteEffect(
   aura.count = 1;
   aura.position.z = -depth - 0.005;
   aura.setColorAt(0, new THREE.Color(voteGlowColor));
-  aura.material.opacity = 0.9;
+  aura.material.opacity = 0.78;
   group.add(aura);
 
   const sparkTexture = new THREE.CanvasTexture(createVoteSparkImage());
@@ -65,6 +65,10 @@ export function createHallVoteEffect(
     update(elapsed: number | undefined) {
       const bursting = elapsed !== undefined && elapsed < voteBurstMs;
       sparks.visible = bursting;
+      const fade = elapsed === undefined
+        ? 1
+        : THREE.MathUtils.smoothstep(elapsed, voteBurstMs - 200, voteBurstMs);
+      aura.material.opacity = THREE.MathUtils.lerp(1, 0.78, fade);
       if (!bursting) return false;
       particles.forEach(
         ({ x, y, edgeX, edgeY, reach, delay, color }, index) => {

@@ -21,6 +21,7 @@ import {
 import {
   assemblyVotingPanelPath,
   type AssemblyVotingPanel as Panel,
+  type RoomBallotStatus,
 } from "@/lib/assembly-voting-panel";
 import {
   hallVoteAction,
@@ -43,6 +44,7 @@ import {
 } from "../use-hall-voting";
 
 const VotingRankingCards = lazy(() => import("./voting-ranking-cards"));
+const modelOrigin = new URL(assemblyModelHref).origin;
 
 const destinations = [
   { view: "hall", label: "Централни хол" },
@@ -79,72 +81,79 @@ function RoomBallot({
   const { poll, unavailable, voteCounts, ownVote, pendingVote, notice } =
     voting;
   const [choice, setChoice] = useState(candidate ?? "");
-  const consumed = useRef(false);
-  const [failed, setFailed] = useState(false);
+  const lastRequest = useRef(-1);
+  const canVote = voting.open && hallVotingConfigured && !unavailable;
   const receive = useEffectEvent((event: MessageEvent) => {
     if (
-      consumed.current ||
       event.source !== window.parent ||
-      event.origin !== new URL(assemblyModelHref).origin ||
+      event.origin !== modelOrigin ||
       event.data?.type !== `assembly-${room}-vote`
     )
       return;
-    consumed.current = true;
+    const optionId = event.data.candidate;
+    const requestId = event.data.requestId ?? (candidate ? 0 : undefined);
     if (
+      !Number.isSafeInteger(requestId) ||
+      requestId <= lastRequest.current ||
+      !canVote ||
+      voting.locked ||
+      pendingVote ||
       !poll ||
       poll.id !== event.data.pollId ||
-      poll.status !== "open" ||
-      unavailable ||
-      !hallVotingConfigured ||
-      !candidate ||
-      event.data.candidate !== candidate ||
-      !poll.options.some((o) => o.id === candidate)
-    ) {
-      setFailed(true);
+      (candidate && optionId !== candidate) ||
+      !poll.options.some((o) => o.id === optionId)
+    )
       return;
-    }
-    if (!voting.locked) voting.vote(candidate, noSceneEffect, noSceneEffect);
+    lastRequest.current = requestId;
+    setChoice(optionId);
+    voting.vote(
+      optionId,
+      (target) => window.parent.postMessage({
+        type: `assembly-${room}-optimistic`, pollId: target.pollId, optionId, requestId,
+      }, modelOrigin),
+      (target, ownVote) => window.parent.postMessage({
+        type: `assembly-${room}-rollback`, pollId: target.pollId, ownVote, requestId,
+      }, modelOrigin),
+    );
   });
   const wasLocked = useRef(false);
   const pollId = poll?.id;
+  const resultsVersion = poll?.resultsVersion;
   const remaining = voting.locked ? voting.timer : undefined;
-  const attention = voting.verifying || failed || notice?.kind === "error";
+  const verifying = voting.verifying;
+  const error = notice?.kind === "error" ? notice.message : undefined;
+  useEffect(() => {
+    if (!direct) return;
+    const listener = (event: MessageEvent) => receive(event);
+    window.addEventListener("message", listener);
+    return () => window.removeEventListener("message", listener);
+  }, [direct]);
   useEffect(() => {
     if (!direct) return;
     const expired = wasLocked.current && !remaining;
     wasLocked.current = !!remaining;
-    window.parent.postMessage(
-      {
-        type: `assembly-${room}-status`,
-        pollId,
-        timer: remaining,
-        ownVote,
-        attention,
-        expired,
-      },
-      new URL(assemblyModelHref).origin,
-    );
-  }, [direct, pollId, remaining, ownVote, attention, room]);
-  const ready = direct && !!poll && !unavailable;
-  useEffect(() => {
-    if (!ready) return;
-    const listener = (event: MessageEvent) => receive(event);
-    window.addEventListener("message", listener);
-    window.parent.postMessage(
-      { type: `assembly-${room}-ready` },
-      new URL(assemblyModelHref).origin,
-    );
-    const timer = setTimeout(() => {
-      if (!consumed.current) {
-        consumed.current = true;
-        setFailed(true);
-      }
-    }, 30000);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("message", listener);
+    const status: RoomBallotStatus = {
+      type: `assembly-${room}-status`,
+      pollId,
+      open: canVote,
+      pending: Boolean(pendingVote),
+      timer: remaining,
+      ownVote,
+      verifying,
+      error,
+      counts: voteCounts,
+      resultsVersion,
     };
-  }, [ready, room]);
+    window.parent.postMessage(
+      { ...status, attention: canVote && (verifying || Boolean(error)), expired },
+      modelOrigin,
+    );
+  }, [direct, room, pollId, canVote, pendingVote, remaining, ownVote, verifying, error, voteCounts, resultsVersion]);
+  useEffect(() => {
+    if (direct && candidate && canVote)
+      window.parent.postMessage({ type: `assembly-${room}-ready` }, modelOrigin);
+  }, [direct, candidate, canVote, room]);
+  if (direct && !canVote) return null;
   if (unavailable || !hallResultsConfigured)
     return <p role="status">Подаци о анкети тренутно нису доступни.</p>;
   if (poll === undefined) return <p role="status">Учитавање анкете…</p>;
@@ -163,19 +172,11 @@ function RoomBallot({
     })),
   );
   const locked = voting.locked;
-  const canVote = poll.status === "open" && hallVotingConfigured;
 
   return (
     <section className="grid gap-4" aria-label="Анкета">
       <h2>{poll.question}</h2>
-      {direct && <p>{options.find((o) => o.value === candidate)?.label}</p>}
-      {direct && canVote && !locked && !notice && (
-        <p role="status">
-          {failed
-            ? "Глас није послат. Затворите прозор и покушајте поново."
-            : "Бележи се глас…"}
-        </p>
-      )}
+      {direct && selected && <p>{options.find((o) => o.value === selected)?.label}</p>}
       {!direct && canVote && !locked && (
         <form
           className="grid gap-3"
@@ -393,6 +394,15 @@ export function AssemblyVotingPanel({
         member={member}
         term={term}
         warning={target.view === "warning"}
+        onRatingMessage={
+          embedded
+            ? (rating) =>
+                window.parent.postMessage(
+                  rating,
+                  new URL(assemblyModelHref).origin,
+                )
+            : undefined
+        }
       />
     ) : (
       <p role="status">Посланик није пронађен.</p>

@@ -36,7 +36,7 @@
   justify-content: center;
   gap: var(--space-2);
 }
-@media (min-width: 24.25rem) {
+@container assembly-rating (min-width: 19rem) {
   .assembly-rating-scores {
     grid-template-columns: repeat(6, minmax(0, var(--control-height)));
   }
@@ -73,6 +73,7 @@
 }
 
 .assembly-rating-layout {
+  container: assembly-rating / inline-size;
   display: grid;
   gap: var(--space-2);
   text-align: center;
@@ -83,7 +84,6 @@
   inline-size: var(--space-6);
   block-size: var(--space-6);
   color: var(--brand);
-  translate: 0 calc(-1 * var(--space-1));
 }
 
 .assembly-rating-layout > .ui-dialog-title {

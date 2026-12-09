@@ -1,4 +1,4 @@
-import { mergeRatingIncreases, type RatingIncrease } from "./deputy-ranking";
+import { deputyNetPoints, mergeRatingIncreases, type RatingIncrease } from "./deputy-ranking";
 import { ratingNumber } from "./rating-client";
 import { playArtworkVoteSparks } from "./artwork-vote-sparks";
 
@@ -11,6 +11,30 @@ type ScreenPoint = { x: number; y: number };
 
 const holdMs = 2_600;
 const exitMs = 250;
+
+export function subtractRatingIncrease(total: RatingIncrease, removed: RatingIncrease) {
+  const points = removed.points === null || total.points === null
+    ? total.points
+    : Math.max(0, total.points - removed.points) || null;
+  const warnings = Math.max(0, total.warnings - removed.warnings);
+  return points === null && !warnings ? undefined : { ...total, points, warnings };
+}
+
+function showAmounts(
+  points: HTMLSpanElement,
+  warning: HTMLSpanElement,
+  total: RatingIncrease,
+) {
+  points.hidden = total.points === null;
+  points.textContent = total.points === null ? "" : `+${ratingNumber.format(total.points)}`;
+  warning.hidden = !total.warnings;
+  const warningLabel = total.warnings > 1
+    ? `Опомена! ×${ratingNumber.format(total.warnings)}`
+    : "Опомена!";
+  warning.textContent = total.warnings
+    ? `${warningLabel} (${ratingNumber.format(deputyNetPoints(0, total.warnings))})`
+    : "";
+}
 
 export function mountChamberRatingActivity(
   layer: HTMLDivElement,
@@ -76,14 +100,7 @@ export function mountChamberRatingActivity(
       }
       window.clearTimeout(notice.timer);
       notice.total = total;
-      notice.points.hidden = total.points === null;
-      notice.points.textContent =
-        total.points === null ? "" : `+${ratingNumber.format(total.points)}`;
-      notice.warning.hidden = !total.warnings;
-      notice.warning.textContent =
-        total.warnings > 1
-          ? `Опомена! ×${ratingNumber.format(total.warnings)}`
-          : "Опомена!";
+      showAmounts(notice.points, notice.warning, total);
       notice.anchor.dataset.ratingGlow = increase.warnings ? "warning" : "vote";
       if (
         increase.points !== null &&
@@ -104,6 +121,23 @@ export function mountChamberRatingActivity(
         if (current.target === layer) redraw();
         current.timer = window.setTimeout(() => remove(memberId), exitMs);
       }, holdMs);
+    },
+    retract(increase: RatingIncrease) {
+      const notice = notices.get(increase.memberId);
+      if (!notice) return;
+      const remaining = subtractRatingIncrease(notice.total, increase);
+      if (!remaining) {
+        remove(increase.memberId);
+        return;
+      }
+      notice.total = remaining;
+      showAmounts(notice.points, notice.warning, remaining);
+      if (increase.points !== null) notice.sparks?.remove();
+      if (notice.anchor.dataset.ratingGlow) {
+        notice.anchor.dataset.ratingGlow = remaining.warnings ? "warning" : "vote";
+        if (notice.target === layer)
+          worldGlows.set(increase.memberId, getComputedStyle(notice.anchor).color);
+      }
     },
     position(project: (memberId: string) => ScreenPoint | null) {
       for (const [memberId, { anchor, target }] of notices) {
