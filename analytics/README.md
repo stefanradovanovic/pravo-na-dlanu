@@ -143,14 +143,16 @@ when it connects and refreshes the role when the tab regains focus. The chat
 credential expires with the verified Access assertion. The moderator menu can
 revoke the chat credential separately.
 
-Only the latest 20 messages within 15 minutes are shown. Clients remove expired
-messages using server time. A storage alarm purges expired rows approximately
-once a minute while needed. This is application retention, not a guarantee about
-Cloudflare recovery backups. Avoid logging message bodies or cookies.
+Chat keeps the latest 30 messages visible. New messages push older messages
+out of the history. The moderator menu can restore announcements in one batch
+with their original displayed times. Enter one line per message in chronological
+order, with the time in HH:MM format followed by the text. An exact match for a
+retained admin message moves it to the restored position. Avoid logging message
+bodies or cookies.
 
 The Разговор section in the dashboard starts or stops posting in every room.
-Stopping chat hides the message history. Messages that are still within their
-15-minute lifetime reappear when chat restarts.
+Stopping chat hides the message history. Retained messages reappear when chat
+restarts.
 The room also enforces one message per minute per guest, including reconnects.
 Authenticated moderators are exempt from this cooldown.
 Guests are identified by a browser cookie and keep the same assigned number
