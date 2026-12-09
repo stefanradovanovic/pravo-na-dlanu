@@ -1,3 +1,3 @@
 /*
   X-Robots-Tag: noindex, nofollow
-  Content-Security-Policy: connect-src 'self' wss://valuable-warbler-786.convex.cloud
+  Content-Security-Policy: connect-src 'self' wss://valuable-warbler-786.convex.cloud; frame-src https://pravonadlanu.com

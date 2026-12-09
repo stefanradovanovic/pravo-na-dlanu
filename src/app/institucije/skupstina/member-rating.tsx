@@ -49,6 +49,7 @@ import {
 import { Turnstile } from "./turnstile";
 import { guestCredential, readCredential } from "./guest-credential";
 import { useVotingWeek } from "./use-voting-week";
+import { AssemblyVotingAction } from "./assembly-voting-action";
 import "./member-rating.css";
 
 const newGuest: PrivateRating = {
@@ -239,6 +240,7 @@ function RatingChoices({
   member,
   warning,
   onRecorded,
+  inline = false,
 }: {
   endpoint: URL;
   siteKey: string;
@@ -246,6 +248,7 @@ function RatingChoices({
   member: Pick<Member, "id" | "name">;
   warning: boolean;
   onRecorded: (allowance: Allowance) => void;
+  inline?: boolean;
 }) {
   const memberId = member.id;
   const cooldownFor = warning ? "warning" : "vote";
@@ -465,10 +468,19 @@ function RatingChoices({
       ) : (
         <Vote aria-hidden="true" className="assembly-rating-icon" />
       )}
-      <DialogTitle>
-        {warning ? "Опомена за посланика" : "Додели бодове"}
-      </DialogTitle>
-      <DialogDescription>{member.name}</DialogDescription>
+      {inline ? (
+        <>
+          <h2>{warning ? "Опомена за посланика" : "Додели бодове"}</h2>
+          <p className="text-muted-foreground">{member.name}</p>
+        </>
+      ) : (
+        <>
+          <DialogTitle>
+            {warning ? "Опомена за посланика" : "Додели бодове"}
+          </DialogTitle>
+          <DialogDescription>{member.name}</DialogDescription>
+        </>
+      )}
       {warning && allowance && !allowance.full && (
         <p className="text-sm text-muted-foreground" aria-live="polite">
           Преостало опомена: {ratingNumber.format(allowance.warning)}
@@ -578,19 +590,18 @@ function RatingDialog({
     );
   if (assemblyViewOnly) {
     return (
-      <a
-        className={buttonVariants({
-          size: "sm",
-          variant: action === "profile" ? "default" : "outline",
-          className:
-            action === "profile" ? "assembly-rating-action" : undefined,
-        })}
-        data-theme={action === "profile" ? undefined : "light"}
-        href={liveDeputyCameraHref(member.id)}
-        title={label + " на главном сајту"}
+      <AssemblyVotingAction
+        target={{ view: warning ? "warning" : "rating", deputy: member.id }}
+        fallback={liveDeputyCameraHref(member.id)}
+        label={label}
+        size="sm"
+        variant={action === "profile" ? "default" : "outline"}
+        className={action === "profile" ? "assembly-rating-action" : undefined}
+        theme={action === "profile" ? undefined : "light"}
+        onCoveredChange={onDialogCoveredChange}
       >
         {content}
-      </a>
+      </AssemblyVotingAction>
     );
   }
 
@@ -745,6 +756,50 @@ export function CardRatingActions({
         onDialogCoveredChange={onDialogCoveredChange}
       />
     </div>
+  );
+}
+
+export function AssemblyDeputyBallot({
+  member,
+  term,
+  warning,
+}: {
+  member: Pick<Member, "id" | "name">;
+  term: number;
+  warning: boolean;
+}) {
+  const votingWindow = useVotingWindow();
+  const [recorded, setRecorded] = useState(false);
+  if (recorded)
+    return (
+      <p role="status">
+        {warning ? "Опомена је забележена." : "Оцена је забележена."}
+      </p>
+    );
+  if (!configuration)
+    return <p role="status">Гласање тренутно није доступно.</p>;
+  if (!votingWindow || votingWindow.checking)
+    return <p role="status">Учитавање термина гласања…</p>;
+  if (!votingWindow.open)
+    return (
+      <>
+        <h2>{member.name}</h2>
+        <p role="status">{votingWindow.message}</p>
+      </>
+    );
+  return (
+    <RatingChoices
+      endpoint={configuration.endpoint}
+      siteKey={configuration.siteKey}
+      member={member}
+      term={term}
+      warning={warning}
+      inline
+      onRecorded={(allowance) => {
+        reportAllowance(allowance);
+        setRecorded(true);
+      }}
+    />
   );
 }
 
