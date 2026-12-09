@@ -794,44 +794,6 @@ function VotingDialog({ until, message }: { until: string; message: string }) {
   );
 }
 
-export function CardRatingActions({
-  member,
-  term,
-  onDialogCoveredChange,
-}: {
-  member: Pick<Member, "id" | "name">;
-  term: number;
-  onDialogCoveredChange?: (covered: boolean) => void;
-}) {
-  const open = useVotingOpen();
-  const wasOpen = useRef(open);
-  useEffect(() => {
-    if (wasOpen.current && !open) onDialogCoveredChange?.(false);
-    wasOpen.current = open;
-  }, [open, onDialogCoveredChange]);
-  if (!open) return null;
-  return (
-    <div
-      className="assembly-card-actions"
-      role="group"
-      aria-label="Гласање о раду посланика"
-    >
-      <RatingDialog
-        member={member}
-        term={term}
-        action="vote"
-        onDialogCoveredChange={onDialogCoveredChange}
-      />
-      <RatingDialog
-        member={member}
-        term={term}
-        action="warning"
-        onDialogCoveredChange={onDialogCoveredChange}
-      />
-    </div>
-  );
-}
-
 export function AssemblyDeputyBallot({
   member,
   term,
