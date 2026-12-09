@@ -114,6 +114,7 @@ async function captureNativePaint(page, label) {
   await page
     .getByRole("button", { name: label, exact: true })
     .evaluate((button) => {
+      delete document.documentElement.dataset.nativeBallotPaint;
       button.addEventListener(
         "click",
         () => {
@@ -129,6 +130,8 @@ async function captureNativePaint(page, label) {
                 frames: modal?.querySelectorAll("iframe").length,
                 scores: modal?.querySelectorAll(".assembly-rating-score")
                   .length,
+                checking: modal?.textContent.includes("Проверавамо могућност гласања"),
+                limited: modal?.textContent.includes("Достигли сте дневни лимит"),
                 warning: modal?.textContent.includes("Потврди опомену"),
                 instruction: modal?.textContent.includes(
                   "Сваку оцену можете дати једном у овој рунди.",
@@ -143,7 +146,7 @@ async function captureNativePaint(page, label) {
     });
 }
 
-async function expectNativePaint(page, warning) {
+async function expectNativePaint(page, state) {
   await page.waitForFunction(
     () => document.documentElement.dataset.nativeBallotPaint,
   );
@@ -153,13 +156,14 @@ async function expectNativePaint(page, warning) {
   assert.equal(paint.opacity, "1");
   assert.equal(paint.frames, 0);
   assert.equal(paint.loading, false);
-  if (warning) assert.equal(paint.warning, true);
+  if (state === "warning") assert.equal(paint.warning, true);
   else {
-    assert.equal(paint.scores, 12);
-    assert.equal(paint.instruction, true);
+    assert.equal(paint[state], true);
+    assert.equal(paint.scores, 0);
+    assert.equal(paint.instruction, false);
   }
   console.log(
-    `chromium: ${warning ? "warning" : "rating"} content was ready on the first paint (${Math.round(paint.elapsed)} ms).`,
+    `chromium: ${state} content was ready on the first paint (${Math.round(paint.elapsed)} ms).`,
   );
   await page.evaluate(
     () => delete document.documentElement.dataset.nativeBallotPaint,
@@ -176,7 +180,8 @@ async function checkBrowser(engine, touch = false) {
   let finishCast;
   let ballotOpen = true;
   let ballotReads = 0;
-  let holdRead = false;
+  let holdRead = true;
+  let exhausted = false;
   let finishRead;
   let requireVerification = false;
   try {
@@ -352,7 +357,7 @@ async function checkBrowser(engine, touch = false) {
                   },
                   allowance: {
                     usedScores: [4],
-                    vote: 9,
+                    vote: exhausted ? 0 : 9,
                     warning: 5,
                     full: false,
                     resetsAt: now + 60_000,
@@ -392,7 +397,6 @@ async function checkBrowser(engine, touch = false) {
     await expect(
       scene.getByRole("region", { name: "Топ 5 · Ова недеља" }),
     ).toContainText(deputy.name, { timeout: 45000 });
-    holdRead = true;
     await captureNativePaint(scene, "Додели бодове");
     const openRating = scene.getByRole("button", {
       name: "Додели бодове",
@@ -401,7 +405,9 @@ async function checkBrowser(engine, touch = false) {
     if (touch) await openRating.tap();
     else await openRating.click();
     const picker = scene.getByRole("dialog", { name: "Додели бодове" });
-    await expectNativePaint(scene, false);
+    await expectNativePaint(scene, "checking");
+    await expect.poll(() => typeof finishRead).toBe("function");
+    finishRead();
     await expect(picker).toBeVisible();
     if (!touch)
       assert.equal(
@@ -421,6 +427,7 @@ async function checkBrowser(engine, touch = false) {
     await expect(title).toHaveCSS("text-align", "center");
     await expect(title).toHaveCSS("font-size", "15px");
     await expect(title).toHaveCSS("font-weight", "500");
+    await expect(picker.locator(".assembly-rating-score")).toHaveCount(12);
     holdWrite = true;
     await sceneBallot.getByRole("button", { name: "12", exact: true }).click();
     await expect(picker).toBeHidden();
@@ -434,18 +441,11 @@ async function checkBrowser(engine, touch = false) {
     await expect(
       scene.getByRole("img", { name: /Нето поени: 33/ }),
     ).toBeVisible();
-    await expect.poll(() => typeof finishRead).toBe("function");
-    assert.equal(
-      finishWrite,
-      undefined,
-      "Animation must precede eligibility and submission",
-    );
     await scene.screenshot({
       path: fileURLToPath(
         new URL("../../.cache/instant-vote.png", import.meta.url),
       ),
     });
-    finishRead();
     await expect.poll(() => typeof finishWrite).toBe("function");
     finishWrite(true);
     await expect(
@@ -459,7 +459,7 @@ async function checkBrowser(engine, touch = false) {
     });
     if (touch) await openWarning.tap();
     else await openWarning.click();
-    await expectNativePaint(scene, true);
+    await expectNativePaint(scene, "warning");
     assert.deepEqual(
       nativePageRequests,
       [],
@@ -524,6 +524,9 @@ async function checkBrowser(engine, touch = false) {
     });
     await expect(verification).toBeVisible();
     await expect(picker.getByText("Чување оцене…")).toHaveCount(0);
+    exhausted = true;
+    holdRead = true;
+    finishRead = undefined;
     await verification.click();
     await expect(picker).toBeHidden();
     await expect
@@ -532,6 +535,14 @@ async function checkBrowser(engine, touch = false) {
           calls.filter((call) => call.operation === "write").at(-1)?.challenge,
       )
       .toBe("test-token");
+    await captureNativePaint(scene, "Додели бодове");
+    await openRating.click();
+    await expectNativePaint(scene, "limited");
+    await expect.poll(() => typeof finishRead).toBe("function");
+    await expect(picker.getByRole("alert")).toContainText("Достигли сте дневни лимит");
+    await expect(picker.getByRole("toolbar")).toHaveCount(0);
+    finishRead();
+    await scene.keyboard.press("Escape");
     requireVerification = false;
 
     const rooms = [
@@ -671,9 +682,7 @@ async function checkBrowser(engine, touch = false) {
     const blockedDialog = blocked.getByRole("dialog", {
       name: "Додели бодове",
     });
-    await blockedDialog
-      .getByRole("button", { name: "12", exact: true })
-      .click();
+    await expect(blockedDialog.getByRole("toolbar")).toHaveCount(0);
     await expect(blockedDialog.getByRole("alert")).toContainText(
       "Подаци о гласању тренутно нису доступни",
     );

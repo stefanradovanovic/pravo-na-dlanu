@@ -134,6 +134,17 @@ function CooldownMessage({
 }
 
 // Keep only the latest dialog read, in memory. Every submission is checked by Convex.
+// The allowance belongs to the voter and round. Cooldowns belong to a deputy.
+let lastAllowance: { key: string; value: Allowance } | undefined;
+function allowanceKey(
+  endpoint: URL,
+  term: number,
+  limitsKey: string,
+  credential: string | null,
+) {
+  return JSON.stringify([endpoint.href, term, limitsKey, credential]);
+}
+
 let lastRead:
   { key: string; until: number; response: Promise<RatingResponse> } | undefined;
 function clearDialogRead() {
@@ -169,9 +180,14 @@ function dialogRead(
   lastRead = entry;
   void response.then(
     (value) => {
-      if (value.status === "ok")
+      if (value.status === "ok") {
+        if (lastRead === entry)
+          lastAllowance = {
+            key: allowanceKey(endpoint, term, limitsKey, credential),
+            value: value.allowance,
+          };
         entry.until = Math.min(entry.until, value.allowance.resetsAt);
-      else entry.until = 0;
+      } else entry.until = 0;
     },
     () => {
       entry.until = 0;
@@ -230,7 +246,14 @@ export function RatingChoices({
   const activeAttempt = useRef<AssemblyRatingMessage | null>(null);
 
   useEffect(() => {
-    if (!active) return;
+    setReadFailed(false);
+    if (!active) {
+      setAllowance(null);
+      setCooldown(null);
+      setCurrent(null);
+    }
+    // Warm the vote read when the card opens. Opening the dialog joins it.
+    if (!active && warning) return;
     const controller = new AbortController();
     const read = (credential: string | null) =>
       dialogRead(endpoint, term, memberId, credential, cooldownFor, limitsKey);
@@ -263,6 +286,7 @@ export function RatingChoices({
     limitsKey,
     credentialStore,
     active,
+    warning,
   ]);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
@@ -289,6 +313,11 @@ export function RatingChoices({
     if (response?.status === "ok" && score !== "warning") notifyRatingBoard();
     if (request.signal.aborted) return;
     clearDialogRead();
+    if (response && "allowance" in response && response.allowance)
+      lastAllowance = {
+        key: allowanceKey(endpoint, term, limitsKey, credential),
+        value: response.allowance,
+      };
     if (response?.status === "ok") {
       const at = response.recordedAt ?? Math.round(votingNow());
       const until = warning
@@ -451,15 +480,30 @@ export function RatingChoices({
     setError("Провера посетиоца није успела. Покушајте поново.");
   }
 
-  const notice = allowance && limitNotice(allowance, warning);
-  const usedScores = allowance?.usedScores;
+  const cached =
+    lastAllowance &&
+    lastAllowance.value.resetsAt > votingNow() &&
+    lastAllowance.key ===
+      allowanceKey(
+        endpoint,
+        term,
+        limitsKey,
+        (credentialStore?.read ?? readCredential)(),
+      )
+      ? currentAllowance(lastAllowance.value)
+      : null;
+  const known = cached ?? allowance;
+  const notice = known && limitNotice(known, warning);
+  const usedScores = known?.usedScores;
   const scores = usedScores
     ? singleUseRatingScores
     : ratingScoresAt(votingNow());
   const singleUse = scores === singleUseRatingScores;
   const feedback = (error || readFailed) && (
     <p role="alert" className="text-destructive">
-      {error || "Није могуће учитати податке о гласању. Покушајте поново."}
+      {error ||
+        credentialStore?.errorMessage ||
+        "Није могуће учитати податке о гласању. Покушајте поново."}
     </p>
   );
   return (
@@ -484,15 +528,17 @@ export function RatingChoices({
           <DialogDescription>{member.name}</DialogDescription>
         </>
       )}
-      {warning && allowance && !allowance.full && (
+      {warning && known && !known.full && (
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          Преостало опомена: {ratingNumber.format(allowance.warning)}
+          Преостало опомена: {ratingNumber.format(known.warning)}
         </p>
       )}
       {notice ? (
         <p role="alert">{notice}</p>
       ) : cooldown ? (
         <CooldownMessage countdown={cooldown} warning={warning} />
+      ) : !allowance && !(warning && known) ? (
+        (feedback || <p role="status">Проверавамо могућност гласања…</p>)
       ) : (
         <div className="assembly-rating-choices">
           {warning ? (
