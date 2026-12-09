@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
-import { assemblyModelHref } from "../../src/lib/assembly-site.ts";
+import {
+  assemblyModelHref,
+  modelsCatalogHref,
+} from "../../src/lib/assembly-site.ts";
 import { modelPagePaths } from "../../src/lib/public-page-paths.ts";
 
 const output = new URL("./out/", import.meta.url);
@@ -19,7 +22,7 @@ for (const name of ["pis", "zakoni", "pagefind", "institucije", "_worker.js"]) {
   assert(!entries.includes(name), `Unexpected in 3D export: ${name}`);
 }
 for (const path of modelPagePaths) {
-  const file = path === "/" ? "index.html" : path.slice(1) + ".html";
+  const file = path.slice(1) + ".html";
   const page = await readFile(new URL(file, output), "utf8");
   const canonical = page.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   assert(canonical, `Missing canonical URL for ${path}`);
@@ -70,6 +73,9 @@ async function verifyAssets(folder) {
 }
 await verifyAssets(new URL("assembly/", output));
 await stat(new URL("assembly/card-portraits.webp", output));
-await stat(new URL("modeli/skupstina-preview.webp", output));
+const redirects = await readFile(new URL("_redirects", output), "utf8");
+assert(redirects.split(/\r?\n/).includes("/ " + modelsCatalogHref + " 301"));
+const catalogFallback = await readFile(new URL("index.html", output), "utf8");
+assert(catalogFallback.includes('href="' + modelsCatalogHref + '"'));
 
 console.log("3D Assembly export verified.");

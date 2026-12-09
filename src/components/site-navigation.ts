@@ -1,6 +1,8 @@
+import { modelsCatalogPath } from "@/lib/assembly-site";
 import { authorityMaps } from "@/lib/authority-maps";
 import {
   BookOpen,
+  Box,
   House,
   Landmark,
   Map,
@@ -70,6 +72,12 @@ export const siteNavigation = [
     label: "Скупштина",
     icon: UsersRound,
     desktop: { label: "Скупштина", accessibleLabel: "Скупштина" },
+  },
+  {
+    href: modelsCatalogPath,
+    label: "3Д модели",
+    icon: Box,
+    desktop: { label: "3Д модели", accessibleLabel: "3Д модели" },
   },
   { group: "learning" },
 ] as const;
