@@ -1,60 +1,50 @@
 "use client";
 
+import { previewRating } from "@/app/institucije/skupstina/local-standings";
+import { recordRatingHighlight } from "@/app/institucije/skupstina/recorded-rating-highlights";
 import {
   currentVoting,
   reportFullWindow,
-  useVotingOpen,
   useVotingWindow,
   votingNow,
-} from "./use-voting-hours";
-import { savedRanking, useAssemblySnapshot } from "./use-assembly-snapshot";
-import { previewRating } from "./local-standings";
-import { recordRatingHighlight } from "./recorded-rating-highlights";
-import { Flag, Vote } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+} from "@/app/institucije/skupstina/use-voting-hours";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { assemblyViewOnly } from "@/lib/assembly-site";
-import type {
-  AssemblyRatingMessage,
-  AssemblyRatingRecorded,
-} from "@/lib/assembly-voting-panel";
-import { liveDeputyCameraHref } from "@/lib/assembly-navigation";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Toolbar, ToolbarButton } from "@/components/ui/toolbar";
+import { Flag, Vote } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type {
+  AssemblyRatingMessage,
+  AssemblyRatingRecorded,
+} from "./rating-messages";
 
+import { warningPointPenaltyLabel } from "@/app/institucije/skupstina/deputy-ranking";
+import type { Member } from "@/app/institucije/skupstina/member-map";
 import {
-  assemblyVotingPaused,
   dailyLimits,
-  type Allowance,
   ratingScoresAt,
   singleUseRatingScores,
+  type Allowance,
   type PrivateRating,
   type RatingChoice,
   type RatingCooldown,
   type RatingKind,
   type RatingResponse,
-} from "../../../../convex/ratingContract";
-import type { Member } from "./member-map";
-import { warningPointPenaltyLabel } from "./deputy-ranking";
+} from "../../../convex/ratingContract";
+import { guestCredential, readCredential } from "./guest-credential";
+import "./member-rating.css";
 import {
   notifyRatingBoard,
-  pausedRanking,
-  ratingConfiguration as configuration,
   ratingNumber,
   ratingRequest,
 } from "./rating-client";
 import { Turnstile } from "./turnstile";
-import { guestCredential, readCredential } from "./guest-credential";
-import { useVotingWeek } from "./use-voting-week";
-import { AssemblyVotingAction } from "./assembly-voting-action";
-import "./member-rating.css";
 
 const newGuest: PrivateRating = {
   registered: false,
@@ -188,56 +178,6 @@ function dialogRead(
     },
   );
   return response;
-}
-
-function PublishedRating({
-  term,
-  memberId,
-}: {
-  term: number;
-  memberId: string;
-}) {
-  const weekStart = useVotingWeek();
-  const { data } = useAssemblySnapshot(term, weekStart);
-  const published = data?.profiles.find((row) => row.memberId === memberId);
-  if (published)
-    return <RatingSummary sum={published.sum} count={published.count} />;
-
-  // Only reuse previously public scores while the current totals still match.
-  const backup = savedRanking(term, weekStart);
-  const saved = backup?.totals.find((row) => row.memberId === memberId);
-  const current = data?.totals.find((row) => row.memberId === memberId);
-  if (
-    !backup ||
-    !saved?.count ||
-    current?.count !== saved.count ||
-    current.sum !== saved.sum
-  )
-    return null;
-  return (
-    <>
-      <RatingSummary sum={saved.sum} count={saved.count} />
-      <span className="text-sm text-muted-foreground">
-        Сачувано{" "}
-        {new Intl.DateTimeFormat("sr-Cyrl-RS", {
-          timeZone: "Europe/Belgrade",
-          dateStyle: "short",
-          timeStyle: "short",
-        }).format(backup.archivedAt)}
-      </span>
-    </>
-  );
-}
-
-function RatingSummary(published: { sum: number; count: number }) {
-  return (
-    <p role="status" className="mt-1 text-muted-foreground">
-      Укупно поена: {ratingNumber.format(published.sum)}{" "}
-      <span aria-label={`Број оцена: ${ratingNumber.format(published.count)}`}>
-        ({ratingNumber.format(published.count)})
-      </span>
-    </p>
-  );
 }
 
 export function RatingChoices({
@@ -624,116 +564,6 @@ export function RatingChoices({
   );
 }
 
-type RatingAction = "profile" | "vote" | "warning";
-
-function RatingDialog({
-  member,
-  term,
-  action = "profile",
-  onDialogCoveredChange,
-}: {
-  member: Pick<Member, "id" | "name">;
-  term: number;
-  action?: RatingAction;
-  onDialogCoveredChange?: (covered: boolean) => void;
-}) {
-  const warning = action === "warning";
-  const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const label = warning ? "Опомени" : "Додели бодове";
-  const content =
-    action === "profile" ? (
-      label
-    ) : (
-      <>
-        {warning ? <Flag aria-hidden="true" /> : <Vote aria-hidden="true" />}
-        <span>{label}</span>
-      </>
-    );
-  if (assemblyViewOnly) {
-    return (
-      <AssemblyVotingAction
-        target={{ view: warning ? "warning" : "rating", deputy: member.id }}
-        fallback={liveDeputyCameraHref(member.id)}
-        label={label}
-        size="sm"
-        variant={action === "profile" ? "default" : "outline"}
-        className={action === "profile" ? "assembly-rating-action" : undefined}
-        theme={action === "profile" ? undefined : "light"}
-        onCoveredChange={onDialogCoveredChange}
-        ratingTerm={term}
-      >
-        {content}
-      </AssemblyVotingAction>
-    );
-  }
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next && pending) return;
-        if (next) onDialogCoveredChange?.(true);
-        setOpen(next);
-      }}
-      onOpenChangeComplete={(next) => {
-        if (!next) onDialogCoveredChange?.(false);
-      }}
-    >
-      <DialogTrigger
-        render={
-          action === "profile" ? (
-            <Button size="sm" className="assembly-rating-action" />
-          ) : (
-            <Button
-              data-theme="light"
-              variant="outline"
-              size="sm"
-              title={warning ? "Опомени" : "Додели бодове"}
-            />
-          )
-        }
-      >
-        {content}
-      </DialogTrigger>
-      <DialogContent
-        className="text-start text-base"
-        data-assembly-rating-dialog=""
-        initialFocus="content"
-        keepMounted={pending}
-      >
-        {!configuration && (
-          <>
-            <DialogTitle>Гласање тренутно није доступно.</DialogTitle>
-            <DialogDescription>Покушајте поново касније.</DialogDescription>
-          </>
-        )}
-        {configuration && (open || pending) && (
-          <RatingChoices
-            term={term}
-            member={member}
-            warning={warning}
-            endpoint={configuration.endpoint}
-            siteKey={configuration.siteKey}
-            onRatingMessage={(message) => {
-              const waiting = message.type !== "assembly-rating-rejected";
-              const visible = message.type !== "assembly-rating-pending";
-              setPending(waiting);
-              setOpen(visible);
-              onDialogCoveredChange?.(visible);
-            }}
-            onRecorded={(allowance) => {
-              reportAllowance(allowance);
-              setPending(false);
-              setOpen(false);
-            }}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 const pauseTitle = "Гласање је привремено обустављено";
 
 let dismissedUntil: string | undefined;
@@ -791,82 +621,5 @@ function VotingDialog({ until, message }: { until: string; message: string }) {
         </DialogHeader>
       </DialogContent>
     </Dialog>
-  );
-}
-
-export function AssemblyDeputyBallot({
-  member,
-  term,
-  warning,
-  onRatingMessage,
-}: {
-  member: Pick<Member, "id" | "name">;
-  term: number;
-  warning: boolean;
-  onRatingMessage?: (rating: AssemblyRatingMessage) => void;
-}) {
-  const votingWindow = useVotingWindow();
-  const [recorded, setRecorded] = useState(false);
-  if (recorded)
-    return (
-      <p role="status">
-        {warning ? "Опомена је забележена." : "Оцена је забележена."}
-      </p>
-    );
-  if (!configuration)
-    return <p role="status">Гласање тренутно није доступно.</p>;
-  if (!votingWindow || votingWindow.checking)
-    return <p role="status">Учитавање термина гласања…</p>;
-  if (!votingWindow.open)
-    return (
-      <>
-        <h2>{member.name}</h2>
-        <p role="status">{votingWindow.message}</p>
-      </>
-    );
-  return (
-    <RatingChoices
-      endpoint={configuration.endpoint}
-      siteKey={configuration.siteKey}
-      member={member}
-      term={term}
-      warning={warning}
-      inline
-      onRatingMessage={onRatingMessage}
-      onRecorded={(allowance, rating) => {
-        reportAllowance(allowance);
-        setRecorded(true);
-        onRatingMessage?.(rating);
-      }}
-    />
-  );
-}
-
-export function MemberRating({
-  member,
-  term,
-}: {
-  member: Member;
-  term: number;
-}) {
-  const open = useVotingOpen();
-  if (assemblyVotingPaused) {
-    const total =
-      pausedRanking?.term === term &&
-      pausedRanking.totals.find((row) => row.memberId === member.id);
-    return (
-      <div className="assembly-rating-control">
-        <span>{pauseTitle}.</span>
-        {total && <RatingSummary sum={total.sum} count={total.count} />}
-      </div>
-    );
-  }
-
-  return (
-    <div className="assembly-rating-control">
-      {open && <RatingDialog member={member} term={term} />}
-
-      <PublishedRating term={term} memberId={member.id} />
-    </div>
   );
 }

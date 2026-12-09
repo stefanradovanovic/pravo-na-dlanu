@@ -1,4 +1,4 @@
-import { rankingPortraitSrc } from "./rang-lista/ranking-portrait";
+import { rankingPortraitSrc } from "@/app/institucije/skupstina/rang-lista/ranking-portrait";
 
 export type ShareableGrade = {
   score: number;

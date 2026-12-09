@@ -2,7 +2,7 @@ import {
   guestCredential,
   guestCredentialKey,
   readCredential,
-} from "@/app/institucije/skupstina/guest-credential";
+} from "../../voting/guest-credential";
 
 const migrationKey = "assembly-voter-migrated-v1";
 const mainOrigin =

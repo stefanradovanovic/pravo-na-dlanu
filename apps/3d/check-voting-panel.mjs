@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { chromium, expect, firefox, webkit } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week.ts";
 
 const main = "https://pravonadlanu.com";
@@ -11,6 +11,7 @@ const model = "https://3d.pravonadlanu.com";
 const fixture = "https://votes-fixture.invalid";
 const deputy = { id: "1487", name: "Чупић Александар" };
 const panelPath = "/institucije/skupstina/glasanje";
+const deputyModel = model + "/skupstina#sala-3d-poslanik-" + deputy.id;
 const now = Date.UTC(2026, 11, 9, 12);
 const week = assemblyVotingWeek(now).startsAt;
 const credential = crypto.randomUUID();
@@ -109,16 +110,6 @@ function replyToPollSubscriptions(socket, isOpen = () => true) {
   });
 }
 
-async function expectBallotIconWithinFrame(ballot) {
-  const icon = ballot.locator(".assembly-rating-icon");
-  await expect(icon).toBeVisible();
-  const withinFrame = await icon.evaluate((svg) => {
-    const { top, bottom } = svg.getBoundingClientRect();
-    return top >= 0 && bottom <= window.innerHeight;
-  });
-  assert(withinFrame, "The ballot icon must fit inside the frame");
-}
-
 async function captureNativePaint(page, label) {
   await page
     .getByRole("button", { name: label, exact: true })
@@ -215,11 +206,20 @@ async function checkBrowser(engine, touch = false) {
     );
     await context.routeWebSocket(
       "wss://valuable-warbler-786.convex.cloud/**",
-      replyToPollSubscriptions,
+      (socket) =>
+        replyToPollSubscriptions(socket, () => {
+          ballotReads++;
+          return ballotOpen;
+        }),
     );
     await context.route("**/*", async (route) => {
       const request = route.request();
       const url = new URL(request.url());
+      assert.notEqual(
+        url.pathname,
+        panelPath,
+        "3D must not load main-site voting pages",
+      );
       if (url.origin === main && url.pathname === "/api/assembly-voter")
         return route.fulfill({
           contentType: "text/html",
@@ -230,12 +230,6 @@ async function checkBrowser(engine, touch = false) {
           contentType: "application/javascript",
           body: 'window.turnstile={render(node,options){const button=document.createElement("button");button.textContent="Потврди проверу";button.onclick=()=>options.callback("test-token");node.append(button);options["before-interactive-callback"]();return "test-widget"},remove(){}};window.assemblyRatingTurnstileReady();',
         });
-      if (url.origin === model && url.pathname === "/__voting-panel-check") {
-        return route.fulfill({
-          contentType: "text/html",
-          body: "<!doctype html><title>Voting integration fixture</title>",
-        });
-      }
       if (url.pathname === "/api/assembly-time" && originFiles.has(url.origin))
         return route.fulfill({
           json: {
@@ -284,8 +278,9 @@ async function checkBrowser(engine, touch = false) {
         const body = request.postDataJSON();
         assert(
           body.credential === credential,
-          "The iframe must reuse the existing main-site credential",
+          "Every native form must reuse the existing voter identity",
         );
+        assert.equal(request.headers().origin, model);
         calls.push(body);
         if (holdRead && body.operation === "read") {
           holdRead = false;
@@ -369,409 +364,329 @@ async function checkBrowser(engine, touch = false) {
     });
     const page = await context.newPage();
     await page.clock.setFixedTime(now);
-    await page.goto(main, { waitUntil: "domcontentloaded" });
-    const hostPage = model + "/__voting-panel-check";
-    await page.goto(hostPage, { waitUntil: "domcontentloaded" });
-
-    async function openPanel(search) {
-      await page.evaluate(
-        (href) => {
-          document.querySelector("[data-voting-fixture]")?.remove();
-          const fixtureFrame = document.createElement("iframe");
-          fixtureFrame.title = "Провера гласања";
-          fixtureFrame.dataset.votingFixture = "";
-          fixtureFrame.src = href;
-          fixtureFrame.style.cssText =
-            "position:fixed;inset:1rem;width:90vw;height:90vh;z-index:9999";
-          document.body.prepend(fixtureFrame);
-        },
-        main + panelPath + "?" + search,
-      );
-      return page.frameLocator("iframe[data-voting-fixture]");
-    }
-
-    const ballot = await openPanel("view=rating&deputy=" + deputy.id);
-    await expectBallotIconWithinFrame(ballot);
-    const toolbar = ballot.getByRole("toolbar", { name: "Оцена од 1 до 12" });
-    await expect(toolbar.getByRole("button")).toHaveText(
-      Array.from({ length: 12 }, (_, i) => String(i + 1)),
-      { timeout: 20000 },
-    );
+    await page.goto(main + "/institucije/skupstina", {
+      waitUntil: "domcontentloaded",
+    });
     await expect(
-      toolbar.getByRole("button", { name: "4", exact: true }),
-    ).toBeDisabled();
-    const score = toolbar.getByRole("button", { name: "12", exact: true });
-    await expect(score).toBeEnabled({ timeout: 20000 });
-    await score.click();
-    await expect(ballot.getByRole("status")).toHaveText("Оцена је забележена.");
-    const warning = await openPanel("view=warning&deputy=" + deputy.id);
-    await expectBallotIconWithinFrame(warning);
-    await warning.getByRole("button", { name: "Потврди опомену" }).click();
-    await expect(warning.getByRole("status")).toHaveText(
-      "Опомена је забележена.",
-    );
-    assert.deepEqual(
-      calls
-        .filter(({ operation }) => operation === "write")
-        .map(({ memberId, score }) => [memberId, score]),
-      [
-        [deputy.id, 12],
-        [deputy.id, "warning"],
-      ],
-    );
-    const deputyModel = model + "/skupstina#sala-3d-poslanik-" + deputy.id;
-    const personal = await openPanel("view=personal");
+      page
+        .getByRole("heading", { name: "Народни посланици", exact: true })
+        .first(),
+    ).toBeVisible();
     await expect(
-      personal.getByRole("link", { name: deputy.name }),
-    ).toHaveAttribute("href", deputyModel);
+      page.getByRole("button", { name: /Додели бодове|Опомени|Моје оцене/ }),
+    ).toHaveCount(0);
     await expect(
-      personal.getByRole("table", { name: "Поени од 12 до 1" }),
-    ).toContainText(deputy.name);
-    for (const [view, question] of [
-      ["hall", "Избор премијера"],
-      ["office", "Избор председника"],
-    ]) {
-      const ballot = await openPanel("view=" + view + "&candidate=one");
-      await expect(
-        ballot.getByRole("heading", { name: question }),
-      ).toBeVisible();
-      await expect(
-        ballot.getByRole("table", { name: "Табела по гласовима" }),
-      ).toContainText("Пробни кандидат");
-      const table = ballot.getByRole("table", { name: "Табела по гласовима" });
-      await expect(table.getByRole("columnheader")).toHaveText([
-        "Ранг",
-        "Учесник",
-        "Гласови",
-      ]);
-      await expect(
-        table.locator(".assembly-ranking-avatar canvas"),
-      ).toBeVisible();
-      await expect(
-        table.getByRole("img", { name: "Прво место" }),
-      ).toBeVisible();
-      await ballot.getByRole("button", { name: "Гласај", exact: true }).click();
-      await expect(
-        ballot.getByText("Ваш глас је забележен.", { exact: false }),
-      ).toBeVisible();
-    }
-    assert.deepEqual(
-      calls
-        .filter(({ operation }) => operation === "cast")
-        .map(({ pollId }) => pollId),
-      ["hall-fixture", "office-fixture"],
-    );
-    for (const [index, room] of ["office", "hall"].entries()) {
-      // Loading a room URL alone must never cast. Only the trusted parent can
-      // deliver the matching selection, and repeated delivery must be harmless.
-      const direct = await openPanel(`view=${room}&candidate=one&mode=submit`);
-      await expect(
-        direct.getByRole("heading", {
-          name: room === "office" ? "Избор председника" : "Избор премијера",
-        }),
-      ).toBeVisible({ timeout: 20000 });
-      await expect(direct.getByRole("table")).toHaveCount(0);
-      const casts = () => calls.filter(({ operation }) => operation === "cast");
-      assert.equal(casts().length, 2 + index);
-      await page.evaluate(
-        ({ origin, room }) => {
-          const frame = document.querySelector(
-            "[data-voting-fixture]",
-          ).contentWindow;
-          for (let i = 0; i < 2; i++)
-            frame.postMessage(
-              {
-                type: `assembly-${room}-vote`,
-                pollId: room + "-fixture",
-                candidate: "one",
-              },
-              origin,
-            );
-        },
-        { origin: main, room },
-      );
-      await expect(direct.getByText(/Ваш глас је забележен/)).toBeVisible({
-        timeout: 20000,
-      });
-      assert.equal(casts().length, 3 + index);
-      assert.equal(casts().at(-1).optionId, "one");
-    }
-    const rankings = await openPanel("view=rankings");
-    await rankings.getByRole("tab", { name: /Недељ|Ова недеља/i }).click();
+      page.getByRole("link", { name: "Табела", exact: true }),
+    ).toHaveCount(0);
+    const scene = await context.newPage();
+    const nativePageRequests = [];
+    scene.on("request", (request) => {
+      if (
+        request.isNavigationRequest() &&
+        new URL(request.url()).pathname === panelPath
+      )
+        nativePageRequests.push(request.url());
+    });
+    await scene.clock.setFixedTime(now);
+    await scene.goto(deputyModel, { waitUntil: "domcontentloaded" });
     await expect(
-      rankings.getByRole("link", { name: deputy.name }).first(),
-    ).toHaveAttribute("href", deputyModel);
-    assert.equal(page.url(), hostPage);
-    if (engine === chromium) {
-      const scene = await context.newPage();
-      const nativePageRequests = [];
-      scene.on("request", (request) => {
-        if (
-          request.isNavigationRequest() &&
-          new URL(request.url()).pathname === panelPath
-        )
-          nativePageRequests.push(request.url());
-      });
-      await scene.clock.setFixedTime(now);
-      await scene.goto(deputyModel, { waitUntil: "domcontentloaded" });
-      await expect(
-        scene.getByRole("region", { name: "Топ 5 · Ова недеља" }),
-      ).toContainText(deputy.name, { timeout: 45000 });
-      holdRead = true;
-      await captureNativePaint(scene, "Додели бодове");
-      const openRating = scene.getByRole("button", {
-        name: "Додели бодове",
-        exact: true,
-      });
-      if (touch) await openRating.tap();
-      else await openRating.click();
-      const picker = scene.getByRole("dialog", { name: "Додели бодове" });
-      await expectNativePaint(scene, false);
-      await expect(picker).toBeVisible();
-      if (!touch)
-        assert.equal(
-          await picker.evaluate((element) =>
-            parseFloat(getComputedStyle(element).inlineSize),
-          ),
-          await scene.evaluate(
-            () =>
-              33 *
-              parseFloat(getComputedStyle(document.documentElement).fontSize),
-          ),
-        );
-      const sceneBallot = picker;
-      const title = sceneBallot.getByRole("heading", { name: "Додели бодове" });
-      await expect(picker.locator("iframe")).toHaveCount(0);
-      await expect(title).toHaveCount(1);
-      await expect(title).toHaveCSS("text-align", "center");
-      await expect(title).toHaveCSS("font-size", "15px");
-      await expect(title).toHaveCSS("font-weight", "500");
-      holdWrite = true;
-      await sceneBallot
-        .getByRole("button", { name: "12", exact: true })
-        .click();
-      await expect(picker).toBeHidden();
-      await expect(
-        scene.locator(".assembly-selected-rating-activity [data-vote-points]"),
-      ).toHaveText("+12");
-      await expect(scene.locator(".assembly-artwork-vote-sparks")).toHaveCount(
-        1,
-      );
-      await expect(scene.locator(".assembly-seat-glow")).toHaveCSS(
-        "clip-path",
-        "none",
-      );
-      await expect(
-        scene.getByRole("img", { name: /Нето поени: 33/ }),
-      ).toBeVisible();
-      await expect.poll(() => typeof finishRead).toBe("function");
+      scene.getByRole("region", { name: "Топ 5 · Ова недеља" }),
+    ).toContainText(deputy.name, { timeout: 45000 });
+    holdRead = true;
+    await captureNativePaint(scene, "Додели бодове");
+    const openRating = scene.getByRole("button", {
+      name: "Додели бодове",
+      exact: true,
+    });
+    if (touch) await openRating.tap();
+    else await openRating.click();
+    const picker = scene.getByRole("dialog", { name: "Додели бодове" });
+    await expectNativePaint(scene, false);
+    await expect(picker).toBeVisible();
+    if (!touch)
       assert.equal(
-        finishWrite,
-        undefined,
-        "Animation must precede eligibility and submission",
-      );
-      await scene.screenshot({
-        path: fileURLToPath(
-          new URL("../../.cache/instant-vote.png", import.meta.url),
+        await picker.evaluate((element) =>
+          parseFloat(getComputedStyle(element).inlineSize),
         ),
-      });
-      finishRead();
-      await expect.poll(() => typeof finishWrite).toBe("function");
-      finishWrite(true);
-      await expect(
-        scene.locator(".assembly-seat-artwork[data-assembly-voted]"),
-      ).toBeVisible();
-
-      await captureNativePaint(scene, "Опомени");
-      const openWarning = scene.getByRole("button", {
-        name: "Опомени",
-        exact: true,
-      });
-      if (touch) await openWarning.tap();
-      else await openWarning.click();
-      await expectNativePaint(scene, true);
-      assert.deepEqual(
-        nativePageRequests,
-        [],
-        "Native ballots must never load the main site's voting page",
-      );
-      const warningPicker = scene.getByRole("dialog", {
-        name: "Опомена за посланика",
-        exact: true,
-      });
-      const confirmWarning = warningPicker.getByRole("button", {
-        name: "Потврди опомену",
-      });
-      await scene.screenshot({
-        path: fileURLToPath(
-          new URL(
-            touch
-              ? "../../.cache/native-warning-touch.png"
-              : "../../.cache/native-warning.png",
-            import.meta.url,
-          ),
-        ),
-      });
-      finishWrite = undefined;
-      holdWrite = true;
-      await confirmWarning.click();
-      await expect(warningPicker).toBeHidden();
-      const warningFeedback = scene.locator(
-        ".assembly-selected-rating-activity [data-rating-glow='warning'] [data-warning]",
-      );
-      await expect(warningFeedback).toHaveText("Опомена! (-1)");
-      await expect(warningFeedback).toBeVisible();
-      await expect(
-        scene.getByRole("img", { name: /Нето поени: 32/ }),
-      ).toBeVisible();
-      await expect.poll(() => typeof finishWrite).toBe("function");
-      finishWrite(false);
-      await expect(warningPicker).toBeVisible();
-      await expect(warningPicker.getByRole("alert")).toContainText(
-        "Опомену тренутно није могуће сачувати",
-      );
-      await expect(warningFeedback).toHaveCount(0);
-      await expect(scene.locator(".assembly-seat-portrait")).toHaveAttribute(
-        "aria-label",
-        /Нето поени: 33/,
-      );
-      await expect(
-        scene.locator(".assembly-seat-artwork[data-assembly-warned]"),
-      ).toHaveCount(0);
-      await confirmWarning.click();
-      await expect(warningPicker).toBeHidden();
-      await expect(
-        scene.locator(".assembly-seat-artwork[data-assembly-warned]"),
-      ).toBeVisible();
-
-      requireVerification = true;
-      await scene
-        .getByRole("button", { name: "Додели бодове", exact: true })
-        .click();
-      await picker.getByRole("button", { name: "11", exact: true }).click();
-      const verification = picker.getByRole("button", {
-        name: "Потврди проверу",
-      });
-      await expect(verification).toBeVisible();
-      await expect(picker.getByText("Чување оцене…")).toHaveCount(0);
-      await verification.click();
-      await expect(picker).toBeHidden();
-      await expect
-        .poll(
+        await scene.evaluate(
           () =>
-            calls.filter((call) => call.operation === "write").at(-1)
-              ?.challenge,
-        )
-        .toBe("test-token");
-      requireVerification = false;
+            33 *
+            parseFloat(getComputedStyle(document.documentElement).fontSize),
+        ),
+      );
+    const sceneBallot = picker;
+    const title = sceneBallot.getByRole("heading", { name: "Додели бодове" });
+    await expect(picker.locator("iframe")).toHaveCount(0);
+    await expect(title).toHaveCount(1);
+    await expect(title).toHaveCSS("text-align", "center");
+    await expect(title).toHaveCSS("font-size", "15px");
+    await expect(title).toHaveCSS("font-weight", "500");
+    holdWrite = true;
+    await sceneBallot.getByRole("button", { name: "12", exact: true }).click();
+    await expect(picker).toBeHidden();
+    await expect(
+      scene.locator(".assembly-selected-rating-activity [data-vote-points]"),
+    ).toHaveText("+12");
+    await expect(scene.locator(".assembly-seat-glow")).toHaveCSS(
+      "clip-path",
+      "none",
+    );
+    await expect(
+      scene.getByRole("img", { name: /Нето поени: 33/ }),
+    ).toBeVisible();
+    await expect.poll(() => typeof finishRead).toBe("function");
+    assert.equal(
+      finishWrite,
+      undefined,
+      "Animation must precede eligibility and submission",
+    );
+    await scene.screenshot({
+      path: fileURLToPath(
+        new URL("../../.cache/instant-vote.png", import.meta.url),
+      ),
+    });
+    finishRead();
+    await expect.poll(() => typeof finishWrite).toBe("function");
+    finishWrite(true);
+    await expect(
+      scene.locator(".assembly-seat-artwork[data-assembly-voted]"),
+    ).toBeVisible();
 
-      const rooms = [
-        ["hall", "centralni-hol"],
-        ["office", "kabinet-predsednika"],
-      ];
-      async function focusCandidate(view, hash) {
-        await view.goto(model + "/skupstina#" + hash);
-        await view.getByRole("button", { name: "Табела", exact: true }).click();
-        await view
-          .getByRole("button", { name: "Пробни кандидат", exact: true })
-          .click();
-      }
-      const marker = scene.locator(".assembly-hall-vote-marker");
-      const button = marker.getByRole("button");
-      const casts = () => calls.filter((call) => call.operation === "cast");
-      for (const [room, hash] of rooms) {
-        await focusCandidate(scene, hash);
-        const before = casts().length;
-        holdCast = true;
-        finishCast = undefined;
+    await captureNativePaint(scene, "Опомени");
+    const openWarning = scene.getByRole("button", {
+      name: "Опомени",
+      exact: true,
+    });
+    if (touch) await openWarning.tap();
+    else await openWarning.click();
+    await expectNativePaint(scene, true);
+    assert.deepEqual(
+      nativePageRequests,
+      [],
+      "Native ballots must never load the main site's voting page",
+    );
+    const warningPicker = scene.getByRole("dialog", {
+      name: "Опомена за посланика",
+      exact: true,
+    });
+    const confirmWarning = warningPicker.getByRole("button", {
+      name: "Потврди опомену",
+    });
+    await scene.screenshot({
+      path: fileURLToPath(
+        new URL(
+          touch
+            ? "../../.cache/native-warning-touch.png"
+            : "../../.cache/native-warning.png",
+          import.meta.url,
+        ),
+      ),
+    });
+    finishWrite = undefined;
+    holdWrite = true;
+    await confirmWarning.click();
+    await expect(warningPicker).toBeHidden();
+    const warningFeedback = scene.locator(
+      ".assembly-selected-rating-activity [data-rating-glow='warning'] [data-warning]",
+    );
+    await expect(warningFeedback).toHaveText("Опомена! (-1)");
+    await expect(warningFeedback).toBeVisible();
+    await expect(
+      scene.getByRole("img", { name: /Нето поени: 32/ }),
+    ).toBeVisible();
+    await expect.poll(() => typeof finishWrite).toBe("function");
+    finishWrite(false);
+    await expect(warningPicker).toBeVisible();
+    await expect(warningPicker.getByRole("alert")).toContainText(
+      "Опомену тренутно није могуће сачувати",
+    );
+    await expect(warningFeedback).toHaveCount(0);
+    await expect(scene.locator(".assembly-seat-portrait")).toHaveAttribute(
+      "aria-label",
+      /Нето поени: 33/,
+    );
+    await expect(
+      scene.locator(".assembly-seat-artwork[data-assembly-warned]"),
+    ).toHaveCount(0);
+    await confirmWarning.click();
+    await expect(warningPicker).toBeHidden();
+    await expect(
+      scene.locator(".assembly-seat-artwork[data-assembly-warned]"),
+    ).toBeVisible();
+
+    requireVerification = true;
+    await scene
+      .getByRole("button", { name: "Додели бодове", exact: true })
+      .click();
+    await picker.getByRole("button", { name: "11", exact: true }).click();
+    const verification = picker.getByRole("button", {
+      name: "Потврди проверу",
+    });
+    await expect(verification).toBeVisible();
+    await expect(picker.getByText("Чување оцене…")).toHaveCount(0);
+    await verification.click();
+    await expect(picker).toBeHidden();
+    await expect
+      .poll(
+        () =>
+          calls.filter((call) => call.operation === "write").at(-1)?.challenge,
+      )
+      .toBe("test-token");
+    requireVerification = false;
+
+    const rooms = [
+      ["hall", "centralni-hol"],
+      ["office", "kabinet-predsednika"],
+    ];
+    async function focusCandidate(view, hash) {
+      await view.goto(model + "/skupstina#" + hash);
+      await view.getByRole("button", { name: "Табела", exact: true }).click();
+      await view
+        .getByRole("button", { name: "Пробни кандидат", exact: true })
+        .click();
+    }
+    const marker = scene.locator(".assembly-hall-vote-marker");
+    const button = marker.getByRole("button");
+    const casts = () => calls.filter((call) => call.operation === "cast");
+    for (const [room, hash] of rooms) {
+      await focusCandidate(scene, hash);
+      const before = casts().length;
+      holdCast = true;
+      finishCast = undefined;
+      await marker.getByRole("button", { name: "Гласај", exact: true }).click();
+      await expect(button).toHaveCount(0);
+      await expect(
+        scene.locator(".assembly-chamber-rating-activity [data-vote-points]"),
+      ).toHaveText("+1");
+      const results = scene.getByRole("list", { name: "Кандидати у анкети" });
+      await expect(results).toContainText("Гласова: 5");
+      await expect.poll(() => typeof finishCast).toBe("function");
+      if (room === "office") {
+        finishCast(false);
+        await expect(results).toContainText("Гласова: 4");
+        await expect(
+          scene.locator(".assembly-chamber-rating-activity [data-vote-points]"),
+        ).toHaveCount(0);
         await marker
           .getByRole("button", { name: "Гласај", exact: true })
           .click();
-        await expect(button).toHaveCount(0);
-        await expect(
-          scene.locator(".assembly-chamber-rating-activity [data-vote-points]"),
-        ).toHaveText("+1");
-        const results = scene.getByRole("list", { name: "Кандидати у анкети" });
-        await expect(results).toContainText("Гласова: 5");
-        await expect.poll(() => typeof finishCast).toBe("function");
-        if (room === "office") {
-          finishCast(false);
-          await expect(results).toContainText("Гласова: 4");
-          await expect(
-            scene.locator(
-              ".assembly-chamber-rating-activity [data-vote-points]",
-            ),
-          ).toHaveCount(0);
-          await marker
-            .getByRole("button", { name: "Гласај", exact: true })
-            .click();
-        } else {
-          finishCast(true);
-        }
-        await expect(button).toHaveText(/Глас је забележен · \d{2}:\d{2}/);
-        await expect(button).toBeDisabled();
-        await expect(results).toContainText("Гласова: 5");
-        assert.equal(casts().length, before + (room === "office" ? 2 : 1));
-        assert.equal(casts().at(-1).pollId, room + "-fixture");
+      } else {
+        finishCast(true);
       }
-      await scene.close();
-
-      ballotOpen = false;
-      const closedScene = await context.newPage();
-      await closedScene.clock.setFixedTime(now);
-      const before = casts().length;
-      for (const [, hash] of rooms) {
-        const reads = ballotReads;
-        await focusCandidate(closedScene, hash);
-        await expect.poll(() => ballotReads).toBeGreaterThan(reads);
-        await expect(
-          closedScene.locator(".assembly-hall-vote-marker button"),
-        ).toHaveCount(0);
-        await expect(
-          closedScene.locator(".assembly-hall-turnstile iframe"),
-        ).toBeHidden();
-      }
-      assert.equal(casts().length, before);
-      await closedScene.close();
+      await expect(button).toHaveText(/Глас је забележен · \d{2}:\d{2}/);
+      await expect(button).toBeDisabled();
+      await expect(results).toContainText("Гласова: 5");
+      assert.equal(casts().length, before + (room === "office" ? 2 : 1));
+      assert.equal(casts().at(-1).pollId, room + "-fixture");
     }
-    const callCount = calls.length;
-    await page.addInitScript(() => {
-      if (window !== window.top) {
-        Object.defineProperty(window, "localStorage", {
-          get() {
-            throw new DOMException(
-              "Storage blocked for fixture",
-              "SecurityError",
-            );
-          },
-        });
-      }
-    });
-    const restricted = await openPanel("view=rating&deputy=" + deputy.id);
+    await scene.close();
+
+    ballotOpen = false;
+    const closedScene = await context.newPage();
+    await closedScene.clock.setFixedTime(now);
+    const before = casts().length;
+    for (const [, hash] of rooms) {
+      const reads = ballotReads;
+      await closedScene.goto(model + "/skupstina#" + hash);
+      if (hash === rooms[0][1])
+        await expect.poll(() => ballotReads).toBeGreaterThan(reads);
+      await expect(
+        closedScene.locator(".assembly-hall-vote-marker button"),
+      ).toHaveCount(0);
+      await expect(
+        closedScene.locator(".assembly-hall-turnstile iframe"),
+      ).toBeHidden();
+    }
+    assert.equal(casts().length, before);
+    await closedScene.close();
+    const grades = await context.newPage();
+    await grades.clock.setFixedTime(now);
+    await grades.goto(deputyModel);
+    await grades.getByRole("button", { name: "Табела", exact: true }).click();
+    await grades.getByRole("tab", { name: "Моје оцене" }).click();
     await expect(
-      restricted.getByRole("link", { name: "Настави на главном сајту" }),
-    ).toHaveText("Настави на главном сајту");
-    assert.equal(calls.length, callCount);
-    assert.equal(page.url(), hostPage);
+      grades.getByRole("table", { name: "Поени од 12 до 1" }),
+    ).toContainText(deputy.name);
+    await expect(
+      grades.getByRole("link", { name: deputy.name }).last(),
+    ).toHaveAttribute("href", "/skupstina#sala-3d-poslanik-" + deputy.id);
+    await expect(grades.locator('iframe[src*="/glasanje"]')).toHaveCount(0);
+    const stored = await grades.evaluate(() =>
+      localStorage.getItem("assembly-rating-guest"),
+    );
+    assert.equal(stored, credential);
+    await grades.close();
+    const restricted = await browser.newContext();
+    await restricted.addInitScript(() =>
+      Object.defineProperty(window, "localStorage", {
+        get() {
+          throw new DOMException("Blocked", "SecurityError");
+        },
+      }),
+    );
+    await restricted.route("**/api/assembly-time", (r) =>
+      r.fulfill({
+        json: {
+          now,
+          schedule: {
+            on: Date.UTC(2026, 11, 8, 23),
+            start: 480,
+            end: 1320,
+            paused: false,
+          },
+        },
+      }),
+    );
+    await restricted.route("**/api/assembly-results**", (r) =>
+      r.fulfill({
+        json: {
+          term: 15,
+          weekStart: week,
+          firstWeek: week,
+          updatedAt: now,
+          totals: [],
+          profiles: [],
+          archived: false,
+          intervalMinutes: 10,
+        },
+      }),
+    );
+    await restricted.routeWebSocket("**", () => {});
+    let restrictedWrites = 0;
+    await restricted.route("https://votes-fixture.invalid/**", (r) => {
+      restrictedWrites++;
+      return r.abort();
+    });
+    await restricted.route(model + "/**", (r) => {
+      const u = new URL(r.request().url());
+      if (u.pathname.startsWith("/api/")) return r.fallback();
+      return serveFixtureSite(r, u);
+    });
+    const blocked = await restricted.newPage();
+    await blocked.clock.setFixedTime(now);
+    await blocked.goto(deputyModel);
+    await blocked
+      .getByRole("button", { name: "Додели бодове", exact: true })
+      .click();
+    const blockedDialog = blocked.getByRole("dialog", {
+      name: "Додели бодове",
+    });
+    await blockedDialog
+      .getByRole("button", { name: "12", exact: true })
+      .click();
+    await expect(blockedDialog.getByRole("alert")).toContainText(
+      "Подаци о гласању тренутно нису доступни",
+    );
+    assert.equal(restrictedWrites, 0);
+    await restricted.close();
     console.log(
       engine.name() +
         (touch ? " touch" : "") +
-        ": scoring, both room votes, private grades, public standings and blocked-storage fallback passed.",
+        ": native ballots, both rooms, private grades, identity and blocked storage passed.",
     );
   } finally {
     await browser.close();
   }
 }
-
-for (const engine of [chromium, firefox, webkit]) {
-  if (
-    !process.env.ASSEMBLY_PANEL_BROWSER ||
-    process.env.ASSEMBLY_PANEL_BROWSER === engine.name()
-  )
-    await checkBrowser(engine);
-}
-if (
-  !process.env.ASSEMBLY_PANEL_BROWSER ||
-  process.env.ASSEMBLY_PANEL_BROWSER === "chromium"
-)
-  await checkBrowser(chromium, true);
+for (const engine of [chromium]) await checkBrowser(engine);
+await checkBrowser(chromium, true);

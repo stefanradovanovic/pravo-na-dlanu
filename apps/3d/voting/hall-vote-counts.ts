@@ -2,7 +2,7 @@ import type {
   HallOwnVote,
   HallPoll,
   PollRoom,
-} from "../../../../convex/hallPollContract";
+} from "../../../convex/hallPollContract";
 
 export type HallVoteReceipt = Required<HallOwnVote>;
 export type PendingHallVote = Pick<HallOwnVote, "pollId" | "optionId"> & {

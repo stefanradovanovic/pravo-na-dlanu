@@ -1,17 +1,16 @@
 "use client";
 
 import { ConvexClient } from "convex/browser";
-import { assemblyViewOnly } from "@/lib/assembly-site";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { api } from "../../../../convex/_generated/api";
+import { api } from "../../../convex/_generated/api";
 import {
   hallVotePath,
   type HallCooldown,
   type HallPoll,
   type HallVoteResult,
   type PollRoom,
-} from "../../../../convex/hallPollContract";
-import { guestCredential } from "./guest-credential";
+} from "../../../convex/hallPollContract";
+import { voterCredentialStore } from "../app/skupstina/voter-identity";
 import {
   isHallVoteReceipt,
   readHallVoteReceipts,
@@ -29,14 +28,19 @@ const deploymentUrl =
     : undefined);
 const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 export const hallResultsConfigured = Boolean(deploymentUrl);
-export const hallVotingConfigured =
-  !assemblyViewOnly && Boolean(siteUrl && deploymentUrl && siteKey);
+export const hallVotingConfigured = Boolean(
+  siteUrl && deploymentUrl && siteKey,
+);
 export const hallTurnstileKey = siteKey;
 
 type Target = { pollId: string; optionId: string };
 type Notice =
   | { kind: "cooldown"; cooldown: HallCooldown }
-  | { kind: "error"; message: string; closed?: { pollId: string; revision: number } };
+  | {
+      kind: "error";
+      message: string;
+      closed?: { pollId: string; revision: number };
+    };
 type LocalCooldown = HallCooldown & { localUntil: number };
 type VoteAttempt = {
   target: Target;
@@ -52,7 +56,7 @@ async function sendVote(
     | (Target & { operation: "cast"; challenge?: string }),
   signal?: AbortSignal,
 ) {
-  const credential = await guestCredential();
+  const credential = await voterCredentialStore.get();
   const response = await fetch(new URL(hallVotePath, siteUrl), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -86,22 +90,20 @@ export function useHallVoting(
   room: PollRoom = "hall",
 ) {
   const observing = enabled && inRoom;
-  const votingEnabled = observing && !assemblyViewOnly;
+  const votingEnabled = observing && hallVotingConfigured;
   const [poll, setPoll] = useState<HallPoll | null>();
   const [cooldown, setCooldown] = useState<LocalCooldown | null>(null);
   const [now, setNow] = useState(Date.now);
   const [clockOffset, setClockOffset] = useState(0);
   const [pendingVote, setPendingVote] = useState<PendingHallVote | null>(null);
-  const [receipts, setReceipts] = useState(() =>
-    assemblyViewOnly ? [] : readHallVoteReceipts(room),
-  );
+  const [receipts, setReceipts] = useState(() => readHallVoteReceipts(room));
   const [verifying, setVerifying] = useState(false);
   const activeAttempt = useRef<VoteAttempt | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
-    if (!assemblyViewOnly) saveHallVoteReceipts(receipts, room);
+    saveHallVoteReceipts(receipts, room);
   }, [receipts, room]);
 
   useEffect(() => {
@@ -228,9 +230,10 @@ export function useHallVoting(
       }
       setNotice({
         kind: "error",
-        ...(result.status === "closed" && poll && {
-          closed: { pollId: target.pollId, revision: poll.revision },
-        }),
+        ...(result.status === "closed" &&
+          poll && {
+            closed: { pollId: target.pollId, revision: poll.revision },
+          }),
         message:
           result.status === "closed"
             ? "Гласање тренутно није отворено."

@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowLeft, Footprints, House, ListOrdered } from "lucide-react";
-import { liveAssemblyHref } from "@/lib/assembly-site";
 import {
   useEffect,
   useEffectEvent,
@@ -28,21 +27,14 @@ import {
   assemblyVotingPaused,
   type RatingKind,
 } from "../../../../convex/ratingContract";
-import { PausedVotingNotice } from "@/app/institucije/skupstina/member-rating";
+import { PausedVotingNotice } from "../../voting/rating-ballot";
 import { NativeCardRatingActions } from "./native-rating-actions";
 import type { Member } from "@/app/institucije/skupstina/member-map";
-import { PersonalGrades } from "@/app/institucije/skupstina/personal-rating-board";
-import {
-  AssemblyVotingAction,
-  RoomVoteAction,
-} from "@/app/institucije/skupstina/assembly-voting-action";
+import { PersonalGrades } from "../../voting/personal-rating-board";
+import { NativeRoomVote } from "../../voting/native-room-vote";
 import { subscribeRatingActivity } from "@/app/institucije/skupstina/local-standings";
 import { useVotingWindow } from "@/app/institucije/skupstina/use-voting-hours";
-import {
-  centralHallHash,
-  deputyCameraHref,
-  presidentsOfficeHash,
-} from "@/lib/assembly-navigation";
+import { deputyCameraHref } from "@/lib/assembly-navigation";
 import { isHallView, isOfficeView } from "./use-chamber-view";
 import {
   hallAnnouncement,
@@ -57,14 +49,14 @@ import {
 import {
   hallResultsConfigured,
   useHallVoting,
-} from "@/app/institucije/skupstina/use-hall-voting";
+} from "../../voting/use-hall-voting";
 import { SeatSearch } from "@/app/institucije/skupstina/seat-search";
 import { AssemblyRankingCards } from "@/app/institucije/skupstina/rang-lista/ranking-portrait";
 import { RatingRanking } from "@/app/institucije/skupstina/rang-lista/rating-ranking";
 import { StandingsDialog } from "@/app/institucije/skupstina/rang-lista/standings-dialog";
 import { RoomStandingsTable } from "@/app/institucije/skupstina/rang-lista/standings-table";
 import { topDeputiesMessage } from "@/app/institucije/skupstina/deputy-ranking";
-import { ratingNumber } from "@/app/institucije/skupstina/rating-client";
+import { ratingNumber } from "../../voting/rating-client";
 import { useRecordedRatingHighlights } from "@/app/institucije/skupstina/recorded-rating-highlights";
 import { voteGlowColor } from "@/app/institucije/skupstina/vote-sparks";
 import {
@@ -290,25 +282,8 @@ export function SeatView({
     !inChamber && liveRoomPoll && !hallVoting.unavailable && hallVoting.open
       ? hallPoll
       : null;
-  const [embeddedCounts, setEmbeddedCounts] = useState<{
-    pollId: string;
-    version: number;
-    counts: Record<string, number>;
-  }>();
-  const mainHallCounts =
-    embeddedCounts &&
-    mainHallPoll?.status === "open" &&
-    embeddedCounts.pollId === mainHallPoll.id &&
-    embeddedCounts.version === mainHallPoll.resultsVersion
-      ? embeddedCounts.counts
-      : mainHallVoting.voteCounts;
-  const officeCounts =
-    embeddedCounts &&
-    officePoll?.status === "open" &&
-    embeddedCounts.pollId === officePoll.id &&
-    embeddedCounts.version === officePoll.resultsVersion
-      ? embeddedCounts.counts
-      : officeVoting.voteCounts;
+  const mainHallCounts = mainHallVoting.voteCounts;
+  const officeCounts = officeVoting.voteCounts;
   const hallDescription =
     hallPoll?.status === "paused"
       ? hallPausedAnnouncement
@@ -417,7 +392,11 @@ export function SeatView({
   const [state, setState] = useState<"loading" | "ready" | "unavailable">(
     "loading",
   );
-  const [rankingOpen, setRankingOpen] = useState(false);
+  const [rankingOpen, setRankingOpen] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("view") === "rankings",
+  );
   const hallRanking = !inChamber ? rankHallCandidates(hallResults) : [];
   const hallRankingMessage = hallVoting.unavailable
     ? "Табела није доступна."
@@ -1086,57 +1065,22 @@ export function SeatView({
           <div ref={setRoomOverlay} className="assembly-hall-turnstile" />
         )}
         <div ref={hallVoteMarker} className="assembly-hall-vote-marker" hidden>
-          {activeRoomPoll &&
-            (process.env.NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN ? (
-              <RoomVoteAction
-                room={inOffice ? "office" : "hall"}
-                key={activeRoomPoll.id}
-                pollId={activeRoomPoll.id}
-                overlay={roomOverlay}
-                selection={() => engine.current?.hallSelection()}
-                highlight={(id) => engine.current?.highlightHallVote(id)}
-                onOptimistic={(id) =>
-                  engine.current?.showHallVote(id, activeRoomPoll.id)
-                }
-                onRollback={(id) =>
-                  engine.current?.rollbackHallVote(activeRoomPoll.id, id)
-                }
-                onCounts={(version, counts) => {
-                  setEmbeddedCounts((previous) => {
-                    if (version === undefined || !counts)
-                      return previous?.pollId === activeRoomPoll.id
-                        ? undefined
-                        : previous;
-                    if (
-                      previous?.pollId === activeRoomPoll.id &&
-                      previous.version === version &&
-                      Object.keys(previous.counts).length ===
-                        Object.keys(counts).length &&
-                      Object.entries(counts).every(
-                        ([id, count]) => previous.counts[id] === count,
-                      )
-                    )
-                      return previous;
-                    return { pollId: activeRoomPoll.id, version, counts };
-                  });
-                }}
-              />
-            ) : (
-              <AssemblyVotingAction
-                className="w-full whitespace-normal"
-                target={{ view: inOffice ? "office" : "hall" }}
-                getTarget={() => ({
-                  view: inOffice ? "office" : "hall",
-                  candidate: engine.current?.hallSelection(),
-                })}
-                fallback={liveAssemblyHref(
-                  inOffice ? presidentsOfficeHash : centralHallHash,
-                )}
-                label={inOffice ? "Кабинет председника" : "Централни хол"}
-              >
-                Гласај
-              </AssemblyVotingAction>
-            ))}
+          {activeRoomPoll && (
+            <NativeRoomVote
+              key={activeRoomPoll.id}
+              voting={hallVoting}
+              overlay={roomOverlay}
+              selection={() => engine.current?.hallSelection()}
+              onOptimistic={(id) => {
+                engine.current?.highlightHallVote(id);
+                engine.current?.showHallVote(id, activeRoomPoll.id);
+              }}
+              onRollback={(id) => {
+                engine.current?.highlightHallVote(id);
+                engine.current?.rollbackHallVote(activeRoomPoll.id, id);
+              }}
+            />
+          )}
         </div>
         <div ref={doorwayMarker} className="assembly-doorway-marker" hidden>
           <Button

@@ -1,31 +1,25 @@
 "use client";
 
-import { ClipboardList, Share2 } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { Member } from "@/app/institucije/skupstina/member-map";
+import { RankedStandingsTable } from "@/app/institucije/skupstina/rang-lista/standings-table";
+import { useVotingWindow } from "@/app/institucije/skupstina/use-voting-hours";
 import { Button } from "@/components/ui/button";
-import { assemblyViewOnly, liveAssemblyHref } from "@/lib/assembly-site";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { deputyCameraHref } from "@/lib/assembly-navigation";
+import { Share2 } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   singleUseRatingScores,
   type RatingBoard,
-} from "../../../../convex/ratingContract";
+} from "../../../convex/ratingContract";
+import { voterCredentialStore } from "../app/skupstina/voter-identity";
 import { guestCredentialKey, readCredential } from "./guest-credential";
-import type { Member } from "./member-map";
+import "./personal-rating-board.css";
 import {
   openRatingBoardChannel,
   ratingConfiguration,
   ratingRequest,
 } from "./rating-client";
-import { useVotingWindow } from "./use-voting-hours";
-import { deputyCameraHref } from "@/lib/assembly-navigation";
-import { StandingsDialog } from "./rang-lista/standings-dialog";
-import { RankedStandingsTable } from "./rang-lista/standings-table";
 import { shareRatingBoard } from "./share-rating-board";
-import {
-  AssemblyVotingAction,
-  EmbeddedPersonalGrades,
-} from "./assembly-voting-action";
-import "./personal-rating-board.css";
 
 const scores = [...singleUseRatingScores].reverse();
 const emptyGrades: RatingBoard["grades"] = [];
@@ -58,14 +52,15 @@ function useRatingBoard(endpoint: URL | undefined) {
 
     async function refresh() {
       request?.abort();
-      const credential = readCredential();
-      if (!credential) {
-        window.clearTimeout(expiry);
-        show({ grades: emptyGrades, checked: true });
-        return;
-      }
       const controller = new AbortController();
       request = controller;
+      const credential = await voterCredentialStore.get().catch(() => null);
+      if (controller.signal.aborted) return;
+      if (!credential) {
+        window.clearTimeout(expiry);
+        show({ grades: emptyGrades, checked: false, failed: true });
+        return;
+      }
       const board = await ratingRequest(
         ratingEndpoint,
         { operation: "board", credential },
@@ -248,7 +243,6 @@ export function PersonalGrades({
   renderName?: RenderMemberName;
   previewGrades?: RatingBoard["grades"];
 }) {
-  if (assemblyViewOnly) return <EmbeddedPersonalGrades />;
   return (
     <div
       className="assembly-ranking-content assembly-board-dialog"
@@ -265,42 +259,5 @@ export function PersonalGrades({
         previewGrades={previewGrades}
       />
     </div>
-  );
-}
-export function PersonalRatingBoard({ members }: { members: BoardMember[] }) {
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  if (assemblyViewOnly)
-    return (
-      <AssemblyVotingAction
-        target={{ view: "personal" }}
-        fallback={liveAssemblyHref("#mapa-poslanika")}
-        label="Моје оцене"
-        size="sm"
-      >
-        <ClipboardList aria-hidden="true" />
-        <span>Моје оцене</span>
-      </AssemblyVotingAction>
-    );
-  if (!ratingConfiguration) return null;
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        ref={trigger}
-        render={<Button size="sm" variant="outline" />}
-      >
-        <ClipboardList aria-hidden="true" />
-        <span>Моје оцене</span>
-      </DialogTrigger>
-      <StandingsDialog
-        title="Моје оцене"
-        initialFocus="content"
-        finalFocus={() => trigger.current}
-      >
-        {open && (
-          <PersonalGrades members={members} onVisit={() => setOpen(false)} />
-        )}
-      </StandingsDialog>
-    </Dialog>
   );
 }

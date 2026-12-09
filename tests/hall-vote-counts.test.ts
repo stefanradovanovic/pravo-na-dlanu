@@ -4,7 +4,7 @@ import type { HallPoll } from "../convex/hallPollContract";
 import {
   rememberHallVote,
   visibleHallVoteCounts,
-} from "../src/app/institucije/skupstina/hall-vote-counts";
+} from "../apps/3d/voting/hall-vote-counts";
 
 const poll: HallPoll = {
   id: "poll",

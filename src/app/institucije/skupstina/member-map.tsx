@@ -1,7 +1,8 @@
 "use client";
 
 import { Box, DoorOpen, Minus, Plus, RotateCcw, UserRound } from "lucide-react";
-import Link from "next/link";
+
+import { Button, buttonVariants } from "@/components/ui/button";
 import { presidingIds, speakerId } from "@/lib/assembly-presidium";
 import { assemblyModelHref, assemblyPath } from "@/lib/assembly-site";
 import {
@@ -13,14 +14,15 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { CardRatings } from "./card-ratings";
-import { MemberRating } from "./member-rating";
-import { PersonalRatingBoard } from "./personal-rating-board";
-import { DeputyCardArt } from "./deputy-card-art";
-import type { DeputyCard } from "./deputy-card";
-import { assemblyRoomFromHash, centralHallHash, modelDeputyCameraHref, seatHashPrefix } from "@/lib/assembly-navigation";
+
+import {
+  assemblyRoomFromHash,
+  centralHallHash,
+  modelDeputyCameraHref,
+  seatHashPrefix,
+} from "@/lib/assembly-navigation";
 import type { ChamberSeat } from "./chamber-scene";
+import type { DeputyCard } from "./deputy-card";
 import "./member-map.css";
 
 export type Member = {
@@ -316,9 +318,12 @@ function chamberAddress(position: SeatPosition) {
 }
 
 function seatHash(seat: ChamberSeat | { bench: number }) {
-  return seatHashPrefix + ("bench" in seat
-    ? "sto-" + (seat.bench + 6)
-    : [seat.sector + 1, seat.row + 1, seat.index + 1].join("-"));
+  return (
+    seatHashPrefix +
+    ("bench" in seat
+      ? "sto-" + (seat.bench + 6)
+      : [seat.sector + 1, seat.row + 1, seat.index + 1].join("-"))
+  );
 }
 
 // Resolve only seats present in the same layout that produced the bookmark.
@@ -418,29 +423,6 @@ function MemberPortrait({ member }: { member: Member }) {
   );
 }
 
-function MemberCard({
-  card,
-  onVisit,
-}: {
-  card: DeputyCard;
-  onVisit?: () => void;
-}) {
-  const portrait = <DeputyCardArt card={card} />;
-  const className = "member-map-portrait member-map-trading-card";
-  return onVisit ? (
-    <button
-      type="button"
-      className={className}
-      aria-label={`Поглед са седишта: ${card.name}`}
-      onClick={onVisit}
-    >
-      {portrait}
-    </button>
-  ) : (
-    <div className={className}>{portrait}</div>
-  );
-}
-
 function placedDeputies(
   areas: ReturnType<typeof placeMembers>,
   groups: Groups,
@@ -500,7 +482,6 @@ export function AssemblyModelLink({
 export function MemberMap({
   members,
   groups,
-  term,
   visible,
   selectedId,
   onSelect,
@@ -607,10 +588,6 @@ export function MemberMap({
   }, [onSelect]);
 
   const areas = useMemo(() => placeMembers(members), [members]);
-  const occupants = useMemo(
-    () => placedDeputies(areas, groups),
-    [areas, groups],
-  );
   useEffect(() => {
     if (!enableSeatView || window.location.pathname !== assemblyPath) return;
     function forwardBookmark() {
@@ -652,9 +629,7 @@ export function MemberMap({
   const hovered = visible.find((member) => member.id === hoveredId);
   const profileMember = hovered || selected;
   const previewing = Boolean(hovered && hovered.id !== selected?.id);
-  const profileCard =
-    (enableSeatView || previewing) &&
-    occupants.find((card) => card.id === profileMember?.id);
+
   const assignedSeats = useMemo(
     () =>
       new Set(
@@ -728,7 +703,11 @@ export function MemberMap({
           checked={selected?.id === member.id}
           onChange={() => onSelect(member.id)}
           aria-describedby={address ? "seat-note" : undefined}
-          onClick={address ? () => window.location.assign(modelDeputyCameraHref(member.id)) : undefined}
+          onClick={
+            address
+              ? () => window.location.assign(modelDeputyCameraHref(member.id))
+              : undefined
+          }
           onKeyDown={
             address
               ? (event) => {
@@ -857,15 +836,7 @@ export function MemberMap({
               data-hover-preview={previewing || undefined}
               aria-labelledby="member-map-profile-name"
             >
-              {profileCard ? (
-                <MemberCard
-                  key={profileMember.id}
-                  card={profileCard}
-                  onVisit={previewing || !enableSeatView ? undefined : () => window.location.assign(modelDeputyCameraHref(profileCard.id))}
-                />
-              ) : (
-                <MemberPortrait key={profileMember.id} member={profileMember} />
-              )}
+              <MemberPortrait key={profileMember.id} member={profileMember} />
               <div className="member-map-profile-copy">
                 <strong id="member-map-profile-name">
                   {profileMember.name}
@@ -877,13 +848,6 @@ export function MemberMap({
                     .join(" · ")}
                 </p>
               </div>
-              {!previewing && (
-                <MemberRating
-                  key={`${term}:${profileMember.id}`}
-                  member={profileMember}
-                  term={term}
-                />
-              )}
             </section>
           )}
         </div>
@@ -950,7 +914,7 @@ export function MemberMap({
   );
 
   return (
-    <CardRatings term={term} members={members}>
+    <>
       <section
         className="member-map"
         aria-labelledby="mapa-sastava"
@@ -993,23 +957,12 @@ export function MemberMap({
                   <DoorOpen aria-hidden="true" /> Централни хол
                 </a>
               )}
-              <Link
-                className={buttonVariants({
-                  variant: "outline",
-                  size: "sm",
-                  className: "assembly-rating-action",
-                })}
-                href={assemblyPath + "/rang-lista"}
-              >
-                Табела
-              </Link>
-              {enableSeatView && <PersonalRatingBoard members={members} />}
             </div>
             {controls}
           </div>
         </div>
         {mapBody}
       </section>
-    </CardRatings>
+    </>
   );
 }
