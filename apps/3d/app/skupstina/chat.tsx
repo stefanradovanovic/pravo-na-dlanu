@@ -11,7 +11,6 @@ import {
   Eye,
   EyeOff,
   MessageCircle,
-  X,
   Send,
   ShieldCheck,
   Smile,
@@ -54,6 +53,9 @@ type Limit = {
   kind: "ban" | "mute";
 };
 const mobileChat = "(max-width: 700px)";
+const rulesDuration = 5_000;
+const rulesStorageKey = "assembly-chat-rules-seen";
+let rulesSeen = false;
 const moderatorName = "Админ";
 function messageAuthor(message: Message) {
   return message.admin ? moderatorName : message.name;
@@ -71,6 +73,37 @@ function host() {
     ? "http://127.0.0.1:8787"
     : "https://pravonadlanu.com";
 }
+
+function ChatRules() {
+  const [visible, setVisible] = useState(() => {
+    if (rulesSeen) return false;
+    try {
+      return localStorage.getItem(rulesStorageKey) === null;
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    if (!visible) return;
+    rulesSeen = true;
+    try {
+      localStorage.setItem(rulesStorageKey, "1");
+    } catch {
+      // Keep the in-memory flag when the browser blocks storage.
+    }
+    const timer = window.setTimeout(() => setVisible(false), rulesDuration);
+    return () => window.clearTimeout(timer);
+  }, [visible]);
+
+  return visible ? (
+    <p className="chat-rules">
+      <Pin size={14} aria-hidden="true" />
+      Поштујте друге учеснике. Без псовки, увреда и узнемиравања.
+    </p>
+  ) : null;
+}
+
 export function AssemblyChat({
   navbar,
   artwork,
@@ -86,7 +119,7 @@ export function AssemblyChat({
   const overlay = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const messageInput = useRef<HTMLTextAreaElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
   const messageInputId = useId();
   const logId = useId();
   const moderatorButton = useRef<HTMLButtonElement>(null);
@@ -95,9 +128,14 @@ export function AssemblyChat({
     log = useRef<HTMLDivElement>(null),
     launcher = useRef<HTMLButtonElement>(null),
     follow = useRef(true);
-  const [open, setOpen] = useState(false),
+  const [open, setOpen] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      !window.matchMedia(`${mobileChat}, (pointer: coarse)`).matches,
+  );
+  const [composing, setComposing] = useState(false),
     [menu, setMenu] = useState(false);
-  const [hiddenByEye, setHiddenByEye] = useState(false);
+  const [hiddenByEye, setHiddenByEye] = useState(!open);
   const [hiddenForZoom, setHiddenForZoom] = useState(cardExpanded);
   const [lastCardExpanded, setLastCardExpanded] = useState(cardExpanded);
   const messagesHidden = hiddenByEye || hiddenForZoom;
@@ -126,15 +164,29 @@ export function AssemblyChat({
     setLastCardExpanded(cardExpanded);
     setHiddenForZoom(cardExpanded);
   }
-  const close = useCallback((restoreFocus = true) => {
-    setOpen(false);
-    setMenu(false);
+  const closeComposer = useCallback((restoreFocus = true) => {
+    const focusInChat = overlay.current?.contains(document.activeElement);
+    setComposing(false);
     setNicknameDraft(null);
-    setRestoreDraft(null);
     setEmojiOpen(false);
-    select(null);
-    if (restoreFocus) requestAnimationFrame(() => launcher.current?.focus());
+    if (restoreFocus && focusInChat)
+      header.current?.focus({ preventScroll: true });
   }, []);
+  const close = useCallback(
+    (restoreFocus = true) => {
+      closeComposer(false);
+      setOpen(false);
+      setHiddenByEye(true);
+      setMenu(false);
+      setRestoreDraft(null);
+      select(null);
+      if (restoreFocus)
+        requestAnimationFrame(() =>
+          launcher.current?.focus({ preventScroll: true }),
+        );
+    },
+    [closeComposer],
+  );
   useEffect(() => {
     const root = overlay.current;
     const nav = navbar.current;
@@ -181,28 +233,13 @@ export function AssemblyChat({
   useEffect(() => {
     if (!open) return;
     const mobile = window.matchMedia(mobileChat);
-    const moderationAction = log.current?.querySelector<HTMLButtonElement>(
-      ".chat-message-actions button",
-    );
-    if (moderationAction) moderationAction.focus({ preventScroll: true });
-    else if (mobile.matches)
-      closeButton.current?.focus({ preventScroll: true });
-    else messageInput.current?.focus();
     const chat = overlay.current;
     const composerPanel = panel.current;
-    const room = chat?.closest("[data-seat-view]");
-    function dismissOutside(event: Event) {
-      const target = event.target;
-      if (
-        target instanceof Element &&
-        !target.closest(
-          ".chat-surface, .chat-launch-actions, .chat-log article, .chat-rules, .chat-emoji-picker",
-        )
-      ) {
-        close(chat?.contains(target) ?? false);
-      }
+    function dismissOutside(event: MouseEvent) {
+      if (event.target instanceof Node && !chat?.contains(event.target))
+        close(false);
     }
-    room?.addEventListener("click", dismissOutside, true);
+    document.addEventListener("click", dismissOutside, true);
     const viewport = window.visualViewport;
     const fit = () => {
       const bottom = chat?.getBoundingClientRect().bottom;
@@ -219,7 +256,7 @@ export function AssemblyChat({
     viewport?.addEventListener("resize", fit);
     viewport?.addEventListener("scroll", fit);
     return () => {
-      room?.removeEventListener("click", dismissOutside, true);
+      document.removeEventListener("click", dismissOutside, true);
       viewport?.removeEventListener("resize", fit);
       viewport?.removeEventListener("scroll", fit);
       composerPanel?.style.removeProperty("--chat-keyboard-inset");
@@ -286,7 +323,9 @@ export function AssemblyChat({
           follow.current = true;
           setHiddenForZoom(false);
           warn("");
-          close();
+          setMenu(false);
+          setRestoreDraft(null);
+          closeComposer();
         }
         if (p.sent) {
           if (typeof p.customName === "string") {
@@ -296,7 +335,7 @@ export function AssemblyChat({
           }
           draft("");
           warn("");
-          close();
+          closeComposer();
         }
       };
       ws.onclose = (e) => {
@@ -324,7 +363,7 @@ export function AssemblyChat({
       clearTimeout(timer);
       socket.current?.close();
     };
-  }, [retry, close]);
+  }, [retry, closeComposer]);
   useEffect(() => {
     if (log.current && follow.current)
       log.current.scrollTop = log.current.scrollHeight;
@@ -406,6 +445,7 @@ export function AssemblyChat({
           else if (target) select(null);
           else if (menu) finishModeratorOptions();
           else if (nicknameDraft !== null) finishNicknameEdit();
+          else if (composing) closeComposer();
           else close();
         }
       }}
@@ -526,15 +566,10 @@ export function AssemblyChat({
             ))}
           </div>
         )}
-        {open && online && enabled && !menu && (
-          <p className="chat-rules">
-            <Pin size={14} aria-hidden="true" />
-            Поштујте друге учеснике. Без псовки, увреда и узнемиравања.
-          </p>
-        )}
+        {open && online && enabled && !menu && <ChatRules />}
         {open && (
           <div className="chat-surface">
-            <header>
+            <header ref={header} tabIndex={-1}>
               <small
                 className="chat-presence"
                 role={online && !enabled ? "status" : undefined}
@@ -548,18 +583,6 @@ export function AssemblyChat({
                   "Веза није успостављена"
                 )}
               </small>
-              <div className="chat-header-actions">
-                <Button
-                  ref={closeButton}
-                  className="assembly-panel-action"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Затвори поље за поруку"
-                  onClick={() => close()}
-                >
-                  <X aria-hidden="true" />
-                </Button>
-              </div>
             </header>
             <div className="chat-controls">
               {menu && admin && restoreDraft !== null ? (
@@ -714,6 +737,7 @@ export function AssemblyChat({
                     >
                       <div
                         className="chat-message-field"
+                        data-composing={composing || undefined}
                         data-emoji-open={emojiOpen || undefined}
                       >
                         <Textarea
@@ -731,6 +755,7 @@ export function AssemblyChat({
                           maxLength={assemblyChatMessageMaxLength}
                           required
                           value={body}
+                          onFocus={() => setComposing(true)}
                           onValueChange={draft}
                           onKeyDown={(event) => {
                             if (
@@ -747,6 +772,7 @@ export function AssemblyChat({
                         <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
                           <PopoverTrigger
                             aria-label="Изабери емоџи"
+                            hidden={!composing}
                             render={
                               <Button
                                 className="assembly-panel-action chat-emoji-trigger"
@@ -772,7 +798,7 @@ export function AssemblyChat({
                           </PopoverContent>
                         </Popover>
                       </div>
-                      <div className="chat-compose-footer">
+                      <div className="chat-compose-footer" hidden={!composing}>
                         {admin ? (
                           <Button
                             ref={moderatorButton}
@@ -855,6 +881,9 @@ export function AssemblyChat({
               onClick={() => {
                 showMessages();
                 setOpen(true);
+                requestAnimationFrame(() =>
+                  header.current?.focus({ preventScroll: true }),
+                );
               }}
             >
               <MessageCircle fill="currentColor" aria-hidden="true" />

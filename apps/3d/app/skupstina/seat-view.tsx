@@ -326,19 +326,15 @@ export function SeatView({
     votingEndsAt !== undefined ? "Гласање за посланике је у току" : undefined;
   const hallAnnouncementText = hallOpen ? "гласање за премијера је у току" : "";
   const officeAnnouncementText = officeOpen ? "гласање је у току" : "";
-  const checkingHall =
-    liveHall &&
-    mainHallVoting.poll === undefined &&
-    !mainHallVoting.unavailable;
-
   const sessionResults = useChamberSessionResults(
     term,
     assemblyVotingPaused ? null : voting,
-    checkingHall ? null : hallOpen,
     canvas,
   );
+  const canShowSessionResults =
+    !welcomeNotice && (!fromDoor || sessionResults.timedResults);
   const showSessionResults =
-    inChamber && !fromDoor && !welcomeNotice && sessionResults.visible;
+    inChamber && canShowSessionResults && sessionResults.visible;
   const assemblyFinished = !assemblyVotingPaused && voting?.finished;
   const assemblyNotice = assemblyVotingPaused
     ? ""
@@ -1145,18 +1141,11 @@ export function SeatView({
         )}
         {inChamber && !assemblyVotingPaused && (
           <>
-            {!fromDoor && !welcomeNotice && (
+            {canShowSessionResults && (
               <>
                 <ChamberVotingNotice
                   session={sessionResults}
                   returnFocus={canvas}
-                  onEnterHall={() => {
-                    if (walking) pauseWalking();
-                    onEnterHall("portal");
-                    requestAnimationFrame(() =>
-                      canvas.current?.focus({ preventScroll: true }),
-                    );
-                  }}
                 />
                 <ChamberSessionResults
                   members={members}
