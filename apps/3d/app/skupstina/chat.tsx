@@ -455,7 +455,6 @@ export function AssemblyChat({
   return (
     <section
       className="room-chat"
-      data-card-expanded={cardExpanded || undefined}
       data-disabled={online && !enabled ? "" : undefined}
       ref={overlay}
       aria-label="Разговор"
@@ -877,6 +876,7 @@ export function AssemblyChat({
           <div className="chat-launch-actions">
             {visible.length > 0 && (
               <Button
+                className="chat-message-visibility"
                 size="icon"
                 aria-label={messagesHidden ? "Прикажи поруке" : "Сакриј поруке"}
                 aria-controls={logId}
