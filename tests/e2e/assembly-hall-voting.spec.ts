@@ -4,7 +4,7 @@ import {
   officeCandidatePresets,
   type HallPoll,
 } from "../../convex/hallPollContract";
-import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week";
+import { assemblyVotingWeek, votingDay } from "../../src/lib/assembly-voting-week";
 
 test.skip(
   process.env.HALL_POLL_FIXTURE !== "1",
@@ -175,7 +175,7 @@ test("doorway displays follow each vote and office cards load before entry", asy
   await expect(office.getByRole("button", { name: "Гласај", exact: true })).toBeInViewport();
 });
 
-test("the Assembly replaces its final results with a shortcut to the open hall poll after ten minutes", async ({
+test("weekly results expire after ten minutes while the hall poll stays open", async ({
   page,
 }, testInfo) => {
   const assembly = "/institucije/skupstina";
@@ -273,6 +273,10 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
         nextAt: null,
         profiles: [],
         totals: [assemblyResult],
+        daily: {
+          ...votingDay(close),
+          totals: [{ ...assemblyResult, count: 2, sum: 15, warnings: 0 }],
+        },
         votingWindow: {
           startsAt: Date.UTC(2026, 11, 10, 8),
           endsAt: close,
@@ -397,30 +401,17 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   const openNotice =
     /Гласање за посланике је затворено · Гласајте за премијера\/премијерку у главном холу\.$/;
   const finishedNotice = /Гласање је завршено\.$/;
-  await expect(finalResults.getByRole("table")).toContainText(deputy.name);
+  await expect(
+    finalResults.getByRole("row").filter({ hasText: deputy.name }).getByRole("cell"),
+  ).toHaveText(["1", "85", "87", "2", "7,25"]);
   await expect(hallNotice).toHaveCount(0);
   await expect(scene).toHaveAccessibleDescription(openNotice);
 
   const time = await page.evaluate(() => Date.now());
   await page.clock.fastForward(close + 601_000 - time);
   await expect(finalResults).toHaveCount(0);
-  await expect(hallNotice).toHaveAccessibleDescription(
-    "Гласање за посланике у великој сали је завршено. За премијера/премијерку можете гласати у главном холу.",
-  );
-  if (page.viewportSize()!.width >= 768)
-    await expect(hallNotice).toHaveCSS("width", "416px");
-  await expect(hallNotice.getByRole("table")).toHaveCount(0);
-  await hallNotice.screenshot({ path: testInfo.outputPath("hall-notice.png") });
-  publish!({ ...poll, revision: 2, status: "paused", nextRefreshAt: null });
   await expect(hallNotice).toHaveCount(0);
-  await expect(finalResults).toHaveCount(0);
-  publish!({ ...poll, revision: 3 });
-  await expect(hallNotice).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(hallNotice).toHaveCount(0);
-
   await expect(scene).toHaveAccessibleDescription(openNotice);
-  await expect(scene).toBeFocused();
   await scene.screenshot({
     path: testInfo.outputPath("assembly-voting-display.png"),
   });
@@ -461,14 +452,10 @@ test("the Assembly replaces its final results with a shortcut to the open hall p
   await expect(page).toHaveURL(/#sala-3d$/);
   await expect(chamber.getByRole("region", { name: deputy.name, exact: true })).toBeVisible();
 
-  await page.reload();
-  await hallNotice
-    .getByRole("button", { name: "Пређи у главни хол" })
-    .press("Enter");
+  await page.goto(`${assembly}?lcd=static#centralni-hol`);
   await expect(page).toHaveURL(/#centralni-hol$/);
   await expect(cards.getByText("Бојан · Гласова: 5")).toBeAttached();
   const hallScene = hall.locator(".assembly-seat-scene");
-  await expect(hallScene).toBeFocused();
   await expect(hallNotice).toHaveCount(0);
   publish!({ ...poll, revision: 2, status: "paused", nextRefreshAt: null });
   await expect(hallScene).toHaveAccessibleDescription(

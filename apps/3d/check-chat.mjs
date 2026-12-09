@@ -9,6 +9,11 @@ async function isolateChat(page) {
   );
   await page.routeWebSocket("**/api/assembly-live", () => {});
 }
+const messageField = (page) =>
+  page.getByRole("textbox", { name: "Порука", exact: true });
+const sendButton = (page) =>
+  page.getByRole("button", { name: "Пошаљи", exact: true });
+const closeChat = (page) => page.locator(".chat-surface > header").press("Escape");
 try {
   const guest = await browser.newPage({
       deviceScaleFactor: 0.5,
@@ -26,6 +31,9 @@ try {
   const launcher = admin.getByLabel("Отвори разговор");
   const card = admin.locator(".assembly-seat-deputy");
   await card.waitFor();
+  await messageField(admin).waitFor();
+  assert.equal(await sendButton(admin).isVisible(), false);
+  await closeChat(admin);
   const launcherBox = await launcher.boundingBox();
   const cardArtwork = await card
     .locator(".assembly-seat-portrait")
@@ -44,13 +52,14 @@ try {
       .evaluate((element) => getComputedStyle(element).clipPath),
     "none",
   );
+  await launcher.click();
   const moderatorContext = await browser.newContext({ deviceScaleFactor: 0.5 });
   const moderator = await moderatorContext.newPage();
   await isolateChat(moderator);
   await moderator.goto("http://127.0.0.1:3000/skupstina", {
     waitUntil: "domcontentloaded",
   });
-  await moderator.getByLabel("Отвори разговор").click();
+  await messageField(moderator).waitFor();
   await moderator.getByText("Уживо", { exact: true }).waitFor();
   assert.equal(await moderator.getByLabel("Подешавања разговора").count(), 0);
   const dashboard = await moderatorContext.newPage();
@@ -61,9 +70,11 @@ try {
   const startChat = dashboard.getByRole("button", { name: "Покрени разговор" });
   await stopChat.click();
   try {
+    assert.equal(await guest.locator(".chat-surface").count(), 0);
     await guest.getByLabel("Отвори разговор").click();
     await guest.getByText("Разговор је заустављен.").waitFor();
-    await guest.getByLabel("Порука", { exact: true }).fill("Проба");
+    assert.equal(await sendButton(guest).isVisible(), false);
+    await messageField(guest).fill("Проба");
     assert.ok(await guest.getByRole("button", { name: "Пошаљи" }).isDisabled());
   } finally {
     await startChat.click();
@@ -77,12 +88,14 @@ try {
     403,
   );
   const mobileToggle = guest.locator(".chat-launch");
-  const mobileClose = guest.getByRole("button", { name: "Затвори поље за поруку" });
+  const mobileMessage = messageField(guest);
   const mobileSurface = guest.locator(".chat-surface");
-  await mobileClose.waitFor();
+  await mobileMessage.waitFor();
   assert.equal(await mobileToggle.count(), 0);
   const openSurfaceBounds = await mobileSurface.boundingBox();
-  await mobileClose.click();
+  await mobileMessage.press("Escape");
+  await sendButton(guest).waitFor({ state: "hidden" });
+  await closeChat(guest);
   await mobileToggle.waitFor();
   await guest.mouse.move(8, 300);
   assert.match(await mobileToggle.getAttribute("class"), /ui-button-primary/);
@@ -98,9 +111,12 @@ try {
   await guest.mouse.click(8, 300);
   await guest.getByRole("button", { name: "Отвори разговор" }).waitFor();
   await mobileToggle.click();
+  assert.equal((await mobileMessage.boundingBox()).height, 44);
+  await mobileMessage.click();
   const nameInput = guest.getByRole("textbox", { name: "Надимак" });
   const editNickname = (page) =>
     page.getByRole("button", { name: "Надимак", exact: true });
+  assert.equal((await editNickname(guest).boundingBox()).height, 36);
   assert.equal(await nameInput.count(), 0);
   await editNickname(guest).click();
   await guest.waitForFunction(() =>
@@ -119,9 +135,10 @@ try {
     await guest.getByRole("textbox", { name: "Порука" }).inputValue(),
     "Проба",
   );
-  const mobileMessage = guest.getByRole("textbox", { name: "Порука" });
+  await mobileMessage.blur();
   const mobileHeight = (await mobileMessage.boundingBox()).height;
   await mobileMessage.focus();
+  assert.ok((await mobileMessage.boundingBox()).height > mobileHeight);
   await mobileMessage.blur();
   assert.equal((await mobileMessage.boundingBox()).height, mobileHeight);
   const firstLine = "Проба " + Date.now();
@@ -158,7 +175,7 @@ try {
   await mobileMessage.press("Enter");
   const received = admin.getByText(body, { exact: true });
   await received.waitFor();
-  await mobileMessage.waitFor({ state: "detached" });
+  await sendButton(guest).waitFor({ state: "hidden" });
   const mobilePost = guest.getByText(body, { exact: true });
   await mobilePost.waitFor();
   const mobileBubbleWidth = (await mobilePost.boundingBox()).width;
@@ -166,6 +183,8 @@ try {
   const showMessages = guest.getByRole("button", { name: "Прикажи поруке" });
   const zoomIn = guest.getByRole("button", { name: /Увећај картицу/ });
   const zoomOut = guest.getByRole("button", { name: /Смањи картицу/ });
+  await closeChat(guest);
+  await showMessages.click();
   await zoomIn.click();
   await mobilePost.waitFor({ state: "hidden" });
   await zoomOut.click();
@@ -181,6 +200,7 @@ try {
   await mobilePost.waitFor();
   await hideMessages.click();
   await guest.getByRole("button", { name: "Отвори разговор" }).click();
+  await mobileMessage.click();
   await mobileMessage.waitFor();
   await mobilePost.waitFor();
   assert.equal(await hideMessages.count(), 0);
@@ -194,11 +214,7 @@ try {
     await startChat.click();
   }
   await received.waitFor();
-  await guest
-    .getByText("Поштујте друге учеснике. Без псовки, увреда и узнемиравања.", {
-      exact: true,
-    })
-    .waitFor();
+  await guest.getByText("Уживо", { exact: true }).waitFor();
   assert.equal(
     await admin
       .locator("article[data-own]")
@@ -206,7 +222,7 @@ try {
       .count(),
     0,
   );
-  assert.equal(await admin.getByLabel("Порука", { exact: true }).count(), 0);
+  assert.equal(await sendButton(admin).isVisible(), false);
   const top = await admin
     .locator(".chat-panel")
     .evaluate((el) => el.getBoundingClientRect().top);
@@ -219,7 +235,7 @@ try {
     await guest.getByRole("textbox", { name: "Порука" }).inputValue(),
     "",
   );
-  assert.ok(await mobileClose.isVisible());
+  assert.ok(await mobileMessage.isVisible());
   await guest
     .locator("article[data-own]")
     .filter({ hasText: body.replace("\n", " ") })
@@ -255,16 +271,14 @@ try {
   );
   assert.ok(secondSend.nextSendAt > Date.now());
   assert.equal(secondSend.sent, undefined);
-  await admin.getByLabel("Отвори разговор").click();
   assert.equal(await admin.getByLabel("Подешавања разговора").count(), 0);
-  const closeChat = admin.getByRole("button", {
-    name: "Затвори поље за поруку",
-  });
-  assert.match(await closeChat.getAttribute("class"), /assembly-panel-action/);
   assert.equal(
-    await closeChat.evaluate((el) => el.getBoundingClientRect().width),
-    28,
+    await admin.getByRole("button", { name: /Затвори (разговор|поље за поруку)/ }).count(),
+    0,
   );
+  const adminMessage = messageField(admin);
+  assert.equal((await adminMessage.boundingBox()).height, 44);
+  await adminMessage.focus();
   await admin.waitForFunction(
     () =>
       document.querySelector(".chat-compose textarea")?.getBoundingClientRect()
@@ -289,7 +303,6 @@ try {
   assert.ok(composer.send.top >= composer.textarea.bottom);
   assert.equal(composer.send.right, composer.textarea.right);
   assert.equal(composer.nickname.width, composer.send.width);
-  const adminMessage = admin.getByRole("textbox", { name: "Порука" });
   assert.ok(composer.textarea.height >= 84 && composer.textarea.height < 88);
   const inset = await adminMessage.evaluate((element) => {
     const { paddingTop, paddingLeft } = getComputedStyle(element);
@@ -332,6 +345,7 @@ try {
   await guest.getByText(customNickname, { exact: true }).waitFor();
   await moderator.bringToFront();
   await moderator.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await messageField(moderator).click();
   const adminBadge = moderator.getByText("Админ ✓", { exact: true });
   await adminBadge.waitFor();
   await moderator.getByText(/^Присутно \d+$/).waitFor();
@@ -365,8 +379,9 @@ try {
   const adminBody = "Порука модератора " + Date.now();
   await moderator.getByRole("textbox", { name: "Порука" }).fill(adminBody);
   await moderator.getByRole("button", { name: "Пошаљи" }).click();
-  await moderator.getByLabel("Отвори разговор").click();
-  const nextAdminMessage = moderator.getByRole("textbox", { name: "Порука" });
+  await sendButton(moderator).waitFor({ state: "hidden" });
+  const nextAdminMessage = messageField(moderator);
+  await nextAdminMessage.click();
   assert.equal(
     await nextAdminMessage.getAttribute("placeholder"),
     "Напиши поруку…",
@@ -394,7 +409,7 @@ try {
       Math.abs(badge.y + badge.height / 2 - author.y - author.height / 2) < 1,
     );
   }
-  await moderator.getByLabel("Отвори разговор").waitFor();
+  await sendButton(moderator).waitFor({ state: "hidden" });
   const moderatedMessage = moderator
     .locator("article")
     .filter({ hasText: body.replace("\n", " ") });
@@ -465,7 +480,6 @@ try {
   await guest.getByText("Повежи се поново").click();
   await guest.getByText(body, { exact: true }).waitFor();
 
-  await launcher.click();
   await moderator
     .getByRole("button", { name: "Радње за " + customNickname })
     .click();
@@ -489,6 +503,7 @@ try {
   await guest.getByLabel("Отвори разговор").click();
   await guest.getByText("Приступ је забрањен.").waitFor();
   const moderatorPanel = moderator.locator(".chat-panel");
+  await messageField(moderator).click();
   const composerBounds = await moderatorPanel.boundingBox();
   await moderatorSettings.click();
   const liftBan = moderator.getByRole("button", {
@@ -505,6 +520,7 @@ try {
   await guest.getByText("Повежи се поново").click();
   await guest.getByText(nextAdminBody, { exact: true }).waitFor();
   assert.equal(await guest.getByText(body, { exact: true }).count(), 0);
+  await mobileMessage.click();
   await editNickname(guest).click();
   assert.equal(await nameInput.inputValue(), name);
   await moderator.getByText("Готово", { exact: true }).click();

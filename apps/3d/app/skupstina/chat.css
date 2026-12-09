@@ -27,8 +27,7 @@
   flex-direction: column;
   justify-content: end;
 }
-.chat-panel
-  :is(header, .chat-log, .chat-controls, .chat-launch-actions, .chat-rules) {
+.chat-panel :is(.chat-surface, .chat-log, .chat-launch-actions, .chat-rules) {
   pointer-events: auto;
 }
 .assembly-seat-view-footer ~ .room-chat {
@@ -75,17 +74,8 @@
   }
 }
 .chat-panel header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--space-2);
   flex: none;
   border-radius: var(--radius) var(--radius) 0 0;
-}
-.chat-header-actions {
-  display: flex;
-  gap: var(--space-1);
-  justify-self: end;
 }
 .chat-panel .chat-presence {
   display: flex;
@@ -244,17 +234,21 @@
 .chat-compose {
   padding-block-start: var(--space-2);
 }
+.chat-compose:has(.chat-message-field) {
+  padding-block-start: var(--space-1);
+}
 .chat-compose .ui-input:focus-visible {
   outline-width: 1px;
   outline-offset: -1px;
 }
-.chat-compose-footer {
+.chat-compose-footer:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: var(--space-2);
 }
 .chat-compose-footer > .ui-button {
+  min-block-size: calc(var(--control-height) - 2 * var(--space-1));
   padding-inline: var(--space-1);
 }
 .chat-admin-badge {
@@ -278,7 +272,6 @@
   display: block;
   resize: none;
   padding: var(--space-2);
-  padding-inline-end: calc(var(--control-height) + var(--space-2));
   /* The text line already leaves space above the letters. */
   padding-block-start: var(--space-1);
   /* Keep the header and actions in view as the field grows. */
@@ -291,10 +284,23 @@
     max(var(--control-height), calc(100cqh - 3 * var(--control-height)))
   );
 }
+.chat-message-field[data-composing] > textarea {
+  padding-inline-end: calc(var(--control-height) + var(--space-2));
+}
+.chat-message-field:not([data-emoji-open]) > textarea:not(:focus) {
+  min-block-size: var(--control-height);
+  max-block-size: var(--control-height);
+  padding-block: var(--space-2);
+}
 .chat-emoji-trigger {
   position: absolute;
   inset-inline-end: var(--space-1);
   inset-block-end: var(--space-1);
+}
+.chat-message-field:not([data-emoji-open]):has(> textarea:not(:focus))
+  .chat-emoji-trigger {
+  inset-block-end: 50%;
+  translate: 0 50%;
 }
 .chat-emoji-picker {
   --chat-emoji-row: calc(var(--control-height) - var(--space-2));
@@ -338,6 +344,15 @@
   font-size: var(--text-reading);
 }
 @media (pointer: coarse) {
+  .chat-compose-footer > .ui-button {
+    position: relative;
+  }
+  .chat-compose-footer > .ui-button::after {
+    content: "";
+    position: absolute;
+    /* Keep the shared touch target around the shorter visible button. */
+    inset: calc(-1 * var(--space-1) - 1px) 0;
+  }
   .chat-emoji-picker {
     --chat-emoji-row: var(--control-height);
   }
@@ -358,20 +373,9 @@
   }
 }
 
-@media (width > 700px) and (prefers-reduced-motion: no-preference) {
-  .chat-message-field > textarea {
-    transition:
-      min-block-size var(--motion-duration-panel) var(--motion-ease-out),
-      max-block-size var(--motion-duration-panel) var(--motion-ease-out);
-  }
-}
 @media (width > 700px) {
   .chat-panel:has(.chat-moderator-options) {
     inline-size: min(22rem, 64%);
-  }
-  .chat-message-field:not([data-emoji-open]) > textarea:not(:focus) {
-    min-block-size: var(--control-height);
-    max-block-size: var(--control-height);
   }
   .chat-log {
     scrollbar-width: none;
@@ -407,16 +411,16 @@
 .chat-surface header {
   padding: var(--space-2) var(--space-2) 0;
 }
+.chat-surface header:focus {
+  outline: none;
+}
 .chat-surface .chat-controls {
   padding: 0 var(--space-2) var(--space-2);
 }
 .chat-surface .chat-options {
   padding-block-start: var(--space-2);
 }
-.chat-surface .chat-header-actions {
-  --ring: white;
-}
-.chat-surface :is(.chat-header-actions > .ui-button, .chat-emoji-trigger) {
+.chat-surface .chat-emoji-trigger {
   --ring: white;
   color: white;
 }
@@ -446,7 +450,6 @@
   --ring: white;
 }
 @media (hover: hover) and (pointer: fine) {
-  .chat-surface .chat-header-actions > .ui-button:hover,
   .chat-emoji-picker .ui-button:hover:not(:disabled),
   .chat-surface .chat-emoji-trigger:hover,
   .chat-options > .ui-button-outline:hover,

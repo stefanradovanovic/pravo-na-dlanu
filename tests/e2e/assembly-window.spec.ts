@@ -19,7 +19,7 @@ const outside = new Date(openAt - 3_600_000);
 import { expect, test, type Page } from "@playwright/test";
 import { assemblyVotingPaused } from "../../convex/ratingContract";
 import { speakerId } from "../../src/lib/assembly-presidium";
-import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week";
+import { assemblyVotingWeek, votingDay } from "../../src/lib/assembly-voting-week";
 import saved from "../../content/assembly-ranking-archive.json" with { type: "json" };
 import directory from "../../content/assembly-directory.json" with { type: "json" };
 
@@ -364,7 +364,7 @@ test("a two-minute session loads its closing results without waiting ten minutes
   await expect(timer).toHaveCount(0);
 });
 
-test("the chamber centers final session results for ten minutes", async ({
+test("the chamber centers weekly results for ten minutes", async ({
   page,
   hasTouch,
 }) => {
@@ -552,7 +552,7 @@ test("the chamber centers final session results for ten minutes", async ({
   await expect(results).toHaveCount(0);
 });
 
-test("Sunday midnight shows only the final weekly results for ten minutes", async ({
+test("Sunday midnight shows the closing week's results for ten minutes", async ({
   page,
 }) => {
   const close = Date.parse("2026-12-06T23:00:00Z");
@@ -601,6 +601,9 @@ test("Sunday midnight shows only the final weekly results for ten minutes", asyn
         updatedAt: closing ? close + 1000 : close - 30_000,
         nextAt: closing ? null : close,
         totals: requested === week ? [row(deputy)] : [],
+        ...(closing && {
+          daily: { ...votingDay(close - 1), totals: [row(dailyWinner)] },
+        }),
         ...(requested === week && {
           votingWindow: {
             startsAt: start,
@@ -620,12 +623,12 @@ test("Sunday midnight shows only the final weekly results for ten minutes", asyn
   await expect(
     chamber.locator(".assembly-seat-scene"),
   ).toHaveAccessibleDescription(/до 00:00\./);
-  const results = chamber.getByRole("region", { name: "Коначни недељни резултати" });
+  const results = chamber.getByRole("region", { name: "Недељни резултати" });
+  const waiting = page.getByRole("dialog", { name: "Недељни резултати" });
   await expect(results).toHaveCount(0);
 
   await advanceTo(close + 200);
-  await expect(results.getByRole("tab")).toHaveCount(0);
-  await expect(results.getByRole("status")).toHaveText(
+  await expect(waiting.getByRole("status")).toHaveText(
     "Резултати се објављују…",
   );
   const firstRead = page.waitForResponse((response) =>
@@ -1148,7 +1151,7 @@ test("saved standings survive an unavailable public endpoint only in their own w
   await expect(page.getByRole("row")).toHaveCount(0);
 });
 
-test("the 3D entry results expire in seven seconds unless the visitor interacts", async ({
+test("the 3D chamber does not reopen an expired results popup", async ({
   page,
 }) => {
   const lastEnd = outside.valueOf() - 24 * 3600000;
@@ -1193,43 +1196,14 @@ test("the 3D entry results expire in seven seconds unless the visitor interacts"
   });
   const enter = page.getByRole("button", { name: "Скупштина у 3Д" });
   const chamber = page.getByRole("dialog", { name: "Поглед са седишта" });
-  await expect(results).toHaveCount(0);
   await enter.click();
-  await expect(results.getByRole("table")).toBeVisible();
-  await expect(results).toContainText(
-    "За информације о терминима гласања запратите профил",
-  );
-  const profile = results.getByRole("link", { name: "@iamklara_" });
-  await expect(profile).toHaveAttribute(
-    "href",
-    "https://www.instagram.com/iamklara_/",
-  );
-  await expect(page.getByRole("dialog", { name: "Време гласања" })).toHaveCount(
-    0,
-  );
-  await page.clock.fastForward(5000);
-  await expect(results).toBeVisible();
-  await page.clock.fastForward(2000);
-  await expect(results).toBeHidden();
-  await page.clock.resume();
-  await page.keyboard.press("Escape");
-  await expect(chamber).toBeHidden();
-  await enter.click();
+  await expect(chamber).toBeVisible();
+  await page.clock.fastForward(1000);
   await expect(results).toHaveCount(0);
   await page.reload();
-  const scroller = results.getByRole("region", { name: "Табела резултата" });
-  await scroller.evaluate(async (element) => {
-    const scrolled = new Promise<void>((resolve) =>
-      element.addEventListener("scroll", () => resolve(), { once: true }),
-    );
-    element.scrollTop = 120;
-    await scrolled;
-  });
-  await page.clock.fastForward(8000);
-  await expect(results).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(results).toBeHidden();
   await expect(chamber).toBeVisible();
+  await page.clock.fastForward(1000);
+  await expect(results).toHaveCount(0);
 });
 
 test("the ranking modal tints the leading rows and preserves weekly totals across sessions", async ({
@@ -1546,7 +1520,7 @@ test("a newly scheduled window updates the chamber intro and LCD without reloadi
     name: "Недељни резултати",
   });
   await page.getByRole("radio", { name: "Бодирога Дејан" }).press("Enter");
-  await results.getByRole("link", { name: "@iamklara_" }).focus();
+  await expect(results).toHaveCount(0);
   await page.evaluate((schedule) => {
     const channel = new BroadcastChannel("assembly-schedule");
     channel.postMessage({
@@ -1778,7 +1752,7 @@ test("a shared limit broadcast closes both controls and explains why on the balc
   ).toBeAttached();
 });
 
-test("a dashboard save opens voting and dismisses the entry results without a socket or reload", async ({
+test("a dashboard save opens voting without showing an old results popup", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date(instant));
@@ -1792,7 +1766,7 @@ test("a dashboard save opens voting and dismisses the entry results without a so
   const results = page.getByRole("dialog", {
     name: "Недељни резултати",
   });
-  await expect(results).toBeVisible();
+  await expect(results).toHaveCount(0);
   const other = await page.context().newPage();
   await other.goto(new URL("/robots.txt", page.url()).href);
   await other.evaluate(
