@@ -54,6 +54,10 @@ type Limit = {
   kind: "ban" | "mute";
 };
 const mobileChat = "(max-width: 700px)";
+const moderatorName = "админ";
+function messageAuthor(message: Message) {
+  return message.admin ? moderatorName : message.name;
+}
 const ChatEmojiPicker = dynamic(() => import("./chat-emoji-picker"), {
   loading: () => <p role="status">Учитавање емоџија…</p>,
 });
@@ -93,8 +97,10 @@ export function AssemblyChat({
     follow = useRef(true);
   const [open, setOpen] = useState(false),
     [menu, setMenu] = useState(false);
-  const [messagesHidden, setMessagesHidden] = useState(cardExpanded);
+  const [hiddenByEye, setHiddenByEye] = useState(false);
+  const [hiddenForZoom, setHiddenForZoom] = useState(cardExpanded);
   const [lastCardExpanded, setLastCardExpanded] = useState(cardExpanded);
+  const messagesHidden = hiddenByEye || hiddenForZoom;
   const [messages, set] = useState<Message[]>([]),
     [limits, restrict] = useState<Limit[]>([]),
     [selected, select] = useState<number | null>(null);
@@ -118,7 +124,7 @@ export function AssemblyChat({
   const [emojiOpen, setEmojiOpen] = useState(false);
   if (cardExpanded !== lastCardExpanded) {
     setLastCardExpanded(cardExpanded);
-    setMessagesHidden(cardExpanded);
+    setHiddenForZoom(cardExpanded);
   }
   const close = useCallback((restoreFocus = true) => {
     setOpen(false);
@@ -278,7 +284,7 @@ export function AssemblyChat({
         if (p.error) warn(p.error);
         if (p.restored) {
           follow.current = true;
-          setMessagesHidden(false);
+          setHiddenForZoom(false);
           warn("");
           close();
         }
@@ -338,6 +344,11 @@ export function AssemblyChat({
       socket.current.send(JSON.stringify(data));
       select(null);
     }
+  }
+  function showMessages() {
+    follow.current = true;
+    setHiddenByEye(false);
+    setHiddenForZoom(false);
   }
   function toggleMessageActions(messageId: number) {
     if (!open) {
@@ -442,14 +453,14 @@ export function AssemblyChat({
                       <Button
                         className="chat-message-trigger"
                         variant="ghost"
-                        aria-label={"Радње за " + m.name}
+                        aria-label={"Радње за " + messageAuthor(m)}
                         aria-expanded={selected === m.id}
                         onClick={() => toggleMessageActions(m.id)}
                       >
-                        <strong>{m.name}</strong>
+                        <strong>{messageAuthor(m)}</strong>
                       </Button>
                     ) : (
-                      <strong>{m.name}</strong>
+                      <strong>{messageAuthor(m)}</strong>
                     )}
                     {Boolean(m.own) && <span className="sr-only">(ви)</span>}
                     {Boolean(m.admin) && (
@@ -463,7 +474,7 @@ export function AssemblyChat({
                   <div
                     className="chat-options chat-message-actions"
                     role="group"
-                    aria-label={"Модерација за " + m.name}
+                    aria-label={"Модерација за " + messageAuthor(m)}
                   >
                     <Button
                       size="sm"
@@ -599,7 +610,7 @@ export function AssemblyChat({
               ) : menu && admin ? (
                 <div className="chat-options chat-moderator-options">
                   <strong tabIndex={-1} ref={moderatorHeading}>
-                    admin · Ограничења
+                    {moderatorName} · Ограничења
                   </strong>
                   {limits.map((restriction) => {
                     const action =
@@ -768,14 +779,14 @@ export function AssemblyChat({
                             className="chat-admin-badge"
                             variant="ghost"
                             size="sm"
-                            aria-label="admin ✓ · Подешавања разговора"
+                            aria-label={`${moderatorName} ✓ · Подешавања разговора`}
                             onClick={() => {
                               select(null);
                               setEmojiOpen(false);
                               setMenu(true);
                             }}
                           >
-                            admin ✓
+                            {moderatorName} ✓
                           </Button>
                         ) : (
                           <Button
@@ -823,8 +834,8 @@ export function AssemblyChat({
                 aria-controls={logId}
                 aria-expanded={!messagesHidden}
                 onClick={() => {
-                  if (messagesHidden) follow.current = true;
-                  setMessagesHidden(!messagesHidden);
+                  if (messagesHidden) showMessages();
+                  else setHiddenByEye(true);
                 }}
               >
                 {messagesHidden ? (
@@ -842,8 +853,7 @@ export function AssemblyChat({
               aria-label="Отвори разговор"
               aria-expanded={false}
               onClick={() => {
-                follow.current = true;
-                setMessagesHidden(false);
+                showMessages();
                 setOpen(true);
               }}
             >
