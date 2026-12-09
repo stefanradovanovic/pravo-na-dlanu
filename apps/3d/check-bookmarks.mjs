@@ -7,6 +7,19 @@ const b = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
 try {
   const p = await b.newPage();
   p.setDefaultTimeout(45000);
+  async function waitForInteractiveMap() {
+    const zoom = p.getByRole("button", { name: "Увећај мапу" }).first();
+    await expect(async () => {
+      await zoom.click();
+      await expect(
+        p.getByRole("button", { name: "Умањи мапу" }).first(),
+      ).toBeEnabled({ timeout: 1000 });
+    }).toPass({ timeout: 30000 });
+    await p
+      .getByRole("button", { name: "Врати почетни приказ" })
+      .first()
+      .click();
+  }
   await p.route("**/*", (r) =>
     r.request().method() === "POST" &&
     new URL(r.request().url()).hostname.endsWith(".convex.site")
@@ -35,6 +48,7 @@ try {
   await p.goto(dir + "#mapa-poslanika", { waitUntil: "domcontentloaded" });
   await expect(p.locator("#mapa-poslanika")).toBeVisible();
   await expect(p).toHaveURL(dir + "#mapa-poslanika");
+  await waitForInteractiveMap();
   await p
     .getByRole("radio", { name: /Чупић Александар/ })
     .first()
@@ -55,6 +69,7 @@ try {
   ).toHaveCount(0);
   console.log("personal grades open directly");
   await p.goto(dir, { waitUntil: "load" });
+  await waitForInteractiveMap();
   await p.locator(".assembly-empty-seat").first().press("Enter");
   await p.waitForURL(scene + "#sala-3d-mesto-*");
   await expect(
