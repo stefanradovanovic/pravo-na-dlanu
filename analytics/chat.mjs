@@ -278,11 +278,17 @@ export class AssemblyChat extends DurableObject {
     const now = Date.now();
     const guests = new Set();
     const moderators = [];
+    const moderatorGuests = new Set();
     for (const socket of this.sockets()) {
       const { guest, until } = socket.deserializeAttachment();
-      guests.add(guest);
-      if (until > now) moderators.push(socket);
+      if (until > now) {
+        moderators.push(socket);
+        moderatorGuests.add(guest);
+      } else if (!until) {
+        guests.add(guest);
+      }
     }
+    for (const guest of moderatorGuests) guests.delete(guest);
     for (const socket of moderators) send(socket, { count: guests.size });
   }
   restrictions() {
