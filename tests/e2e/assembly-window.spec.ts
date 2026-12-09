@@ -31,7 +31,7 @@ const deputy = directory.members[0];
 function chamberPointsButton(page: Page) {
   return page
     .getByRole("dialog", { name: "Поглед са седишта", exact: true })
-    .getByRole("button", { name: "Додели бодове", exact: true });
+    .getByRole("button", { name: "Бодуј", exact: true });
 }
 
 test("public rankings use the shared snapshot and display the local schedule", async ({

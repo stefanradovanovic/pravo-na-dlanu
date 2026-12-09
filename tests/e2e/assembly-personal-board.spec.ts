@@ -197,7 +197,7 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
   await table.getByRole("button", { name: "Затвори", exact: true }).click();
   await expect(tableTrigger).toBeFocused();
 
-  const vote = seat.getByRole("button", { name: "Додели бодове", exact: true });
+  const vote = seat.getByRole("button", { name: "Бодуј", exact: true });
   const choices = page.getByRole("dialog", {
     name: "Додели бодове",
     exact: true,

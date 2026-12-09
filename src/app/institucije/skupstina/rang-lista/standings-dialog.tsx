@@ -31,7 +31,12 @@ export function StandingsDialog({
         <DialogTitle>{title}</DialogTitle>
         <DialogClose
           render={
-            <Button variant="ghost" size="icon-sm" aria-label="Затвори" />
+            <Button
+              className="assembly-panel-action"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Затвори"
+            />
           }
         >
           <X aria-hidden="true" />

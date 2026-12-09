@@ -1,6 +1,5 @@
 "use client";
 
-import { Flag, Vote } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,7 +35,7 @@ function NativeRatingDialog({
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [revision, setRevision] = useState(0);
-  const label = warning ? "Опомени" : "Додели бодове";
+  const label = warning ? "Опомени" : "Бодуј";
   return (
     <Dialog
       open={open}
@@ -52,14 +51,13 @@ function NativeRatingDialog({
       <DialogTrigger
         render={
           <Button
-            variant="outline"
+            variant={warning ? "default" : "outline"}
             size="sm"
             data-theme="light"
             aria-disabled={pending || undefined}
           />
         }
       >
-        {warning ? <Flag aria-hidden="true" /> : <Vote aria-hidden="true" />}
         <span>{label}</span>
       </DialogTrigger>
       <DialogContent

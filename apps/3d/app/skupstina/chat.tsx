@@ -1,0 +1,814 @@
+"use client";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import {
+  Eye,
+  EyeOff,
+  MessageCircle,
+  X,
+  Send,
+  ShieldCheck,
+  Smile,
+  Pin,
+} from "lucide-react";
+import dynamic from "next/dynamic";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  cardHeight,
+  cardShieldBottom,
+} from "@/app/institucije/skupstina/deputy-card";
+import {
+  assemblyChatHistoryLimit,
+  assemblyChatMessageLifetimeMs,
+  assemblyChatMessageMaxLength,
+  assemblyChatNicknameMaxLength,
+  assemblyChatTimeoutMinutes,
+} from "@/lib/assembly-chat";
+import "./chat.css";
+type Message = {
+  id: number;
+  name: string;
+  body: string;
+  at: number;
+  admin: number;
+  own?: number;
+};
+type Limit = {
+  guest: string;
+  name: string;
+  until: number;
+  kind: "ban" | "mute";
+};
+const mobileChat = "(max-width: 700px)";
+const ChatEmojiPicker = dynamic(() => import("./chat-emoji-picker"), {
+  loading: () => <p role="status">Учитавање емоџија…</p>,
+});
+const time = new Intl.DateTimeFormat("sr-Cyrl", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Belgrade",
+});
+function host() {
+  return location.hostname === "127.0.0.1"
+    ? "http://127.0.0.1:8787"
+    : "https://pravonadlanu.com";
+}
+export function AssemblyChat({
+  navbar,
+  artwork,
+  activeCardId,
+  cardExpanded,
+}: {
+  navbar: RefObject<HTMLElement | null>;
+  artwork: RefObject<HTMLDivElement | null>;
+  activeCardId: string | null;
+  cardExpanded: boolean;
+}) {
+  const offset = useRef(0);
+  const overlay = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const messageInput = useRef<HTMLTextAreaElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const messageInputId = useId();
+  const logId = useId();
+  const moderatorButton = useRef<HTMLButtonElement>(null);
+  const moderatorHeading = useRef<HTMLElement>(null);
+  const socket = useRef<WebSocket | null>(null),
+    log = useRef<HTMLDivElement>(null),
+    launcher = useRef<HTMLButtonElement>(null),
+    follow = useRef(true);
+  const [open, setOpen] = useState(false),
+    [menu, setMenu] = useState(false);
+  const [messagesHidden, setMessagesHidden] = useState(cardExpanded);
+  const [lastCardExpanded, setLastCardExpanded] = useState(cardExpanded);
+  const [messages, set] = useState<Message[]>([]),
+    [limits, restrict] = useState<Limit[]>([]),
+    [selected, select] = useState<number | null>(null);
+  const [admin, role] = useState(false),
+    [online, connect] = useState(false),
+    [enabled, setEnabled] = useState(false),
+    [count, people] = useState<number | null>(null),
+    [error, warn] = useState(""),
+    [retry, restart] = useState(0);
+  const [nickname, setNickname] = useState(() =>
+    typeof window === "undefined"
+      ? null
+      : localStorage.getItem("chat-name") || null,
+  );
+  const [nicknameDraft, setNicknameDraft] = useState<string | null>(null),
+    [guestName, setGuestName] = useState(""),
+    [body, draft] = useState(""),
+    [now, tick] = useState(0);
+  const [nextSendAt, setNextSendAt] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  if (cardExpanded !== lastCardExpanded) {
+    setLastCardExpanded(cardExpanded);
+    setMessagesHidden(cardExpanded);
+  }
+  const close = useCallback((restoreFocus = true) => {
+    setOpen(false);
+    setMenu(false);
+    setNicknameDraft(null);
+    setEmojiOpen(false);
+    select(null);
+    if (restoreFocus) requestAnimationFrame(() => launcher.current?.focus());
+  }, []);
+  useEffect(() => {
+    const root = overlay.current;
+    const nav = navbar.current;
+    if (!root || !nav) return;
+    const portrait = activeCardId
+      ? artwork.current?.querySelector(".assembly-seat-portrait")
+      : null;
+    const measure = () => {
+      const bounds = root.getBoundingClientRect();
+      const navbarBottom = nav.getBoundingClientRect().bottom - bounds.top;
+      root.style.setProperty("--chat-navbar-bottom", `${navbarBottom}px`);
+      if (portrait) {
+        const card = portrait.getBoundingClientRect();
+        const paintedBottom =
+          card.top + (card.height * cardShieldBottom) / cardHeight;
+        root.style.setProperty(
+          "--chat-card-bottom",
+          `${bounds.bottom - paintedBottom}px`,
+        );
+      } else {
+        root.style.removeProperty("--chat-card-bottom");
+      }
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    observer.observe(root);
+    if (nav.parentElement) observer.observe(nav.parentElement);
+    if (portrait) observer.observe(portrait);
+    measure();
+    return () => observer.disconnect();
+  }, [activeCardId, artwork, navbar]);
+  useEffect(() => {
+    if (!open || admin) return;
+    let timer: number;
+    function update() {
+      const remaining = nextSendAt - Date.now() - offset.current;
+      setSecondsLeft(Math.max(0, Math.ceil(remaining / 1000)));
+      if (remaining > 0)
+        timer = window.setTimeout(update, remaining % 1000 || 1000);
+    }
+    update();
+    return () => clearTimeout(timer);
+  }, [open, admin, nextSendAt]);
+  useEffect(() => {
+    if (!open) return;
+    const mobile = window.matchMedia(mobileChat);
+    const moderationAction = log.current?.querySelector<HTMLButtonElement>(
+      ".chat-message-actions button",
+    );
+    if (moderationAction) moderationAction.focus({ preventScroll: true });
+    else if (mobile.matches) closeButton.current?.focus({ preventScroll: true });
+    else messageInput.current?.focus();
+    const chat = overlay.current;
+    const composerPanel = panel.current;
+    const room = chat?.closest("[data-seat-view]");
+    function dismissOutside(event: Event) {
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        !target.closest(
+          ".chat-surface, .chat-launch-actions, .chat-log article, .chat-rules, .chat-emoji-picker",
+        )
+      ) {
+        close(chat?.contains(target) ?? false);
+      }
+    }
+    room?.addEventListener("click", dismissOutside, true);
+    const viewport = window.visualViewport;
+    const fit = () => {
+      const bottom = chat?.getBoundingClientRect().bottom;
+      const keyboardInset =
+        mobile.matches && viewport && bottom !== undefined
+          ? Math.max(0, bottom - viewport.offsetTop - viewport.height)
+          : 0;
+      composerPanel?.style.setProperty(
+        "--chat-keyboard-inset",
+        `${keyboardInset}px`,
+      );
+    };
+    fit();
+    viewport?.addEventListener("resize", fit);
+    viewport?.addEventListener("scroll", fit);
+    return () => {
+      room?.removeEventListener("click", dismissOutside, true);
+      viewport?.removeEventListener("resize", fit);
+      viewport?.removeEventListener("scroll", fit);
+      composerPanel?.style.removeProperty("--chat-keyboard-inset");
+    };
+  }, [open, close]);
+  useEffect(() => {
+    let refreshedAt = 0;
+    const refreshSession = () => {
+      const now = Date.now();
+      if (
+        document.hidden ||
+        socket.current?.readyState !== WebSocket.OPEN ||
+        now - refreshedAt < 1000
+      )
+        return;
+      refreshedAt = now;
+      restart((n) => n + 1);
+    };
+    window.addEventListener("focus", refreshSession);
+    document.addEventListener("visibilitychange", refreshSession);
+    return () => {
+      window.removeEventListener("focus", refreshSession);
+      document.removeEventListener("visibilitychange", refreshSession);
+    };
+  }, []);
+  useEffect(() => {
+    let stopped = false,
+      timer: number,
+      delay = 1500;
+    function start() {
+      const ws = new WebSocket(
+        host().replace(/^http/, "ws") + "/api/assembly-chat",
+      );
+      socket.current = ws;
+      ws.onmessage = (e) => {
+        if (stopped) return;
+        const p = JSON.parse(e.data);
+        if (p.messages) {
+          offset.current = p.now - Date.now();
+          delay = 1500;
+          connect(true);
+          role(p.admin);
+          if (!p.admin) {
+            setMenu(false);
+            select(null);
+            people(null);
+          }
+          setGuestName(p.guestName ?? "");
+          set(p.messages.slice(-assemblyChatHistoryLimit));
+          warn("");
+          tick(p.now);
+        }
+        if (p.count !== undefined) people(p.count);
+        if (typeof p.enabled === "boolean") setEnabled(p.enabled);
+        if (p.history) set(p.history.slice(-assemblyChatHistoryLimit));
+        if (typeof p.nextSendAt === "number") setNextSendAt(p.nextSendAt);
+        if (p.limits) restrict(p.limits);
+        if (p.message) {
+          set((old) => [...old, p.message].slice(-assemblyChatHistoryLimit));
+          tick(Date.now() + offset.current);
+        }
+        if (p.deleted) set((old) => old.filter((m) => m.id !== p.deleted));
+        if (p.error) warn(p.error);
+        if (p.sent) {
+          if (typeof p.customName === "string") {
+            setNickname(p.customName || null);
+            if (p.customName) localStorage.setItem("chat-name", p.customName);
+            else localStorage.removeItem("chat-name");
+          }
+          draft("");
+          warn("");
+          close();
+        }
+      };
+      ws.onclose = (e) => {
+        if (stopped) return;
+        connect(false);
+        role(false);
+        people(null);
+        restrict([]);
+        if (e.code === 4001 || e.code === 4003) {
+          set([]);
+          warn(
+            e.code === 4003
+              ? "Приступ је забрањен."
+              : "Уклоњени сте из разговора.",
+          );
+          return;
+        }
+        timer = window.setTimeout(start, delay);
+        delay = Math.min(delay * 2, 60000);
+      };
+    }
+    start();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      socket.current?.close();
+    };
+  }, [retry, close]);
+  useEffect(() => {
+    if (!messages.length) return;
+    const next = Math.min(
+      ...messages.map((message) => message.at + assemblyChatMessageLifetimeMs),
+    );
+    const timer = setTimeout(
+      () => {
+        const t = Date.now() + offset.current;
+        tick(t);
+        set((old) =>
+          old.filter((m) => m.at + assemblyChatMessageLifetimeMs > t),
+        );
+      },
+      Math.max(0, next - Date.now() - offset.current),
+    );
+    return () => clearTimeout(timer);
+  }, [messages]);
+  useEffect(() => {
+    if (log.current && follow.current)
+      log.current.scrollTop = log.current.scrollHeight;
+  }, [messages, open, menu, messagesHidden]);
+  useEffect(() => {
+    if (selected !== null)
+      log.current
+        ?.querySelector(".chat-message-actions")
+        ?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
+  useEffect(() => {
+    if (menu) moderatorHeading.current?.focus();
+  }, [menu]);
+  function send(data: object) {
+    if (socket.current?.readyState === 1) {
+      warn("");
+      socket.current.send(JSON.stringify(data));
+      select(null);
+    }
+  }
+  function toggleMessageActions(messageId: number) {
+    if (!open) {
+      follow.current = false;
+      setOpen(true);
+    }
+    select((current) => (current === messageId ? null : messageId));
+  }
+  const target = messages.find((m) => m.id === selected);
+  const visible = enabled
+    ? messages.filter((m) => m.at + assemblyChatMessageLifetimeMs > now)
+    : [];
+  const coolingDown = !admin && secondsLeft > 0;
+  const canSend = online && enabled && !coolingDown && body.trim().length > 0;
+  const countdown = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
+  const presenceLabel = !enabled
+    ? "Разговор је заустављен."
+    : admin
+      ? `Присутно${count === null ? "" : ` ${count}`}`
+      : "Уживо";
+  function finishNicknameEdit() {
+    setNicknameDraft(null);
+    requestAnimationFrame(() => messageInput.current?.focus());
+  }
+  function finishModeratorOptions() {
+    setMenu(false);
+    requestAnimationFrame(() => moderatorButton.current?.focus());
+  }
+  function insertEmoji(emoji: string) {
+    const input = messageInput.current;
+    if (!input) return;
+    const { selectionStart, selectionEnd } = input;
+    const nextBody =
+      body.slice(0, selectionStart) + emoji + body.slice(selectionEnd);
+    if (nextBody.length > assemblyChatMessageMaxLength) return;
+    draft(nextBody);
+    setEmojiOpen(false);
+    requestAnimationFrame(() => {
+      input.focus({ preventScroll: true });
+      const caret = selectionStart + emoji.length;
+      input.setSelectionRange(caret, caret);
+    });
+  }
+  return (
+    <section
+      className="room-chat"
+      data-card-expanded={cardExpanded || undefined}
+      data-disabled={online && !enabled ? "" : undefined}
+      ref={overlay}
+      aria-label="Разговор"
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Escape" && open && !e.defaultPrevented) {
+          e.preventDefault();
+          if (emojiOpen) setEmojiOpen(false);
+          else if (target) select(null);
+          else if (menu) finishModeratorOptions();
+          else if (nicknameDraft !== null) finishNicknameEdit();
+          else close();
+        }
+      }}
+    >
+      <div className="chat-panel" data-open={open || undefined} ref={panel}>
+        {!menu && (
+          <div
+            id={logId}
+            className="chat-log"
+            role="log"
+            aria-label="Поруке"
+            hidden={messagesHidden}
+            tabIndex={visible.length ? 0 : undefined}
+            ref={log}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              follow.current =
+                el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+            }}
+          >
+            {visible.map((m) => (
+              <article
+                key={m.id}
+                data-moderator={m.admin ? "" : undefined}
+                data-own={m.own ? "" : undefined}
+                data-moderatable={admin ? "" : undefined}
+                onClick={
+                  admin
+                    ? (event) => {
+                        const target = event.target;
+                        if (
+                          !(target instanceof Element) ||
+                          target.closest("button, .chat-message-actions") ||
+                          window.getSelection()?.isCollapsed === false
+                        )
+                          return;
+                        toggleMessageActions(m.id);
+                      }
+                    : undefined
+                }
+              >
+                <div className="chat-message-heading">
+                  <span className="chat-message-author">
+                    {admin ? (
+                      <Button
+                        className="chat-message-trigger"
+                        variant="ghost"
+                        aria-label={"Радње за " + m.name}
+                        aria-expanded={selected === m.id}
+                        onClick={() => toggleMessageActions(m.id)}
+                      >
+                        <strong>{m.name}</strong>
+                      </Button>
+                    ) : (
+                      <strong>{m.name}</strong>
+                    )}
+                    {Boolean(m.own) && <span className="sr-only">(ви)</span>}
+                    {Boolean(m.admin) && (
+                      <ShieldCheck size={16} aria-label="Модератор" />
+                    )}
+                  </span>
+                  <time>{time.format(m.at)}</time>
+                </div>
+                <div className="chat-message">{m.body}</div>
+                {open && admin && selected === m.id && (
+                  <div
+                    className="chat-options chat-message-actions"
+                    role="group"
+                    aria-label={"Модерација за " + m.name}
+                  >
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => send({ action: "delete", id: m.id })}
+                    >
+                      Обриши поруку
+                    </Button>
+                    {!m.admin && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => send({ action: "kick", id: m.id })}
+                        >
+                          Уклони из разговора
+                        </Button>
+                        {assemblyChatTimeoutMinutes.map((minutes) => (
+                          <Button
+                            key={minutes}
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              send({ action: "mute", id: m.id, minutes })
+                            }
+                          >
+                            Утишај на {minutes} мин.
+                          </Button>
+                        ))}
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => {
+                            if (
+                              confirm(
+                                `Забрани приступ за ${m.name} на 24 сата?`,
+                              )
+                            )
+                              send({ action: "ban", id: m.id });
+                          }}
+                        >
+                          Забрани приступ на 24 сата
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+        {open && online && enabled && !menu && (
+          <p className="chat-rules">
+            <Pin size={14} aria-hidden="true" />
+            Поштујте друге учеснике. Без псовки, увреда и узнемиравања.
+          </p>
+        )}
+        {open && (
+          <div className="chat-surface">
+            <header>
+              <small
+                className="chat-presence"
+                role={online && !enabled ? "status" : undefined}
+              >
+                {online ? (
+                  <>
+                    <span className="chat-presence-dot" aria-hidden="true" />
+                    {presenceLabel}
+                  </>
+                ) : (
+                  "Веза није успостављена"
+                )}
+              </small>
+              <div className="chat-header-actions">
+                <Button
+                  ref={closeButton}
+                  className="assembly-panel-action"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Затвори поље за поруку"
+                  onClick={() => close()}
+                >
+                  <X aria-hidden="true" />
+                </Button>
+              </div>
+            </header>
+            <div className="chat-controls">
+              {menu && admin ? (
+                <div className="chat-options chat-moderator-options">
+                  <strong tabIndex={-1} ref={moderatorHeading}>
+                    admin · Ограничења
+                  </strong>
+                  {limits.map((restriction) => {
+                    const action =
+                      restriction.kind === "ban"
+                        ? "Укини забрану"
+                        : "Укини утишавање";
+                    return (
+                      <Button
+                        key={restriction.guest}
+                        className="chat-restriction"
+                        size="sm"
+                        variant="outline"
+                        aria-label={`${restriction.name} · ${action}`}
+                        onClick={() =>
+                          send({ action: "lift", guest: restriction.guest })
+                        }
+                      >
+                        <span>{restriction.name}</span>
+                        <span>{action}</span>
+                      </Button>
+                    );
+                  })}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => send({ action: "logout" })}
+                  >
+                    Одјави се из разговора
+                  </Button>
+                  <Button size="sm" onClick={finishModeratorOptions}>
+                    Готово
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  {!admin && nicknameDraft !== null ? (
+                    <form
+                      key="nickname"
+                      className="chat-compose"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const name = nicknameDraft.trim();
+                        setNickname(name && name !== guestName ? name : null);
+                        finishNicknameEdit();
+                      }}
+                    >
+                      <Input
+                        aria-label="Надимак"
+                        enterKeyHint="done"
+                        autoFocus
+                        onFocus={(e) => e.currentTarget.select()}
+                        placeholder={guestName || "Надимак"}
+                        maxLength={assemblyChatNicknameMaxLength}
+                        value={nicknameDraft}
+                        onChange={(e) => setNicknameDraft(e.target.value)}
+                      />
+                      <div className="chat-compose-footer">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            finishNicknameEdit();
+                          }}
+                        >
+                          Одустани
+                        </Button>
+                        <Button type="submit" size="sm">
+                          Готово
+                        </Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <form
+                      key="message"
+                      className="chat-compose"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (
+                          !canSend ||
+                          (!admin && nextSendAt > Date.now() + offset.current)
+                        )
+                          return;
+                        follow.current = true;
+                        const name = nickname?.trim();
+                        send({
+                          action: "send",
+                          name: name === guestName ? "" : name,
+                          body,
+                        });
+                      }}
+                    >
+                      <div
+                        className="chat-message-field"
+                        data-emoji-open={emojiOpen || undefined}
+                      >
+                        <Textarea
+                          ref={messageInput}
+                          id={messageInputId}
+                          aria-label="Порука"
+                          enterKeyHint="send"
+                          placeholder={
+                            coolingDown
+                              ? `До следеће поруке: ${countdown}`
+                              : "Напиши поруку…"
+                          }
+                          rows={3}
+                          autoResize
+                          maxLength={assemblyChatMessageMaxLength}
+                          required
+                          value={body}
+                          onValueChange={draft}
+                          onKeyDown={(event) => {
+                            if (
+                              event.key !== "Enter" ||
+                              event.shiftKey ||
+                              event.nativeEvent.isComposing
+                            )
+                              return;
+                            event.preventDefault();
+                            if (canSend && !event.repeat)
+                              event.currentTarget.form?.requestSubmit();
+                          }}
+                        />
+                        <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
+                          <PopoverTrigger
+                            aria-label="Изабери емоџи"
+                            render={
+                              <Button
+                                className="assembly-panel-action chat-emoji-trigger"
+                                size="icon-sm"
+                                variant="ghost"
+                              />
+                            }
+                          >
+                            <Smile aria-hidden="true" />
+                          </PopoverTrigger>
+                          <PopoverContent
+                            className="chat-emoji-picker"
+                            anchor={`[id="${messageInputId}"]`}
+                            side="top"
+                            align="end"
+                            sideOffset={4}
+                            collisionPadding={12}
+                            aria-label="Емоџи"
+                          >
+                            {emojiOpen && (
+                              <ChatEmojiPicker onSelect={insertEmoji} />
+                            )}
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+                      <div className="chat-compose-footer">
+                        {admin ? (
+                          <Button
+                            ref={moderatorButton}
+                            className="chat-admin-badge"
+                            variant="ghost"
+                            size="sm"
+                            aria-label="admin ✓ · Подешавања разговора"
+                            onClick={() => {
+                              select(null);
+                              setEmojiOpen(false);
+                              setMenu(true);
+                            }}
+                          >
+                            admin ✓
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setEmojiOpen(false);
+                              setNicknameDraft(nickname ?? guestName);
+                            }}
+                          >
+                            Надимак
+                          </Button>
+                        )}
+                        <Button
+                          className="chat-send"
+                          type="submit"
+                          size="sm"
+                          disabled={!canSend}
+                        >
+                          <Send aria-hidden="true" />
+                          Пошаљи
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </>
+              )}
+              {error && <small role="alert">{error}</small>}
+              {!online && (
+                <Button variant="outline" onClick={() => restart((n) => n + 1)}>
+                  Повежи се поново
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+        {!open && (
+          <div className="chat-launch-actions">
+            {visible.length > 0 && (
+              <Button
+                size="icon"
+                aria-label={messagesHidden ? "Прикажи поруке" : "Сакриј поруке"}
+                aria-controls={logId}
+                aria-expanded={!messagesHidden}
+                onClick={() => {
+                  if (messagesHidden) follow.current = true;
+                  setMessagesHidden(!messagesHidden);
+                }}
+              >
+                {messagesHidden ? (
+                  <EyeOff aria-hidden="true" />
+                ) : (
+                  <Eye aria-hidden="true" />
+                )}
+              </Button>
+            )}
+            <Button
+              ref={launcher}
+              className="chat-launch"
+              variant={online && !enabled ? "ghost" : "default"}
+              size="icon"
+              aria-label="Отвори разговор"
+              aria-expanded={false}
+              onClick={() => {
+                follow.current = true;
+                setMessagesHidden(false);
+                setOpen(true);
+              }}
+            >
+              <MessageCircle fill="currentColor" aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,6 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { assemblyViewOnly } from "@/lib/assembly-site";
+import type { AssemblyWelcomeNotice } from "@/lib/assembly-welcome-notice";
 import {
   defaultSchedule,
   statusAt,
@@ -29,6 +30,7 @@ type State = ReturnType<typeof statusAt> & {
   checking: boolean;
   schedule: LiveSchedule;
   notice: string;
+  welcomeNotice: AssemblyWelcomeNotice | null;
 };
 const listeners = new Set<() => void>();
 let schedule: LiveSchedule = defaultSchedule,
@@ -37,6 +39,7 @@ let schedule: LiveSchedule = defaultSchedule,
   offset = 0,
   last = 0;
 let current: State | null = null,
+  welcomeNotice: AssemblyWelcomeNotice | null = null,
   timer: number,
   loading = false;
 let localFull:
@@ -91,7 +94,13 @@ function update() {
       : effectiveSchedule,
     now,
   );
-  const next = { ...state, schedule, notice, checking: pending || unavailable };
+  const next = {
+    ...state,
+    schedule,
+    notice,
+    welcomeNotice,
+    checking: pending || unavailable,
+  };
   if (pending || unavailable) {
     next.open = false;
     next.paused = true;
@@ -118,6 +127,7 @@ function accept(
     now: number;
     schedule?: LiveSchedule;
     notice?: string;
+    welcomeNotice?: AssemblyWelcomeNotice | null;
     pending?: boolean;
   },
   received: number,
@@ -135,6 +145,7 @@ function accept(
       return;
     schedule = data.schedule;
     notice = data.notice ?? "";
+    welcomeNotice = data.welcomeNotice ?? null;
     pending = !!data.pending;
   } else if (productionClock()) return;
   last = data.now;
@@ -146,13 +157,11 @@ function refresh() {
   if (document.hidden || loading) return;
   loading = true;
   const start = Date.now();
-  const origin = assemblyViewOnly
-    ? ""
-    : localAssemblyPreview()
-      ? `http://${localAssemblyWorker}`
-      : productionClock()
-        ? "https://pravonadlanu.com"
-        : "";
+  const origin = localAssemblyPreview()
+    ? `http://${localAssemblyWorker}`
+    : !assemblyViewOnly && productionClock()
+      ? "https://pravonadlanu.com"
+      : "";
   fetch(origin + "/api/assembly-time", {
     cache: "no-store",
     signal: AbortSignal.timeout(3500),

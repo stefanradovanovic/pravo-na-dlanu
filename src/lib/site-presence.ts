@@ -1,9 +1,12 @@
 import type { Schedule } from "./live-voting";
+import type { AssemblyWelcomeNotice } from "./assembly-welcome-notice";
+import { assemblyViewOnly } from "./assembly-site";
 
 type AssemblyMessage = {
   now?: number;
   schedule?: Schedule;
   notice?: string;
+  welcomeNotice?: AssemblyWelcomeNotice | null;
   pending?: boolean;
   sitePresence?: boolean;
 };
@@ -11,7 +14,7 @@ type AssemblyMessage = {
 type AssemblyListener = (data: AssemblyMessage, received: number) => void;
 
 const previewPort = process.env.NEXT_PUBLIC_ASSEMBLY_PREVIEW_PORT;
-export const localAssemblyWorker = `127.0.0.1:${previewPort || 8788}`;
+export const localAssemblyWorker = `127.0.0.1:${previewPort || (assemblyViewOnly ? 8787 : 8788)}`;
 export function localAssemblyPreview() {
   return (
     location.hostname === "127.0.0.1" &&

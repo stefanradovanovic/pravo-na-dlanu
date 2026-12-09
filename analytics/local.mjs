@@ -1,6 +1,6 @@
 // Local preview entry only. The deployment uses worker.mjs and always verifies Access.
 import { route } from "./worker.mjs";
-export { Presence } from "./worker.mjs";
+export { Presence, AssemblyChat } from "./worker.mjs";
 const worker = {
   fetch(request, env) {
     if (

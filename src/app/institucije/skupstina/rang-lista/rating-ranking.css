@@ -25,13 +25,6 @@
   gap: var(--space-2);
 }
 
-.assembly-seat-ranking-header > .ui-button {
-  flex: none;
-  inline-size: calc(var(--space-6) + var(--space-1));
-  min-block-size: calc(var(--space-6) + var(--space-1));
-  padding: 0;
-}
-
 @media (max-width: 48rem), (max-height: 30rem) and (pointer: coarse) {
   .ui-dialog.assembly-seat-ranking {
     --standings-gutter: clamp(var(--space-1), 5dvw - 0.75rem, var(--space-2));

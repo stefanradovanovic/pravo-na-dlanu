@@ -46,7 +46,7 @@ test("paused voting keeps the archived ranking without a reset or live connectio
   ).toBeVisible();
   await expect(page.getByRole("timer")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: /Додели бодове|Опомени/ }),
+    page.getByRole("button", { name: /Бодуј|Опомени/ }),
   ).toHaveCount(0);
   const ranking = page
     .getByRole("dialog", { name: "Поглед са седишта" })
