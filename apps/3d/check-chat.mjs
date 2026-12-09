@@ -197,31 +197,30 @@ try {
   const mobilePost = guest.getByText(body, { exact: true });
   await mobilePost.waitFor();
   const mobileBubbleWidth = (await mobilePost.boundingBox()).width;
-  const hideMessages = guest.getByRole("button", { name: "Сакриј поруке" });
-  const showMessages = guest.getByRole("button", { name: "Прикажи поруке" });
+  const mobileEye = guest.getByRole("button", {
+    name: /^(Прикажи|Сакриј) поруке$/,
+  });
   const zoomIn = guest.getByRole("button", { name: /Увећај картицу/ });
   const zoomOut = guest.getByRole("button", { name: /Смањи картицу/ });
   await closeChat(guest);
-  await showMessages.click();
-  await zoomIn.click();
+  assert.equal(await mobileEye.count(), 0);
   await mobilePost.waitFor({ state: "hidden" });
+  await zoomIn.click();
   await zoomOut.click();
-  await mobilePost.waitFor();
+  assert.equal(await mobileEye.count(), 0);
 
-  await hideMessages.click();
-  await mobilePost.waitFor({ state: "hidden" });
-  await zoomIn.click();
-  await zoomOut.click();
-  await showMessages.waitFor();
-  await mobilePost.waitFor({ state: "hidden" });
-  await showMessages.click();
-  await mobilePost.waitFor();
-  await hideMessages.click();
+  await closeChat(admin);
+  await admin.getByRole("button", { name: "Прикажи поруке" }).click();
+  await received.waitFor();
+  await admin.getByRole("button", { name: "Сакриј поруке" }).click();
+  await received.waitFor({ state: "hidden" });
+  await launcher.click();
+
   await guest.getByRole("button", { name: "Отвори разговор" }).click();
   await mobileMessage.click();
   await mobileMessage.waitFor();
   await mobilePost.waitFor();
-  assert.equal(await hideMessages.count(), 0);
+  assert.equal(await mobileEye.count(), 0);
   assert.equal((await mobilePost.boundingBox()).width, mobileBubbleWidth);
   await stopChat.click();
   try {
