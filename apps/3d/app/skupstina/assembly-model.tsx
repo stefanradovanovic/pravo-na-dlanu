@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef } from "react";
-import { AssemblyRoomView } from "@/app/institucije/skupstina/assembly-room-view";
+import { AssemblyRoomView } from "./assembly-room-view";
 import { CardRatings } from "@/app/institucije/skupstina/card-ratings";
 import { balconyGuest } from "@/app/institucije/skupstina/deputy-card";
 import {
@@ -10,7 +10,7 @@ import {
   type Member,
   type Groups,
 } from "@/app/institucije/skupstina/member-map";
-import { useChamberView } from "@/app/institucije/skupstina/use-chamber-view";
+import { useChamberView } from "./use-chamber-view";
 import { speakerId } from "@/lib/assembly-presidium";
 import { liveAssemblyHref, modelsCatalogHref } from "@/lib/assembly-site";
 
@@ -52,7 +52,6 @@ export function AssemblyModel({
     [getDeputySeat],
   );
   const { view, open, close } = useChamberView(
-    true,
     getDefaultSeat,
     getDeputySeat,
   );

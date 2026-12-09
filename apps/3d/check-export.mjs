@@ -7,6 +7,8 @@ import {
 import { modelPagePaths } from "../../src/lib/public-page-paths.ts";
 
 const output = new URL("./out/", import.meta.url);
+const headers = await readFile(new URL("_headers", output), "utf8");
+assert.match(headers, /connect-src[^;\r\n]*\bwss:\/\/pravonadlanu\.com(?:\s|;)/);
 const entries = await readdir(output);
 for (const name of [
   "index.html",

@@ -9,11 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import {
   assemblyVotingPanelHref,
   type AssemblyRatingAttempt,
@@ -91,7 +87,10 @@ export function AssemblyVotingAction({
       return;
     }
 
-    if (attempt && (attempt.rating.at !== data.at || attempt.rating.score !== data.score))
+    if (
+      attempt &&
+      (attempt.rating.at !== data.at || attempt.rating.score !== data.score)
+    )
       return;
     if (data.type === "assembly-rating-rejected" && attempt) {
       pending.current = null;
@@ -106,7 +105,9 @@ export function AssemblyVotingAction({
       (data.until === null || Number.isSafeInteger(data.until))
     ) {
       pending.current = null;
-      const recordedAt = Number.isSafeInteger(data.recordedAt) ? data.recordedAt : data.at;
+      const recordedAt = Number.isSafeInteger(data.recordedAt)
+        ? data.recordedAt
+        : data.at;
       recordRatingHighlight(
         ratingTerm,
         target.deputy,
@@ -115,7 +116,9 @@ export function AssemblyVotingAction({
       );
       if (attempt) attempt.settle(recordedAt);
       else previewRating(ratingTerm, target.deputy, data.score)(recordedAt);
-      setPanel(closed.current ? undefined : { ...panel, open: false, pending: false });
+      setPanel(
+        closed.current ? undefined : { ...panel, open: false, pending: false },
+      );
     }
   }
 
@@ -133,6 +136,16 @@ export function AssemblyVotingAction({
 
   const origin = panelOrigin;
   const deputyBallot = target.view === "rating" || target.view === "warning";
+  function prepareBallot() {
+    if (!deputyBallot || pending.current) return;
+    setPanel(
+      (value) =>
+        value ?? {
+          open: false,
+          href: assemblyVotingPanelHref(origin, getTarget?.() ?? target),
+        },
+    );
+  }
   return (
     <Dialog
       open={panel?.open ?? false}
@@ -141,10 +154,12 @@ export function AssemblyVotingAction({
           if (pending.current) return;
           closed.current = false;
           onCoveredChange?.(true);
-          setPanel({
+          const href = assemblyVotingPanelHref(origin, getTarget?.() ?? target);
+          setPanel((value) => ({
+            ...value,
             open: true,
-            href: assemblyVotingPanelHref(origin, getTarget?.() ?? target),
-          });
+            href,
+          }));
         } else {
           setPanel((value) => value && { ...value, open: false });
         }
@@ -165,6 +180,9 @@ export function AssemblyVotingAction({
             size={size}
             data-theme={theme}
             aria-disabled={panel?.pending || undefined}
+            onPointerEnter={prepareBallot}
+            onFocus={prepareBallot}
+            onTouchStart={prepareBallot}
           />
         }
       >
@@ -354,7 +372,13 @@ export function RoomVoteAction({
           aria-live="polite"
           onClick={(event) => {
             const candidate = selection();
-            if (!event.isTrusted || !candidate || !frame.current || request.current !== null || timer)
+            if (
+              !event.isTrusted ||
+              !candidate ||
+              !frame.current ||
+              request.current !== null ||
+              timer
+            )
               return;
             const requestId = ++nextRequest.current;
             request.current = requestId;
@@ -366,17 +390,22 @@ export function RoomVoteAction({
           }}
         >
           {timer
-            ? (status.ownVote ? "Глас је забележен · " : "Већ је гласано · ") + timer
+            ? (status.ownVote ? "Глас је забележен · " : "Већ је гласано · ") +
+              timer
             : "Гласај"}
         </Button>
       )}
       {open && status.error && (
-        <p role="alert" className="bg-background p-2 text-foreground">{status.error}</p>
+        <p role="alert" className="bg-background p-2 text-foreground">
+          {status.error}
+        </p>
       )}
       {overlay &&
         createPortal(
           <div
-            className={verifying ? "w-full max-w-sm bg-background p-2" : "hidden"}
+            className={
+              verifying ? "w-full max-w-sm bg-background p-2" : "hidden"
+            }
           >
             <VotingFrame
               key={frameKey}
@@ -391,7 +420,10 @@ export function RoomVoteAction({
                   const matching = data.pollId === pollId && data.open === true;
                   frame.current = matching ? source : null;
                   setStatus(matching ? data : undefined);
-                  onCounts(matching ? data.resultsVersion : undefined, matching ? data.counts : undefined);
+                  onCounts(
+                    matching ? data.resultsVersion : undefined,
+                    matching ? data.counts : undefined,
+                  );
                   if (!matching || data.timer) {
                     if (!matching && request.current !== null) onRollback();
                     request.current = null;
@@ -408,7 +440,10 @@ export function RoomVoteAction({
                   data.requestId !== request.current
                 )
                   return;
-                if (data.type === `assembly-${room}-optimistic` && typeof data.optionId === "string")
+                if (
+                  data.type === `assembly-${room}-optimistic` &&
+                  typeof data.optionId === "string"
+                )
                   onOptimistic(data.optionId);
                 if (data.type === `assembly-${room}-rollback`) {
                   request.current = null;

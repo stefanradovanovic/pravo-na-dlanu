@@ -2,6 +2,8 @@
 
 Build with Node 24, `npm ci`, `npm run build` and `npm run hosting:check`. Publish `out/`. The hosting check validates exported pages, redirects, metadata and the sitemap, and rejects local PDFs and PDF.js assets.
 
+The main Pages project's build watch paths exclude `apps/3d/*` (including nested paths). GitHub's main-site validation also ignores pushes that only change `apps/3d/**`. The separate `pravo-na-dlanu-3d` project builds from `apps/3d`; changes to shared Assembly code or root dependencies still rebuild both sites.
+
 On upgrade, the indexer moves the obsolete generated `public/pdfjs` directory into a unique backup under `.cache/`. The original Gazette remains linked from the transcribed law.
 
 ## Reusing build output
@@ -43,7 +45,9 @@ The save mutation checks and updates the browser, network and site-wide counters
 
 Set `ASSEMBLY_DAILY_LIMIT_OVERRIDE` to `YYYY-MM-DD:limit` to change the default cap on a single calendar date in Serbian time. The regular cap applies on other dates. A configured regular cap of zero suppresses the dated default override.
 
-Browser and network usage records expire at local midnight, including daylight saving transitions. A 00:10 UTC cleanup removes expired rows in batches of 256. Previously scheduled network cleanup jobs can finish. The dialog reuses its last private read for up to a minute and invalidates it after submission. The server checks every write and returns the updated allowance.
+Browser and network usage records expire at local midnight, including daylight saving transitions. A 00:10 UTC cleanup removes expired rows in batches of 256. Previously scheduled network cleanup jobs can finish. The dialog shows choices immediately and shares its pending eligibility read with a selection made before that read finishes. It reuses its last private read for up to a minute and invalidates it after submission. The server checks every write and returns the updated allowance.
+
+After a scheduled snapshot is stored, Convex notifies the live Worker through the authenticated control endpoint. The Worker broadcasts the publication timestamp to open Assembly views on both origins. Views fetch the new public snapshot immediately and retry while KV propagation catches up. The scheduled refresh remains the fallback if a notification is missed; publication intervals are unchanged.
 
 The weekly ranking resets Monday at midnight Serbian time. Profile totals retain the ten-rating threshold, three-changed-guest rule and delayed publication. Public results reflect the latest successful snapshot.
 

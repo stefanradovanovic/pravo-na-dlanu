@@ -19,7 +19,7 @@ import { MemberRating } from "./member-rating";
 import { PersonalRatingBoard } from "./personal-rating-board";
 import { DeputyCardArt } from "./deputy-card-art";
 import type { DeputyCard } from "./deputy-card";
-import { assemblyRoomFromHash, centralHallHash, modelDeputyCameraHref, seatHashPrefix } from "./use-chamber-view";
+import { assemblyRoomFromHash, centralHallHash, modelDeputyCameraHref, seatHashPrefix } from "@/lib/assembly-navigation";
 import type { ChamberSeat } from "./chamber-scene";
 import "./member-map.css";
 

@@ -179,12 +179,10 @@ export function subscribeVoting(notify: () => void) {
         if (Number.isFinite(data?.received)) accept(data, data.received);
       };
     }
-    if (!assemblyViewOnly) {
-      unsubscribeAssemblyLive = subscribeAssemblyLive((data, received) => {
-        if (typeof data.now === "number")
-          accept({ ...data, now: data.now }, received);
-      });
-    }
+    unsubscribeAssemblyLive = subscribeAssemblyLive((data, received) => {
+      if (typeof data.now === "number")
+        accept({ ...data, now: data.now }, received);
+    });
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("pageshow", refresh);
     window.addEventListener("online", refresh);

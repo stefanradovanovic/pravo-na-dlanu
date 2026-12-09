@@ -447,7 +447,8 @@ const siteUsageValidator = v.object({
   confirmedAt: v.number(),
 });
 
-async function sendSiteUsage(data: {
+async function sendVotingUpdate(data: {
+  publishedAt?: number;
   fullUntil?: number;
   siteUsage?: SiteUsageSnapshot;
 }) {
@@ -463,7 +464,7 @@ async function sendSiteUsage(data: {
     },
     body: JSON.stringify(data),
   });
-  if (response.status !== 204) throw Error("Voting usage notification failed");
+  if (response.status !== 204) throw Error("Voting update notification failed");
 }
 
 // Only the transaction accepting the final action queues this notification.
@@ -477,7 +478,7 @@ export const notifyDailyLimit = internalAction({
   handler: async (ctx, { fullUntil, attempt, siteUsage }): Promise<null> => {
     if (Date.now() >= fullUntil) return null;
     try {
-      await sendSiteUsage({ fullUntil, siteUsage });
+      await sendVotingUpdate({ fullUntil, siteUsage });
     } catch (error) {
       if (attempt >= 4) throw error;
       await ctx.scheduler.runAfter(
@@ -632,14 +633,15 @@ export const publishSnapshot = internalAction({
     const current = assemblyVotingWeek(
       force || manual ? updatedAt : slot - 1,
     ).startsAt;
-    const [next] = await Promise.all([
-      publish(current, false),
-      siteUsage && process.env.ASSEMBLY_CONTROL_KEY
-        ? sendSiteUsage({ siteUsage }).catch(() => {
-            console.error("Voting usage synchronization failed");
-          })
-        : undefined,
-    ]);
+    const next = await publish(current, false);
+    if (process.env.ASSEMBLY_CONTROL_KEY && (!manual || siteUsage)) {
+      await sendVotingUpdate({
+        ...(!manual && { publishedAt: updatedAt }),
+        ...(siteUsage && { siteUsage }),
+      }).catch(() => {
+        console.error("Voting publication notification failed");
+      });
+    }
     if (manual) return updatedAt;
     if (next !== null && next < current) await publish(next, true);
     return null;

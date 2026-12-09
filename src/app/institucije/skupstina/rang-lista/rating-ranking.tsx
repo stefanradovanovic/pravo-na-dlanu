@@ -24,7 +24,7 @@ import {
 import type { StandingsPreview } from "../standings-preview";
 import { useVotingDay } from "../use-voting-week";
 import { votingDay } from "@/lib/assembly-voting-week";
-import { deputyCameraHref } from "../use-chamber-view";
+import { deputyCameraHref } from "@/lib/assembly-navigation";
 import { RankedStandingsTable, type StandingsColumn } from "./standings-table";
 
 const averageRatingFormat = new Intl.NumberFormat("sr-Cyrl-RS", {

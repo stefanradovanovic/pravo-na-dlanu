@@ -46,7 +46,7 @@ async function serveFixtureSite(route, url) {
     headers["content-security-policy"] = "frame-ancestors 'self' " + model;
   if (url.origin === model)
     headers["content-security-policy"] =
-      "connect-src 'self' wss://valuable-warbler-786.convex.cloud; frame-src " +
+      "connect-src 'self' wss://pravonadlanu.com wss://valuable-warbler-786.convex.cloud; frame-src " +
       main;
   return route.fulfill({
     headers,

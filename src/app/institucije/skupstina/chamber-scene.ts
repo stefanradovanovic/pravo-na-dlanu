@@ -1410,13 +1410,6 @@ export function mountChamber(
     startHallCandidateSwipe,
     moveHallCandidateSwipe,
     endHallCandidateSwipe,
-    previewHallVote() {
-      const candidateId = selectedHallCandidate;
-      if (!inHall || travel || hallSwipe || !candidateId || votedHallCandidate)
-        return;
-      showHallVote(candidateId);
-      return candidateId;
-    },
     showHallVote,
     rollbackHallVote(pollId: string, ownOptionId?: string) {
       if (
@@ -1498,11 +1491,6 @@ export function mountChamber(
       votedHallCandidate = candidateId;
       hallVoteStartedAt = undefined;
       if (!candidateId) votingCards()?.updateVoteEffect(undefined, undefined);
-      requestDraw();
-    },
-    updateHallVoteCounts(counts: Readonly<Record<string, number>> | undefined) {
-      hallVoteCounts = counts ?? {};
-      hallCandidateCards?.updateVoteCounts(hallVoteCounts);
       requestDraw();
     },
     enterDoorway,

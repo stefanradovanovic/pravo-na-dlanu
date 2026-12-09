@@ -18,7 +18,7 @@ import type {
   AssemblyRatingMessage,
   AssemblyRatingRecorded,
 } from "@/lib/assembly-voting-panel";
-import { liveDeputyCameraHref } from "./use-chamber-view";
+import { liveDeputyCameraHref } from "@/lib/assembly-navigation";
 import {
   Dialog,
   DialogContent,
@@ -33,7 +33,7 @@ import {
   assemblyVotingPaused,
   dailyLimits,
   type Allowance,
-  ratingScores,
+  ratingScoresAt,
   singleUseRatingScores,
   type PrivateRating,
   type RatingChoice,
@@ -276,7 +276,6 @@ function RatingChoices({
   const [error, setError] = useState("");
   const [recording, setRecording] = useState(false);
   const activeRequest = useRef<AbortController | null>(null);
-  const loading = !current && !readFailed;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -393,7 +392,7 @@ function RatingChoices({
   }
 
   async function activate(score: RatingChoice) {
-    if (activeRequest.current || loading || cooldown) return;
+    if (activeRequest.current || cooldown) return;
     const request = new AbortController();
     activeRequest.current = request;
     setError("");
@@ -424,10 +423,13 @@ function RatingChoices({
       (initialCredential !== null && credential !== initialCredential)
     ) {
       try {
-        const response = await ratingRequest(
+        const response = await dialogRead(
           endpoint,
-          { operation: "read", term, memberId, credential, cooldownFor },
-          request.signal,
+          term,
+          memberId,
+          credential,
+          cooldownFor,
+          limitsKey,
         );
         if (request.signal.aborted) return;
         if (response.status === "ok") {
@@ -441,6 +443,13 @@ function RatingChoices({
           const countdown = cooldownFromRead(response, cooldownFor);
           if (countdown) {
             setCooldown(countdown);
+            return;
+          }
+          if (
+            typeof score === "number" &&
+            allowance.usedScores?.includes(score)
+          ) {
+            setError("Ова оцена је већ искоришћена у овој рунди.");
             return;
           }
         }
@@ -469,7 +478,9 @@ function RatingChoices({
 
   const notice = allowance && limitNotice(allowance, warning);
   const usedScores = allowance?.usedScores;
-  const scores = usedScores ? singleUseRatingScores : ratingScores;
+  const scores = usedScores
+    ? singleUseRatingScores
+    : ratingScoresAt(votingNow());
   const feedback = (error || readFailed) && (
     <p role="alert" className="text-destructive">
       {error || "Није могуће учитати податке о гласању. Покушајте поново."}
@@ -506,10 +517,6 @@ function RatingChoices({
         <p role="alert">{notice}</p>
       ) : cooldown ? (
         <CooldownMessage countdown={cooldown} warning={warning} />
-      ) : loading ? (
-        <p role="status" className="text-muted-foreground">
-          Учитавање…
-        </p>
       ) : (
         <div className="assembly-rating-choices">
           {warning ? (

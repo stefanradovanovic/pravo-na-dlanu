@@ -185,6 +185,37 @@ test("manual publication writes one signed current snapshot outside voting witho
   assert.deepEqual(data.totals, rows.totals);
 });
 
+test("scheduled publication notifies connected viewers after the signed snapshot is stored", async (t) => {
+  const { serve } = fixture();
+  const saved = process.env;
+  t.after(() => {
+    process.env = saved;
+  });
+  process.env = {
+    ...saved,
+    ASSEMBLY_CONTROL_KEY: "fixture",
+    ASSEMBLY_PUBLISH_ORIGIN: origin,
+    ASSEMBLY_SIGNING_KEY: secret,
+  };
+  t.mock.method(Date, "now", () => now);
+  const calls: { url: string; body: unknown }[] = [];
+  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+    calls.push({ url: url.pathname, body: JSON.parse(String(init.body)) });
+    if (url.pathname === "/api/assembly-time")
+      return new Response(null, { status: 204 });
+    return serve(new Request(url, init));
+  });
+  const ctx = { runQuery: async () => rows };
+  await Reflect.get(publishSnapshot, "_handler")(ctx, {
+    planned: { slot: now, next: now + 600000, revision: 7 },
+  });
+  assert.equal(calls[0].url, "/api/assembly-results");
+  assert.deepEqual(
+    calls.find(({ url }) => url === "/api/assembly-time")?.body,
+    { publishedAt: now },
+  );
+});
+
 test("hourly and half-hour updates, shared reads and one-time archive catch-up", async (t) => {
   const { serve, get } = fixture();
   const saved = process.env;

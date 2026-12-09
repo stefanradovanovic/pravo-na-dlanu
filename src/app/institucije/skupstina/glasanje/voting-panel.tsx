@@ -35,7 +35,7 @@ import { RatingRanking } from "../rang-lista/rating-ranking";
 import { RoomStandingsTable } from "../rang-lista/standings-table";
 
 import { Turnstile } from "../turnstile";
-import { modelDeputyCameraHref } from "../use-chamber-view";
+import { modelDeputyCameraHref } from "@/lib/assembly-navigation";
 import {
   hallResultsConfigured,
   hallTurnstileKey,
