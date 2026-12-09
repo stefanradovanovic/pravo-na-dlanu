@@ -6,6 +6,7 @@ import {
   Clock,
   Gauge,
   Megaphone,
+  MessageCircle,
   Scale,
   Users,
   Vote,
@@ -20,7 +21,7 @@ import {
 import { buttonVariants } from "../src/components/ui/button";
 import { votingDay } from "../src/lib/assembly-voting-week";
 import { period, statusAt } from "../src/lib/live-voting";
-import { Controls } from "./controls.jsx";
+import { ChatControls, Controls } from "./controls.jsx";
 import { HallPollControls } from "./hall-polls.jsx";
 
 const number = new Intl.NumberFormat("sr-Cyrl-RS");
@@ -36,6 +37,7 @@ const sections = [
   { id: "site-usage", label: "Лимит сајта", icon: Gauge },
   { id: "limits", label: "Лимити по кориснику", icon: Users },
   { id: "message", label: "Обавештење", icon: Megaphone },
+  { id: "chat", label: "Разговор", icon: MessageCircle },
 ];
 
 const rooms = [
@@ -329,6 +331,8 @@ function Dashboard() {
             key={room.id}
             room={room.id === "office-polls" ? "office" : "hall"}
           />
+        ) : section === "chat" ? (
+          <ChatControls />
         ) : ready ? (
           <Controls settings={settings} section={section} />
         ) : (

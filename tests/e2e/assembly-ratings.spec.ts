@@ -88,7 +88,7 @@ async function selectDeputy(page: Page, deputy = defaultDeputy) {
 
 async function openRating(page: Page, deputy = defaultDeputy) {
   await selectDeputy(page, deputy);
-  await page.getByRole("button", { name: "Додели бодове" }).click();
+  await page.getByRole("button", { name: "Бодуј" }).click();
   const dialog = page.getByRole("dialog", { name: "Додели бодове", exact: true });
   await expect(dialog).toHaveAccessibleDescription(deputy.name);
   return dialog;
@@ -464,7 +464,7 @@ test("the outlined rating squares are discoverable and arrows move focus without
   await expect(next).toBeFocused();
   await next.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("button", { name: "Додели бодове" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Бодуј" })).toBeFocused();
 });
 
 test("choosing a score closes the picker on success and allows retry on failure", async ({
@@ -650,7 +650,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     visitorCredential = (await writeRequest).postDataJSON().credential;
     const popup = page.locator("[data-assembly-rating-dialog]");
     await expect(popup).not.toBeAttached();
-    const trigger = page.getByRole("button", { name: "Додели бодове" });
+    const trigger = page.getByRole("button", { name: "Бодуј" });
     await expect(trigger).toBeFocused();
     await expect(deputyTotals).toHaveText(["6", "6", "0", "6", "1"]);
     const duplicate = await write(visitorCredential!, 10);
@@ -811,7 +811,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
     }
     const first = await openSeat(voted);
     const warnings = await warningCount(first);
-    const vote = first.getByRole("button", { name: "Додели бодове", exact: true });
+    const vote = first.getByRole("button", { name: "Бодуј", exact: true });
     const warn = first.getByRole("button", {
       name: "Опомени",
       exact: true,
@@ -931,7 +931,7 @@ test("card votes and warnings have independent cooldowns and update the live lea
         expect(box.y + box.height / 2).toBeCloseTo(viewport.height / 2, 0);
       }).toPass();
     }
-    await panel.getByRole("button", { name: "Додели бодове", exact: true }).click();
+    await panel.getByRole("button", { name: "Бодуј", exact: true }).click();
     const voteDialog = page.getByRole("dialog", {
       name: "Додели бодове",
       exact: true,

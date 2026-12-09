@@ -35,6 +35,7 @@ export function isDeputyCard(card: ChamberCard): card is DeputyCard {
 
 export const cardWidth = 192;
 export const cardHeight = 270;
+export const cardShieldBottom = 266;
 export const cardEdge = "#a45146";
 const cardBase = "#602a27";
 const cardLettering = "#fff9ee";
@@ -102,16 +103,23 @@ export function traceCardShield(
   ctx.moveTo(96, 3);
   ctx.bezierCurveTo(84, 15, 77, 12, 72, 8);
   ctx.bezierCurveTo(45, 10, 28, 23, 4, 29);
-  ctx.lineTo(4, 266 - bottomRadius);
-  ctx.bezierCurveTo(4, 266 - inset, 4 + inset, 266, 4 + bottomRadius, 266);
-  ctx.lineTo(188 - bottomRadius, 266);
+  ctx.lineTo(4, cardShieldBottom - bottomRadius);
+  ctx.bezierCurveTo(
+    4,
+    cardShieldBottom - inset,
+    4 + inset,
+    cardShieldBottom,
+    4 + bottomRadius,
+    cardShieldBottom,
+  );
+  ctx.lineTo(188 - bottomRadius, cardShieldBottom);
   ctx.bezierCurveTo(
     188 - inset,
-    266,
+    cardShieldBottom,
     188,
-    266 - inset,
+    cardShieldBottom - inset,
     188,
-    266 - bottomRadius,
+    cardShieldBottom - bottomRadius,
   );
   ctx.lineTo(188, 29);
   ctx.bezierCurveTo(164, 23, 147, 10, 120, 8);

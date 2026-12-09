@@ -131,3 +131,35 @@ consent. Keep email redaction and the `q` and `returnTo` query value redaction
 rules enabled in the web stream. The Google tag measures the first page load.
 The site reports subsequent client-side navigation, so enhanced measurement
 stays disabled.
+
+## Assembly chat
+
+The 3D rooms share the single SQLite-backed AssemblyChat object named assembly.
+Deploy the analytics Worker (including migration v2 and the WebSocket route)
+before publishing the 3D export. The Access-protected dashboard issues an
+opaque, path-scoped HttpOnly chat cookie after verifying the owner. Open or
+refresh the dashboard in the same browser. The 3D chat reads the moderator role
+when it connects and refreshes the role when the tab regains focus. The chat
+credential expires with the verified Access assertion. The moderator menu can
+revoke the chat credential separately.
+
+Only the latest 20 messages within 15 minutes are shown. Clients remove expired
+messages using server time. A storage alarm purges expired rows approximately
+once a minute while needed. This is application retention, not a guarantee about
+Cloudflare recovery backups. Avoid logging message bodies or cookies.
+
+The Разговор section in the dashboard starts or stops posting in every room.
+Stopping chat hides the message history. Messages that are still within their
+15-minute lifetime reappear when chat restarts.
+The room also enforces one message per minute per guest, including reconnects.
+Authenticated moderators are exempt from this cooldown.
+Guests are identified by a browser cookie and keep the same assigned number
+while they use that identifier. Clearing cookies or switching browsers
+can evade restrictions. New restrictions expire automatically. The message
+menu offers posting timeouts of 5, 30, and 60 minutes, and a 24-hour ban from
+chat. The moderator can lift restrictions early. Monitor Workers requests, Durable Object
+duration and SQLite rows read/written, especially during busy sessions.
+
+For local testing run npm run dev -- --port 8787 here and npm run dev -- --hostname
+127.0.0.1 --port 3000 in apps/3d. Run node apps/3d/check-chat.mjs from the root.
+The loopback Worker bypasses Access for testing. Never publish local.mjs.

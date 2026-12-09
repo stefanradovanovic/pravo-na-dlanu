@@ -14,6 +14,12 @@ import {
   FieldLabel,
 } from "../src/components/ui/field";
 import { Input } from "../src/components/ui/input";
+import { Textarea } from "../src/components/ui/textarea";
+import {
+  parseWelcomeNotice,
+  welcomeBodyMaxLength,
+  welcomeTitleMaxLength,
+} from "../src/lib/assembly-welcome-notice";
 import { Calendar, ScheduleFields, slotFrom } from "./schedule";
 import { validSiteLimit } from "../src/lib/site-voting-usage";
 import {
@@ -155,6 +161,72 @@ function ControlCard({ id, title, description, feedback, children }) {
         {feedback}
       </p>
     </section>
+  );
+}
+
+export function ChatControls() {
+  const endpoint = "/admin/analitika/chat/status";
+  const [enabled, setEnabled] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(endpoint, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error();
+        return response.json();
+      })
+      .then((status) => setEnabled(status.enabled))
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError("Статус разговора није учитан. Освежите страницу.");
+      });
+    return () => controller.abort();
+  }, []);
+
+  async function toggleChat() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`${endpoint}?enabled=${enabled ? 0 : 1}`, {
+        method: "POST",
+      });
+      if (!response.ok) throw new Error();
+      setEnabled((await response.json()).enabled);
+    } catch {
+      setError("Промена није потврђена. Освежите страницу и проверите статус.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <ControlCard
+      id="assembly-chat-control"
+      title="Разговор у Скупштини"
+      description="Подешавање важи за све просторије Скупштине."
+      feedback={
+        error ||
+        (enabled === null
+          ? "Учитавање…"
+          : enabled
+            ? "Разговор је отворен."
+            : "Разговор је заустављен.")
+      }
+    >
+      {enabled !== null && (
+        <div className="line">
+          <Button
+            disabled={busy}
+            onClick={toggleChat}
+            variant={enabled ? "outline" : "default"}
+          >
+            {enabled ? "Заустави разговор" : "Покрени разговор"}
+          </Button>
+        </div>
+      )}
+    </ControlCard>
   );
 }
 
@@ -470,6 +542,86 @@ function Limits({ settings, busy, save, feedback }) {
     </ControlCard>
   );
 }
+function WelcomeNoticeControls({ published, busy, feedback, save }) {
+  const [draft, setDraft] = useState(null);
+  const fields = draft ?? published ?? { title: "", body: "" };
+  const notice = parseWelcomeNotice(fields);
+  const previousNoticeId = draft
+    ? draft.previousNoticeId
+    : (published?.id ?? null);
+  const canPublish =
+    notice &&
+    (notice.title !== published?.title || notice.body !== published?.body);
+
+  function edit(field, value) {
+    setDraft({ ...fields, previousNoticeId, [field]: value });
+  }
+
+  async function publish(value, previousId) {
+    const saved = await save({
+      operation: "welcome-notice",
+      previousNoticeId: previousId,
+      welcomeNotice: value,
+    });
+    if (saved) setDraft(null);
+  }
+
+  return (
+    <ControlCard
+      id="welcome-notice"
+      title="Почетно обавештење у Скупштини"
+      description="Објављена порука замењује подразумевани прозор при уласку у 3Д Скупштину."
+      feedback={
+        feedback ||
+        (published
+          ? "Почетно обавештење је објављено."
+          : "Приказује се подразумевани прозор.")
+      }
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (canPublish && !busy) void publish(notice, previousNoticeId);
+        }}
+      >
+        <Field>
+          <FieldLabel>Наслов почетног обавештења</FieldLabel>
+          <Input
+            required
+            maxLength={welcomeTitleMaxLength}
+            disabled={busy}
+            value={fields.title}
+            onValueChange={(value) => edit("title", value)}
+          />
+        </Field>
+        <Field>
+          <FieldLabel>Текст почетног обавештења</FieldLabel>
+          <Textarea
+            required
+            rows={4}
+            maxLength={welcomeBodyMaxLength}
+            disabled={busy}
+            value={fields.body}
+            onValueChange={(value) => edit("body", value)}
+          />
+        </Field>
+        <div className="line dashboard-actions">
+          <Button type="submit" disabled={busy || !canPublish}>
+            Објави почетно обавештење
+          </Button>
+          <Button
+            variant="outline"
+            disabled={busy || !published}
+            onClick={() => publish(null, published.id)}
+          >
+            Врати подразумевани прозор
+          </Button>
+        </div>
+      </form>
+    </ControlCard>
+  );
+}
+
 export function Controls({ settings, section }) {
   const [draft, setDraft] = useState(null);
   const [saving, setBusy] = useState(false);
@@ -511,6 +663,7 @@ export function Controls({ settings, section }) {
           now: saved.now,
           received: Date.now(),
           notice: saved.notice,
+          welcomeNotice: saved.welcomeNotice,
           schedule: {
             ...saved.schedule,
             limits: saved.limits,
@@ -609,6 +762,14 @@ export function Controls({ settings, section }) {
         save={(value) => save("limits", value)}
         feedback={feedback("limits")}
       />
+      {section === "message" && (
+        <WelcomeNoticeControls
+          published={settings.welcomeNotice}
+          busy={saving}
+          feedback={feedback("welcome-notice")}
+          save={(value) => save("welcome-notice", value)}
+        />
+      )}
       <ControlCard
         id="message"
         title="Обавештење о гласању"

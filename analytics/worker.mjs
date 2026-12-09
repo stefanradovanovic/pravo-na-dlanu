@@ -1,4 +1,7 @@
+import { chatRoute, dashboardChatCookie } from "./chat.mjs";
+export { AssemblyChat } from "./chat.mjs";
 import { votingDay } from "../src/lib/assembly-voting-week.ts";
+import { parseWelcomeNotice } from "../src/lib/assembly-welcome-notice.ts";
 import { ratingLimitsAt, validLimits } from "../convex/ratingContract.ts";
 import {
   hallPollControlPath,
@@ -57,6 +60,8 @@ async function allowed(request, env) {
 export async function route(request, env, authorize = allowed) {
   const { pathname, origin, protocol, searchParams } = new URL(request.url);
   if (pathname === "/api/assembly-voter") return voterIdentityResponse(request);
+  if (pathname === "/api/assembly-chat" || pathname === base + "/chat/status")
+    return chatRoute(request, env, authorize);
   const deny = () =>
     new Response(null, {
       status: 403,
@@ -200,18 +205,29 @@ export async function route(request, env, authorize = allowed) {
         "Cache-Control": "private, no-store",
       },
     });
+  const headers = new Headers({
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "private, no-store",
+    "X-Robots-Tag": "noindex, nofollow",
+    "Referrer-Policy": "no-referrer",
+    "Set-Cookie": `${presenceCookie}; Path=${publicStream}; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}; HttpOnly; SameSite=Strict${protocol === "https:" ? "; Secure" : ""}`,
+    "Content-Security-Policy": `default-src 'none'; connect-src 'self' ${origin.replace(/^http/, "ws")}; style-src 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'`,
+  });
+  if (request.method === "GET") {
+    try {
+      const moderatorCookie = await dashboardChatCookie(
+        env,
+        expiresAt,
+        protocol === "https:",
+      );
+      if (moderatorCookie) headers.append("Set-Cookie", moderatorCookie);
+    } catch {
+      console.error("Could not start the dashboard chat session.");
+    }
+  }
   return new Response(
     html.replace("/* styles */", () => tokens + components + dashboardStyles),
-    {
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "private, no-store",
-        "X-Robots-Tag": "noindex, nofollow",
-        "Referrer-Policy": "no-referrer",
-        "Set-Cookie": `${presenceCookie}; Path=${publicStream}; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}; HttpOnly; SameSite=Strict${protocol === "https:" ? "; Secure" : ""}`,
-        "Content-Security-Policy": `default-src 'none'; connect-src 'self' ${origin.replace(/^http/, "ws")}; style-src 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'`,
-      },
-    },
+    { headers },
   );
 }
 const worker = {
@@ -356,6 +372,7 @@ export class Presence extends DurableObject {
     return {
       queue: this.ctx.storage.kv.get("queue") ?? [],
       notice: saved?.notice ?? "",
+      welcomeNotice: this.ctx.storage.kv.get("welcomeNotice") ?? null,
       limits: ratingLimitsAt(now, saved?.limits),
       publishedAt: this.ctx.storage.kv.get("publishedAt") ?? null,
       revision: saved?.revision ?? 0,
@@ -369,10 +386,12 @@ export class Presence extends DurableObject {
     };
   }
   publicState() {
-    const { notice, schedule, limits, publishedAt } = this.settings();
+    const { notice, schedule, limits, publishedAt, welcomeNotice } =
+      this.settings();
     const pending = this.ctx.storage.kv.get("pending");
     return {
       notice,
+      welcomeNotice,
       schedule: { ...schedule, limits, publishedAt },
       now: Date.now(),
       pending:
@@ -599,6 +618,24 @@ export class Presence extends DurableObject {
     }
     if (request.method === "POST") {
       const data = await request.json().catch(() => null);
+      if (data?.operation === "welcome-notice") {
+        if (data.previousNoticeId !== (settings.welcomeNotice?.id ?? null))
+          return new Response(null, { status: 409 });
+        const kv = this.ctx.storage.kv;
+        if (data.welcomeNotice === null) kv.delete("welcomeNotice");
+        else {
+          const notice = parseWelcomeNotice(data.welcomeNotice);
+          if (!notice) return new Response(null, { status: 400 });
+          kv.put("welcomeNotice", { id: crypto.randomUUID(), ...notice });
+        }
+        this.broadcast();
+        return Response.json(
+          { ...this.settings(), now: Date.now() },
+          {
+            headers: { "Cache-Control": "no-store" },
+          },
+        );
+      }
       if (data?.operation === "publish") {
         if (
           this.publishing ||

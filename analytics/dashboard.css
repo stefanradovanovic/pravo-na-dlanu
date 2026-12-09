@@ -332,6 +332,10 @@ body {
   display: block;
   margin-top: var(--space-4);
 }
+.dashboard-main .dashboard-controls[data-section="message"] {
+  display: grid;
+  gap: var(--space-4);
+}
 .dashboard-controls:not([data-section="hours"]) > #hours {
   display: none;
 }

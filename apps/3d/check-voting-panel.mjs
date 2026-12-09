@@ -378,7 +378,7 @@ async function checkBrowser(engine, touch = false) {
         .first(),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /Додели бодове|Опомени|Моје оцене/ }),
+      page.getByRole("button", { name: /Бодуј|Опомени|Моје оцене/ }),
     ).toHaveCount(0);
     await expect(
       page.getByRole("link", { name: "Табела", exact: true }),
@@ -397,9 +397,9 @@ async function checkBrowser(engine, touch = false) {
     await expect(
       scene.getByRole("region", { name: "Топ 5 · Ова недеља" }),
     ).toContainText(deputy.name, { timeout: 45000 });
-    await captureNativePaint(scene, "Додели бодове");
+    await captureNativePaint(scene, "Бодуј");
     const openRating = scene.getByRole("button", {
-      name: "Додели бодове",
+      name: "Бодуј",
       exact: true,
     });
     if (touch) await openRating.tap();
@@ -516,7 +516,7 @@ async function checkBrowser(engine, touch = false) {
 
     requireVerification = true;
     await scene
-      .getByRole("button", { name: "Додели бодове", exact: true })
+      .getByRole("button", { name: "Бодуј", exact: true })
       .click();
     await picker.getByRole("button", { name: "11", exact: true }).click();
     const verification = picker.getByRole("button", {
@@ -535,7 +535,7 @@ async function checkBrowser(engine, touch = false) {
           calls.filter((call) => call.operation === "write").at(-1)?.challenge,
       )
       .toBe("test-token");
-    await captureNativePaint(scene, "Додели бодове");
+    await captureNativePaint(scene, "Бодуј");
     await openRating.click();
     await expectNativePaint(scene, "limited");
     await expect.poll(() => typeof finishRead).toBe("function");
@@ -677,7 +677,7 @@ async function checkBrowser(engine, touch = false) {
     await blocked.clock.setFixedTime(now);
     await blocked.goto(deputyModel);
     await blocked
-      .getByRole("button", { name: "Додели бодове", exact: true })
+      .getByRole("button", { name: "Бодуј", exact: true })
       .click();
     const blockedDialog = blocked.getByRole("dialog", {
       name: "Додели бодове",

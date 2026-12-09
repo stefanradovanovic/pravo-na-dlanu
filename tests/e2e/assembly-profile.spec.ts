@@ -351,7 +351,7 @@ test("look around from a floor seat and return to the seating map", async ({
     .last();
   await empty.press("Enter");
   await expect(view).toHaveAccessibleDescription(/Сектор 8 · ред/);
-  await expect(view.getByRole("button", { name: "Додели бодове" })).toHaveCount(0);
+  await expect(view.getByRole("button", { name: "Бодуј" })).toHaveCount(0);
   await expect(view.getByRole("img")).toHaveCount(0);
   await expect(search).toBeVisible();
   expect((await chamberImage()).equals(initial)).toBe(false);
@@ -493,12 +493,28 @@ test("the selected deputy shields the portrait and the gaps around its buttons",
   await expect(view.getByRole("button", { name: "Претрага" })).toBeVisible();
   const selected = view.getByRole("region", { name: "Бодирога Дејан" });
   const image = (await selected.getByRole("img").boundingBox())!;
-  const rate = selected.getByRole("button", { name: "Додели бодове" });
+  const rate = selected.getByRole("button", { name: "Бодуј" });
+  const warn = selected.getByRole("button", { name: "Опомени" });
   const button = (await rate.boundingBox())!;
   const viewport = page.viewportSize()!;
   if (viewport.width <= 560) {
+    const footer = view.locator(".assembly-seat-view-footer");
+    const leftInset = await footer.evaluate((element) =>
+      parseFloat(getComputedStyle(element).paddingLeft),
+    );
+    expect(image.x).toBeCloseTo(leftInset, 0);
     expect(image.height).toBeLessThan(viewport.height * 0.27);
     expect(button.height).toBeGreaterThanOrEqual(44);
+    const shieldInset = (image.width * 4) / 192;
+    expect(button.x).toBeCloseTo(image.x + shieldInset, 0);
+    expect(button.x + button.width).toBeCloseTo(
+      image.x + image.width - shieldInset,
+      0,
+    );
+    const warning = (await warn.boundingBox())!;
+    expect(warning.x).toEqual(button.x);
+    expect(warning.width).toEqual(button.width);
+    expect(warning.y).toBeGreaterThanOrEqual(button.y + button.height);
   }
   const enlarge = selected.getByRole("button", { name: /Увећај картицу/ });
   if (hasTouch) {
@@ -508,10 +524,20 @@ test("the selected deputy shields the portrait and the gaps around its buttons",
     const large = (await selected.getByRole("img").boundingBox())!;
     expect(large.width).toBeGreaterThan(image.width * 1.5);
     await expect(selected.getByRole("img")).toBeInViewport({ ratio: 1 });
-    expect(await rate.boundingBox()).toEqual(button);
+    const zoomedRate = (await rate.boundingBox())!;
+    const zoomedWarn = (await warn.boundingBox())!;
+    expect(zoomedWarn.y).toEqual(zoomedRate.y);
+    expect(zoomedWarn.x).toBeGreaterThanOrEqual(zoomedRate.x + zoomedRate.width);
+    const shieldInset = (large.width * 4) / 192;
+    expect(zoomedRate.x).toBeCloseTo(large.x + shieldInset, 0);
+    expect(zoomedWarn.x + zoomedWarn.width).toBeCloseTo(
+      large.x + large.width - shieldInset,
+      0,
+    );
     await shrink.tap();
     await expect(enlarge).toHaveAttribute("aria-expanded", "false");
     expect(await selected.getByRole("img").boundingBox()).toEqual(image);
+    expect(await rate.boundingBox()).toEqual(button);
     await enlarge.tap();
     await expect(shrink.locator("svg")).toHaveCount(0);
     await page.touchscreen.tap(4, viewport.height / 2);
@@ -575,8 +601,8 @@ test("an outside tap reverses the moving mobile card from its visible position",
   });
   const halfway = (await card.boundingBox())!;
   expect(halfway.width).toBeGreaterThan(compact.width);
-  expect(halfway.x).toBeLessThan(compact.x);
-  await page.touchscreen.tap(830, 200);
+  expect(halfway.x).toBeCloseTo(compact.x, 0);
+  await page.touchscreen.tap(422, 200);
   const reversed = (await card.boundingBox())!;
   expect(reversed.x).toBeCloseTo(halfway.x, 0);
   expect(reversed.y).toBeCloseTo(halfway.y, 0);
@@ -959,7 +985,7 @@ test("visit neighboring officers directly from the chamber", async ({
       ).toBeVisible();
     } else {
       await expect(
-        deputy.getByRole("button", { name: "Додели бодове" }),
+        deputy.getByRole("button", { name: "Бодуј" }),
       ).toBeInViewport({ ratio: 1 });
       await expect(
         deputy.getByRole("button", { name: "Опомени" }),
@@ -1196,7 +1222,7 @@ test("show an official portrait and profile at a filtered Assembly seat", async 
   await expect(
     profile
       .getByRole("button")
-      .filter({ hasNotText: "Додели бодове" })
+      .filter({ hasNotText: "Бодуј" })
       .filter({ visible: true }),
   ).toHaveCount(1);
   const floor = (await map.locator(".member-map-floor").boundingBox())!;

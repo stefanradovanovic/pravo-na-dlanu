@@ -1,5 +1,7 @@
 "use client";
 
+import { AssemblyChat } from "./chat";
+import { AssemblyWelcomeNotice } from "./assembly-welcome-notice";
 import { ArrowLeft, Footprints, House, ListOrdered } from "lucide-react";
 import {
   useEffect,
@@ -264,6 +266,7 @@ export function SeatView({
   const artwork = useRef<HTMLDivElement>(null);
   const previousCardBounds = useRef<DOMRect | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const chatNavbar = useRef<HTMLElement>(null);
   const doorwayMarker = useRef<HTMLDivElement>(null);
   const officeDoorwayMarker = useRef<HTMLDivElement>(null);
   const [roomOverlay, setRoomOverlay] = useState<HTMLDivElement | null>(null);
@@ -311,6 +314,7 @@ export function SeatView({
   const countdownId = useId();
   const tickerNoticeId = useId();
   const voting = useVotingWindow();
+  const welcomeNotice = voting?.welcomeNotice;
   const votingEndsAt =
     !assemblyVotingPaused && voting?.open ? voting.until : undefined;
   const rankingTitle = "Ова недеља";
@@ -333,7 +337,8 @@ export function SeatView({
     checkingHall ? null : hallOpen,
     canvas,
   );
-  const showSessionResults = inChamber && !fromDoor && sessionResults.visible;
+  const showSessionResults =
+    inChamber && !fromDoor && !welcomeNotice && sessionResults.visible;
   const assemblyFinished = !assemblyVotingPaused && voting?.finished;
   const assemblyNotice = assemblyVotingPaused
     ? ""
@@ -799,7 +804,9 @@ export function SeatView({
           const target = event.target;
           if (!expanded || !(target instanceof Element)) return;
           if (
-            target.closest(".assembly-seat-size-toggle, [data-session-results]")
+            target.closest(
+              ".assembly-seat-size-toggle, [data-session-results], .room-chat",
+            )
           )
             return;
           if (target === canvas.current) {
@@ -1138,7 +1145,7 @@ export function SeatView({
         )}
         {inChamber && !assemblyVotingPaused && (
           <>
-            {!fromDoor && (
+            {!fromDoor && !welcomeNotice && (
               <>
                 <ChamberVotingNotice
                   session={sessionResults}
@@ -1223,7 +1230,11 @@ export function SeatView({
           data-occupied={hideRoomDetails ? "" : undefined}
         >
           <SupportBanner />
-          <nav className="assembly-seat-nav" aria-label="Навигација у сали">
+          <nav
+            ref={chatNavbar}
+            className="assembly-seat-nav"
+            aria-label="Навигација у сали"
+          >
             {!inChamber ? (
               <Button
                 size="sm"
@@ -1484,7 +1495,22 @@ export function SeatView({
             </section>
           </div>
         )}
-        {inChamber && assemblyVotingPaused && <PausedVotingNotice />}
+        {inChamber &&
+          (welcomeNotice ? (
+            <AssemblyWelcomeNotice
+              key={welcomeNotice.id}
+              notice={welcomeNotice}
+              returnFocus={canvas}
+            />
+          ) : (
+            assemblyVotingPaused && <PausedVotingNotice />
+          ))}
+        <AssemblyChat
+          navbar={chatNavbar}
+          artwork={artwork}
+          activeCardId={member && walkMode === "seated" ? member.id : null}
+          cardExpanded={expanded}
+        />
       </DialogContent>
     </Dialog>
   );

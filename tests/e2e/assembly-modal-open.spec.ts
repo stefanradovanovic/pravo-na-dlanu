@@ -7,7 +7,7 @@ test.skip(
   "Requires the 3D fixture preview.",
 );
 
-for (const label of ["Додели бодове", "Опомени"]) {
+for (const label of ["Бодуј", "Опомени"]) {
   test(`${label} includes ready controls on the first paint while identity is pending`, async ({
     page,
     hasTouch,
