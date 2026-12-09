@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Подаци о гласању</title>
+<script nonce="__NONCE__">
+  const origin = "https://3d.pravonadlanu.com";
+  const key = "assembly-rating-guest";
+  const valid = (value) =>
+    typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+      value,
+    );
+  window.addEventListener("message", async (event) => {
+    if (
+      event.source !== parent ||
+      event.origin !== origin ||
+      event.data?.type !== "assembly-voter-request" ||
+      !valid(event.data.requestId)
+    )
+      return;
+    const requestId = event.data.requestId;
+    try {
+      const remember = () => {
+        const existing = localStorage.getItem(key);
+        const credential = valid(existing)
+          ? existing
+          : valid(event.data.credential)
+            ? event.data.credential
+            : crypto.randomUUID();
+        localStorage.setItem(key, credential);
+        return credential;
+      };
+      const credential = navigator.locks
+        ? await navigator.locks.request(key, remember)
+        : remember();
+      parent.postMessage(
+        { type: "assembly-voter-response", requestId, credential },
+        origin,
+      );
+    } catch {
+      parent.postMessage(
+        { type: "assembly-voter-response", requestId, error: true },
+        origin,
+      );
+    }
+  });
+</script>

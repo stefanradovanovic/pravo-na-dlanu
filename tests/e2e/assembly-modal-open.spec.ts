@@ -8,7 +8,7 @@ test.skip(
 );
 
 for (const label of ["Додели бодове", "Опомени"]) {
-  test(`${label} is fully visible on the first paint while its ballot is loading`, async ({
+  test(`${label} includes ready controls on the first paint while identity is pending`, async ({
     page,
     hasTouch,
   }, testInfo) => {
@@ -50,7 +50,7 @@ for (const label of ["Додели бодове", "Опомени"]) {
     const blocked = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await page.route("**/institucije/skupstina/glasanje?*", async (route) => {
+    await page.route("**/api/assembly-voter", async (route) => {
       await blocked;
       await route.abort();
     });
@@ -58,7 +58,9 @@ for (const label of ["Додели бодове", "Опомени"]) {
       page.getByRole("button", { name: /^Затвори (резултате|обавештење)$/ }),
       () => page.keyboard.press("Escape"),
     );
-    await page.goto("/skupstina#sala-3d-poslanik-1487");
+    await page.goto("/skupstina#sala-3d-poslanik-1487", {
+      waitUntil: "domcontentloaded",
+    });
     const trigger = page.getByRole("button", { name: label, exact: true });
     await trigger.evaluate((element) => {
       element.addEventListener(
@@ -80,6 +82,12 @@ for (const label of ["Додели бодове", "Опомени"]) {
                 ? getComputedStyle(backdrop).opacity
                 : null,
               loading: Boolean(modal?.textContent?.includes("Учитавање…")),
+              frames: modal?.querySelectorAll("iframe").length,
+              scores: modal?.querySelectorAll(".assembly-rating-score").length,
+              warning: modal?.textContent?.includes("Потврди опомену"),
+              instruction: modal?.textContent?.includes(
+                "Сваку оцену можете дати једном у овој рунди.",
+              ),
               elapsed: performance.now() - started,
             });
           });
@@ -88,8 +96,8 @@ for (const label of ["Додели бодове", "Опомени"]) {
       );
     });
     try {
-      if (hasTouch) await trigger.tap();
-      else await trigger.click();
+      if (hasTouch) await trigger.tap({ noWaitAfter: true });
+      else await trigger.click({ noWaitAfter: true });
       await page.waitForFunction(() =>
         Boolean(document.documentElement.dataset.modalFirstPaint),
       );
@@ -104,13 +112,19 @@ for (const label of ["Додели бодове", "Опомени"]) {
         visible: true,
         opacity: "1",
         backdropOpacity: "1",
-        loading: true,
+        loading: false,
+        frames: 0,
       });
       expect(["none", "1"]).toContain(firstPaint.scale);
-      const dialog = page.getByRole("dialog", { name: label, exact: true });
-      await expect(dialog.getByRole("status")).toHaveText("Учитавање…");
+      if (label === "Опомени") expect(firstPaint.warning).toBe(true);
+      else expect(firstPaint).toMatchObject({ scores: 12, instruction: true });
+      const dialog = page.getByRole("dialog", {
+        name: label === "Опомени" ? "Опомена за посланика" : label,
+        exact: true,
+      });
+      await expect(dialog.getByRole("status")).toHaveCount(0);
       await page.screenshot({
-        path: testInfo.outputPath("instant-loading-dialog.png"),
+        path: testInfo.outputPath("native-ballot.png"),
       });
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
