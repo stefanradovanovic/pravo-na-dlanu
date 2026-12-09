@@ -272,10 +272,15 @@ async function activate(
     );
     await ctx.db.patch("hallPolls", poll._id, {
       status: "open",
-      openedAt: poll.scheduledAt ?? Date.now(),
+      openedAt: poll.openedAt ?? poll.scheduledAt ?? Date.now(),
       scheduledAt: undefined,
       revision,
       nextRefreshAt,
+      ...(poll.status === "finished" && {
+        endsAt: undefined,
+        winnerIds: [],
+        ticker: poll.question,
+      }),
     });
   } else {
     await ctx.db.patch("hallPolls", poll._id, { revision });
@@ -518,6 +523,9 @@ export const manage = internalMutation({
           revision,
           nextRefreshAt: null,
         });
+      } else if (command.operation === "reopen" && poll.status === "finished") {
+        if (!(await activate(ctx, poll, true)))
+          return { status: "conflict" as const };
       } else if (command.operation === "resume" && poll.status === "paused") {
         const nextRefreshAt = await scheduleNext(
           ctx,

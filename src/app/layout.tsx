@@ -22,6 +22,13 @@ export const viewport: Viewport = {
 };
 export const metadata: Metadata = {
   ...siteMetadata(),
+  icons: {
+    icon: [
+      { url: "/favicon.png", sizes: "96x96", type: "image/png" },
+      { url: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+    ],
+    shortcut: "/favicon.ico",
+  },
   title: {
     default: `${siteName} — Устав, закони и институције Србије`,
     template: `%s | ${siteName}`,

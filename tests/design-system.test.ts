@@ -2,6 +2,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { createElement as h, act } from "react";
+import * as React from "react";
 import { articleHeadings } from "../src/lib/document-navigation";
 import { articleNavigationEntries } from "../src/lib/article-navigation-entries";
 import { getCourtDirectory } from "../src/lib/court-directory";
@@ -48,6 +49,7 @@ for (const key of [
   });
 }
 Object.assign(globalThis, {
+  React,
   IS_REACT_ACT_ENVIRONMENT: true,
   __UI_SDK_STRICT__: true,
   requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
@@ -94,10 +96,59 @@ const { LearningWorkspace } =
   await import("../src/components/learning/learning-workspace");
 const { ElectionArchive } = await import("../src/app/izbori/election-archive");
 const { electionEras } = await import("../content/elections/archive");
+const { HallPollControls } = await import("../analytics/hall-polls.jsx");
 const agent = createAgent();
 after(() => {
   cleanup();
   dom.window.close();
+});
+
+test("an agent can reopen a finished hall poll through the named dashboard action", async () => {
+  const originalFetch = globalThis.fetch;
+  const poll = {
+    id: "finished-poll",
+    question: "Изаберите кандидата",
+    status: "finished",
+    ticker: "Победник: Први",
+    revision: 4,
+    options: [{ id: "1", label: "Први", votes: 7 }],
+    winnerIds: ["1"],
+    refreshMinutes: 15,
+    refreshedAt: null,
+    nextRefreshAt: null,
+  };
+  const commands: unknown[] = [];
+  globalThis.fetch = async (_url, init) => {
+    if (init?.method === "POST") {
+      commands.push(JSON.parse(String(init.body)));
+      Object.assign(poll, { status: "open", revision: 5, winnerIds: [] });
+    }
+    return Response.json({ currentId: poll.id, polls: [poll] });
+  };
+  const view = render(h(HallPollControls));
+  try {
+    await act(async () => {});
+    const label = "Поново отвори гласање";
+    assert.ok(
+      agent.snapshot().some((entry) => !entry.offPage && entry.label === label),
+    );
+    assert.match(view.container.textContent, /задржава све гласове/);
+    await act(async () => {
+      const result = await agent.act({
+        steps: [{ ref: label, action: "press" }],
+      });
+      assert.ok(result.ok, result.error?.message);
+    });
+    assert.deepEqual(commands, [
+      { operation: "reopen", pollId: poll.id, revision: 4 },
+    ]);
+    assert.ok(view.getByRole("button", { name: "Паузирај гласање" }));
+    assert.equal(view.queryByRole("button", { name: label }), null);
+    assert.doesNotMatch(view.container.textContent, /Победничка опција/);
+  } finally {
+    view.unmount();
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("an agent can open the support dialog and find the PayPal link", async () => {

@@ -107,7 +107,7 @@ export type HallPollCommand =
       refreshMinutes: number;
     }
   | {
-      operation: "open" | "pause" | "resume" | "finish" | "publish";
+      operation: "open" | "pause" | "resume" | "reopen" | "finish" | "publish";
       pollId: string;
       revision: number;
     }

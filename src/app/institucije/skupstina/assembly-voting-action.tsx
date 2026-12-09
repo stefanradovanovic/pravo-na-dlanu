@@ -78,11 +78,19 @@ export function AssemblyVotingAction({
       return;
     const attempt = pending.current;
     if (data.type === "assembly-rating-pending") {
-      if (attempt || !panel.open) return;
-      pending.current = {
-        rating: data,
-        settle: previewRating(ratingTerm, target.deputy, data.score, true),
-      };
+      if (attempt) {
+        if (
+          attempt.rating.at !== data.at ||
+          attempt.rating.score !== data.score
+        )
+          return;
+      } else if (!panel.open) return;
+      if (!attempt) {
+        pending.current = {
+          rating: data,
+          settle: previewRating(ratingTerm, target.deputy, data.score, true),
+        };
+      }
       setPanel({ ...panel, open: false, pending: true });
       return;
     }
@@ -92,6 +100,11 @@ export function AssemblyVotingAction({
       (attempt.rating.at !== data.at || attempt.rating.score !== data.score)
     )
       return;
+    if (data.type === "assembly-rating-verification" && attempt) {
+      closed.current = false;
+      onCoveredChange?.(true);
+      setPanel({ ...panel, open: true, pending: true });
+    }
     if (data.type === "assembly-rating-rejected" && attempt) {
       pending.current = null;
       attempt.settle();

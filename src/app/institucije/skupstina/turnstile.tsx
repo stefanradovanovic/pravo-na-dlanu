@@ -15,6 +15,7 @@ type TurnstileApi = {
       callback: (token: string) => void;
       "expired-callback": () => void;
       "error-callback": () => boolean;
+      "before-interactive-callback": () => void;
       "response-field": boolean;
     },
   ): string | undefined;
@@ -66,15 +67,18 @@ export function Turnstile({
   action = assemblyRatingAction,
   onToken,
   onFailure,
+  onInteractionRequired,
 }: {
   siteKey: string;
   action?: string;
   onToken: (token: string) => void;
   onFailure: () => void;
+  onInteractionRequired?: () => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const verified = useEffectEvent(onToken);
   const failed = useEffectEvent(onFailure);
+  const interactionRequired = useEffectEvent(() => onInteractionRequired?.());
 
   useEffect(() => {
     let disposed = false;
@@ -107,6 +111,9 @@ export function Turnstile({
           },
           "expired-callback": fail,
           "error-callback": fail,
+          "before-interactive-callback": () => {
+            if (!disposed && !settled) interactionRequired();
+          },
         });
         if (widget) remove = () => api.remove(widget);
         else fail();

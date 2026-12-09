@@ -523,7 +523,7 @@ test("choosing a score closes the picker on success and allows retry on failure"
     name: "Глас је забележен",
   });
   try {
-    await expect(dialog.getByRole("status")).toHaveText("Чување оцене…");
+    await expect(dialog).toBeHidden();
     await expect(score).toBeDisabled();
     await expect(confirmation).toHaveCount(0);
   } finally {

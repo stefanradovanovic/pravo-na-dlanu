@@ -96,9 +96,21 @@ for (const pathname of publicPagePaths) {
   publicDescriptions.add(checkPageMetadata(html, pathname));
   if (pathname === "/") {
     const $ = load(html);
+    assert.equal(
+      $('head link[rel="icon"][type="image/png"]').attr("href"),
+      "/favicon.png",
+      "Homepage must expose the stable raster favicon to search crawlers",
+    );
+    assert.equal(
+      $('head link[rel="shortcut icon"]').attr("href"),
+      "/favicon.ico",
+    );
+    assert(paths.has("favicon.png"), "Missing raster favicon");
+    assert(paths.has("favicon.ico"), "Missing ICO favicon");
     for (const selector of [".support-banner", ".member-map-chamber"]) {
       assert.ok(
-        $(selector).closest("div[data-nosnippet], section[data-nosnippet]").length,
+        $(selector).closest("div[data-nosnippet], section[data-nosnippet]")
+          .length,
         selector + " must stay out of homepage search snippets",
       );
     }

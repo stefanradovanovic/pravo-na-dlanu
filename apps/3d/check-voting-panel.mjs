@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { chromium, expect, firefox, webkit } from "@playwright/test";
 import { assemblyVotingWeek } from "../../src/lib/assembly-voting-week.ts";
 
@@ -120,6 +121,9 @@ async function checkBrowser(engine) {
   let finishCast;
   let ballotOpen = true;
   let ballotReads = 0;
+  let holdRead = false;
+  let finishRead;
+  let requireVerification = false;
   try {
     const context = await browser.newContext();
     await context.addInitScript(
@@ -145,6 +149,11 @@ async function checkBrowser(engine) {
     await context.route("**/*", async (route) => {
       const request = route.request();
       const url = new URL(request.url());
+      if (url.origin === "https://challenges.cloudflare.com")
+        return route.fulfill({
+          contentType: "application/javascript",
+          body: 'window.turnstile={render(node,options){const button=document.createElement("button");button.textContent="Потврди проверу";button.onclick=()=>options.callback("test-token");node.append(button);options["before-interactive-callback"]();return "test-widget"},remove(){}};window.assemblyRatingTurnstileReady();',
+        });
       if (url.origin === model && url.pathname === "/__voting-panel-check") {
         return route.fulfill({
           contentType: "text/html",
@@ -201,6 +210,10 @@ async function checkBrowser(engine) {
           "The iframe must reuse the existing main-site credential",
         );
         calls.push(body);
+        if (holdRead && body.operation === "read") {
+          holdRead = false;
+          await new Promise((resolve) => { finishRead = resolve; });
+        }
         if (holdCast && body.operation === "cast") {
           holdCast = false;
           const accepted = await new Promise((resolve) => { finishCast = resolve; });
@@ -243,7 +256,7 @@ async function checkBrowser(engine) {
                   status: "ok",
                   recordedAt: now,
                   rating: {
-                    registered: true,
+                    registered: !requireVerification || body.operation === "write",
                     score: null,
                     nextVoteAt: body.operation === "write" ? now + 60_000 : null,
                     nextWarningAt: body.operation === "write" ? now + 60_000 : null,
@@ -402,6 +415,7 @@ async function checkBrowser(engine) {
       await expect(
         scene.getByRole("region", { name: "Топ 5 · Ова недеља" }),
       ).toContainText(deputy.name, { timeout: 45000 });
+      holdRead = true;
       await scene.getByRole("button", { name: "Додели бодове", exact: true }).click();
       const picker = scene.getByRole("dialog", { name: "Додели бодове" });
       await expect(picker).toBeVisible();
@@ -425,6 +439,12 @@ async function checkBrowser(engine) {
       await expect(scene.locator(".assembly-artwork-vote-sparks")).toHaveCount(1);
       await expect(scene.locator(".assembly-seat-glow")).toHaveCSS("clip-path", "none");
       await expect(scene.getByRole("img", { name: /Нето поени: 33/ })).toBeVisible();
+      await expect.poll(() => typeof finishRead).toBe("function");
+      assert.equal(finishWrite, undefined, "Animation must precede eligibility and submission");
+      await scene.screenshot({
+        path: fileURLToPath(new URL("../../.cache/instant-vote.png", import.meta.url)),
+      });
+      finishRead();
       await expect.poll(() => typeof finishWrite).toBe("function");
       finishWrite(true);
       await expect(scene.locator(".assembly-seat-artwork[data-assembly-voted]")).toBeVisible();
@@ -456,6 +476,17 @@ async function checkBrowser(engine) {
       await confirmWarning.click();
       await expect(warningPicker).toBeHidden();
       await expect(scene.locator(".assembly-seat-artwork[data-assembly-warned]")).toBeVisible();
+
+      requireVerification = true;
+      await scene.getByRole("button", { name: "Додели бодове", exact: true }).click();
+      await picker.frameLocator("iframe").getByRole("button", { name: "11", exact: true }).click();
+      const verification = picker.frameLocator("iframe").getByRole("button", { name: "Потврди проверу" });
+      await expect(verification).toBeVisible();
+      await expect(picker.frameLocator("iframe").getByText("Чување оцене…")).toHaveCount(0);
+      await verification.click();
+      await expect(picker).toBeHidden();
+      await expect.poll(() => calls.filter((call) => call.operation === "write").at(-1)?.challenge).toBe("test-token");
+      requireVerification = false;
 
       const rooms = [
         ["hall", "centralni-hol"],
