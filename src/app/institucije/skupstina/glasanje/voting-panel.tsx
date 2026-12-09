@@ -190,37 +190,38 @@ export function AssemblyVotingPanel({
   members: { id: string; name: string }[];
 }) {
   const target = panelFromSearch(useSearchParams());
-  const [embedded, setEmbedded] = useState(false);
-  const [canUseStorage, setCanUseStorage] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const [storageAccess, setStorageAccess] = useState<{
+    embedded: boolean;
+    allowed: boolean;
+  } | null>(null);
 
   useEffect(() => {
-    const inFrame = window.self !== window.top;
-    setEmbedded(inFrame);
+    const embedded = window.self !== window.top;
     let active = true;
-    async function checkStorage() {
-      try {
-        const storage = window.localStorage;
-        void storage.length;
-        // WebKit can report blocked cookies even when an existing localStorage credential is readable.
-        const allowed =
-          !inFrame ||
-          Boolean(readCredential()) ||
-          !document.hasStorageAccess ||
-          (await document.hasStorageAccess());
-        if (active) setCanUseStorage(allowed);
-      } catch {
-        if (active) setCanUseStorage(false);
-      } finally {
-        if (active) setChecking(false);
-      }
+
+    async function canUseStorage() {
+      void window.localStorage.length;
+      // WebKit can report blocked cookies even when an existing localStorage credential is readable.
+      return (
+        !embedded ||
+        Boolean(readCredential()) ||
+        !document.hasStorageAccess ||
+        (await document.hasStorageAccess())
+      );
     }
-    void checkStorage();
+
+    void canUseStorage()
+      .catch(() => false)
+      .then((allowed) => {
+        if (active) setStorageAccess({ embedded, allowed });
+      });
+
     return () => {
       active = false;
     };
   }, []);
 
+  const embedded = storageAccess?.embedded ?? false;
   const heading =
     destinations.find(({ view }) => view === target?.view)?.label ??
     "Гласање у Народној скупштини";
@@ -247,9 +248,9 @@ export function AssemblyVotingPanel({
         ))}
       </nav>
     );
-  } else if (needsStorage && checking) {
+  } else if (needsStorage && !storageAccess) {
     content = <p role="status">Учитавање…</p>;
-  } else if (needsStorage && !canUseStorage) {
+  } else if (needsStorage && !storageAccess?.allowed) {
     content = (
       <p role="status">
         {embedded
