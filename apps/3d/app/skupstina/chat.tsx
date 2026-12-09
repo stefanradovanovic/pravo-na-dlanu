@@ -54,7 +54,7 @@ type Limit = {
   kind: "ban" | "mute";
 };
 const mobileChat = "(max-width: 700px)";
-const moderatorName = "админ";
+const moderatorName = "Админ";
 function messageAuthor(message: Message) {
   return message.admin ? moderatorName : message.name;
 }
