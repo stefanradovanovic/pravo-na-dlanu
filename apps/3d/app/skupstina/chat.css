@@ -504,7 +504,6 @@
   }
   .chat-panel[data-open] {
     inset-block-end: max(
-      calc(var(--chat-keyboard-inset, 0px) + var(--space-2)),
       var(--chat-anchor-bottom, var(--space-4)),
       env(safe-area-inset-bottom)
     );
@@ -523,6 +522,13 @@
       overflow: auto;
     }
   }
+}
+.chat-panel[data-keyboard-docked] {
+  inset-block-start: max(
+    calc(var(--chat-navbar-bottom, 6rem) + var(--space-3)),
+    var(--chat-visible-top, 0px)
+  );
+  inset-block-end: calc(var(--chat-keyboard-inset, 0px) + var(--space-2));
 }
 
 @media (max-width: 35rem),

@@ -29,7 +29,7 @@ const bundle = await build({
     },
   ],
 });
-const { route, Presence } = await import(
+const { route, Presence, AssemblyChat } = await import(
   "data:text/javascript;base64," +
     Buffer.from(bundle.outputFiles[0].text).toString("base64")
 );
@@ -80,6 +80,42 @@ test("authenticated publication updates broadcast once and never move viewers ba
   assert.equal((await notify(now)).status, 204);
   assert.equal((await notify(now - 1)).status, 204);
   assert.equal(messages.length, 1);
+});
+
+test("chat presence counts distinct visitors and excludes moderator identities", (t) => {
+  const now = Date.parse("2026-12-10T17:10:00Z");
+  t.mock.method(Date, "now", () => now);
+  const connection = (guest: string, until = 0, readyState = 1) => {
+    const counts: number[] = [];
+    return {
+      counts,
+      readyState,
+      deserializeAttachment: () => ({ guest, until }),
+      send: (body: string) => counts.push(JSON.parse(body).count),
+    };
+  };
+  const moderator = connection("admin", now + 60_000);
+  const secondModerator = connection("second-admin", now + 60_000);
+  const visitor = connection("visitor");
+  const sockets = [moderator];
+  const chat = Object.create(AssemblyChat.prototype);
+  chat.ctx = { getWebSockets: () => sockets };
+  chat.presence();
+  assert.deepEqual(moderator.counts, [0]);
+
+  sockets.push(
+    connection("admin"),
+    visitor,
+    connection("visitor"),
+    connection("another-visitor"),
+    secondModerator,
+    connection("expired-admin", now - 1),
+    connection("disconnected-visitor", 0, 3),
+  );
+  chat.presence();
+  assert.deepEqual(moderator.counts, [0, 2]);
+  assert.deepEqual(secondModerator.counts, [2]);
+  assert.deepEqual(visitor.counts, []);
 });
 
 test("the public live stream accepts the 3D origin and rejects unrelated origins", async () => {

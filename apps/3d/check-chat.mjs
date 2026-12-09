@@ -139,6 +139,15 @@ try {
   const mobileHeight = (await mobileMessage.boundingBox()).height;
   await mobileMessage.focus();
   assert.ok((await mobileMessage.boundingBox()).height > mobileHeight);
+  await guest.setViewportSize({ width: 390, height: 515 });
+  await guest.waitForFunction(() => {
+    const bottom = document.querySelector(".chat-surface")?.getBoundingClientRect().bottom;
+    return bottom !== undefined && Math.abs(window.innerHeight - bottom - 8) < 1;
+  });
+  await guest.setViewportSize({ width: 390, height: 844 });
+  await guest.waitForFunction(
+    () => !document.querySelector(".chat-panel[data-keyboard-docked]"),
+  );
   await mobileMessage.blur();
   assert.equal((await mobileMessage.boundingBox()).height, mobileHeight);
   const firstLine = "Проба " + Date.now();

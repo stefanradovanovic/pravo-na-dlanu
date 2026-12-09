@@ -52,7 +52,8 @@ type Limit = {
   until: number;
   kind: "ban" | "mute";
 };
-const mobileChat = "(max-width: 700px)";
+const mobileChat = "(max-width: 700px), (pointer: coarse)";
+const minimumKeyboardHeight = 80;
 const rulesDuration = 5_000;
 const rulesStorageKey = "assembly-chat-rules-seen";
 let rulesSeen = false;
@@ -131,7 +132,7 @@ export function AssemblyChat({
   const [open, setOpen] = useState(
     () =>
       typeof window !== "undefined" &&
-      !window.matchMedia(`${mobileChat}, (pointer: coarse)`).matches,
+      !window.matchMedia(mobileChat).matches,
   );
   const [composing, setComposing] = useState(false),
     [menu, setMenu] = useState(false);
@@ -232,34 +233,55 @@ export function AssemblyChat({
   }, [open, admin, nextSendAt]);
   useEffect(() => {
     if (!open) return;
-    const mobile = window.matchMedia(mobileChat);
     const chat = overlay.current;
     const composerPanel = panel.current;
+    if (!chat || !composerPanel) return;
+    const mobile = window.matchMedia(mobileChat);
     function dismissOutside(event: MouseEvent) {
       if (event.target instanceof Node && !chat?.contains(event.target))
         close(false);
     }
     document.addEventListener("click", dismissOutside, true);
     const viewport = window.visualViewport;
+    const visibleHeight = () =>
+      (viewport?.height ?? window.innerHeight) * (viewport?.scale ?? 1);
+    let restingHeight = visibleHeight();
+    let docked = false;
     const fit = () => {
-      const bottom = chat?.getBoundingClientRect().bottom;
-      const keyboardInset =
-        mobile.matches && viewport && bottom !== undefined
-          ? Math.max(0, bottom - viewport.offsetTop - viewport.height)
-          : 0;
-      composerPanel?.style.setProperty(
+      const height = visibleHeight();
+      const editing = chat.querySelector("input:focus, textarea:focus") !== null;
+      docked =
+        mobile.matches &&
+        (editing || docked) &&
+        restingHeight - height >= minimumKeyboardHeight;
+      if (!editing && !docked) restingHeight = height;
+      composerPanel.toggleAttribute("data-keyboard-docked", docked);
+      if (!docked) return;
+      const bounds = chat.getBoundingClientRect();
+      const top = viewport?.offsetTop ?? 0;
+      const bottom = top + (viewport?.height ?? window.innerHeight);
+      composerPanel.style.setProperty(
         "--chat-keyboard-inset",
-        `${keyboardInset}px`,
+        `${Math.max(0, bounds.bottom - bottom)}px`,
+      );
+      composerPanel.style.setProperty(
+        "--chat-visible-top",
+        `${Math.max(0, top - bounds.top)}px`,
       );
     };
+    const observer = new ResizeObserver(fit);
+    observer.observe(chat);
     fit();
     viewport?.addEventListener("resize", fit);
     viewport?.addEventListener("scroll", fit);
     return () => {
       document.removeEventListener("click", dismissOutside, true);
+      observer.disconnect();
       viewport?.removeEventListener("resize", fit);
       viewport?.removeEventListener("scroll", fit);
-      composerPanel?.style.removeProperty("--chat-keyboard-inset");
+      composerPanel.removeAttribute("data-keyboard-docked");
+      composerPanel.style.removeProperty("--chat-keyboard-inset");
+      composerPanel.style.removeProperty("--chat-visible-top");
     };
   }, [open, close]);
   useEffect(() => {
