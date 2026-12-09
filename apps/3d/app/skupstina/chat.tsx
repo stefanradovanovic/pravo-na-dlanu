@@ -32,9 +32,9 @@ import {
 } from "@/app/institucije/skupstina/deputy-card";
 import {
   assemblyChatHistoryLimit,
-  assemblyChatMessageLifetimeMs,
   assemblyChatMessageMaxLength,
   assemblyChatNicknameMaxLength,
+  assemblyChatRestoreMaxLength,
   assemblyChatTimeoutMinutes,
 } from "@/lib/assembly-chat";
 import "./chat.css";
@@ -43,6 +43,7 @@ type Message = {
   name: string;
   body: string;
   at: number;
+  displayTime?: string | null;
   admin: number;
   own?: number;
 };
@@ -109,9 +110,9 @@ export function AssemblyChat({
       : localStorage.getItem("chat-name") || null,
   );
   const [nicknameDraft, setNicknameDraft] = useState<string | null>(null),
+    [restoreDraft, setRestoreDraft] = useState<string | null>(null),
     [guestName, setGuestName] = useState(""),
-    [body, draft] = useState(""),
-    [now, tick] = useState(0);
+    [body, draft] = useState("");
   const [nextSendAt, setNextSendAt] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -123,6 +124,7 @@ export function AssemblyChat({
     setOpen(false);
     setMenu(false);
     setNicknameDraft(null);
+    setRestoreDraft(null);
     setEmojiOpen(false);
     select(null);
     if (restoreFocus) requestAnimationFrame(() => launcher.current?.focus());
@@ -177,7 +179,8 @@ export function AssemblyChat({
       ".chat-message-actions button",
     );
     if (moderationAction) moderationAction.focus({ preventScroll: true });
-    else if (mobile.matches) closeButton.current?.focus({ preventScroll: true });
+    else if (mobile.matches)
+      closeButton.current?.focus({ preventScroll: true });
     else messageInput.current?.focus();
     const chat = overlay.current;
     const composerPanel = panel.current;
@@ -255,13 +258,13 @@ export function AssemblyChat({
           role(p.admin);
           if (!p.admin) {
             setMenu(false);
+            setRestoreDraft(null);
             select(null);
             people(null);
           }
           setGuestName(p.guestName ?? "");
           set(p.messages.slice(-assemblyChatHistoryLimit));
           warn("");
-          tick(p.now);
         }
         if (p.count !== undefined) people(p.count);
         if (typeof p.enabled === "boolean") setEnabled(p.enabled);
@@ -270,10 +273,15 @@ export function AssemblyChat({
         if (p.limits) restrict(p.limits);
         if (p.message) {
           set((old) => [...old, p.message].slice(-assemblyChatHistoryLimit));
-          tick(Date.now() + offset.current);
         }
         if (p.deleted) set((old) => old.filter((m) => m.id !== p.deleted));
         if (p.error) warn(p.error);
+        if (p.restored) {
+          follow.current = true;
+          setMessagesHidden(false);
+          warn("");
+          close();
+        }
         if (p.sent) {
           if (typeof p.customName === "string") {
             setNickname(p.customName || null);
@@ -312,23 +320,6 @@ export function AssemblyChat({
     };
   }, [retry, close]);
   useEffect(() => {
-    if (!messages.length) return;
-    const next = Math.min(
-      ...messages.map((message) => message.at + assemblyChatMessageLifetimeMs),
-    );
-    const timer = setTimeout(
-      () => {
-        const t = Date.now() + offset.current;
-        tick(t);
-        set((old) =>
-          old.filter((m) => m.at + assemblyChatMessageLifetimeMs > t),
-        );
-      },
-      Math.max(0, next - Date.now() - offset.current),
-    );
-    return () => clearTimeout(timer);
-  }, [messages]);
-  useEffect(() => {
     if (log.current && follow.current)
       log.current.scrollTop = log.current.scrollHeight;
   }, [messages, open, menu, messagesHidden]);
@@ -356,9 +347,7 @@ export function AssemblyChat({
     select((current) => (current === messageId ? null : messageId));
   }
   const target = messages.find((m) => m.id === selected);
-  const visible = enabled
-    ? messages.filter((m) => m.at + assemblyChatMessageLifetimeMs > now)
-    : [];
+  const visible = enabled ? messages : [];
   const coolingDown = !admin && secondsLeft > 0;
   const canSend = online && enabled && !coolingDown && body.trim().length > 0;
   const countdown = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
@@ -373,6 +362,7 @@ export function AssemblyChat({
   }
   function finishModeratorOptions() {
     setMenu(false);
+    setRestoreDraft(null);
     requestAnimationFrame(() => moderatorButton.current?.focus());
   }
   function insertEmoji(emoji: string) {
@@ -466,7 +456,7 @@ export function AssemblyChat({
                       <ShieldCheck size={16} aria-label="Модератор" />
                     )}
                   </span>
-                  <time>{time.format(m.at)}</time>
+                  <time>{m.displayTime ?? time.format(m.at)}</time>
                 </div>
                 <div className="chat-message">{m.body}</div>
                 {open && admin && selected === m.id && (
@@ -561,7 +551,52 @@ export function AssemblyChat({
               </div>
             </header>
             <div className="chat-controls">
-              {menu && admin ? (
+              {menu && admin && restoreDraft !== null ? (
+                <form
+                  className="chat-compose chat-moderator-options"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (enabled && restoreDraft.trim())
+                      send({ action: "restore", draft: restoreDraft });
+                  }}
+                >
+                  <label htmlFor={messageInputId}>
+                    Унесите време (ЧЧ:ММ) и текст сваке поруке у засебан ред.
+                  </label>
+                  <Textarea
+                    id={messageInputId}
+                    rows={4}
+                    autoFocus
+                    maxLength={assemblyChatRestoreMaxLength}
+                    value={restoreDraft}
+                    onChange={(e) => setRestoreDraft(e.target.value)}
+                  />
+                  <div className="chat-compose-footer">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setRestoreDraft(null);
+                        warn("");
+                        requestAnimationFrame(() =>
+                          moderatorHeading.current?.focus(),
+                        );
+                      }}
+                    >
+                      Одустани
+                    </Button>
+                    <Button
+                      className="chat-send"
+                      type="submit"
+                      size="sm"
+                      disabled={!enabled || !restoreDraft.trim()}
+                    >
+                      Врати поруке
+                    </Button>
+                  </div>
+                </form>
+              ) : menu && admin ? (
                 <div className="chat-options chat-moderator-options">
                   <strong tabIndex={-1} ref={moderatorHeading}>
                     admin · Ограничења
@@ -587,6 +622,14 @@ export function AssemblyChat({
                       </Button>
                     );
                   })}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!enabled}
+                    onClick={() => setRestoreDraft("")}
+                  >
+                    Врати поруке
+                  </Button>
                   <Button
                     size="sm"
                     variant="outline"

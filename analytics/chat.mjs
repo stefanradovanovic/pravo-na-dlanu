@@ -1,9 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
 import {
   assemblyChatHistoryLimit,
-  assemblyChatMessageLifetimeMs,
   assemblyChatMessageMaxLength,
   assemblyChatNicknameMaxLength,
+  assemblyChatRestoreMaxLength,
   assemblyChatTimeoutMinutes,
 } from "../src/lib/assembly-chat.ts";
 const sendInterval = 60_000;
@@ -15,6 +15,7 @@ const customNickname = new RegExp(
   "u",
 );
 const numberedGuestName = /^(?:гост|gost)[ _-]*\d+$/iu;
+const restoredLine = /^((?:[01]\d|2[0-3]):[0-5]\d)\s+(.+)$/u;
 const cookie = (r, key) =>
   r.headers
     .get("Cookie")
@@ -66,6 +67,15 @@ function send(ws, data) {
     /* disconnected */
   }
 }
+function validMessageBody(body) {
+  return (
+    body.length > 0 &&
+    body.length <= assemblyChatMessageMaxLength &&
+    !/[\p{Cc}\p{Cf}]/u.test(
+      body.replace(/\p{RGI_Emoji_Tag_Sequence}|[\n\u200d]/gv, ""),
+    )
+  );
+}
 function key(name) {
   return name
     .normalize("NFKC")
@@ -97,8 +107,15 @@ export class AssemblyChat extends DurableObject {
     super(ctx, env);
     this.sql = (q, ...args) => ctx.storage.sql.exec(q, ...args).toArray();
     this.sql(
-      "CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT,guest TEXT,name TEXT,body TEXT,at INTEGER,admin INTEGER); CREATE TABLE IF NOT EXISTS limits(guest TEXT PRIMARY KEY,name TEXT,until INTEGER,kind TEXT NOT NULL DEFAULT 'mute'); CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,until INTEGER)",
+      "CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT,guest TEXT,name TEXT,body TEXT,at INTEGER,admin INTEGER,display_time TEXT); CREATE TABLE IF NOT EXISTS limits(guest TEXT PRIMARY KEY,name TEXT,until INTEGER,kind TEXT NOT NULL DEFAULT 'mute'); CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,until INTEGER)",
     );
+    if (
+      !this.sql("PRAGMA table_info(messages)").some(
+        (column) => column.name === "display_time",
+      )
+    ) {
+      this.sql("ALTER TABLE messages ADD COLUMN display_time TEXT");
+    }
     if (
       !this.sql("PRAGMA table_info(limits)").some(
         (column) => column.name === "kind",
@@ -124,21 +141,80 @@ export class AssemblyChat extends DurableObject {
     if (enabled === this.enabled) return this.status();
     this.ctx.storage.kv.put("chatEnabled", enabled);
     this.enabled = enabled;
-    const now = Date.now();
-    for (const socket of this.sockets()) {
-      const { guest } = socket.deserializeAttachment();
-      send(socket, { enabled, history: this.history(guest, now) });
-    }
+    this.broadcastHistory();
     return this.status();
   }
-  history(guest, now) {
+  broadcastHistory(restoredBy) {
+    for (const socket of this.sockets()) {
+      const { guest } = socket.deserializeAttachment();
+      send(socket, {
+        enabled: this.enabled,
+        history: this.history(guest),
+        ...(socket === restoredBy && { restored: true }),
+      });
+    }
+  }
+  history(guest) {
     if (!this.enabled) return [];
     return this.sql(
-      "SELECT id,name,body,at,admin,guest=? AS own FROM messages WHERE at>? ORDER BY id DESC LIMIT ?",
+      "SELECT id,name,body,at,admin,display_time AS displayTime,guest=? AS own FROM messages ORDER BY at DESC,id DESC LIMIT ?",
       guest,
-      now - assemblyChatMessageLifetimeMs,
       assemblyChatHistoryLimit,
     ).reverse();
+  }
+  restoreMessages(w, draft, guest, now) {
+    const error = (error) => send(w, { error });
+    if (!this.enabled) return error("Разговор је заустављен.");
+    if (
+      typeof draft !== "string" ||
+      draft.length > assemblyChatRestoreMaxLength
+    )
+      return error("Унос је предугачак.");
+    const lines = draft
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (!lines.length || lines.length > assemblyChatHistoryLimit)
+      return error(`Унесите од 1 до ${assemblyChatHistoryLimit} порука.`);
+    const messages = new Map();
+    for (const line of lines) {
+      const match = restoredLine.exec(line);
+      if (!match || !validMessageBody(match[2]))
+        return error("Сваки ред треба да садржи време (ЧЧ:ММ) и текст поруке.");
+      const [, clock, body] = match;
+      if (messages.has(body))
+        return error("Уклоните поновљене поруке из уноса.");
+      messages.set(body, clock);
+    }
+    this.ctx.storage.transactionSync(() => {
+      let at = now - messages.size + 1;
+      for (const [body, clock] of messages) {
+        const [existing] = this.sql(
+          "SELECT id FROM messages WHERE admin=1 AND body=? ORDER BY at DESC,id DESC LIMIT 1",
+          body,
+        );
+        if (existing) {
+          this.sql(
+            "UPDATE messages SET at=?,display_time=?,guest=? WHERE id=?",
+            at,
+            clock,
+            guest,
+            existing.id,
+          );
+        } else {
+          this.sql(
+            "INSERT INTO messages(guest,name,body,at,admin,display_time) VALUES(?,'admin',?,?,1,?)",
+            guest,
+            body,
+            at,
+            clock,
+          );
+        }
+        at++;
+      }
+      this.trimHistory();
+    });
+    this.broadcastHistory(w);
   }
   nextSendAt(guest) {
     return (
@@ -167,11 +243,6 @@ export class AssemblyChat extends DurableObject {
   }
   async alarm() {
     const now = Date.now();
-    this.sql(
-      "DELETE FROM messages WHERE at<=?",
-      now - assemblyChatMessageLifetimeMs,
-    );
-    this.trimHistory();
     this.sql("DELETE FROM limits WHERE until>0 AND until<=?", now);
     const expiredSessions = this.sql(
       "DELETE FROM sessions WHERE until<=? RETURNING token",
@@ -186,15 +257,15 @@ export class AssemblyChat extends DurableObject {
     this.sql("DELETE FROM send_cooldowns WHERE next_send_at<=?", now);
     if (
       this.sql(
-        "SELECT 1 FROM messages UNION ALL SELECT 1 FROM limits WHERE until>0 UNION ALL SELECT 1 FROM sessions UNION ALL SELECT 1 FROM send_cooldowns LIMIT 1",
+        "SELECT 1 FROM limits WHERE until>0 UNION ALL SELECT 1 FROM sessions UNION ALL SELECT 1 FROM send_cooldowns LIMIT 1",
       ).length
     )
       await this.ctx.storage.setAlarm(now + 60000);
   }
   trimHistory() {
     this.sql(
-      "DELETE FROM messages WHERE id < (SELECT id FROM messages ORDER BY id DESC LIMIT 1 OFFSET ?)",
-      assemblyChatHistoryLimit - 1,
+      "DELETE FROM messages WHERE id IN (SELECT id FROM messages ORDER BY at DESC,id DESC LIMIT -1 OFFSET ?)",
+      assemblyChatHistoryLimit,
     );
   }
   sockets() {
@@ -252,7 +323,7 @@ export class AssemblyChat extends DurableObject {
         guestName,
         nextSendAt: admin ? 0 : this.nextSendAt(guest),
         now: Date.now(),
-        messages: this.history(guest, Date.now()),
+        messages: this.history(guest),
         limits: admin ? this.restrictions() : [],
       });
       this.presence();
@@ -285,7 +356,10 @@ export class AssemblyChat extends DurableObject {
     if (++state.frames > 12) return w.close(4008, "slow down");
     w.serializeAttachment(state);
     const fail = (error) => send(w, { error });
-    if (typeof raw !== "string" || raw.length > 2048)
+    if (
+      typeof raw !== "string" ||
+      raw.length > 2 * assemblyChatRestoreMaxLength + 128
+    )
       return fail("Неисправна порука.");
     let p;
     try {
@@ -298,6 +372,11 @@ export class AssemblyChat extends DurableObject {
       now = Date.now(),
       admin = until > now;
     if (until && !admin) return w.close(4002, "expired");
+    if (p.action === "restore") {
+      if (!admin) return fail("Радња је доступна модератору.");
+      return this.restoreMessages(w, p.draft, guest, now);
+    }
+    if (raw.length > 2048) return fail("Неисправна порука.");
     if (p.action === "send") {
       if (!this.enabled) {
         send(w, { enabled: false });
@@ -334,24 +413,16 @@ export class AssemblyChat extends DurableObject {
         return fail(
           `Изаберите други надимак (2–${assemblyChatNicknameMaxLength} знака).`,
         );
-      if (
-        !body ||
-        body.length > assemblyChatMessageMaxLength ||
-        /[\p{Cc}\p{Cf}]/u.test(
-          body.replace(/\p{RGI_Emoji_Tag_Sequence}|[\n\u200d]/gv, ""),
-        )
-      )
+      if (!validMessageBody(body))
         return fail(
           `Унесите до ${assemblyChatMessageMaxLength} знакова без контролних знакова.`,
         );
-      const recent = this.sql(
-        "SELECT guest,name,at FROM messages WHERE at>?",
-        now - assemblyChatMessageLifetimeMs,
-      );
       if (
         !admin &&
         customName &&
-        recent.some((m) => m.guest !== guest && key(m.name) === key(name))
+        this.sql("SELECT name FROM messages WHERE guest<>?", guest).some(
+          (m) => key(m.name) === key(name),
+        )
       )
         return fail("Надимак је заузет.");
       const [message] = this.sql(
@@ -382,7 +453,7 @@ export class AssemblyChat extends DurableObject {
         else if (peer.deserializeAttachment().guest === guest) send(peer, own);
         else send(peer, { message });
       }
-      await this.schedule();
+      if (!admin) await this.schedule();
       return;
     }
     if (!admin) return fail("Радња је доступна модератору.");
@@ -404,12 +475,8 @@ export class AssemblyChat extends DurableObject {
       this.sql("DELETE FROM limits WHERE guest=?", p.guest);
     else {
       if (!Number.isSafeInteger(p.id)) return;
-      const m = this.sql(
-        "SELECT * FROM messages WHERE id=? AND at>?",
-        p.id,
-        now - assemblyChatMessageLifetimeMs,
-      )[0];
-      if (!m) return fail("Порука је истекла.");
+      const m = this.sql("SELECT * FROM messages WHERE id=?", p.id)[0];
+      if (!m) return fail("Порука више није у разговору.");
       if (p.action === "delete") {
         this.sql("DELETE FROM messages WHERE id=?", p.id);
         this.broadcast({ deleted: p.id });
