@@ -43,6 +43,12 @@ export const siteNavigation = [
     desktop: { label: "Прописи", accessibleLabel: "Истражи право" },
   },
   {
+    href: modelsCatalogPath,
+    label: "3Д модели",
+    icon: Box,
+    desktop: { label: "3Д модели", accessibleLabel: "3Д модели" },
+  },
+  {
     href: "/institucije",
     label: "Институције",
     icon: Landmark,
@@ -72,12 +78,6 @@ export const siteNavigation = [
     label: "Скупштина",
     icon: UsersRound,
     desktop: { label: "Скупштина", accessibleLabel: "Скупштина" },
-  },
-  {
-    href: modelsCatalogPath,
-    label: "3Д модели",
-    icon: Box,
-    desktop: { label: "3Д модели", accessibleLabel: "3Д модели" },
   },
   { group: "learning" },
 ] as const;
