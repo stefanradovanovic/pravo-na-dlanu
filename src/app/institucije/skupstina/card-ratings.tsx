@@ -4,7 +4,7 @@ import { useAssemblySnapshot } from "./use-assembly-snapshot";
 import { useLocalStandings } from "./local-standings";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
-import { pausedRanking } from "./rating-client";
+import { pausedRanking } from "./rating-display";
 import { useVotingWeek } from "./use-voting-week";
 import {
   rankDeputies,

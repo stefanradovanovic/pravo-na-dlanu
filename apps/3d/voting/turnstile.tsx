@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef } from "react";
-import { assemblyRatingAction } from "../../../../convex/ratingContract";
+import { assemblyRatingAction } from "../../../convex/ratingContract";
 
 type TurnstileApi = {
   render(

@@ -1,5 +1,5 @@
 import { deputyNetPoints, mergeRatingIncreases, type RatingIncrease } from "./deputy-ranking";
-import { ratingNumber } from "./rating-client";
+import { ratingNumber } from "./rating-display";
 import { playArtworkVoteSparks } from "./artwork-vote-sparks";
 
 export type SelectedRatingCard = {

@@ -1,6 +1,5 @@
 import { timelineMonths, timelinePath } from "./political-timeline";
 import { assemblyModelPath, modelsCatalogPath } from "./assembly-site";
-import { assemblyVotingPanelPath } from "./assembly-voting-panel";
 
 export const modelPagePaths = [assemblyModelPath] as const;
 
@@ -15,8 +14,6 @@ export const publicPagePaths = [
   "/institucije/tuzilastva",
   "/institucije/skupstina",
   "/institucije/skupstina/odbori",
-  assemblyVotingPanelPath,
-  "/institucije/skupstina/rang-lista",
   "/izbori",
   "/izbori/kako-funkcionisu",
   "/izbori/institucije",

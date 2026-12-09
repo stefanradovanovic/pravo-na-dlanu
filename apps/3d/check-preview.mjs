@@ -223,11 +223,13 @@ try {
   assert.equal(rankingRedirect.status, 302);
   assert.equal(
     rankingRedirect.headers.get("location"),
-    main + mainPath + "/rang-lista",
+    "/skupstina?view=rankings",
   );
   await page.goto(new URL("/skupstina#mapa-poslanika", base).href);
   await expect(page).toHaveURL(main + mainPath + "#mapa-poslanika");
-  console.log("Previous directory and rankings links open the main site.");
+  console.log(
+    "Previous directory links open the directory; rankings stay in 3D.",
+  );
 
   if (base.protocol === "https:") {
     const catalogRedirect = await fetch(base, { redirect: "manual" });

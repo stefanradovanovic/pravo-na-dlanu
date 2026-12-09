@@ -1,5 +1,0 @@
-/institucije/skupstina/glasanje
-  Content-Security-Policy: frame-ancestors 'self' https://3d.pravonadlanu.com
-
-/institucije/skupstina/glasanje.html
-  Content-Security-Policy: frame-ancestors 'self' https://3d.pravonadlanu.com

@@ -59,15 +59,11 @@ try {
   console.log("directory deputy");
   await p.getByRole("button", { name: "Табела", exact: true }).click();
   await p.getByRole("tab", { name: "Моје оцене" }).click();
-  const grades = p.locator('iframe[src*="/glasanje?view=personal"]');
-  await expect(
-    grades.contentFrame().locator("main[data-embedded]"),
-  ).toBeVisible({ timeout: 45000 });
-  await expect(grades).toHaveAttribute("src", dir + "/glasanje?view=personal");
-  await expect(
-    p.getByText(/Отвори моје оцене|Отвори у новој картици/),
-  ).toHaveCount(0);
-  console.log("personal grades open directly");
+  await expect(p.getByRole("table", { name: "Поени од 12 до 1" })).toBeVisible({
+    timeout: 45000,
+  });
+  await expect(p.locator('iframe[src*="/glasanje"]')).toHaveCount(0);
+  console.log("personal grades open directly in 3D");
   await p.goto(dir, { waitUntil: "load" });
   await waitForInteractiveMap();
   await p.locator(".assembly-empty-seat").first().press("Enter");

@@ -6,7 +6,6 @@ import "./assembly.css";
 
 const routes = [
   { name: "Народни посланици", href: assemblyPath },
-  { name: "Табела", href: assemblyPath + "/rang-lista" },
   { name: "Одбори", href: mainSiteHref("/institucije/skupstina/odbori") },
 ];
 

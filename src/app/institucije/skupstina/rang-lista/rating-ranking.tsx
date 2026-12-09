@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
 import { ratingScoresAt } from "../../../../../convex/ratingContract";
 
-import { pausedRanking, ratingNumber } from "../rating-client";
+import { pausedRanking, ratingNumber } from "../rating-display";
 import {
   rankDeputies,
   rankSessionDeputies,

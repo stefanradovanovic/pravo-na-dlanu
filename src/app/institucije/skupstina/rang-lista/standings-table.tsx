@@ -7,7 +7,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { ratingNumber } from "../rating-client";
+import { ratingNumber } from "../rating-display";
 import { RankingPortrait } from "./ranking-portrait";
 import "./rating-ranking.css";
 

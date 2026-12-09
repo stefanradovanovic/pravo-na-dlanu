@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { RatingChoices } from "@/app/institucije/skupstina/member-rating";
+import { RatingChoices } from "../../voting/rating-ballot";
 import {
   useVotingOpen,
   reportFullWindow,

@@ -14,7 +14,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { assemblyFlagFabric, loadAssemblyStateFlag } from "./assembly-state-flags";
 import { breccia, timber, marble, wool } from "./chamber-textures";
 import type { TopDeputies } from "./deputy-ranking";
-import { ratingNumber } from "./rating-client";
+import { ratingNumber } from "./rating-display";
 import {
   balconyChairHeight,
   balconyDeck,
