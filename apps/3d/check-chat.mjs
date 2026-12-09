@@ -332,7 +332,7 @@ try {
   await guest.getByText(customNickname, { exact: true }).waitFor();
   await moderator.bringToFront();
   await moderator.evaluate(() => window.dispatchEvent(new Event("focus")));
-  const adminBadge = moderator.getByText("admin ✓", { exact: true });
+  const adminBadge = moderator.getByText("админ ✓", { exact: true });
   await adminBadge.waitFor();
   await moderator.getByText(/^Присутно \d+$/).waitFor();
   assert.equal(await guest.locator(".chat-presence").textContent(), "Уживо");
@@ -379,6 +379,10 @@ try {
     const message = page
       .locator("article[data-moderator]")
       .filter({ hasText: adminBody });
+    assert.equal(
+      await message.locator(".chat-message-author > strong").textContent(),
+      "админ",
+    );
     const author = await message
       .locator(".chat-message-author > strong")
       .boundingBox();

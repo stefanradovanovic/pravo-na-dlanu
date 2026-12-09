@@ -54,6 +54,10 @@ type Limit = {
   kind: "ban" | "mute";
 };
 const mobileChat = "(max-width: 700px)";
+const moderatorName = "админ";
+function messageAuthor(message: Message) {
+  return message.admin ? moderatorName : message.name;
+}
 const ChatEmojiPicker = dynamic(() => import("./chat-emoji-picker"), {
   loading: () => <p role="status">Учитавање емоџија…</p>,
 });
@@ -449,14 +453,14 @@ export function AssemblyChat({
                       <Button
                         className="chat-message-trigger"
                         variant="ghost"
-                        aria-label={"Радње за " + m.name}
+                        aria-label={"Радње за " + messageAuthor(m)}
                         aria-expanded={selected === m.id}
                         onClick={() => toggleMessageActions(m.id)}
                       >
-                        <strong>{m.name}</strong>
+                        <strong>{messageAuthor(m)}</strong>
                       </Button>
                     ) : (
-                      <strong>{m.name}</strong>
+                      <strong>{messageAuthor(m)}</strong>
                     )}
                     {Boolean(m.own) && <span className="sr-only">(ви)</span>}
                     {Boolean(m.admin) && (
@@ -470,7 +474,7 @@ export function AssemblyChat({
                   <div
                     className="chat-options chat-message-actions"
                     role="group"
-                    aria-label={"Модерација за " + m.name}
+                    aria-label={"Модерација за " + messageAuthor(m)}
                   >
                     <Button
                       size="sm"
@@ -606,7 +610,7 @@ export function AssemblyChat({
               ) : menu && admin ? (
                 <div className="chat-options chat-moderator-options">
                   <strong tabIndex={-1} ref={moderatorHeading}>
-                    admin · Ограничења
+                    {moderatorName} · Ограничења
                   </strong>
                   {limits.map((restriction) => {
                     const action =
@@ -775,14 +779,14 @@ export function AssemblyChat({
                             className="chat-admin-badge"
                             variant="ghost"
                             size="sm"
-                            aria-label="admin ✓ · Подешавања разговора"
+                            aria-label={`${moderatorName} ✓ · Подешавања разговора`}
                             onClick={() => {
                               select(null);
                               setEmojiOpen(false);
                               setMenu(true);
                             }}
                           >
-                            admin ✓
+                            {moderatorName} ✓
                           </Button>
                         ) : (
                           <Button
