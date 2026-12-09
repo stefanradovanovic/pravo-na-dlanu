@@ -416,6 +416,11 @@ function PollSettings({ now, poll, currentId, busy, save, office }) {
         </form>
       )}
       <div className="line dashboard-actions">
+        {poll.status === "finished" && (
+          <Button disabled={busy} onClick={() => command("reopen")}>
+            Поново отвори гласање
+          </Button>
+        )}
         {office && !published && poll.status === "draft" && (
           <Button
             variant="outline"
@@ -454,6 +459,13 @@ function PollSettings({ now, poll, currentId, busy, save, office }) {
           </>
         )}
       </div>
+      {poll.status === "finished" && (
+        <p>
+          Поновно отварање задржава све гласове и ограничења гласања, уклања
+          објаву победника и претходни крај термина. Гласање затим завршите
+          ручно.
+        </p>
+      )}
       <details open={poll.status === "finished"}>
         <summary>Резултати</summary>{" "}
         <ul className="hall-poll-totals">

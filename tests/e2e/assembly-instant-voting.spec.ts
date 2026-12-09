@@ -84,7 +84,7 @@ for (const warning of [false, true]) {
         page.getByText(warning ? "Чување опомене…" : "Чување оцене…", {
           exact: true,
         }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       expect(writes).toHaveLength(0);
     } finally {
       release();

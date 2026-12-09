@@ -21,9 +21,14 @@ export type AssemblyRatingRecorded = AssemblyRatingAttempt & {
   until: number | null;
 };
 
-export type AssemblyRatingMessage = AssemblyRatingRecorded | (AssemblyRatingAttempt & {
-  type: "assembly-rating-pending" | "assembly-rating-rejected";
-});
+export type AssemblyRatingMessage =
+  | AssemblyRatingRecorded
+  | (AssemblyRatingAttempt & {
+      type:
+        | "assembly-rating-pending"
+        | "assembly-rating-rejected"
+        | "assembly-rating-verification";
+    });
 
 export type RoomBallotStatus = {
   type: `assembly-${PollRoom}-status`;

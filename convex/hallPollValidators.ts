@@ -76,6 +76,7 @@ export const adminCommand = v.union(
       v.literal("open"),
       v.literal("pause"),
       v.literal("resume"),
+      v.literal("reopen"),
       v.literal("finish"),
       v.literal("publish"),
     ),

@@ -114,6 +114,8 @@ The **Анкете у Централном холу** section creates drafts wit
 
 Hall votes use the same browser credential and Turnstile identity as Assembly votes, with a separate rolling 60-minute browser and network lock across Hall polls. Vote totals are published every 15 minutes by default. The dashboard can change the interval or publish immediately. Finishing publishes all accepted votes and announces the highest total, including any tied winners.
 
+Use **Поново отвори гласање** on a finished poll to continue it with the same votes and hourly locks. This clears the winner announcement, restores the question on the LCD, and removes the previous closing time. Finish the reopened poll manually. Another open or paused poll in the same room must finish first. The Office uses the same action independently.
+
 The Hall listens to the public Convex poll query. Individual votes update private totals, so they do not refresh the public query until publication. The countdowns run in the browser. The dashboard forwards private control requests through Cloudflare Access using the existing `ASSEMBLY_CONTROL_KEY` and `VOTING_ORIGIN`. Deploy the Convex functions before the dashboard Worker and the public site. For a nonstandard Convex domain, set `NEXT_PUBLIC_CONVEX_URL` to the client deployment URL as well as the existing site URL.
 
 The voter sees their own vote added to the card immediately. The browser drops the local addition when the published tally includes it. A minute-by-minute indexed check recovers Hall publications that are at least one minute overdue, and stale scheduled jobs skip a publication that has already moved forward.

@@ -146,6 +146,9 @@ function CooldownMessage({
 // Keep only the latest dialog read, in memory. Every submission is checked by Convex.
 let lastRead:
   { key: string; until: number; response: Promise<RatingResponse> } | undefined;
+function clearDialogRead() {
+  lastRead = undefined;
+}
 function dialogRead(
   endpoint: URL,
   term: number,
@@ -276,6 +279,7 @@ function RatingChoices({
   const [error, setError] = useState("");
   const [recording, setRecording] = useState(false);
   const activeRequest = useRef<AbortController | null>(null);
+  const activeAttempt = useRef<AssemblyRatingMessage | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -313,11 +317,6 @@ function RatingChoices({
     challenge?: string,
   ) {
     if (request.signal.aborted) return;
-    const settle = previewRating(term, memberId, score);
-    const attempt = { term, memberId, score, at: Math.round(votingNow()) };
-    onRatingMessage?.({ ...attempt, type: "assembly-rating-pending" });
-    const cancel = () => settle();
-    request.signal.addEventListener("abort", cancel, { once: true });
     const response = await ratingRequest(
       endpoint,
       {
@@ -330,30 +329,21 @@ function RatingChoices({
       },
       request.signal,
     ).catch(() => null);
-    request.signal.removeEventListener("abort", cancel);
     if (response?.status === "ok" && score !== "warning") notifyRatingBoard();
-    if (request.signal.aborted) {
-      settle();
-      return;
-    }
-    lastRead = undefined;
+    if (request.signal.aborted) return;
+    clearDialogRead();
     if (response?.status === "ok") {
       const at = response.recordedAt ?? Math.round(votingNow());
       const until = warning
         ? response.rating.nextWarningAt
         : response.rating.nextVoteAt;
       recordRatingHighlight(term, memberId, cooldownFor, until);
-      settle(at);
-      const rating: AssemblyRatingRecorded = {
-        ...attempt,
-        type: "assembly-rating-recorded",
+      return {
+        allowance: currentAllowance(response.allowance),
         recordedAt: at,
         until,
       };
-      return { allowance: currentAllowance(response.allowance), rating };
     }
-    settle();
-    onRatingMessage?.({ ...attempt, type: "assembly-rating-rejected" });
     if (response?.status === "daily-limit") {
       const allowance = currentAllowance(response.allowance);
       setAllowance(allowance);
@@ -371,7 +361,7 @@ function RatingChoices({
     ) {
       setCooldown({
         source: response.status === "network-cooldown" ? "network" : "browser",
-        remainingMs: response.remainingMs ?? response.nextVoteAt - Date.now(),
+        remainingMs: response.remainingMs ?? response.nextVoteAt - votingNow(),
       });
       return;
     }
@@ -397,11 +387,33 @@ function RatingChoices({
     activeRequest.current = request;
     setError("");
     setRecording(true);
+    const attempt = { term, memberId, score, at: Math.round(votingNow()) };
+    activeAttempt.current = { ...attempt, type: "assembly-rating-pending" };
+    onRatingMessage?.(activeAttempt.current);
+    const settle = previewRating(term, memberId, score, true);
+    const cancel = () => settle();
+    request.signal.addEventListener("abort", cancel, { once: true });
+    let accepted = false;
     try {
       const recorded = await record(request, score);
-      if (recorded && !request.signal.aborted)
-        onRecorded(recorded.allowance, recorded.rating);
+      if (recorded && !request.signal.aborted) {
+        accepted = true;
+        settle(recorded.recordedAt);
+        onRecorded(recorded.allowance, {
+          ...attempt,
+          type: "assembly-rating-recorded",
+          recordedAt: recorded.recordedAt,
+          until: recorded.until,
+        });
+      }
     } finally {
+      request.signal.removeEventListener("abort", cancel);
+      if (!accepted) {
+        settle();
+        if (!request.signal.aborted)
+          onRatingMessage?.({ ...attempt, type: "assembly-rating-rejected" });
+      }
+      activeAttempt.current = null;
       activeRequest.current = null;
       if (!request.signal.aborted) setRecording(false);
     }
@@ -472,7 +484,10 @@ function RatingChoices({
     });
     if (request.signal.aborted) return;
     setCompleteVerification(null);
-    if (token) return submit(request, credential, score, token);
+    if (token) {
+      if (activeAttempt.current) onRatingMessage?.(activeAttempt.current);
+      return submit(request, credential, score, token);
+    }
     setError("Провера посетиоца није успела. Покушајте поново.");
   }
 
@@ -528,7 +543,7 @@ function RatingChoices({
                 disabled={recording}
                 onClick={() => void activate("warning")}
               >
-                {recording ? "Чување опомене…" : "Потврди опомену"}
+                Потврди опомену
               </Button>
             </>
           ) : (
@@ -560,14 +575,9 @@ function RatingChoices({
                   );
                 })}
               </Toolbar>
-              {(usedScores || recording) && (
-                <p
-                  className="assembly-rating-instruction text-sm text-muted-foreground"
-                  role={recording ? "status" : undefined}
-                >
-                  {recording
-                    ? "Чување оцене…"
-                    : "Сваку оцену можете дати једном у овој рунди."}
+              {usedScores && (
+                <p className="assembly-rating-instruction text-sm text-muted-foreground">
+                  Сваку оцену можете дати једном у овој рунди.
                 </p>
               )}
             </>
@@ -577,6 +587,13 @@ function RatingChoices({
               siteKey={siteKey}
               onToken={completeVerification}
               onFailure={() => completeVerification(null)}
+              onInteractionRequired={() => {
+                if (activeAttempt.current)
+                  onRatingMessage?.({
+                    ...activeAttempt.current,
+                    type: "assembly-rating-verification",
+                  });
+              }}
             />
           )}
           {feedback}
@@ -601,6 +618,7 @@ function RatingDialog({
 }) {
   const warning = action === "warning";
   const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
   const label = warning ? "Опомени" : "Додели бодове";
   const content =
     action === "profile" ? (
@@ -633,6 +651,7 @@ function RatingDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        if (next && pending) return;
         if (next) onDialogCoveredChange?.(true);
         setOpen(next);
       }}
@@ -660,6 +679,7 @@ function RatingDialog({
         className="text-start text-base"
         data-assembly-rating-dialog=""
         initialFocus="content"
+        keepMounted={pending}
       >
         {!configuration && (
           <>
@@ -667,15 +687,23 @@ function RatingDialog({
             <DialogDescription>Покушајте поново касније.</DialogDescription>
           </>
         )}
-        {configuration && open && (
+        {configuration && (open || pending) && (
           <RatingChoices
             term={term}
             member={member}
             warning={warning}
             endpoint={configuration.endpoint}
             siteKey={configuration.siteKey}
+            onRatingMessage={(message) => {
+              const waiting = message.type !== "assembly-rating-rejected";
+              const visible = message.type !== "assembly-rating-pending";
+              setPending(waiting);
+              setOpen(visible);
+              onDialogCoveredChange?.(visible);
+            }}
             onRecorded={(allowance) => {
               reportAllowance(allowance);
+              setPending(false);
               setOpen(false);
             }}
           />

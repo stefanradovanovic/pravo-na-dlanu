@@ -8,7 +8,10 @@ import { modelPagePaths } from "../../src/lib/public-page-paths.ts";
 
 const output = new URL("./out/", import.meta.url);
 const headers = await readFile(new URL("_headers", output), "utf8");
-assert.match(headers, /connect-src[^;\r\n]*\bwss:\/\/pravonadlanu\.com(?:\s|;)/);
+assert.match(
+  headers,
+  /connect-src[^;\r\n]*\bwss:\/\/pravonadlanu\.com(?:\s|;)/,
+);
 const entries = await readdir(output);
 for (const name of [
   "index.html",
@@ -17,6 +20,9 @@ for (const name of [
   "_headers",
   "_redirects",
   "_routes.json",
+  "favicon.ico",
+  "favicon.png",
+  "icon.svg",
 ]) {
   assert(entries.includes(name), `Missing from 3D export: ${name}`);
 }
@@ -34,7 +40,23 @@ for (const path of modelPagePaths) {
     /<meta name="robots" content="noindex, nofollow"\s*\/?\s*>/,
   );
   assert.doesNotMatch(page, /id="mapa-poslanika"/);
+  const icons = [...page.matchAll(/<link\b[^>]*rel="icon"[^>]*>/g)].map(
+    ([tag]) =>
+      new URL(tag.match(/href="([^"]+)"/)[1], assemblyModelHref).pathname,
+  );
+  for (const name of ["favicon.ico", "favicon.png", "icon.svg"])
+    assert(icons.includes("/" + name), `Missing ${name} link for ${path}`);
 }
+for (const name of ["favicon.ico", "icon.svg"])
+  assert.deepEqual(
+    await readFile(new URL(name, output)),
+    await readFile(new URL("../../src/app/" + name, import.meta.url)),
+    `3D ${name} differs from the main site`,
+  );
+assert.deepEqual(
+  await readFile(new URL("favicon.png", output)),
+  await readFile(new URL("../../public/favicon.png", import.meta.url)),
+);
 await assert.rejects(stat(new URL("modeli/skupstina.html", output)), {
   code: "ENOENT",
 });
