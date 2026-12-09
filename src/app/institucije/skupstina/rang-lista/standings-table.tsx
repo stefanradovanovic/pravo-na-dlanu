@@ -199,3 +199,32 @@ export function RankedStandingsTable<Row extends RankedRow>({
     </StandingsTable>
   );
 }
+
+export function RoomStandingsTable<Row extends RankedRow & { votes: number }>({
+  rows,
+  renderPerson,
+  emptyMessage = "Још нема гласова.",
+}: {
+  rows: readonly Row[];
+  renderPerson?: (row: Row, content: ReactNode) => ReactNode;
+  emptyMessage?: string;
+}) {
+  return (
+    <RankedStandingsTable
+      label="Табела по гласовима"
+      nameHeading="Учесник"
+      rows={rows}
+      columns={[
+        {
+          label: "Гласови",
+          sort: "descending",
+          cell: ({ votes }) => ratingNumber.format(votes),
+        },
+      ]}
+      showPortraits
+      showMedals
+      renderPerson={renderPerson}
+      emptyMessage={emptyMessage}
+    />
+  );
+}

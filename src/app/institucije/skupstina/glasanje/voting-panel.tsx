@@ -1,7 +1,8 @@
 "use client";
 
+import { assemblyModelHref } from "@/lib/assembly-site";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -23,8 +24,8 @@ import { rankHallCandidates } from "../hall-poll";
 import { AssemblyDeputyBallot } from "../member-rating";
 import { PersonalGrades } from "../personal-rating-board";
 import { RatingRanking } from "../rang-lista/rating-ranking";
-import { RankedStandingsTable } from "../rang-lista/standings-table";
-import { ratingNumber } from "../rating-client";
+import { RoomStandingsTable } from "../rang-lista/standings-table";
+
 import { Turnstile } from "../turnstile";
 import { modelDeputyCameraHref } from "../use-chamber-view";
 import {
@@ -33,6 +34,8 @@ import {
   hallVotingConfigured,
   useHallVoting,
 } from "../use-hall-voting";
+
+const VotingRankingCards = lazy(() => import("./voting-ranking-cards"));
 
 const destinations = [
   { view: "hall", label: "Централни хол" },
@@ -80,6 +83,7 @@ function RoomBallot({
     poll.options.map(({ id, label, votes }) => ({
       id,
       name: label,
+      portraitId: id,
       votes: voteCounts?.[id] ?? votes,
     })),
   );
@@ -89,7 +93,7 @@ function RoomBallot({
   return (
     <section className="grid gap-4" aria-label="Анкета">
       <h2>{poll.question}</h2>
-      {canVote && (
+      {canVote && !locked && (
         <form
           className="grid gap-3"
           onSubmit={(event) => {
@@ -153,20 +157,11 @@ function RoomBallot({
         </p>
       )}
       {notice?.kind === "error" && <p role="alert">{notice.message}</p>}
-      <RankedStandingsTable
-        label="Табела по гласовима"
-        nameHeading="Кандидат"
-        rows={results}
-        columns={[
-          {
-            label: "Гласови",
-            sort: "descending",
-            cell: ({ votes }) => ratingNumber.format(votes),
-          },
-        ]}
-        showMedals
-        emptyMessage="Још нема објављених гласова."
-      />
+      <Suspense fallback={<p role="status">Учитавање…</p>}>
+        <VotingRankingCards poll={poll}>
+          <RoomStandingsTable rows={results} />
+        </VotingRankingCards>
+      </Suspense>
     </section>
   );
 }
@@ -222,6 +217,24 @@ export function AssemblyVotingPanel({
   }, []);
 
   const embedded = storageAccess?.embedded ?? false;
+  const contentRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const element = contentRef.current;
+    if (!embedded || !element) return;
+    const origin = new URL(assemblyModelHref).origin;
+    const observer = new ResizeObserver(() => {
+      window.parent.postMessage(
+        {
+          type: "assembly-voting-height",
+          height: element.getBoundingClientRect().height,
+        },
+        origin,
+      );
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [embedded]);
+
   const heading =
     destinations.find(({ view }) => view === target?.view)?.label ??
     "Гласање у Народној скупштини";
@@ -296,12 +309,23 @@ export function AssemblyVotingPanel({
   }
   return (
     <main
+      ref={contentRef}
       id="main"
-      className="institution-page assembly-voting-frame"
+      className={
+        embedded
+          ? "assembly-voting-frame assembly-standings-dialog assembly-seat-ranking"
+          : "institution-page assembly-voting-frame"
+      }
       data-embedded={embedded || undefined}
     >
-      <h1>{heading}</h1>
-      {content}
+      {!embedded && <h1>{heading}</h1>}
+      {target?.view === "personal" || target?.view === "rankings" ? (
+        <Suspense fallback={<p role="status">Учитавање…</p>}>
+          <VotingRankingCards>{content}</VotingRankingCards>
+        </Suspense>
+      ) : (
+        content
+      )}
     </main>
   );
 }

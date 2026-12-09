@@ -289,6 +289,14 @@ async function checkBrowser(engine) {
       await expect(
         ballot.getByRole("table", { name: "Табела по гласовима" }),
       ).toContainText("Пробни кандидат");
+      const table = ballot.getByRole("table", { name: "Табела по гласовима" });
+      await expect(table.getByRole("columnheader")).toHaveText([
+        "Ранг",
+        "Учесник",
+        "Гласови",
+      ]);
+      await expect(table.locator(".assembly-ranking-avatar canvas")).toBeVisible();
+      await expect(table.getByRole("img", { name: "Прво место" })).toBeVisible();
       await ballot.getByRole("button", { name: "Гласај", exact: true }).click();
       await expect(
         ballot.getByText("Ваш глас је забележен.", { exact: false }),

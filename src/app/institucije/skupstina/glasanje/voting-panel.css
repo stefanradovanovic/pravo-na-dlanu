@@ -2,6 +2,15 @@
   padding-block: var(--space-6);
 }
 
+html:has(.assembly-voting-frame[data-embedded]) {
+  color-scheme: light;
+  background: var(--card);
+}
+
+body:has(> .assembly-voting-frame[data-embedded]) {
+  background: var(--card);
+}
+
 body:has(> .assembly-voting-frame[data-embedded])
   > :is(
     .site-masthead,
@@ -12,9 +21,13 @@ body:has(> .assembly-voting-frame[data-embedded])
   display: none;
 }
 
-.assembly-voting-frame[data-embedded] {
+.assembly-voting-frame.assembly-seat-ranking[data-embedded] {
+  --standings-padding: 0px;
+  block-size: auto;
+  max-block-size: none;
   inline-size: 100%;
-  padding: var(--space-2);
+  margin: 0;
+  padding: 0;
 }
 
 .assembly-voting-panel-links {

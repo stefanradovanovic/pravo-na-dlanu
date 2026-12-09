@@ -1,17 +1,14 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import {
   assemblyVotingPanelHref,
   type AssemblyVotingPanel,
 } from "@/lib/assembly-voting-panel";
+
+import { StandingsDialog } from "./rang-lista/standings-dialog";
 
 const panelOrigin = process.env.NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN;
 
@@ -45,6 +42,39 @@ export function AssemblyVotingAction({
     open: boolean;
   }>();
 
+  const [height, setHeight] = useState<number>();
+  const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    if (!panel?.open) return;
+    const origin = new URL(panel.href).origin;
+    function resize(event: MessageEvent) {
+      const iframe = frame.current;
+      if (
+        !iframe ||
+        event.source !== iframe.contentWindow ||
+        event.origin !== origin
+      )
+        return;
+      const height = event.data?.height;
+      if (
+        event.data?.type === "assembly-voting-height" &&
+        Number.isFinite(height) &&
+        height > 0
+      )
+        setHeight(Math.ceil(height));
+    }
+    window.addEventListener("message", resize);
+    // Older or locally hosted panels may not report their height.
+    const fallback = window.setTimeout(
+      () => setHeight((value) => value ?? window.innerHeight * 0.65),
+      5000,
+    );
+    return () => {
+      window.clearTimeout(fallback);
+      window.removeEventListener("message", resize);
+    };
+  }, [panel]);
+
   if (!panelOrigin)
     return (
       <a
@@ -63,6 +93,7 @@ export function AssemblyVotingAction({
       open={panel?.open ?? false}
       onOpenChange={(open) => {
         if (open) {
+          setHeight(undefined);
           onCoveredChange?.(true);
           setPanel({
             open: true,
@@ -92,14 +123,20 @@ export function AssemblyVotingAction({
         {children}
       </DialogTrigger>
       {panel && (
-        <DialogContent
-          className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl flex-col gap-3"
+        <StandingsDialog
+          title={label}
           initialFocus="content"
+          data-theme="light"
         >
-          <DialogTitle className="pe-8">{label}</DialogTitle>
+          {!height && <p role="status">Учитавање…</p>}
           <iframe
+            ref={frame}
             className="min-h-0 w-full border-0"
-            style={{ height: "min(34rem, calc(100dvh - 8rem))" }}
+            style={{
+              height: height ?? 1,
+              visibility: height ? "visible" : "hidden",
+              colorScheme: "light",
+            }}
             src={panel.href}
             title={label}
           />
@@ -111,7 +148,7 @@ export function AssemblyVotingAction({
           >
             Отвори у новој картици
           </a>
-        </DialogContent>
+        </StandingsDialog>
       )}
     </Dialog>
   );

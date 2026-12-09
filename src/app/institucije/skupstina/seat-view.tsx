@@ -61,7 +61,7 @@ import { readStandingsPreview } from "./standings-preview";
 import { AssemblyRankingCards } from "./rang-lista/ranking-portrait";
 import { RatingRanking } from "./rang-lista/rating-ranking";
 import { StandingsDialog } from "./rang-lista/standings-dialog";
-import { RankedStandingsTable } from "./rang-lista/standings-table";
+import { RoomStandingsTable } from "./rang-lista/standings-table";
 import { topDeputiesMessage } from "./deputy-ranking";
 import { ratingNumber, ratingConfiguration } from "./rating-client";
 import { useRecordedRatingHighlights } from "./recorded-rating-highlights";
@@ -1520,19 +1520,8 @@ export function SeatView({
                             Пробни резултати
                           </p>
                         )}
-                        <RankedStandingsTable
-                          label="Табела по гласовима"
-                          nameHeading="Учесник"
+                        <RoomStandingsTable
                           rows={hallRanking}
-                          columns={[
-                            {
-                              label: "Гласови",
-                              sort: "descending",
-                              cell: ({ votes }) => ratingNumber.format(votes),
-                            },
-                          ]}
-                          showPortraits
-                          showMedals
                           renderPerson={({ id, name }, content) => (
                             <Button
                               variant="link"
