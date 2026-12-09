@@ -127,6 +127,11 @@ export function useChamberView(
   useEffect(() => {
     if (!enabled) return;
     function sync() {
+      const {hash,search}=window.location;
+      if(assemblyViewOnly && (hash==="#mapa-poslanika" || hash.startsWith("#poslanik-"))){
+        window.location.replace(liveAssemblyHref()+search+hash);
+        return;
+      }
       const room = currentRoom();
       if (!room) {
         dismiss();

@@ -9,7 +9,7 @@ const expect = playwrightExpect.configure({ timeout: 20_000 });
 const base = new URL(process.argv[2] ?? "http://127.0.0.1:3001");
 const main = "https://pravonadlanu.com";
 const mainPath = "/institucije/skupstina";
-const previewPath = "/modeli/skupstina";
+const previewPath = "/skupstina";
 const productionModel = "https://3d.pravonadlanu.com" + previewPath;
 const directoryOrigin = new URL(process.argv[3] ?? main).origin;
 const catalogUrl = new URL("/3d", directoryOrigin).href;
@@ -86,9 +86,10 @@ try {
   await expect(original.locator("#mapa-poslanika")).toBeVisible();
   await expect(
     original.getByRole("link", { name: "Скупштина у 3Д" }),
-  ).toHaveAttribute("href", /\/modeli\/skupstina$/);
+  ).toHaveAttribute("href", /\/skupstina$/);
   await expect(
-    original.getByRole("navigation", { name: "Главна навигација" })
+    original
+      .getByRole("navigation", { name: "Главна навигација" })
       .getByRole("link", { name: "3Д модели", exact: true }),
   ).toHaveAttribute("href", "/3d");
   await original.close();
@@ -167,7 +168,8 @@ try {
   ]) {
     await page.close();
     page = await context.newPage();
-    const roomPath = room.hash === officeHash ? "/skupstina" : previewPath;
+    const roomPath =
+      room.hash === officeHash ? "/modeli/skupstina" : previewPath;
     await page.goto(new URL(roomPath + room.hash, base).href);
     await expect(page).toHaveURL(new URL(previewPath + room.hash, base).href);
     await expect(
@@ -197,9 +199,16 @@ try {
     if (!candidates.length)
       await expect(table).toContainText("Још нема гласова.");
     if (poll.status === "open") {
-      await expect(
-        page.locator(".assembly-hall-vote-marker a"),
-      ).toHaveAttribute("href", main + mainPath + room.hash);
+      // The cabinet button casts a vote. Inspect it without activating it.
+      const marker = page.locator(".assembly-hall-vote-marker");
+      if (await marker.locator("a").count()) {
+        await expect(marker.locator("a")).toHaveAttribute(
+          "href",
+          main + mainPath + room.hash,
+        );
+      } else {
+        await expect(marker.locator("button")).toHaveText("Гласај");
+      }
     }
     await page.keyboard.press("Escape");
     await expect(ranking).toBeHidden();
@@ -216,8 +225,8 @@ try {
     rankingRedirect.headers.get("location"),
     main + mainPath + "/rang-lista",
   );
-  await page.goto(new URL("/skupstina", base).href);
-  await expect(page).toHaveURL(main + mainPath);
+  await page.goto(new URL("/skupstina#mapa-poslanika", base).href);
+  await expect(page).toHaveURL(main + mainPath + "#mapa-poslanika");
   console.log("Previous directory and rankings links open the main site.");
 
   if (base.protocol === "https:") {

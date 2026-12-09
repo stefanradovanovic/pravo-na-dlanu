@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { hallDisplayZ } from "./central-hall-layout";
 import { cardLiftHeight, createCardBody, nextCardLift } from "./chamber-cards";
 import { createHallVoteEffect } from "./hall-vote-effect";
+import { rankHallCandidates } from "./hall-poll";
 import { paintHallCard } from "./hall-card-art";
 import type { HallCard } from "./hall-poll";
 import {
@@ -99,6 +100,20 @@ export function mountHallCandidateCards(
     roughness: 0.58,
   });
 
+  function ranks(totals: Readonly<Record<string, number>>) {
+    return new Map(
+      rankHallCandidates(
+        candidates.map(({ id, name }) => ({
+          id,
+          name,
+          portraitId: id,
+          votes: totals[id] ?? 0,
+        })),
+      ).map(({ id, place }) => [id, place]),
+    );
+  }
+  let places = ranks(counts);
+
   function repaint(
     map: THREE.CanvasTexture,
     candidate: HallCard,
@@ -107,7 +122,13 @@ export function mountHallCandidateCards(
   ) {
     const ctx = (map.image as HTMLCanvasElement).getContext("2d")!;
     ctx.clearRect(0, 0, cardWidth, cardHeight);
-    paintHallCard(ctx, candidate, artwork, { votes }, portrait);
+    paintHallCard(
+      ctx,
+      candidate,
+      artwork,
+      { votes, place: places.get(candidate.id) },
+      portrait,
+    );
     map.needsUpdate = true;
   }
 
@@ -228,9 +249,15 @@ export function mountHallCandidateCards(
       );
     },
     updateVoteCounts(counts: Readonly<Record<string, number>>) {
+      const previous = places;
+      places = ranks(counts);
       for (const target of targets) {
         const votes = counts[target.candidate.id] ?? 0;
-        if (target.votes === votes) continue;
+        if (
+          target.votes === votes &&
+          previous.get(target.candidate.id) === places.get(target.candidate.id)
+        )
+          continue;
         target.votes = votes;
         repaintOverview(target);
       }

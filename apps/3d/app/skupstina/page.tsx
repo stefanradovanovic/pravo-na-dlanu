@@ -1,30 +1,23 @@
-"use client";
+import { assemblyModelHref } from "@/lib/assembly-site";
+import data from "../../../../content/assembly-directory.json";
+import { AssemblyModel } from "./assembly-model";
 
-import { useEffect } from "react";
-import { assemblyRoomFromHash } from "@/app/institucije/skupstina/use-chamber-view";
-import { assemblyModelPath, liveAssemblyHref } from "@/lib/assembly-site";
+export const metadata = {
+  title: "Народна скупштина у 3Д",
+  description:
+    "Истражите Велику салу, Централни хол и Кабинет председника Народне скупштине у 3Д.",
+  alternates: { canonical: assemblyModelHref },
+};
 
-export default function PreviousAssemblyPage() {
-  useEffect(() => {
-    const { hash, search } = window.location;
-    const path = assemblyRoomFromHash(hash)
-      ? assemblyModelPath
-      : liveAssemblyHref();
-    window.location.replace(path + search + hash);
-  }, []);
-
+export default function AssemblyModelPage() {
   return (
-    <main id="main" className="institution-page">
-      <h1>Народна скупштина</h1>
-      <p>
-        <a className="text-link" href={liveAssemblyHref()}>
-          Именик посланика
-        </a>
-        {" · "}
-        <a className="text-link" href={assemblyModelPath}>
-          Скупштина у 3Д
-        </a>
-      </p>
-    </main>
+    <AssemblyModel
+      members={data.members.map(({ academicTitle, ...member }) => ({
+        ...member,
+        occupation: academicTitle?.title ?? member.occupation,
+      }))}
+      groups={data.groups}
+      term={data.term}
+    />
   );
 }

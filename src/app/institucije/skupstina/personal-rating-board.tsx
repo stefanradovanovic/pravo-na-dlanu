@@ -21,7 +21,10 @@ import { deputyCameraHref } from "./use-chamber-view";
 import { StandingsDialog } from "./rang-lista/standings-dialog";
 import { RankedStandingsTable } from "./rang-lista/standings-table";
 import { shareRatingBoard } from "./share-rating-board";
-import { AssemblyVotingAction } from "./assembly-voting-action";
+import {
+  AssemblyVotingAction,
+  EmbeddedPersonalGrades,
+} from "./assembly-voting-action";
 import "./personal-rating-board.css";
 
 const scores = [...singleUseRatingScores].reverse();
@@ -245,6 +248,7 @@ export function PersonalGrades({
   renderName?: RenderMemberName;
   previewGrades?: RatingBoard["grades"];
 }) {
+  if (assemblyViewOnly) return <EmbeddedPersonalGrades />;
   return (
     <div
       className="assembly-ranking-content assembly-board-dialog"
@@ -253,25 +257,13 @@ export function PersonalGrades({
       <p className="ui-dialog-description">
         {previewGrades ? "Пробне оцене" : "Приватна табела за текући термин."}
       </p>
-      {assemblyViewOnly ? (
-        <AssemblyVotingAction
-          target={{ view: "personal" }}
-          fallback={liveAssemblyHref("#sala-3d")}
-          fallbackLabel="Отвори моје оцене на главном сајту"
-          label="Моје оцене"
-          size="sm"
-        >
-          Отвори моје оцене
-        </AssemblyVotingAction>
-      ) : (
-        <BoardSlots
-          endpoint={ratingConfiguration?.endpoint}
-          members={members}
-          onVisit={onVisit}
-          renderName={renderName}
-          previewGrades={previewGrades}
-        />
-      )}
+      <BoardSlots
+        endpoint={ratingConfiguration?.endpoint}
+        members={members}
+        onVisit={onVisit}
+        renderName={renderName}
+        previewGrades={previewGrades}
+      />
     </div>
   );
 }
