@@ -645,6 +645,9 @@
     --seat-artwork-zoom-center: calc(50vw - var(--seat-inset-left));
     justify-self: start;
   }
+  .assembly-seat-deputy .assembly-card-actions {
+    row-gap: var(--space-2);
+  }
   .assembly-seat-deputy:has(.assembly-seat-size-toggle[aria-expanded="false"])
     .assembly-card-actions {
     grid-template-columns: minmax(0, 1fr);
@@ -660,8 +663,17 @@
     translate: -50%;
   }
   .assembly-seat-deputy .assembly-card-actions > .ui-button {
-    padding-inline: var(--space-1);
+    position: relative;
+    min-block-size: calc(var(--control-height) - var(--space-2));
+    padding-inline: 0;
     font-size: var(--text-caption);
+  }
+  .assembly-seat-deputy .assembly-card-actions > .ui-button::before {
+    /* Keep the compact button's touch area 44px high. */
+    content: "";
+    position: absolute;
+    inset-block: calc(-1 * var(--space-1) - 1px);
+    inset-inline: 0;
   }
   .assembly-seat-artwork {
     inset-inline-start: 0;
@@ -673,8 +685,10 @@
   }
 }
 @media (max-width: 35rem), (max-height: 30rem) {
-  .assembly-seat-deputy {
+  .assembly-seat-view {
     --seat-artwork-compact-limit: min(42vw, 18dvh, 9rem);
+  }
+  .assembly-seat-deputy {
     /* Fit the whole shield between the navigation and the footer actions. */
     --seat-artwork-zoom-width: calc(
       var(--seat-artwork-zoom-scale, 1) * min(
