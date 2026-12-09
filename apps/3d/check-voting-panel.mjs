@@ -295,8 +295,12 @@ async function checkBrowser(engine) {
         "Учесник",
         "Гласови",
       ]);
-      await expect(table.locator(".assembly-ranking-avatar canvas")).toBeVisible();
-      await expect(table.getByRole("img", { name: "Прво место" })).toBeVisible();
+      await expect(
+        table.locator(".assembly-ranking-avatar canvas"),
+      ).toBeVisible();
+      await expect(
+        table.getByRole("img", { name: "Прво место" }),
+      ).toBeVisible();
       await ballot.getByRole("button", { name: "Гласај", exact: true }).click();
       await expect(
         ballot.getByText("Ваш глас је забележен.", { exact: false }),
@@ -308,6 +312,34 @@ async function checkBrowser(engine) {
         .map(({ pollId }) => pollId),
       ["hall-fixture", "office-fixture"],
     );
+    // Loading a cabinet URL alone must never cast. Only the trusted parent can
+    // deliver the matching selection, and repeated delivery must be harmless.
+    const direct = await openPanel("view=office&candidate=one&mode=submit");
+    await expect(
+      direct.getByRole("heading", { name: "Избор председника" }),
+    ).toBeVisible({ timeout: 20000 });
+    await expect(direct.getByRole("table")).toHaveCount(0);
+    const casts = () => calls.filter(({ operation }) => operation === "cast");
+    assert.equal(casts().length, 2);
+    await page.evaluate((origin) => {
+      const frame = document.querySelector(
+        "[data-voting-fixture]",
+      ).contentWindow;
+      for (let i = 0; i < 2; i++)
+        frame.postMessage(
+          {
+            type: "assembly-office-vote",
+            pollId: "office-fixture",
+            candidate: "one",
+          },
+          origin,
+        );
+    }, main);
+    await expect(direct.getByText(/Ваш глас је забележен/)).toBeVisible({
+      timeout: 20000,
+    });
+    assert.equal(casts().length, 3);
+    assert.equal(casts().at(-1).optionId, "one");
     const rankings = await openPanel("view=rankings");
     await rankings.getByRole("tab", { name: /Недељ|Ова недеља/i }).click();
     await expect(
@@ -328,9 +360,9 @@ async function checkBrowser(engine) {
       }
     });
     const restricted = await openPanel("view=rating&deputy=" + deputy.id);
-    await expect(restricted.getByRole("status")).toHaveText(
-      "Отворите гласање у новој картици да бисте користили свој постојећи приступ.",
-    );
+    await expect(
+      restricted.getByRole("link", { name: "Настави на главном сајту" }),
+    ).toHaveText("Настави на главном сајту");
     assert.equal(calls.length, callCount);
     assert.equal(page.url(), hostPage);
     console.log(
