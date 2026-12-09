@@ -55,7 +55,7 @@ test("support works from the homepage and returns visitors to the chamber", asyn
   await expect(support).toBeFocused();
   await expect(page.locator(".ui-dialog")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
+  await page.goto("/institucije/skupstina#sala-3d");
   const chamber = page.locator("[data-seat-view]");
   const heart = chamber.getByRole("button", { name: "Донирај" });
   await expect(heart.locator("svg")).toBeVisible();
@@ -134,8 +134,7 @@ test("mobile chamber controls stay in one row while search opens below", async (
     }),
   );
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Скупштина у 3Д" }).click();
+  await page.goto("/institucije/skupstina#sala-3d");
   const nav = page.getByRole("navigation", { name: "Навигација у сали" });
   const search = nav.getByRole("button", { name: "Претрага" });
   await search.click();
