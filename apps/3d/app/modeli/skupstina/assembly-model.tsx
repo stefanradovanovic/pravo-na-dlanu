@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useMemo, useRef } from "react";
 import { AssemblyRoomView } from "@/app/institucije/skupstina/assembly-room-view";
 import { balconyGuest } from "@/app/institucije/skupstina/deputy-card";
@@ -11,7 +10,7 @@ import {
 } from "@/app/institucije/skupstina/member-map";
 import { useChamberView } from "@/app/institucije/skupstina/use-chamber-view";
 import { speakerId } from "@/lib/assembly-presidium";
-import { liveAssemblyHref } from "@/lib/assembly-site";
+import { liveAssemblyHref, modelsCatalogHref } from "@/lib/assembly-site";
 
 export function AssemblyModel({
   members,
@@ -55,9 +54,9 @@ export function AssemblyModel({
     <main id="main" className="institution-page" ref={stage} tabIndex={-1}>
       <h1>Народна скупштина у 3Д</h1>
       <p>
-        <Link className="text-link" href="/">
+        <a className="text-link" href={modelsCatalogHref}>
           Сви 3Д модели
-        </Link>
+        </a>
         {" · "}
         <a className="text-link" href={liveAssemblyHref()}>
           Именик посланика

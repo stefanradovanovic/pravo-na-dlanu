@@ -7,6 +7,7 @@ import {
   assemblyPath,
   assemblyViewOnly,
   liveAssemblyHref,
+  modelsCatalogHref,
 } from "@/lib/assembly-site";
 const chamberHash = "#sala-3d";
 const deputyHashPrefix = `${chamberHash}-poslanik-`;
@@ -102,7 +103,7 @@ export function useChamberView(
 
   function close() {
     if (assemblyViewOnly) {
-      window.location.replace("/");
+      window.location.replace(modelsCatalogHref);
       return;
     }
     if (currentRoom()) {

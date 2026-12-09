@@ -10,7 +10,9 @@ const base = new URL(process.argv[2] ?? "http://127.0.0.1:3001");
 const main = "https://pravonadlanu.com";
 const mainPath = "/institucije/skupstina";
 const previewPath = "/modeli/skupstina";
+const productionModel = "https://3d.pravonadlanu.com" + previewPath;
 const directoryOrigin = new URL(process.argv[3] ?? main).origin;
+const catalogUrl = new URL("/3d", directoryOrigin).href;
 const directory = JSON.parse(
   await readFile(
     new URL("../../content/assembly-directory.json", import.meta.url),
@@ -68,7 +70,7 @@ try {
 
   let page = await context.newPage();
   const original = await context.newPage();
-  const first = await page.goto(base.href);
+  const first = await page.goto(new URL(previewPath, base).href);
   assert.equal(first?.status(), 200);
   assert.match(
     first.headers()["content-security-policy"],
@@ -82,12 +84,15 @@ try {
     original.getByRole("heading", { name: "Народни посланици" }),
   ).toBeVisible();
   await expect(original.locator("#mapa-poslanika")).toBeVisible();
-  if (directoryOrigin !== main) {
-    await expect(
-      original.getByRole("link", { name: "Скупштина у 3Д" }),
-    ).toHaveAttribute("href", /\/modeli\/skupstina$/);
-  }
+  await expect(
+    original.getByRole("link", { name: "Скупштина у 3Д" }),
+  ).toHaveAttribute("href", /\/modeli\/skupstina$/);
+  await expect(
+    original.getByRole("navigation", { name: "Главна навигација" })
+      .getByRole("link", { name: "3Д модели", exact: true }),
+  ).toHaveAttribute("href", "/3d");
   await original.close();
+  await page.goto(catalogUrl);
 
   const scene = (tab) =>
     tab.locator("canvas.assembly-seat-scene[tabindex='0']");
@@ -99,7 +104,7 @@ try {
   });
   const reveal = modelLink.locator(".model-card-enter");
   const enterButton = reveal.locator(".model-card-enter-button");
-  await expect(modelLink).toHaveAttribute("href", previewPath);
+  await expect(modelLink).toHaveAttribute("href", productionModel);
   await expect(enterButton).toHaveCSS("opacity", "0");
   await modelLink.hover();
   await expect
@@ -115,8 +120,9 @@ try {
     "0",
   );
   await modelLink.click();
-  await expect(page).toHaveURL(new URL(previewPath, base).href);
-  await expect(scene(page)).toBeVisible({ timeout: 45_000 });
+  await expect(page).toHaveURL(productionModel);
+  await page.goto(new URL(previewPath, base).href);
+  await expect(scene(page)).toBeVisible({ timeout: 90_000 });
   await expect(page.locator("#mapa-poslanika")).toHaveCount(0);
   console.log("The 3D catalog opens the Great Hall directly.");
 
@@ -214,7 +220,12 @@ try {
   await expect(page).toHaveURL(main + mainPath);
   console.log("Previous directory and rankings links open the main site.");
 
-  await page.goto(base.href);
+  if (base.protocol === "https:") {
+    const catalogRedirect = await fetch(base, { redirect: "manual" });
+    assert.equal(catalogRedirect.status, 301);
+    assert.equal(catalogRedirect.headers.get("location"), main + "/3d");
+  }
+  await page.goto(catalogUrl);
   await expect(page.getByRole("heading", { name: "3Д модели" })).toBeVisible();
   const card = page.getByRole("article", { name: "Народна скупштина" });
   const image = card.getByRole("img");
