@@ -113,7 +113,7 @@ test("the header opens support and the appeal respects motion preferences", asyn
   ).toBeVisible();
 });
 
-test("mobile chamber controls stay in one row while search opens below", async ({
+test("mobile chamber controls fit in one row and search returns to the chamber", async ({
   page,
   isMobile,
 }) => {
@@ -137,14 +137,12 @@ test("mobile chamber controls stay in one row while search opens below", async (
   await page.goto("/institucije/skupstina#sala-3d");
   const nav = page.getByRole("navigation", { name: "Навигација у сали" });
   const search = nav.getByRole("button", { name: "Претрага" });
-  await search.click();
-  const input = nav.getByRole("combobox");
-  await expect(input).toBeVisible();
+  await expect(search).toBeEnabled();
   const board = nav.getByRole("button", { name: "Моје оцене" });
   const hasBoard = await board.isVisible();
   const buttons = await nav.locator(":scope > button").evaluateAll((items) =>
     items.map((item) => {
-      const { width, height, top, bottom } = item.getBoundingClientRect();
+      const { width, height, top } = item.getBoundingClientRect();
       const { x, y } = item.getBoundingClientRect();
       const hitTarget = [-21, 21].every((dx) =>
         [-21, 21].every(
@@ -161,7 +159,6 @@ test("mobile chamber controls stay in one row while search opens below", async (
         width,
         height,
         top,
-        bottom,
         hitTarget,
         stacked: icon && label && icon.bottom < label.top,
       };
@@ -178,8 +175,13 @@ test("mobile chamber controls stay in one row while search opens below", async (
     expect(button.stacked).toBe(true);
     expect(button.hitTarget, button.name ?? "Unnamed navigation button").toBe(true);
   }
-  expect((await input.boundingBox())!.y).toBeGreaterThan(Math.max(...buttons.map(({ bottom }) => bottom)));
+  await search.click();
+  const input = page
+    .getByRole("dialog", { name: "Претрага посланика" })
+    .getByRole("combobox");
+  await expect(input).toBeVisible();
   await input.press("Escape");
+  await expect(input).toBeHidden();
   await nav.getByRole("button", { name: "Назад на мапу" }).click();
   await expect(nav).toBeHidden();
 });
