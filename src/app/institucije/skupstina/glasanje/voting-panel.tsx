@@ -2,7 +2,14 @@
 
 import { assemblyModelHref } from "@/lib/assembly-site";
 import { useSearchParams } from "next/navigation";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffectEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -61,15 +68,83 @@ function modelDeputyLink(memberId: string, name: string) {
 
 function RoomBallot({
   room,
+  direct = false,
   candidate,
 }: {
   room: PollRoom;
+  direct?: boolean;
   candidate?: string;
 }) {
   const voting = useHallVoting(hallResultsConfigured, true, room);
   const { poll, unavailable, voteCounts, ownVote, pendingVote, notice } =
     voting;
   const [choice, setChoice] = useState(candidate ?? "");
+  const consumed = useRef(false);
+  const [failed, setFailed] = useState(false);
+  const receive = useEffectEvent((event: MessageEvent) => {
+    if (
+      consumed.current ||
+      event.source !== window.parent ||
+      event.origin !== new URL(assemblyModelHref).origin ||
+      event.data?.type !== "assembly-office-vote"
+    )
+      return;
+    consumed.current = true;
+    if (
+      !poll ||
+      poll.id !== event.data.pollId ||
+      poll.status !== "open" ||
+      unavailable ||
+      !hallVotingConfigured ||
+      !candidate ||
+      event.data.candidate !== candidate ||
+      !poll.options.some((o) => o.id === candidate)
+    ) {
+      setFailed(true);
+      return;
+    }
+    if (!voting.locked) voting.vote(candidate, noSceneEffect, noSceneEffect);
+  });
+  const wasLocked = useRef(false);
+  const pollId = poll?.id;
+  const remaining = voting.locked ? voting.timer : undefined;
+  const attention = voting.verifying || failed || notice?.kind === "error";
+  useEffect(() => {
+    if (!direct) return;
+    const expired = wasLocked.current && !remaining;
+    wasLocked.current = !!remaining;
+    window.parent.postMessage(
+      {
+        type: "assembly-office-status",
+        pollId,
+        timer: remaining,
+        ownVote,
+        attention,
+        expired,
+      },
+      new URL(assemblyModelHref).origin,
+    );
+  }, [direct, pollId, remaining, ownVote, attention]);
+  const ready = direct && !!poll && !unavailable;
+  useEffect(() => {
+    if (!ready) return;
+    const listener = (event: MessageEvent) => receive(event);
+    window.addEventListener("message", listener);
+    window.parent.postMessage(
+      { type: "assembly-office-ready" },
+      new URL(assemblyModelHref).origin,
+    );
+    const timer = setTimeout(() => {
+      if (!consumed.current) {
+        consumed.current = true;
+        setFailed(true);
+      }
+    }, 30000);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("message", listener);
+    };
+  }, [ready]);
   if (unavailable || !hallResultsConfigured)
     return <p role="status">Подаци о анкети тренутно нису доступни.</p>;
   if (poll === undefined) return <p role="status">Учитавање анкете…</p>;
@@ -93,7 +168,15 @@ function RoomBallot({
   return (
     <section className="grid gap-4" aria-label="Анкета">
       <h2>{poll.question}</h2>
-      {canVote && !locked && (
+      {direct && <p>{options.find((o) => o.value === candidate)?.label}</p>}
+      {direct && canVote && !locked && !notice && (
+        <p role="status">
+          {failed
+            ? "Глас није послат. Затворите прозор и покушајте поново."
+            : "Бележи се глас…"}
+        </p>
+      )}
+      {!direct && canVote && !locked && (
         <form
           className="grid gap-3"
           onSubmit={(event) => {
@@ -157,11 +240,13 @@ function RoomBallot({
         </p>
       )}
       {notice?.kind === "error" && <p role="alert">{notice.message}</p>}
-      <Suspense fallback={<p role="status">Учитавање…</p>}>
-        <VotingRankingCards poll={poll}>
-          <RoomStandingsTable rows={results} />
-        </VotingRankingCards>
-      </Suspense>
+      {!direct && (
+        <Suspense fallback={<p role="status">Учитавање…</p>}>
+          <VotingRankingCards poll={poll}>
+            <RoomStandingsTable rows={results} />
+          </VotingRankingCards>
+        </Suspense>
+      )}
     </section>
   );
 }
@@ -184,7 +269,8 @@ export function AssemblyVotingPanel({
   term: number;
   members: { id: string; name: string }[];
 }) {
-  const target = panelFromSearch(useSearchParams());
+  const search = useSearchParams();
+  const target = panelFromSearch(search);
   const [storageAccess, setStorageAccess] = useState<{
     embedded: boolean;
     allowed: boolean;
@@ -266,15 +352,24 @@ export function AssemblyVotingPanel({
   } else if (needsStorage && !storageAccess?.allowed) {
     content = (
       <p role="status">
-        {embedded
-          ? "Отворите гласање у новој картици да бисте користили свој постојећи приступ."
-          : "Прегледач не дозвољава чување података потребних за гласање."}
+        {embedded ? (
+          <a className="text-link" target="_top" href={window.location.href}>
+            Настави на главном сајту
+          </a>
+        ) : (
+          "Прегледач не дозвољава чување података потребних за гласање."
+        )}
       </p>
     );
   } else if (target.view === "hall" || target.view === "office") {
     content = (
       <RoomBallot
         key={target.view}
+        direct={
+          embedded &&
+          target.view === "office" &&
+          search.get("mode") === "submit"
+        }
         room={target.view}
         candidate={target.candidate}
       />
