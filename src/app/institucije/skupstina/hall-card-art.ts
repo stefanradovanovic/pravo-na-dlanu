@@ -1,6 +1,7 @@
 import {
   cardWidth,
-  formatCardStat,
+  roomCardFooter,
+  type RoomCardStats,
   paintAssemblyPortraitCard,
   paintCardBack,
   paintDeputyCard,
@@ -13,7 +14,7 @@ export function paintHallCard(
   ctx: CanvasRenderingContext2D,
   candidate: HallCard,
   artwork: CardArtwork,
-  footer: { votes: number } | "identity",
+  footer: RoomCardStats | "identity",
   portrait?: HTMLImageElement,
 ) {
   if (candidate.deputy) {
@@ -73,7 +74,7 @@ export function paintHallCard(
     ctx.fillRect(26, 220, 140, 0.8);
     ctx.fillStyle = "#efd4c9";
     ctx.font = "700 12px Arial, sans-serif";
-    ctx.fillText(`Гласова: ${formatCardStat(footer.votes)}`, cardWidth / 2, 245);
+    ctx.fillText(roomCardFooter(footer), cardWidth / 2, 245, 150);
   }
   ctx.restore();
 }

@@ -28,7 +28,10 @@ import {
 import { CardRatingActions, PausedVotingNotice } from "./member-rating";
 import type { Member } from "./member-map";
 import { PersonalGrades } from "./personal-rating-board";
-import { AssemblyVotingAction } from "./assembly-voting-action";
+import {
+  AssemblyVotingAction,
+  OfficeVoteAction,
+} from "./assembly-voting-action";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
 import {
@@ -337,6 +340,9 @@ export function SeatView({
   const canvas = useRef<HTMLCanvasElement>(null);
   const doorwayMarker = useRef<HTMLDivElement>(null);
   const officeDoorwayMarker = useRef<HTMLDivElement>(null);
+  const [officeOverlay, setOfficeOverlay] = useState<HTMLDivElement | null>(
+    null,
+  );
   const hallVoteMarker = useRef<HTMLDivElement>(null);
   const [standingsPreview] = useState(() =>
     assemblyViewOnly ? undefined : readStandingsPreview(occupants),
@@ -375,19 +381,17 @@ export function SeatView({
     () => hallPollCandidates(occupants, hallPoll),
     [occupants, hallPoll],
   );
-  const hallResults = hallCards.map(
-    ({ id, name, preset }) => ({
-      id,
-      name,
-      portraitId: id,
-      preset,
-      votes: standingsPreview
-        ? (standingsPreview.hallVotes[id] ?? 0)
-        : (hallVoting.voteCounts?.[id] ??
-          (inOffice ? 0 : hallVoteCounts?.[id]) ??
-          0),
-    }),
-  );
+  const hallResults = hallCards.map(({ id, name, preset }) => ({
+    id,
+    name,
+    portraitId: id,
+    preset,
+    votes: standingsPreview
+      ? (standingsPreview.hallVotes[id] ?? 0)
+      : (hallVoting.voteCounts?.[id] ??
+        (inOffice ? 0 : hallVoteCounts?.[id]) ??
+        0),
+  }));
   const hallCountdown =
     hallVoting.locked &&
     hallPoll &&
@@ -1203,25 +1207,38 @@ export function SeatView({
               engine.current?.endHallCandidateSwipe(0, 0);
           }}
         />
+        {inOffice && assemblyViewOnly && (
+          <div ref={setOfficeOverlay} className="assembly-hall-turnstile" />
+        )}
         <div ref={hallVoteMarker} className="assembly-hall-vote-marker" hidden>
           {assemblyViewOnly &&
           liveRoomPoll &&
           !hallVoting.unavailable &&
           hallPoll?.status === "open" ? (
-            <AssemblyVotingAction
-              className="w-full whitespace-normal"
-              target={{ view: inOffice ? "office" : "hall" }}
-              getTarget={() => ({
-                view: inOffice ? "office" : "hall",
-                candidate: engine.current?.hallSelection(),
-              })}
-              fallback={liveAssemblyHref(
-                inOffice ? presidentsOfficeHash : centralHallHash,
-              )}
-              label={inOffice ? "Кабинет председника" : "Централни хол"}
-            >
-              Гласај
-            </AssemblyVotingAction>
+            inOffice && process.env.NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN ? (
+              <OfficeVoteAction
+                key={hallPoll.id}
+                pollId={hallPoll.id}
+                overlay={officeOverlay}
+                selection={() => engine.current?.hallSelection()}
+                highlight={(id) => engine.current?.highlightHallVote(id)}
+              />
+            ) : (
+              <AssemblyVotingAction
+                className="w-full whitespace-normal"
+                target={{ view: inOffice ? "office" : "hall" }}
+                getTarget={() => ({
+                  view: inOffice ? "office" : "hall",
+                  candidate: engine.current?.hallSelection(),
+                })}
+                fallback={liveAssemblyHref(
+                  inOffice ? presidentsOfficeHash : centralHallHash,
+                )}
+                label={inOffice ? "Кабинет председника" : "Централни хол"}
+              >
+                Гласај
+              </AssemblyVotingAction>
+            )
           ) : (
             (!hallVoteLocked || inOffice) && (
               <Button
@@ -1349,7 +1366,7 @@ export function SeatView({
                   {name}
                   {preset &&
                     ` · Старост: ${candidateAge(preset.birthDate)} · ${preset.city} · ${preset.occupation} · ${preset.affiliation}`}
-                  {` · Гласова: ${ratingNumber.format(votes)}`}
+                  {` · Ранг: ${hallRanking.find((row) => row.id === id)?.place ?? "—"} · Гласова: ${ratingNumber.format(votes)}`}
                 </li>
               ))}
             </ul>

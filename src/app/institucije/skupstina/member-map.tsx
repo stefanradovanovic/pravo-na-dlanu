@@ -18,9 +18,8 @@ import { CardRatings } from "./card-ratings";
 import { MemberRating } from "./member-rating";
 import { PersonalRatingBoard } from "./personal-rating-board";
 import { DeputyCardArt } from "./deputy-card-art";
-import { balconyGuest, type DeputyCard } from "./deputy-card";
-import { AssemblyRoomView } from "./assembly-room-view";
-import { useChamberView } from "./use-chamber-view";
+import type { DeputyCard } from "./deputy-card";
+import { assemblyRoomFromHash, centralHallHash, modelDeputyCameraHref, seatHashPrefix } from "./use-chamber-view";
 import type { ChamberSeat } from "./chamber-scene";
 import "./member-map.css";
 
@@ -99,11 +98,7 @@ function SeatRow({
   onOpen,
 }: {
   seats: SeatPosition[];
-  onOpen?: (
-    position: SeatPosition,
-    trigger: SVGRectElement,
-    animate: boolean,
-  ) => void;
+  onOpen?: (position: SeatPosition) => void;
 }) {
   return (
     <g>
@@ -122,12 +117,11 @@ function SeatRow({
                   "bench" in address
                     ? `Поглед са седишта, председавајући сто, место ${address.bench + 6}`
                     : `Поглед са седишта, сектор ${address.sector + 1}, ред ${address.row + 1}, место ${address.index + 1}`,
-                onClick: (event: React.MouseEvent<SVGRectElement>) =>
-                  onOpen(position, event.currentTarget, true),
+                onClick: () => onOpen(position),
                 onKeyDown: (event: React.KeyboardEvent<SVGRectElement>) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    onOpen(position, event.currentTarget, false);
+                    onOpen(position);
                   }
                 },
               })}
@@ -321,6 +315,20 @@ function chamberAddress(position: SeatPosition) {
   if (index >= 0) return { bench: index - Math.floor(dais.length / 2) };
 }
 
+function seatHash(seat: ChamberSeat | { bench: number }) {
+  return seatHashPrefix + ("bench" in seat
+    ? "sto-" + (seat.bench + 6)
+    : [seat.sector + 1, seat.row + 1, seat.index + 1].join("-"));
+}
+
+// Resolve only seats present in the same layout that produced the bookmark.
+export function modelSeatFromHash(hash: string) {
+  for (const position of [...seatAddresses.keys(), ...dais]) {
+    const seat = chamberAddress(position);
+    if (seat && seatHash(seat) === hash) return seat;
+  }
+}
+
 const officers = new Map(
   presidingIds.map((id, index) => [id, dais[index + 2]] as const),
 );
@@ -415,7 +423,7 @@ function MemberCard({
   onVisit,
 }: {
   card: DeputyCard;
-  onVisit?: (trigger: HTMLButtonElement, animateEntry: boolean) => void;
+  onVisit?: () => void;
 }) {
   const portrait = <DeputyCardArt card={card} />;
   const className = "member-map-portrait member-map-trading-card";
@@ -424,7 +432,7 @@ function MemberCard({
       type="button"
       className={className}
       aria-label={`Поглед са седишта: ${card.name}`}
-      onClick={(event) => onVisit(event.currentTarget, event.detail > 0)}
+      onClick={onVisit}
     >
       {portrait}
     </button>
@@ -481,7 +489,7 @@ export function AssemblyModelLink({
   return (
     <a
       className={buttonVariants({ size: "sm", variant })}
-      href={process.env.NEXT_PUBLIC_ASSEMBLY_MODEL_URL || assemblyModelHref}
+      href={assemblyModelHref}
       data-assembly-chamber-entry=""
     >
       <Box aria-hidden="true" /> Скупштина у 3Д
@@ -517,9 +525,7 @@ export function MemberMap({
     : seatingNote;
   const matching = new Set(visible.map((member) => member.id));
   const selected = visible.find((member) => member.id === selectedId);
-  const mapRef = useRef<HTMLElement>(null);
   const selectionRef = useRef<HTMLDivElement>(null);
-  const mapBodyRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const zoomCenter = useRef({ x: 0.5, y: 0.5 });
 
@@ -605,47 +611,20 @@ export function MemberMap({
     () => placedDeputies(areas, groups),
     [areas, groups],
   );
-  const chamberOccupants = useMemo(
-    () => [...occupants, balconyGuest],
-    [occupants],
-  );
-  const speaker = occupants.find(({ id }) => id === speakerId);
-  const getDefaultSeat = useCallback(() => {
-    const map = mapRef.current;
-    if (!map) return null;
-    return {
-      ...(speaker?.seat ?? { bench: 0 }),
-      memberId: speaker?.id,
-      trigger:
-        map.querySelector<HTMLElement>("[data-assembly-chamber-entry]") ?? map,
-      animateEntry: false,
-    };
-  }, [speaker]);
-  const getDeputySeat = useCallback(
-    (id: string) => {
-      const deputy = occupants.find((card) => card.id === id);
-      const map = mapRef.current;
-      if (!deputy || !map) return null;
-      const trigger = mapBodyRef.current?.querySelector<HTMLInputElement>(
-        `.member-seat input[value="${CSS.escape(id)}"]:enabled`,
-      );
-      return {
-        ...deputy.seat,
-        memberId: id,
-        trigger: trigger ?? map,
-        animateEntry: false,
-      };
-    },
-    [occupants],
-  );
-  const { view, open, close } = useChamberView(
-    enableSeatView,
-    getDefaultSeat,
-    getDeputySeat,
-  );
+  useEffect(() => {
+    if (!enableSeatView || window.location.pathname !== assemblyPath) return;
+    function forwardBookmark() {
+      const { hash, search } = window.location;
+      if (assemblyRoomFromHash(hash))
+        window.location.replace(assemblyModelHref + search + hash);
+    }
+    forwardBookmark();
+    window.addEventListener("hashchange", forwardBookmark);
+    return () => window.removeEventListener("hashchange", forwardBookmark);
+  }, [enableSeatView]);
 
   useEffect(() => {
-    if (!selected || view) return;
+    if (!selected) return;
     function clearOnOutsideClick(event: MouseEvent) {
       if (!(event.target instanceof Element)) return;
       if (selectionRef.current?.contains(event.target)) return;
@@ -668,9 +647,9 @@ export function MemberMap({
     document.addEventListener("click", clearOnOutsideClick, true);
     return () =>
       document.removeEventListener("click", clearOnOutsideClick, true);
-  }, [selected, clearSelection, view]);
+  }, [selected, clearSelection]);
 
-  const hovered = !view && visible.find((member) => member.id === hoveredId);
+  const hovered = visible.find((member) => member.id === hoveredId);
   const profileMember = hovered || selected;
   const previewing = Boolean(hovered && hovered.id !== selected?.id);
   const profileCard =
@@ -687,15 +666,9 @@ export function MemberMap({
       ),
     [areas],
   );
-  function openEmptySeat(
-    position: SeatPosition,
-    trigger: SVGRectElement,
-    animateEntry: boolean,
-  ) {
+  function openEmptySeat(position: SeatPosition) {
     const seat = chamberAddress(position);
-    if (!seat) return;
-    clearSelection();
-    open({ ...seat, trigger, animateEntry });
+    if (seat) window.location.assign(assemblyModelHref + seatHash(seat));
   }
   function emptySeats(row: SeatPosition[]) {
     return row.filter(({ x, y }) => !assignedSeats.has(x + "," + y));
@@ -755,19 +728,7 @@ export function MemberMap({
           checked={selected?.id === member.id}
           onChange={() => onSelect(member.id)}
           aria-describedby={address ? "seat-note" : undefined}
-          onClick={
-            address
-              ? (event) => {
-                  setHoveredId("");
-                  open({
-                    ...address,
-                    memberId: member.id,
-                    trigger: event.currentTarget,
-                    animateEntry: event.detail > 0,
-                  });
-                }
-              : undefined
-          }
+          onClick={address ? () => window.location.assign(modelDeputyCameraHref(member.id)) : undefined}
           onKeyDown={
             address
               ? (event) => {
@@ -795,7 +756,7 @@ export function MemberMap({
     );
   }
   const mapBody = (
-    <div className="member-map-body" ref={mapBodyRef}>
+    <div className="member-map-body">
       <div
         className="member-map-chamber"
         data-nosnippet=""
@@ -900,17 +861,7 @@ export function MemberMap({
                 <MemberCard
                   key={profileMember.id}
                   card={profileCard}
-                  onVisit={
-                    previewing
-                      ? undefined
-                      : (trigger, animateEntry) =>
-                          open({
-                            ...profileCard.seat,
-                            memberId: profileCard.id,
-                            trigger,
-                            animateEntry,
-                          })
-                  }
+                  onVisit={previewing || !enableSeatView ? undefined : () => window.location.assign(modelDeputyCameraHref(profileCard.id))}
                 />
               ) : (
                 <MemberPortrait key={profileMember.id} member={profileMember} />
@@ -957,27 +908,6 @@ export function MemberMap({
           ))}
         </ul>
       </div>
-      {view && (
-        <AssemblyRoomView
-          view={view}
-          open={open}
-          close={close}
-          getDefaultSeat={getDefaultSeat}
-          getDeputySeat={getDeputySeat}
-          selectSeat={(id) => {
-            const trigger = mapBodyRef.current?.querySelector<HTMLInputElement>(
-              `.member-seat input[value="${CSS.escape(id)}"]`,
-            );
-            if (!trigger || trigger.disabled) return;
-            onSelect(id);
-            if (enableSeatView) return trigger;
-          }}
-          rows={rowCounts}
-          term={term}
-          occupants={chamberOccupants}
-          members={members}
-        />
-      )}
     </div>
   );
 
@@ -1022,7 +952,6 @@ export function MemberMap({
   return (
     <CardRatings term={term} members={members}>
       <section
-        ref={mapRef}
         className="member-map"
         aria-labelledby="mapa-sastava"
         id="mapa-poslanika"
@@ -1030,7 +959,6 @@ export function MemberMap({
         onKeyDown={(event) => {
           if (
             event.key === "Escape" &&
-            !view &&
             selected &&
             !event.defaultPrevented &&
             !(
@@ -1057,22 +985,13 @@ export function MemberMap({
             <div className="member-map-actions">
               {enableSeatView && <AssemblyModelLink />}
               {enableSeatView && (
-                <Button
-                  size="sm"
-                  variant="outline"
+                <a
+                  className={buttonVariants({ size: "sm", variant: "outline" })}
                   data-assembly-hall-entry=""
-                  onClick={(event) => {
-                    const destination = getDefaultSeat();
-                    if (destination)
-                      open({
-                        ...destination,
-                        trigger: event.currentTarget,
-                        location: "hall",
-                      });
-                  }}
+                  href={assemblyModelHref + centralHallHash}
                 >
                   <DoorOpen aria-hidden="true" /> Централни хол
-                </Button>
+                </a>
               )}
               <Link
                 className={buttonVariants({

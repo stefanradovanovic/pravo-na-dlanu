@@ -270,7 +270,7 @@ async function checkBrowser(engine) {
       ],
     );
     const deputyModel =
-      model + "/modeli/skupstina#sala-3d-poslanik-" + deputy.id;
+      model + "/skupstina#sala-3d-poslanik-" + deputy.id;
     const personal = await openPanel("view=personal");
     await expect(
       personal.getByRole("link", { name: deputy.name }),

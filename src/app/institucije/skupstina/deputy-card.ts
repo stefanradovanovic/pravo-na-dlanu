@@ -142,9 +142,17 @@ export function paintCardBack(ctx: CanvasRenderingContext2D, brand: string) {
 
 const numberFormat = new Intl.NumberFormat("sr-Cyrl-RS");
 export function candidateAge(birthDate: string) {
-  const today = new Date(belgradeTimeAsUtc(Date.now())).toISOString().slice(0, 10);
-  const yearDifference = Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4));
+  const today = new Date(belgradeTimeAsUtc(Date.now()))
+    .toISOString()
+    .slice(0, 10);
+  const yearDifference =
+    Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4));
   return yearDifference - (today.slice(5) < birthDate.slice(5) ? 1 : 0);
+}
+
+export type RoomCardStats = { votes: number; place?: number };
+export function roomCardFooter({ place, votes }: RoomCardStats) {
+  return `Ранг: ${formatCardStat(place)} · Гласова: ${formatCardStat(votes)}`;
 }
 
 export function formatCardStat(value?: number | null) {
@@ -186,7 +194,7 @@ export function paintDeputyCard(
   ctx: CanvasRenderingContext2D,
   member: ChamberCard,
   artwork: CardArtwork,
-  footer?: CardStats | { votes: number } | "identity",
+  footer?: CardStats | RoomCardStats | "identity",
   detailPortrait?: HTMLImageElement,
   bottomRadius?: number,
 ) {
@@ -216,7 +224,7 @@ export function paintAssemblyPortraitCard(
   ctx: CanvasRenderingContext2D,
   member: PortraitCard,
   artwork: CardArtwork,
-  footer?: CardStats | { votes: number } | "identity",
+  footer?: CardStats | RoomCardStats | "identity",
   detailPortrait?: HTMLImageElement,
   bottomRadius?: number,
 ) {
@@ -392,14 +400,7 @@ export function paintAssemblyPortraitCard(
   if (footer === "identity") {
     label(member.office || member.city || "", 96, 244, 12, 150, "#efd4c9");
   } else if (footer && "votes" in footer) {
-    label(
-      `Гласова: ${numberFormat.format(footer.votes)}`,
-      cardWidth / 2,
-      245,
-      12,
-      150,
-      "#efd4c9",
-    );
+    label(roomCardFooter(footer), cardWidth / 2, 245, 12, 150, "#efd4c9");
   } else {
     paintCardStats(ctx, footer);
     if (member.office) {

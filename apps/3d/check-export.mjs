@@ -33,14 +33,12 @@ for (const path of modelPagePaths) {
   );
   assert.doesNotMatch(page, /id="mapa-poslanika"/);
 }
-const previousDirectory = await readFile(
-  new URL("skupstina.html", output),
-  "utf8",
-);
-assert.doesNotMatch(previousDirectory, /id="mapa-poslanika"/);
+await assert.rejects(stat(new URL("modeli/skupstina.html", output)), {
+  code: "ENOENT",
+});
 assert.match(
-  previousDirectory,
-  /https:\/\/pravonadlanu\.com\/institucije\/skupstina/,
+  await readFile(new URL("_redirects", output), "utf8"),
+  /^\/modeli\/skupstina \/skupstina 301$/m,
 );
 await assert.rejects(stat(new URL("skupstina/rang-lista.html", output)), {
   code: "ENOENT",

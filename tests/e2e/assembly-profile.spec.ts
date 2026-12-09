@@ -976,7 +976,7 @@ test("the homepage hero links directly to the 3D Assembly", async ({
   page,
   hasTouch,
 }) => {
-  const model = "https://3d.pravonadlanu.com/modeli/skupstina";
+  const model = "https://3d.pravonadlanu.com/skupstina";
   await page.route(model, (route) =>
     route.fulfill({
       contentType: "text/html",

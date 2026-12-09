@@ -10,13 +10,14 @@ import {
   liveAssemblyHref,
   modelsCatalogHref,
 } from "@/lib/assembly-site";
+export const seatHashPrefix = "#sala-3d-mesto-";
 const chamberHash = "#sala-3d";
 const deputyHashPrefix = `${chamberHash}-poslanik-`;
 export const centralHallHash = "#centralni-hol";
 export const presidentsOfficeHash = "#kabinet-predsednika";
 
 export function deputyCameraHref(memberId: string) {
-  return assemblyPath + deputyHashPrefix + memberId;
+  return (assemblyViewOnly ? assemblyPath : assemblyModelHref) + deputyHashPrefix + memberId;
 }
 
 export function modelDeputyCameraHref(memberId: string) {
@@ -42,7 +43,7 @@ function roomForView(seat: SeatViewSelection) {
 export function assemblyRoomFromHash(hash: string) {
   if (hash === centralHallHash) return "hall";
   if (hash === presidentsOfficeHash) return "office";
-  return hash === chamberHash || hash.startsWith(deputyHashPrefix)
+  return hash === chamberHash || hash.startsWith(deputyHashPrefix) || hash.startsWith(seatHashPrefix)
     ? "chamber"
     : null;
 }
@@ -57,7 +58,7 @@ function currentRoom() {
 
 export function useChamberView(
   enabled: boolean,
-  getDefaultSeat: () => SeatViewSelection | null,
+  getDefaultSeat: (hash?: string) => SeatViewSelection | null,
   getDeputySeat: (memberId: string) => SeatViewSelection | null,
 ) {
   const [view, setView] = useState<SeatViewSelection | null>(null);
@@ -126,9 +127,19 @@ export function useChamberView(
   useEffect(() => {
     if (!enabled) return;
     function sync() {
+      const {hash,search}=window.location;
+      if(assemblyViewOnly && (hash==="#mapa-poslanika" || hash.startsWith("#poslanik-"))){
+        window.location.replace(liveAssemblyHref()+search+hash);
+        return;
+      }
       const room = currentRoom();
       if (!room) {
         dismiss();
+        return;
+      }
+      if (window.location.hash.startsWith(seatHashPrefix)) {
+        const seat = getDefaultSeat(window.location.hash);
+        if (seat) visit(seat);
         return;
       }
       if (window.location.hash.startsWith(deputyHashPrefix)) {
