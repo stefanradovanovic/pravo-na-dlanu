@@ -972,10 +972,40 @@ test("visit neighboring officers directly from the chamber", async ({
   }
 });
 
-test("open the 3D chamber from the homepage title", async ({
+test("the homepage hero links directly to the 3D Assembly", async ({
   page,
   hasTouch,
 }) => {
+  const model = "https://3d.pravonadlanu.com/modeli/skupstina";
+  await page.route(model, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<h1>Народна скупштина у 3Д</h1>",
+    }),
+  );
+  await page.goto("/");
+  const intro = page.locator(".catalog-intro-copy");
+  const enter = intro.getByRole("link", { name: "Скупштина у 3Д" });
+  const donate = intro.getByRole("button", { name: "Донирај" });
+  const heading = (await intro.locator("h1").boundingBox())!;
+  const button = (await enter.boundingBox())!;
+  expect(button.x).toBeCloseTo(heading.x, 0);
+  expect(button.y).toBeGreaterThan(heading.y + heading.height);
+  expect((await donate.boundingBox())!.y).toBeCloseTo(button.y, 0);
+  expect(button.y).toBeLessThan((await intro.locator("p").boundingBox())!.y);
+
+  await expect(enter).toHaveAttribute("href", model);
+  if (hasTouch) await enter.tap();
+  else await enter.press("Enter");
+  await expect(page).toHaveURL(model);
+  await page.goBack();
+  await expect(enter).toBeVisible();
+});
+
+test("the chamber link opens directly and survives a reload", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime(outside);
   await page.addInitScript(() => {
     const fillText = CanvasRenderingContext2D.prototype.fillText;
@@ -990,54 +1020,6 @@ test("open the 3D chamber from the homepage title", async ({
       previousText.set(this.canvas, text);
     };
   });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const intro = page.locator(".catalog-intro-copy");
-  const enter = intro.getByRole("button", { name: "Скупштина у 3Д" });
-  const donate = intro.getByRole("button", { name: "Донирај" });
-  const heading = (await intro.locator("h1").boundingBox())!;
-  const button = (await enter.boundingBox())!;
-  expect(button.x).toBeCloseTo(heading.x, 0);
-  expect(button.y).toBeGreaterThan(heading.y + heading.height);
-  expect((await donate.boundingBox())!.y).toBeCloseTo(button.y, 0);
-  expect(button.y).toBeLessThan((await intro.locator("p").boundingBox())!.y);
-
-  if (hasTouch) await enter.tap();
-  else await enter.press("Enter");
-  const view = page.getByRole("dialog", { name: "Поглед са седишта" });
-  await expect(page).toHaveURL(chamberUrl);
-  await expect(view).toHaveAccessibleDescription(
-    /Чупић Александар · Председавајући сто/,
-  );
-  await expect(view.getByRole("img", { name: cupicCard })).toHaveAccessibleName(
-    cupicOccupation,
-  );
-  await view.getByRole("button", { name: "Претрага" }).click();
-  const search = page.getByRole("combobox");
-  await search.fill("Валентик Сара");
-  await search.press("Enter");
-  await expect(view).toHaveAccessibleDescription(/Валентик Сара/);
-  const saraCard = view.getByRole("img", { name: /^Картица: Валентик Сара/ });
-  await expect(saraCard).toHaveAccessibleName(/мастеркиња политичких наука/);
-  await expect(saraCard).toHaveAttribute("data-drawn-age", "26");
-  await view.getByRole("button", { name: "Назад на мапу" }).click();
-  await expect(view).toBeHidden();
-  await expect(enter).toBeFocused();
-  await expect(page).toHaveURL("/");
-
-  await page.goForward();
-  await expect(page).toHaveURL(chamberUrl);
-  await expect(view).toHaveAccessibleDescription(/Валентик Сара/);
-  await page.goBack();
-  await expect(page).toHaveURL("/");
-  await expect(view).toBeHidden();
-});
-
-test("the chamber link opens directly and survives a reload", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.clock.setFixedTime(outside);
   await page.route("**/api/assembly-time", (route) =>
     route.fulfill({
       headers: { "Access-Control-Allow-Origin": "*" },
@@ -1057,8 +1039,23 @@ test("the chamber link opens directly and survives a reload", async ({
   await expect(view).toBeHidden();
   await expect(page).toHaveURL(mapUrl);
   await expect(
-    page.getByRole("button", { name: "Скупштина у 3Д" }),
+    page.getByRole("link", { name: "Скупштина у 3Д" }),
   ).toBeFocused();
+
+  await page.goto(chamberUrl);
+  await expect(view.getByRole("img", { name: cupicCard })).toHaveAccessibleName(
+    cupicOccupation,
+  );
+  await view.getByRole("button", { name: "Претрага" }).click();
+  const search = page.getByRole("combobox", {
+    name: "Име или презиме посланика",
+  });
+  await search.fill("Валентик Сара");
+  await search.press("Enter");
+  await expect(view).toHaveAccessibleDescription(/Валентик Сара/);
+  const saraCard = view.getByRole("img", { name: /^Картица: Валентик Сара/ });
+  await expect(saraCard).toHaveAccessibleName(/мастеркиња политичких наука/);
+  await expect(saraCard).toHaveAttribute("data-drawn-age", "26");
 });
 
 test("explore Assembly seats from the homepage and open the full roster", async ({

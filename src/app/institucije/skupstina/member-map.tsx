@@ -7,13 +7,11 @@ import { assemblyModelHref, assemblyPath } from "@/lib/assembly-site";
 import {
   useCallback,
   useEffect,
-  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
-  type Ref,
 } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CardRatings } from "./card-ratings";
@@ -435,8 +433,6 @@ function MemberCard({
   );
 }
 
-export type OpenChamber = (trigger: HTMLElement, animateEntry: boolean) => void;
-
 function placedDeputies(
   areas: ReturnType<typeof placeMembers>,
   groups: Groups,
@@ -477,23 +473,19 @@ export function assemblyModelSeating(members: Member[], groups: Groups) {
   };
 }
 
-export function AssemblyChamberButton({
-  onOpen,
+export function AssemblyModelLink({
   variant = "default",
 }: {
-  onOpen: OpenChamber;
   variant?: "default" | "outline";
 }) {
   return (
-    <Button
-      size="sm"
-      aria-haspopup="dialog"
-      variant={variant}
+    <a
+      className={buttonVariants({ size: "sm", variant })}
+      href={process.env.NEXT_PUBLIC_ASSEMBLY_MODEL_URL || assemblyModelHref}
       data-assembly-chamber-entry=""
-      onClick={(event) => onOpen(event.currentTarget, event.detail > 0)}
     >
       <Box aria-hidden="true" /> Скупштина у 3Д
-    </Button>
+    </a>
   );
 }
 
@@ -506,7 +498,6 @@ export function MemberMap({
   onSelect,
   headingLevel: Heading = "h2",
   enableSeatView = false,
-  openChamberRef,
 }: {
   members: Member[];
   groups: Groups;
@@ -516,7 +507,6 @@ export function MemberMap({
   onSelect: (id: string) => void;
   headingLevel?: "h2" | "h3";
   enableSeatView?: boolean;
-  openChamberRef?: Ref<OpenChamber>;
 }) {
   const [hoveredId, setHoveredId] = useState("");
   const [focusedId, setFocusedId] = useState("");
@@ -649,7 +639,7 @@ export function MemberMap({
     [occupants],
   );
   const { view, open, close } = useChamberView(
-    enableSeatView || Boolean(openChamberRef),
+    enableSeatView,
     getDefaultSeat,
     getDeputySeat,
   );
@@ -680,19 +670,6 @@ export function MemberMap({
       document.removeEventListener("click", clearOnOutsideClick, true);
   }, [selected, clearSelection, view]);
 
-  const openChamber = useCallback<OpenChamber>(
-    (trigger, animateEntry) => {
-      const deputy = occupants.find(({ id }) => id === selected?.id) ?? speaker;
-      open({
-        ...(deputy?.seat ?? { bench: 0 }),
-        memberId: deputy?.id,
-        trigger,
-        animateEntry,
-      });
-    },
-    [occupants, open, selected?.id, speaker],
-  );
-  useImperativeHandle(openChamberRef, () => openChamber, [openChamber]);
   const hovered = !view && visible.find((member) => member.id === hoveredId);
   const profileMember = hovered || selected;
   const previewing = Boolean(hovered && hovered.id !== selected?.id);
@@ -1078,18 +1055,7 @@ export function MemberMap({
           </header>
           <div className="member-map-tools">
             <div className="member-map-actions">
-              {enableSeatView && (
-                <a
-                  className={buttonVariants({ size: "sm" })}
-                  href={
-                    process.env.NEXT_PUBLIC_ASSEMBLY_MODEL_URL ||
-                    assemblyModelHref
-                  }
-                  data-assembly-chamber-entry=""
-                >
-                  <Box aria-hidden="true" /> Скупштина у 3Д
-                </a>
-              )}
+              {enableSeatView && <AssemblyModelLink />}
               {enableSeatView && (
                 <Button
                   size="sm"
