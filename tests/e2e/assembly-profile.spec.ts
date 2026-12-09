@@ -504,7 +504,19 @@ test("the selected deputy shields the portrait and the gaps around its buttons",
     );
     expect(image.x).toBeCloseTo(leftInset, 0);
     expect(image.height).toBeLessThan(viewport.height * 0.27);
-    expect(button.height).toBeGreaterThanOrEqual(44);
+    expect(button.height).toBeLessThan(44);
+    for (const action of [rate, warn]) {
+      expect(
+        await action.evaluate((element) => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          const center = x + width / 2;
+          const extra = (44 - height) / 2;
+          return [y - extra + 1, y + height + extra - 1].every((edge) =>
+            element.contains(document.elementFromPoint(center, edge)),
+          );
+        }),
+      ).toBe(true);
+    }
     const shieldInset = (image.width * 4) / 192;
     expect(button.x).toBeCloseTo(image.x + shieldInset, 0);
     expect(button.x + button.width).toBeCloseTo(
@@ -565,7 +577,17 @@ test("the selected deputy shields the portrait and the gaps around its buttons",
   await page.mouse.click(image.x + image.width / 2, gapY);
   await expect(selected).toBeVisible();
   await rate.click();
-  await expect(page.locator("[data-assembly-rating-dialog]")).toBeVisible();
+  const ballot = view.locator("[data-assembly-rating-dialog][data-open]");
+  const chat = view.locator(".room-chat");
+  await expect(ballot).toBeVisible();
+  await expect(chat).toBeHidden();
+  await ballot.getByRole("button", { name: "Затвори", exact: true }).click();
+  await expect(chat).toBeVisible();
+  await warn.click();
+  await expect(ballot).toBeVisible();
+  await expect(chat).toBeHidden();
+  await ballot.getByRole("button", { name: "Затвори", exact: true }).click();
+  await expect(chat).toBeVisible();
 });
 
 test("an outside tap reverses the moving mobile card from its visible position", async ({
