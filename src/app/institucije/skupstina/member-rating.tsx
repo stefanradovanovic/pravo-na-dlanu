@@ -496,6 +496,7 @@ function RatingChoices({
   const scores = usedScores
     ? singleUseRatingScores
     : ratingScoresAt(votingNow());
+  const singleUse = scores === singleUseRatingScores;
   const feedback = (error || readFailed) && (
     <p role="alert" className="text-destructive">
       {error || "Није могуће учитати податке о гласању. Покушајте поново."}
@@ -551,7 +552,7 @@ function RatingChoices({
               <Toolbar
                 aria-label={`Оцена од ${scores[0]} до ${scores.at(-1)}`}
                 className="assembly-rating-scores"
-                data-single-use={usedScores ? "" : undefined}
+                data-single-use={singleUse ? "" : undefined}
                 disabled={recording}
               >
                 {scores.map((score) => {
@@ -575,7 +576,7 @@ function RatingChoices({
                   );
                 })}
               </Toolbar>
-              {usedScores && (
+              {singleUse && (
                 <p className="assembly-rating-instruction text-sm text-muted-foreground">
                   Сваку оцену можете дати једном у овој рунди.
                 </p>
