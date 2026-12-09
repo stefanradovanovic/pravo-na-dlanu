@@ -90,13 +90,20 @@ try {
   const mobileToggle = guest.locator(".chat-launch");
   const mobileMessage = messageField(guest);
   const mobileSurface = guest.locator(".chat-surface");
+  const mobileCard = guest.locator(".assembly-seat-portrait");
   await mobileMessage.waitFor();
+  await mobileCard.waitFor({ state: "hidden" });
   assert.equal(await mobileToggle.count(), 0);
   const openSurfaceBounds = await mobileSurface.boundingBox();
   await mobileMessage.press("Escape");
   await sendButton(guest).waitFor({ state: "hidden" });
   await closeChat(guest);
   await mobileToggle.waitFor();
+  await mobileCard.waitFor();
+  const centeredCard = await mobileCard.boundingBox();
+  assert.ok(
+    Math.abs(centeredCard.x + centeredCard.width / 2 - guest.viewportSize().width / 2) < 1,
+  );
   await guest.mouse.move(8, 300);
   assert.match(await mobileToggle.getAttribute("class"), /ui-button-primary/);
   assert.ok(await mobileToggle.evaluate((toggle) =>
@@ -108,8 +115,10 @@ try {
       (openSurfaceBounds.y + openSurfaceBounds.height)) < 1,
   );
   await mobileToggle.click();
+  await mobileCard.waitFor({ state: "hidden" });
   await guest.mouse.click(8, 300);
   await guest.getByRole("button", { name: "Отвори разговор" }).waitFor();
+  await mobileCard.waitFor();
   await mobileToggle.click();
   assert.equal((await mobileMessage.boundingBox()).height, 44);
   await mobileMessage.click();
@@ -538,7 +547,7 @@ try {
     await guest
       .locator(".chat-panel")
       .evaluate((el) => el.getBoundingClientRect().width),
-    358,
+    374,
   );
   console.log("chat passed");
 } finally {

@@ -642,8 +642,6 @@
 @media (max-width: 35rem), (max-height: 30rem) and (pointer: coarse) {
   .assembly-seat-deputy {
     --seat-artwork-zoom-scale: 0.72;
-    --seat-artwork-zoom-center: calc(50vw - var(--seat-inset-left));
-    justify-self: start;
   }
   .assembly-seat-deputy .assembly-card-actions {
     row-gap: var(--space-2);
@@ -652,14 +650,14 @@
     .assembly-card-actions {
     grid-template-columns: minmax(0, 1fr);
     inline-size: calc(var(--seat-artwork-compact-limit) * 184 / 192);
-    inset-inline-start: calc(var(--seat-artwork-compact-limit) * 4 / 192);
+    margin-inline: auto;
   }
   .assembly-seat-deputy:has(.assembly-seat-size-toggle[aria-expanded="true"])
     .assembly-card-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     /* Align the row with the painted shield inside the canvas. */
     inline-size: calc(var(--seat-artwork-zoom-width) * 184 / 192);
-    inset-inline-start: var(--seat-artwork-zoom-center);
+    inset-inline-start: 50%;
     translate: -50%;
   }
   .assembly-seat-deputy .assembly-card-actions > .ui-button {
@@ -674,14 +672,6 @@
     position: absolute;
     inset-block: calc(-1 * var(--space-1) - 1px);
     inset-inline: 0;
-  }
-  .assembly-seat-artwork {
-    inset-inline-start: 0;
-    translate: none;
-  }
-  .assembly-seat-artwork:has(> [aria-expanded="true"]) {
-    inset-inline-start: var(--seat-artwork-zoom-center);
-    translate: -50%;
   }
 }
 @media (max-width: 35rem), (max-height: 30rem) {
@@ -732,7 +722,6 @@
     align-self: flex-end;
   }
   .assembly-seat-deputy {
-    --seat-artwork-zoom-center: calc(var(--seat-artwork-zoom-width) / 2);
     --seat-artwork-zoom-width: calc(
       var(--seat-artwork-zoom-scale, 1) * min(
         50vw - var(--seat-inset-left) - 4.5rem,

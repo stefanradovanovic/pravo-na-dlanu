@@ -15,6 +15,11 @@
   .room-chat {
   visibility: hidden;
 }
+@media (max-width: 700px), (pointer: coarse) {
+  .assembly-seat-view-footer:has(~ .room-chat > .chat-panel[data-open]) {
+    visibility: hidden;
+  }
+}
 
 .chat-panel {
   position: absolute;
@@ -55,7 +60,7 @@
   border-color: currentColor;
 }
 @media (max-width: 700px), (max-height: 30rem) and (pointer: coarse) {
-  .room-chat[data-card-expanded] .chat-launch-actions {
+  .assembly-seat-view-footer ~ .room-chat .chat-launch-actions {
     flex-direction: column;
   }
   .chat-launch-actions > .ui-button {
@@ -503,6 +508,8 @@
     inline-size: auto;
   }
   .chat-panel[data-open] {
+    inset-inline-start: max(var(--space-2), env(safe-area-inset-left));
+    inset-inline-end: max(var(--space-2), env(safe-area-inset-right));
     inset-block-end: max(
       var(--chat-anchor-bottom, var(--space-4)),
       env(safe-area-inset-bottom)
@@ -521,6 +528,11 @@
     .chat-controls:has(.chat-compose) {
       overflow: auto;
     }
+  }
+}
+@media (width > 700px) and (pointer: coarse) {
+  .chat-panel[data-open]:not(:has(.chat-moderator-options)) {
+    inline-size: min(18rem, 42%);
   }
 }
 .chat-panel[data-keyboard-docked] {
