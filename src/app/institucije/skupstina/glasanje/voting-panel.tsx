@@ -86,7 +86,7 @@ function RoomBallot({
       consumed.current ||
       event.source !== window.parent ||
       event.origin !== new URL(assemblyModelHref).origin ||
-      event.data?.type !== "assembly-office-vote"
+      event.data?.type !== `assembly-${room}-vote`
     )
       return;
     consumed.current = true;
@@ -115,7 +115,7 @@ function RoomBallot({
     wasLocked.current = !!remaining;
     window.parent.postMessage(
       {
-        type: "assembly-office-status",
+        type: `assembly-${room}-status`,
         pollId,
         timer: remaining,
         ownVote,
@@ -124,14 +124,14 @@ function RoomBallot({
       },
       new URL(assemblyModelHref).origin,
     );
-  }, [direct, pollId, remaining, ownVote, attention]);
+  }, [direct, pollId, remaining, ownVote, attention, room]);
   const ready = direct && !!poll && !unavailable;
   useEffect(() => {
     if (!ready) return;
     const listener = (event: MessageEvent) => receive(event);
     window.addEventListener("message", listener);
     window.parent.postMessage(
-      { type: "assembly-office-ready" },
+      { type: `assembly-${room}-ready` },
       new URL(assemblyModelHref).origin,
     );
     const timer = setTimeout(() => {
@@ -144,7 +144,7 @@ function RoomBallot({
       clearTimeout(timer);
       window.removeEventListener("message", listener);
     };
-  }, [ready]);
+  }, [ready, room]);
   if (unavailable || !hallResultsConfigured)
     return <p role="status">Подаци о анкети тренутно нису доступни.</p>;
   if (poll === undefined) return <p role="status">Учитавање анкете…</p>;
@@ -365,11 +365,7 @@ export function AssemblyVotingPanel({
     content = (
       <RoomBallot
         key={target.view}
-        direct={
-          embedded &&
-          target.view === "office" &&
-          search.get("mode") === "submit"
-        }
+        direct={embedded && search.get("mode") === "submit"}
         room={target.view}
         candidate={target.candidate}
       />

@@ -197,14 +197,16 @@ export function EmbeddedPersonalGrades() {
   );
 }
 
-// Keep the cabinet button in the scene. The main origin owns the credential,
+// Keep the room button in the scene. The main origin owns the credential,
 // challenge and cooldown. A fresh click authorizes exactly one matching vote.
-export function OfficeVoteAction({
+export function RoomVoteAction({
+  room,
   pollId,
   selection,
   overlay,
   highlight,
 }: {
+  room: "hall" | "office";
   pollId: string;
   selection: () => string | undefined;
   overlay: HTMLElement | null;
@@ -238,7 +240,7 @@ export function OfficeVoteAction({
           if (!event.isTrusted || !candidate || !panelOrigin || href) return;
           intent.current = { candidate, expires: Date.now() + 30000 };
           const url = new URL(
-            assemblyVotingPanelHref(panelOrigin, { view: "office", candidate }),
+            assemblyVotingPanelHref(panelOrigin, { view: room, candidate }),
           );
           url.searchParams.set("mode", "submit");
           setHref(url.href);
@@ -250,23 +252,23 @@ export function OfficeVoteAction({
         overlay &&
         createPortal(
           <div
-            className={
-              show
-                ? "w-full max-w-sm bg-background p-2"
-                : "hidden"
-            }
+            className={show ? "w-full max-w-sm bg-background p-2" : "hidden"}
           >
             <VotingFrame
               href={href}
-              label="Гласање у Кабинету председника"
+              label={
+                room === "office"
+                  ? "Гласање у Кабинету председника"
+                  : "Гласање у Централном холу"
+              }
               onMessage={(source, origin, data) => {
-                if (data?.type === "assembly-office-ready") {
+                if (data?.type === `assembly-${room}-ready`) {
                   const vote = intent.current;
                   intent.current = null;
                   if (vote && Date.now() < vote.expires)
                     source.postMessage(
                       {
-                        type: "assembly-office-vote",
+                        type: `assembly-${room}-vote`,
                         pollId,
                         candidate: vote.candidate,
                       },
@@ -274,7 +276,7 @@ export function OfficeVoteAction({
                     );
                 }
                 if (
-                  data?.type !== "assembly-office-status" ||
+                  data?.type !== `assembly-${room}-status` ||
                   data.pollId !== pollId
                 )
                   return;

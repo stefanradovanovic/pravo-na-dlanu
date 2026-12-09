@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef } from "react";
 import { AssemblyRoomView } from "@/app/institucije/skupstina/assembly-room-view";
+import { CardRatings } from "@/app/institucije/skupstina/card-ratings";
 import { balconyGuest } from "@/app/institucije/skupstina/deputy-card";
 import {
   assemblyModelSeating,
@@ -38,15 +39,18 @@ export function AssemblyModel({
     },
     [deputies],
   );
-  const getDefaultSeat = useCallback((hash?: string) => {
-    const trigger = stage.current;
-    if (!trigger) return null;
-    const seat = hash && modelSeatFromHash(hash);
-    if (seat) return { ...seat, trigger, animateEntry: false };
-    return (
-      getDeputySeat(speakerId) ?? { bench: 0, trigger, animateEntry: false }
-    );
-  }, [getDeputySeat]);
+  const getDefaultSeat = useCallback(
+    (hash?: string) => {
+      const trigger = stage.current;
+      if (!trigger) return null;
+      const seat = hash && modelSeatFromHash(hash);
+      if (seat) return { ...seat, trigger, animateEntry: false };
+      return (
+        getDeputySeat(speakerId) ?? { bench: 0, trigger, animateEntry: false }
+      );
+    },
+    [getDeputySeat],
+  );
   const { view, open, close } = useChamberView(
     true,
     getDefaultSeat,
@@ -66,17 +70,19 @@ export function AssemblyModel({
         </a>
       </p>
       {view && (
-        <AssemblyRoomView
-          view={view}
-          open={open}
-          close={close}
-          getDefaultSeat={getDefaultSeat}
-          getDeputySeat={getDeputySeat}
-          rows={rows}
-          term={term}
-          members={members}
-          occupants={occupants}
-        />
+        <CardRatings term={term} members={members}>
+          <AssemblyRoomView
+            view={view}
+            open={open}
+            close={close}
+            getDefaultSeat={getDefaultSeat}
+            getDeputySeat={getDeputySeat}
+            rows={rows}
+            term={term}
+            members={members}
+            occupants={occupants}
+          />
+        </CardRatings>
       )}
     </main>
   );
