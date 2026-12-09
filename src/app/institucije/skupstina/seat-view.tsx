@@ -28,6 +28,7 @@ import {
 import { CardRatingActions, PausedVotingNotice } from "./member-rating";
 import type { Member } from "./member-map";
 import { PersonalGrades } from "./personal-rating-board";
+import { AssemblyVotingAction } from "./assembly-voting-action";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
 import {
@@ -75,7 +76,7 @@ import {
 } from "./deputy-card";
 import { SupportBanner } from "@/components/support-banner";
 import { ProjectSupport } from "@/components/project-support";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent } from "@/components/ui/tooltip";
 import {
   Dialog,
@@ -1207,18 +1208,20 @@ export function SeatView({
           liveRoomPoll &&
           !hallVoting.unavailable &&
           hallPoll?.status === "open" ? (
-            <a
-              className={buttonVariants({
-                variant: "outline",
-                className: "w-full whitespace-normal",
+            <AssemblyVotingAction
+              className="w-full whitespace-normal"
+              target={{ view: inOffice ? "office" : "hall" }}
+              getTarget={() => ({
+                view: inOffice ? "office" : "hall",
+                candidate: engine.current?.hallSelection(),
               })}
-              href={liveAssemblyHref(
+              fallback={liveAssemblyHref(
                 inOffice ? presidentsOfficeHash : centralHallHash,
               )}
-              title="Гласај на главном сајту"
+              label={inOffice ? "Кабинет председника" : "Централни хол"}
             >
               Гласај
-            </a>
+            </AssemblyVotingAction>
           ) : (
             (!hallVoteLocked || inOffice) && (
               <Button

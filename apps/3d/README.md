@@ -8,6 +8,12 @@ The directory and rankings live on `pravonadlanu.com`. The old 3D directory URL 
 
 Voting and private ratings open on `pravonadlanu.com` using the corresponding room or deputy link. Vote credentials, Turnstile and voting administration stay on the main origin. The 3D build omits the write endpoint and site key. Its response headers permit only same-origin connections and the public Convex results subscription.
 
+## Previewing voting inside the model
+
+Set `NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN` to the origin serving the voting panel. For the public release, use `https://pravonadlanu.com` after `/institucije/skupstina/glasanje` is live. The 3D viewer opens this panel in a dialog and links to the standalone panel as a fallback. The panel uses the existing main-origin voter credential and services. The current vote links remain active when the setting is absent.
+
+The browser check in `check-voting-panel.mjs` serves the static builds locally under the two production origins and intercepts the voting service. Build the main project with `NEXT_PUBLIC_CONVEX_SITE_URL=https://votes-fixture.invalid`, `NEXT_PUBLIC_CONVEX_URL=https://polls-fixture.invalid`, and the Turnstile test site key. Build the 3D project with `NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN`=`https://pravonadlanu.com`, then run `node apps/3d/check-voting-panel.mjs` from the repository root. These fixture builds are for local testing.
+
 ## Pages settings
 
 - Project `pravo-na-dlanu-3d` uses root directory `apps/3d`, build command `npm --prefix ../.. ci && npm run build`, and output `out`.

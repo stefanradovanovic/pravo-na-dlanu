@@ -1,8 +1,8 @@
 "use client";
 
 import { ClipboardList, Share2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { assemblyViewOnly, liveAssemblyHref } from "@/lib/assembly-site";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import {
@@ -21,6 +21,7 @@ import { deputyCameraHref } from "./use-chamber-view";
 import { StandingsDialog } from "./rang-lista/standings-dialog";
 import { RankedStandingsTable } from "./rang-lista/standings-table";
 import { shareRatingBoard } from "./share-rating-board";
+import { AssemblyVotingAction } from "./assembly-voting-action";
 import "./personal-rating-board.css";
 
 const scores = [...singleUseRatingScores].reverse();
@@ -114,16 +115,19 @@ function useRatingBoard(endpoint: URL | undefined) {
 }
 
 type BoardMember = Pick<Member, "id" | "name">;
+type RenderMemberName = (memberId: string, name: string) => ReactNode;
 
 function BoardSlots({
   endpoint,
   members,
   onVisit,
+  renderName,
   previewGrades,
 }: {
   endpoint?: URL;
   members: BoardMember[];
   onVisit: () => void;
+  renderName?: RenderMemberName;
   previewGrades?: RatingBoard["grades"];
 }) {
   const { board: liveBoard, retry } = useRatingBoard(
@@ -188,13 +192,15 @@ function BoardSlots({
         columns={[{ label: "Поена", cell: ({ score }) => score }]}
         renderName={({ memberId, name }) =>
           memberId ? (
-            <a
-              className="text-link underline"
-              href={deputyCameraHref(memberId)}
-              onClick={onVisit}
-            >
-              {name}
-            </a>
+            (renderName?.(memberId, name) ?? (
+              <a
+                className="text-link underline"
+                href={deputyCameraHref(memberId)}
+                onClick={onVisit}
+              >
+                {name}
+              </a>
+            ))
           ) : board?.checked ? (
             <span className="sr-only">Слободна оцена</span>
           ) : null
@@ -231,10 +237,12 @@ function BoardSlots({
 export function PersonalGrades({
   members,
   onVisit,
+  renderName,
   previewGrades,
 }: {
   members: BoardMember[];
   onVisit: () => void;
+  renderName?: RenderMemberName;
   previewGrades?: RatingBoard["grades"];
 }) {
   return (
@@ -246,14 +254,21 @@ export function PersonalGrades({
         {previewGrades ? "Пробне оцене" : "Приватна табела за текући термин."}
       </p>
       {assemblyViewOnly ? (
-        <a className="text-link" href={liveAssemblyHref("#sala-3d")}>
-          Отвори моје оцене на главном сајту
-        </a>
+        <AssemblyVotingAction
+          target={{ view: "personal" }}
+          fallback={liveAssemblyHref("#sala-3d")}
+          fallbackLabel="Отвори моје оцене на главном сајту"
+          label="Моје оцене"
+          size="sm"
+        >
+          Отвори моје оцене
+        </AssemblyVotingAction>
       ) : (
         <BoardSlots
           endpoint={ratingConfiguration?.endpoint}
           members={members}
           onVisit={onVisit}
+          renderName={renderName}
           previewGrades={previewGrades}
         />
       )}
@@ -265,14 +280,15 @@ export function PersonalRatingBoard({ members }: { members: BoardMember[] }) {
   const trigger = useRef<HTMLButtonElement>(null);
   if (assemblyViewOnly)
     return (
-      <a
-        className={buttonVariants({ size: "sm", variant: "outline" })}
-        href={liveAssemblyHref("#mapa-poslanika")}
-        title="Моје оцене на главном сајту"
+      <AssemblyVotingAction
+        target={{ view: "personal" }}
+        fallback={liveAssemblyHref("#mapa-poslanika")}
+        label="Моје оцене"
+        size="sm"
       >
         <ClipboardList aria-hidden="true" />
         <span>Моје оцене</span>
-      </a>
+      </AssemblyVotingAction>
     );
   if (!ratingConfiguration) return null;
   return (

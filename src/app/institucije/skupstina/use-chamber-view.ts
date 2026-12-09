@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { SeatViewSelection } from "./seat-view";
 
 import {
+  assemblyModelHref,
   assemblyPath,
   assemblyViewOnly,
   liveAssemblyHref,
@@ -16,6 +17,10 @@ export const presidentsOfficeHash = "#kabinet-predsednika";
 
 export function deputyCameraHref(memberId: string) {
   return assemblyPath + deputyHashPrefix + memberId;
+}
+
+export function modelDeputyCameraHref(memberId: string) {
+  return assemblyModelHref + deputyHashPrefix + memberId;
 }
 
 export function liveDeputyCameraHref(memberId: string) {
