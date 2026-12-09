@@ -14,6 +14,10 @@ import { Flag, Vote } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { assemblyViewOnly } from "@/lib/assembly-site";
+import type {
+  AssemblyRatingMessage,
+  AssemblyRatingRecorded,
+} from "@/lib/assembly-voting-panel";
 import { liveDeputyCameraHref } from "./use-chamber-view";
 import {
   Dialog,
@@ -240,6 +244,7 @@ function RatingChoices({
   member,
   warning,
   onRecorded,
+  onRatingMessage,
   inline = false,
 }: {
   endpoint: URL;
@@ -247,7 +252,8 @@ function RatingChoices({
   term: number;
   member: Pick<Member, "id" | "name">;
   warning: boolean;
-  onRecorded: (allowance: Allowance) => void;
+  onRecorded: (allowance: Allowance, rating: AssemblyRatingRecorded) => void;
+  onRatingMessage?: (rating: AssemblyRatingMessage) => void;
   inline?: boolean;
 }) {
   const memberId = member.id;
@@ -309,6 +315,8 @@ function RatingChoices({
   ) {
     if (request.signal.aborted) return;
     const settle = previewRating(term, memberId, score);
+    const attempt = { term, memberId, score, at: Math.round(votingNow()) };
+    onRatingMessage?.({ ...attempt, type: "assembly-rating-pending" });
     const cancel = () => settle();
     request.signal.addEventListener("abort", cancel, { once: true });
     const response = await ratingRequest(
@@ -325,23 +333,28 @@ function RatingChoices({
     ).catch(() => null);
     request.signal.removeEventListener("abort", cancel);
     if (response?.status === "ok" && score !== "warning") notifyRatingBoard();
-    if (response?.status === "ok" && !request.signal.aborted)
-      recordRatingHighlight(
-        term,
-        memberId,
-        score === "warning" ? "warning" : "vote",
-        score === "warning"
-          ? response.rating.nextWarningAt
-          : response.rating.nextVoteAt,
-      );
-    settle(
-      response?.status === "ok"
-        ? (response.recordedAt ?? votingNow())
-        : undefined,
-    );
-    if (request.signal.aborted) return;
+    if (request.signal.aborted) {
+      settle();
+      return;
+    }
     lastRead = undefined;
-    if (response?.status === "ok") return currentAllowance(response.allowance);
+    if (response?.status === "ok") {
+      const at = response.recordedAt ?? Math.round(votingNow());
+      const until = warning
+        ? response.rating.nextWarningAt
+        : response.rating.nextVoteAt;
+      recordRatingHighlight(term, memberId, cooldownFor, until);
+      settle(at);
+      const rating: AssemblyRatingRecorded = {
+        ...attempt,
+        type: "assembly-rating-recorded",
+        recordedAt: at,
+        until,
+      };
+      return { allowance: currentAllowance(response.allowance), rating };
+    }
+    settle();
+    onRatingMessage?.({ ...attempt, type: "assembly-rating-rejected" });
     if (response?.status === "daily-limit") {
       const allowance = currentAllowance(response.allowance);
       setAllowance(allowance);
@@ -350,7 +363,7 @@ function RatingChoices({
     }
     if (response?.status === "score-used") {
       setAllowance(currentAllowance(response.allowance));
-      setError("Ову оцену сте већ искористили у овој рунди.");
+      setError("Ова оцена је већ искоришћена у овој рунди.");
       return;
     }
     if (
@@ -387,7 +400,8 @@ function RatingChoices({
     setRecording(true);
     try {
       const recorded = await record(request, score);
-      if (recorded && !request.signal.aborted) onRecorded(recorded);
+      if (recorded && !request.signal.aborted)
+        onRecorded(recorded.allowance, recorded.rating);
     } finally {
       activeRequest.current = null;
       if (!request.signal.aborted) setRecording(false);
@@ -470,8 +484,10 @@ function RatingChoices({
       )}
       {inline ? (
         <>
-          <h2>{warning ? "Опомена за посланика" : "Додели бодове"}</h2>
-          <p className="text-muted-foreground">{member.name}</p>
+          <h2 className="ui-dialog-title">
+            {warning ? "Опомена за посланика" : "Додели бодове"}
+          </h2>
+          <p className="ui-dialog-description">{member.name}</p>
         </>
       ) : (
         <>
@@ -599,6 +615,7 @@ function RatingDialog({
         className={action === "profile" ? "assembly-rating-action" : undefined}
         theme={action === "profile" ? undefined : "light"}
         onCoveredChange={onDialogCoveredChange}
+        ratingTerm={term}
       >
         {content}
       </AssemblyVotingAction>
@@ -763,10 +780,12 @@ export function AssemblyDeputyBallot({
   member,
   term,
   warning,
+  onRatingMessage,
 }: {
   member: Pick<Member, "id" | "name">;
   term: number;
   warning: boolean;
+  onRatingMessage?: (rating: AssemblyRatingMessage) => void;
 }) {
   const votingWindow = useVotingWindow();
   const [recorded, setRecorded] = useState(false);
@@ -795,9 +814,11 @@ export function AssemblyDeputyBallot({
       term={term}
       warning={warning}
       inline
-      onRecorded={(allowance) => {
+      onRatingMessage={onRatingMessage}
+      onRecorded={(allowance, rating) => {
         reportAllowance(allowance);
         setRecorded(true);
+        onRatingMessage?.(rating);
       }}
     />
   );

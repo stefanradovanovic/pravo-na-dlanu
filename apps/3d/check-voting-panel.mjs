@@ -56,7 +56,7 @@ async function serveFixtureSite(route, url) {
   });
 }
 
-function replyToPollSubscriptions(socket) {
+function replyToPollSubscriptions(socket, isOpen = () => true) {
   socket.onMessage((message) => {
     const request = JSON.parse(message.toString());
     if (request.type !== "ModifyQuerySet") return;
@@ -67,7 +67,7 @@ function replyToPollSubscriptions(socket) {
         return {
           type: "QueryUpdated",
           queryId: query.queryId,
-          value: {
+          value: isOpen() ? {
             id: room + "-fixture",
             revision: 1,
             question: room === "hall" ? "Избор премијера" : "Избор председника",
@@ -79,7 +79,7 @@ function replyToPollSubscriptions(socket) {
             refreshMinutes: 15,
             refreshedAt: now,
             nextRefreshAt: now + 900_000,
-          },
+          } : null,
           journal: null,
           logLines: [],
         };
@@ -100,10 +100,26 @@ function replyToPollSubscriptions(socket) {
   });
 }
 
+async function expectBallotIconWithinFrame(ballot) {
+  const icon = ballot.locator(".assembly-rating-icon");
+  await expect(icon).toBeVisible();
+  const withinFrame = await icon.evaluate((svg) => {
+    const { top, bottom } = svg.getBoundingClientRect();
+    return top >= 0 && bottom <= window.innerHeight;
+  });
+  assert(withinFrame, "The ballot icon must fit inside the frame");
+}
+
 async function checkBrowser(engine) {
   const browser = await engine.launch();
 
   const calls = [];
+  let holdWrite = false;
+  let finishWrite;
+  let holdCast = false;
+  let finishCast;
+  let ballotOpen = true;
+  let ballotReads = 0;
   try {
     const context = await browser.newContext();
     await context.addInitScript(
@@ -117,7 +133,10 @@ async function checkBrowser(engine) {
     await context.routeWebSocket("**/api/assembly-live", () => {});
     await context.routeWebSocket(
       "wss://polls-fixture.invalid/**",
-      replyToPollSubscriptions,
+      (socket) => replyToPollSubscriptions(socket, () => {
+        ballotReads++;
+        return ballotOpen;
+      }),
     );
     await context.routeWebSocket(
       "wss://valuable-warbler-786.convex.cloud/**",
@@ -153,7 +172,7 @@ async function checkBrowser(engine) {
             term: 15,
             weekStart: week,
             firstWeek: week,
-            updatedAt: now,
+            updatedAt: now - 1000,
             intervalMinutes: 10,
             archived: false,
             totals: [
@@ -182,6 +201,18 @@ async function checkBrowser(engine) {
           "The iframe must reuse the existing main-site credential",
         );
         calls.push(body);
+        if (holdCast && body.operation === "cast") {
+          holdCast = false;
+          const accepted = await new Promise((resolve) => { finishCast = resolve; });
+          if (!accepted)
+            return route.fulfill({ headers, status: 400, json: { status: "invalid" } });
+        }
+        if (holdWrite && body.operation === "write") {
+          holdWrite = false;
+          const accepted = await new Promise((resolve) => { finishWrite = resolve; });
+          if (!accepted)
+            return route.fulfill({ headers, status: 400, json: { status: "invalid" } });
+        }
         const result =
           url.pathname === "/hall-vote"
             ? {
@@ -196,7 +227,7 @@ async function checkBrowser(engine) {
                           pollId: body.pollId,
                           optionId: body.optionId,
                           recordedAt: now,
-                          resultsVersion: 1,
+                          resultsVersion: 2,
                         },
                       }
                     : null,
@@ -210,11 +241,12 @@ async function checkBrowser(engine) {
                 }
               : {
                   status: "ok",
+                  recordedAt: now,
                   rating: {
                     registered: true,
                     score: null,
-                    nextVoteAt: null,
-                    nextWarningAt: null,
+                    nextVoteAt: body.operation === "write" ? now + 60_000 : null,
+                    nextWarningAt: body.operation === "write" ? now + 60_000 : null,
                   },
                   allowance: {
                     usedScores: [4],
@@ -252,6 +284,7 @@ async function checkBrowser(engine) {
     }
 
     const ballot = await openPanel("view=rating&deputy=" + deputy.id);
+    await expectBallotIconWithinFrame(ballot);
     const toolbar = ballot.getByRole("toolbar", { name: "Оцена од 1 до 12" });
     await expect(toolbar.getByRole("button")).toHaveText(
       Array.from({ length: 12 }, (_, i) => String(i + 1)),
@@ -265,6 +298,7 @@ async function checkBrowser(engine) {
     await score.click();
     await expect(ballot.getByRole("status")).toHaveText("Оцена је забележена.");
     const warning = await openPanel("view=warning&deputy=" + deputy.id);
+    await expectBallotIconWithinFrame(warning);
     await warning.getByRole("button", { name: "Потврди опомену" }).click();
     await expect(warning.getByRole("status")).toHaveText(
       "Опомена је забележена.",
@@ -363,30 +397,118 @@ async function checkBrowser(engine) {
     assert.equal(page.url(), hostPage);
     if (engine === chromium) {
       const scene = await context.newPage();
+      await scene.clock.setFixedTime(now);
       await scene.goto(deputyModel, { waitUntil: "domcontentloaded" });
       await expect(
         scene.getByRole("region", { name: "Топ 5 · Ова недеља" }),
       ).toContainText(deputy.name, { timeout: 45000 });
-      await scene.goto(model + "/skupstina#centralni-hol");
-      await scene.getByRole("button", { name: "Табела", exact: true }).click();
-      await scene
-        .getByRole("button", { name: "Пробни кандидат", exact: true })
-        .click();
-      const button = scene.locator(".assembly-hall-vote-marker button");
-      const before = calls.filter((c) => c.operation === "cast").length;
-      await button.click();
-      await expect(button).toContainText("Глас је забележен", {
-        timeout: 20000,
-      });
+      await scene.getByRole("button", { name: "Додели бодове", exact: true }).click();
+      const picker = scene.getByRole("dialog", { name: "Додели бодове" });
+      await expect(picker).toBeVisible();
       assert.equal(
-        calls.filter((c) => c.operation === "cast").length,
-        before + 1,
+        await picker.evaluate((element) => parseFloat(getComputedStyle(element).inlineSize)),
+        await scene.evaluate(() => 33 * parseFloat(getComputedStyle(document.documentElement).fontSize)),
       );
-      assert.equal(
-        calls.filter((c) => c.operation === "cast").at(-1).pollId,
-        "hall-fixture",
+      const sceneBallot = picker.frameLocator("iframe");
+      const title = sceneBallot.getByRole("heading", { name: "Додели бодове" });
+      await expect(picker.getByRole("heading")).toHaveCount(0);
+      await expect(title).toHaveCount(1);
+      await expect(title).toHaveCSS("text-align", "center");
+      await expect(title).toHaveCSS("font-size", "15px");
+      await expect(title).toHaveCSS("font-weight", "500");
+      holdWrite = true;
+      await sceneBallot.getByRole("button", { name: "12", exact: true }).click();
+      await expect(picker).toBeHidden();
+      await expect(
+        scene.locator(".assembly-selected-rating-activity [data-vote-points]"),
+      ).toHaveText("+12");
+      await expect(scene.locator(".assembly-artwork-vote-sparks")).toHaveCount(1);
+      await expect(scene.locator(".assembly-seat-glow")).toHaveCSS("clip-path", "none");
+      await expect(scene.getByRole("img", { name: /Нето поени: 33/ })).toBeVisible();
+      await expect.poll(() => typeof finishWrite).toBe("function");
+      finishWrite(true);
+      await expect(scene.locator(".assembly-seat-artwork[data-assembly-voted]")).toBeVisible();
+
+      await scene.getByRole("button", { name: "Опомени", exact: true }).click();
+      const warningPicker = scene.getByRole("dialog", { name: "Опомени", exact: true });
+      const confirmWarning = warningPicker
+        .frameLocator("iframe")
+        .getByRole("button", { name: "Потврди опомену" });
+      finishWrite = undefined;
+      holdWrite = true;
+      await confirmWarning.click();
+      await expect(warningPicker).toBeHidden();
+      const warningFeedback = scene.locator(
+        ".assembly-selected-rating-activity [data-rating-glow='warning'] [data-warning]",
       );
+      await expect(warningFeedback).toHaveText("Опомена! (-1)");
+      await expect(warningFeedback).toBeVisible();
+      await expect(scene.getByRole("img", { name: /Нето поени: 32/ })).toBeVisible();
+      await expect.poll(() => typeof finishWrite).toBe("function");
+      finishWrite(false);
+      await expect(warningPicker).toBeVisible();
+      await expect(
+        warningPicker.frameLocator("iframe").getByRole("main").getByRole("alert"),
+      ).toContainText("Опомену тренутно није могуће сачувати");
+      await expect(warningFeedback).toHaveCount(0);
+      await expect(scene.locator(".assembly-seat-portrait")).toHaveAttribute("aria-label", /Нето поени: 33/);
+      await expect(scene.locator(".assembly-seat-artwork[data-assembly-warned]")).toHaveCount(0);
+      await confirmWarning.click();
+      await expect(warningPicker).toBeHidden();
+      await expect(scene.locator(".assembly-seat-artwork[data-assembly-warned]")).toBeVisible();
+
+      const rooms = [
+        ["hall", "centralni-hol"],
+        ["office", "kabinet-predsednika"],
+      ];
+      async function focusCandidate(view, hash) {
+        await view.goto(model + "/skupstina#" + hash);
+        await view.getByRole("button", { name: "Табела", exact: true }).click();
+        await view.getByRole("button", { name: "Пробни кандидат", exact: true }).click();
+      }
+      const marker = scene.locator(".assembly-hall-vote-marker");
+      const button = marker.getByRole("button");
+      const casts = () => calls.filter((call) => call.operation === "cast");
+      for (const [room, hash] of rooms) {
+        await focusCandidate(scene, hash);
+        const before = casts().length;
+        holdCast = true;
+        finishCast = undefined;
+        await marker.getByRole("button", { name: "Гласај", exact: true }).click();
+        await expect(button).toHaveCount(0);
+        await expect(scene.locator(".assembly-chamber-rating-activity [data-vote-points]")).toHaveText("+1");
+        const results = scene.getByRole("list", { name: "Кандидати у анкети" });
+        await expect(results).toContainText("Гласова: 5");
+        await expect.poll(() => typeof finishCast).toBe("function");
+        if (room === "office") {
+          finishCast(false);
+          await expect(results).toContainText("Гласова: 4");
+          await expect(scene.locator(".assembly-chamber-rating-activity [data-vote-points]")).toHaveCount(0);
+          await marker.getByRole("button", { name: "Гласај", exact: true }).click();
+        } else {
+          finishCast(true);
+        }
+        await expect(button).toHaveText(/Глас је забележен · \d{2}:\d{2}/);
+        await expect(button).toBeDisabled();
+        await expect(results).toContainText("Гласова: 5");
+        assert.equal(casts().length, before + (room === "office" ? 2 : 1));
+        assert.equal(casts().at(-1).pollId, room + "-fixture");
+      }
       await scene.close();
+
+      ballotOpen = false;
+      const closedScene = await context.newPage();
+      await closedScene.clock.setFixedTime(now);
+      const before = casts().length;
+      for (const [, hash] of rooms) {
+        const reads = ballotReads;
+        await focusCandidate(closedScene, hash);
+        await expect.poll(() => ballotReads).toBeGreaterThan(reads);
+        await expect(closedScene.locator(".assembly-hall-vote-marker button")).toHaveCount(0);
+        await expect(closedScene.locator(".assembly-hall-turnstile iframe")).toBeHidden();
+      }
+      assert.equal(casts().length, before);
+      await closedScene.close();
     }
     const callCount = calls.length;
     await page.addInitScript(() => {

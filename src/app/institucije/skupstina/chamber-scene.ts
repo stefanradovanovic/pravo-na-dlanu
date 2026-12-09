@@ -63,6 +63,7 @@ import {
 } from "./presidents-office";
 import {
   mountChamberRatingActivity,
+  subtractRatingIncrease,
   type SelectedRatingCard,
 } from "./chamber-rating-activity";
 import { votingNow } from "./use-voting-hours";
@@ -252,6 +253,7 @@ export function mountChamber(
   let lastFrame = performance.now();
   let pendingSeat: ChamberPlace | undefined;
   let ratings: CardRatingSnapshot | undefined;
+  let activityWeek: number | undefined;
   let deferredRating:
     { increase: RatingIncrease; layer: HTMLDivElement } | undefined;
   const raycaster = new THREE.Raycaster();
@@ -1233,7 +1235,11 @@ export function mountChamber(
     const glows = recordedRatingGlows.size
       ? new Map([...recordedRatingGlows, ...activity.worldGlows])
       : activity.worldGlows;
-    const moving = cards.updateLift(cardMotionSeconds, glows, camera.position);
+    const moving = cards.updateLift(
+      cardMotionSeconds,
+      activity.worldGlows,
+      camera.position,
+    );
     cards.updateRatingGlows(glows);
     const cameraMoving = Boolean(
       travel || displayTravel || turning || walkingMotion,
@@ -1570,10 +1576,11 @@ export function mountChamber(
       requestDraw();
     },
     updateStandings(next: CardRatingSnapshot | undefined) {
-      if (ratings?.weekStart !== next?.weekStart) {
+      if (next && activityWeek !== undefined && activityWeek !== next.weekStart) {
         deferredRating = undefined;
         if (!inHall && !inOffice) activity.clear();
       }
+      if (next) activityWeek = next.weekStart;
       ratings = next;
       cards?.updateStandings(next?.cards);
       requestDraw();
@@ -1614,6 +1621,14 @@ export function mountChamber(
       deferredRating = undefined;
       if (pending?.layer.isConnected && !document.hidden)
         activity.show(pending.increase, pending.layer);
+    },
+    retractRating(increase: RatingIncrease) {
+      if (deferredRating?.increase.memberId === increase.memberId) {
+        const remaining = subtractRatingIncrease(deferredRating.increase, increase);
+        deferredRating = remaining ? { ...deferredRating, increase: remaining } : undefined;
+      }
+      activity.retract(increase);
+      requestDraw();
     },
     hover(x?: number, y?: number) {
       const hasPointer = x !== undefined && y !== undefined;

@@ -45,6 +45,7 @@ import {
   isRatingScore,
   minimumPublishedRatings,
   ratingLimitsAt,
+  singleUseRatingScores,
   singleUseRatingsStart,
   validLimits,
   type Allowance,
@@ -810,7 +811,12 @@ async function dailyUsage(
   const used = snapshot.vote + snapshot.warning;
   const singleUse = now >= singleUseRatingsStart;
   const { vote, warning } = ratingLimitsAt(now, global.row?.limits);
-  const usedScores = singleUse ? (browser.row?.usedScores ?? []) : undefined;
+  const usedScores = singleUse
+    ? [...new Set([
+        ...(browser.row?.usedScores ?? []),
+        ...(network.row?.usedScores ?? []),
+      ])]
+    : undefined;
   function remaining(kind: "vote" | "warning") {
     return Math.max(
       0,
@@ -821,7 +827,10 @@ async function dailyUsage(
   const allowance: Allowance = {
     ...(singleUse || global.row?.limits ? { limits: { vote, warning } } : {}),
     ...(usedScores && { usedScores }),
-    vote: remaining("vote"),
+    vote: Math.min(
+      remaining("vote"),
+      usedScores ? singleUseRatingScores.length - usedScores.length : Infinity,
+    ),
     warning: remaining("warning"),
     resetsAt: used >= limit ? expiresAt : windowEnd,
     full: used >= limit,
@@ -862,7 +871,9 @@ async function dailyUsage(
           vote: entry === global ? snapshot.vote : (row?.vote ?? 0),
           warning: entry === global ? snapshot.warning : (row?.warning ?? 0),
           ...(entry !== global ? { [list]: [...(row?.[list] ?? []), id] } : {}),
-          ...(entry === browser && scores ? { usedScores: scores } : {}),
+          ...(entry !== global && scores && choice !== "warning"
+            ? { usedScores: [...(row?.usedScores ?? []), choice] }
+            : {}),
         };
         update[kind]++;
         if (row) await writer.db.patch(row._id, update);

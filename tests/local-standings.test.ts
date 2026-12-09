@@ -5,7 +5,7 @@ import {
   localTotals,
   localWindowTotals,
   previewRating,
-  subscribeRecordedRatings,
+  subscribeRatingActivity,
 } from "../src/app/institucije/skupstina/local-standings";
 
 const at = Date.parse("2026-12-03T17:05Z");
@@ -87,7 +87,7 @@ test("window standings preview only the local votes and warnings from their own 
 test("only confirmed local votes and warnings emit rating activity, once each", (t) => {
   const recorded: unknown[] = [];
   t.after(
-    subscribeRecordedRatings(({ term, memberId, score, at }) =>
+    subscribeRatingActivity(({ term, memberId, score, at }) =>
       recorded.push({ term, memberId, score, at }),
     ),
   );
@@ -103,5 +103,20 @@ test("only confirmed local votes and warnings emit rating activity, once each", 
   assert.deepEqual(recorded, [
     { term: 14, memberId: "a", score: 0, at: at + 1 },
     { term: 14, memberId: "b", score: "warning", at: at + 2 },
+  ]);
+});
+
+test("an optimistic vote plays once and a rejected warning retracts its feedback", (t) => {
+  const events: unknown[] = [];
+  t.after(subscribeRatingActivity(({ score }, canceled) => events.push({ score, canceled })));
+  const finishVote = previewRating(14, "a", 12, true);
+  const finishWarning = previewRating(14, "a", "warning", true);
+  assert.deepEqual(events, [{ score: 12, canceled: false }, { score: "warning", canceled: false }]);
+  finishVote(at + 1);
+  finishWarning();
+  assert.deepEqual(events, [
+    { score: 12, canceled: false },
+    { score: "warning", canceled: false },
+    { score: "warning", canceled: true },
   ]);
 });

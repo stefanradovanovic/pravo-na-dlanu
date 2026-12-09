@@ -9,11 +9,20 @@ import {
   type ReactNode,
 } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   assemblyVotingPanelHref,
+  type AssemblyRatingAttempt,
   type AssemblyVotingPanel,
+  type RoomBallotStatus,
 } from "@/lib/assembly-voting-panel";
+import { isRatingScore } from "../../../../convex/ratingContract";
+import { previewRating } from "./local-standings";
+import { recordRatingHighlight } from "./recorded-rating-highlights";
 
 import { StandingsDialog } from "./rang-lista/standings-dialog";
 
@@ -31,6 +40,7 @@ export function AssemblyVotingAction({
   size,
   theme,
   onCoveredChange,
+  ratingTerm,
 }: {
   target: AssemblyVotingPanel;
   getTarget?: () => AssemblyVotingPanel;
@@ -43,11 +53,71 @@ export function AssemblyVotingAction({
   size?: "sm";
   theme?: "light";
   onCoveredChange?: (covered: boolean) => void;
+  ratingTerm?: number;
 }) {
   const [panel, setPanel] = useState<{
     href: string;
     open: boolean;
+    pending?: boolean;
   }>();
+  const pending = useRef<{
+    rating: AssemblyRatingAttempt;
+    settle: ReturnType<typeof previewRating>;
+  }>(null);
+  const closed = useRef(true);
+  useEffect(() => () => pending.current?.settle(), []);
+
+  function receiveRating(data: MessageEvent["data"]) {
+    if (
+      !panel ||
+      (target.view !== "rating" && target.view !== "warning") ||
+      data?.term !== ratingTerm ||
+      ratingTerm === undefined ||
+      data?.memberId !== target.deputy ||
+      !Number.isSafeInteger(data.at) ||
+      (target.view === "warning"
+        ? data.score !== "warning"
+        : !isRatingScore(data.score, data.at))
+    )
+      return;
+    const attempt = pending.current;
+    if (data.type === "assembly-rating-pending") {
+      if (attempt || !panel.open) return;
+      pending.current = {
+        rating: data,
+        settle: previewRating(ratingTerm, target.deputy, data.score, true),
+      };
+      setPanel({ ...panel, open: false, pending: true });
+      return;
+    }
+
+    if (attempt && (attempt.rating.at !== data.at || attempt.rating.score !== data.score))
+      return;
+    if (data.type === "assembly-rating-rejected" && attempt) {
+      pending.current = null;
+      attempt.settle();
+      closed.current = false;
+      onCoveredChange?.(true);
+      setPanel({ ...panel, open: true, pending: false });
+    }
+    if (
+      data.type === "assembly-rating-recorded" &&
+      (attempt || panel.open) &&
+      (data.until === null || Number.isSafeInteger(data.until))
+    ) {
+      pending.current = null;
+      const recordedAt = Number.isSafeInteger(data.recordedAt) ? data.recordedAt : data.at;
+      recordRatingHighlight(
+        ratingTerm,
+        target.deputy,
+        target.view === "warning" ? "warning" : "vote",
+        data.until,
+      );
+      if (attempt) attempt.settle(recordedAt);
+      else previewRating(ratingTerm, target.deputy, data.score)(recordedAt);
+      setPanel(closed.current ? undefined : { ...panel, open: false, pending: false });
+    }
+  }
 
   if (!panelOrigin)
     return (
@@ -62,11 +132,14 @@ export function AssemblyVotingAction({
     );
 
   const origin = panelOrigin;
+  const deputyBallot = target.view === "rating" || target.view === "warning";
   return (
     <Dialog
       open={panel?.open ?? false}
       onOpenChange={(open) => {
         if (open) {
+          if (pending.current) return;
+          closed.current = false;
           onCoveredChange?.(true);
           setPanel({
             open: true,
@@ -77,8 +150,9 @@ export function AssemblyVotingAction({
         }
       }}
       onOpenChangeComplete={(open) => {
-        if (!open) {
-          setPanel(undefined);
+        if (!open && !panel?.open) {
+          closed.current = true;
+          if (!pending.current) setPanel(undefined);
           onCoveredChange?.(false);
         }
       }}
@@ -90,20 +164,37 @@ export function AssemblyVotingAction({
             variant={variant}
             size={size}
             data-theme={theme}
+            aria-disabled={panel?.pending || undefined}
           />
         }
       >
         {children}
       </DialogTrigger>
-      {panel && (
-        <StandingsDialog
-          title={label}
-          initialFocus="content"
-          data-theme="light"
-        >
-          <VotingFrame href={panel.href} label={label} />
-        </StandingsDialog>
-      )}
+      {panel &&
+        (deputyBallot ? (
+          <DialogContent
+            aria-label={label}
+            className="text-start text-base"
+            data-assembly-rating-dialog=""
+            initialFocus="content"
+            data-theme="light"
+            keepMounted
+          >
+            <VotingFrame
+              href={panel.href}
+              label={label}
+              onMessage={(_source, _origin, data) => receiveRating(data)}
+            />
+          </DialogContent>
+        ) : (
+          <StandingsDialog
+            title={label}
+            initialFocus="content"
+            data-theme="light"
+          >
+            <VotingFrame href={panel.href} label={label} />
+          </StandingsDialog>
+        ))}
     </Dialog>
   );
 }
@@ -161,11 +252,10 @@ function VotingFrame({
 
   return (
     <>
-      {" "}
       {height === undefined && <p role="status">Учитавање…</p>}
       <iframe
         ref={frame}
-        className="min-h-0 w-full border-0"
+        className="block min-h-0 w-full border-0"
         style={{
           height: height === 0 ? "65vh" : (height ?? 1),
           visibility: height !== undefined ? "visible" : "hidden",
@@ -205,97 +295,129 @@ export function RoomVoteAction({
   selection,
   overlay,
   highlight,
+  onOptimistic,
+  onRollback,
+  onCounts,
 }: {
   room: "hall" | "office";
   pollId: string;
   selection: () => string | undefined;
   overlay: HTMLElement | null;
   highlight: (id?: string) => void;
+  onOptimistic: (id: string) => void;
+  onRollback: (ownVote?: string) => void;
+  onCounts: (resultsVersion?: number, counts?: Record<string, number>) => void;
 }) {
-  const intent = useRef<{ candidate: string; expires: number } | null>(null);
-  const [href, setHref] = useState("");
-  const [caption, setCaption] = useState("");
-  const [show, setShow] = useState(false);
+  const frame = useRef<Window>(null);
+  const nextRequest = useRef(0);
+  const request = useRef<number | null>(null);
+  const [status, setStatus] = useState<RoomBallotStatus>();
+  const [sending, setSending] = useState(false);
+  const [frameKey, resetFrame] = useState(0);
+  const discardVote = useEffectEvent(() => {
+    if (request.current !== null) onRollback();
+  });
+  useEffect(() => () => discardVote(), []);
   useEffect(() => {
-    if (!href || caption) return;
-    const timer = setTimeout(() => setShow(true), 5000);
+    if (!sending || status?.pending) return;
+    const timer = setTimeout(() => {
+      request.current = null;
+      setSending(false);
+    }, 5000);
     return () => clearTimeout(timer);
-  }, [href, caption]);
+  }, [sending, status?.pending]);
+
   function close() {
-    intent.current = null;
-    setHref("");
-    setCaption("");
-    setShow(false);
-    highlight(undefined);
+    request.current = null;
+    frame.current = null;
+    setStatus(undefined);
+    setSending(false);
+    onRollback();
+    onCounts();
+    resetFrame((key) => key + 1);
   }
+
+  if (!panelOrigin) return null;
+  const href = new URL(assemblyVotingPanelHref(panelOrigin, { view: room }));
+  href.searchParams.set("mode", "submit");
+  const open = status?.open === true;
+  const timer = status?.timer;
+  const verifying = open && status.verifying;
+
   return (
     <>
-      <Button
-        variant="outline"
-        className="w-full whitespace-normal disabled:opacity-100"
-        disabled={!!href || !overlay}
-        aria-live="polite"
-        onClick={(event) => {
-          const candidate = selection();
-          if (!event.isTrusted || !candidate || !panelOrigin || href) return;
-          intent.current = { candidate, expires: Date.now() + 30000 };
-          const url = new URL(
-            assemblyVotingPanelHref(panelOrigin, { view: room, candidate }),
-          );
-          url.searchParams.set("mode", "submit");
-          setHref(url.href);
-        }}
-      >
-        {caption || (href ? "Бележи се глас…" : "Гласај")}
-      </Button>
-      {href &&
-        overlay &&
+      {open && (!sending || timer) && (
+        <Button
+          variant="outline"
+          className="w-full whitespace-normal disabled:opacity-100"
+          disabled={Boolean(timer)}
+          aria-live="polite"
+          onClick={(event) => {
+            const candidate = selection();
+            if (!event.isTrusted || !candidate || !frame.current || request.current !== null || timer)
+              return;
+            const requestId = ++nextRequest.current;
+            request.current = requestId;
+            setSending(true);
+            frame.current.postMessage(
+              { type: `assembly-${room}-vote`, pollId, candidate, requestId },
+              href.origin,
+            );
+          }}
+        >
+          {timer
+            ? (status.ownVote ? "Глас је забележен · " : "Већ је гласано · ") + timer
+            : "Гласај"}
+        </Button>
+      )}
+      {open && status.error && (
+        <p role="alert" className="bg-background p-2 text-foreground">{status.error}</p>
+      )}
+      {overlay &&
         createPortal(
           <div
-            className={show ? "w-full max-w-sm bg-background p-2" : "hidden"}
+            className={verifying ? "w-full max-w-sm bg-background p-2" : "hidden"}
           >
             <VotingFrame
-              href={href}
+              key={frameKey}
+              href={href.href}
               label={
                 room === "office"
                   ? "Гласање у Кабинету председника"
                   : "Гласање у Централном холу"
               }
-              onMessage={(source, origin, data) => {
-                if (data?.type === `assembly-${room}-ready`) {
-                  const vote = intent.current;
-                  intent.current = null;
-                  if (vote && Date.now() < vote.expires)
-                    source.postMessage(
-                      {
-                        type: `assembly-${room}-vote`,
-                        pollId,
-                        candidate: vote.candidate,
-                      },
-                      origin,
-                    );
+              onMessage={(source, _origin, data) => {
+                if (data?.type === `assembly-${room}-status`) {
+                  const matching = data.pollId === pollId && data.open === true;
+                  frame.current = matching ? source : null;
+                  setStatus(matching ? data : undefined);
+                  onCounts(matching ? data.resultsVersion : undefined, matching ? data.counts : undefined);
+                  if (!matching || data.timer) {
+                    if (!matching && request.current !== null) onRollback();
+                    request.current = null;
+                    setSending(false);
+                    highlight(matching ? data.ownVote : undefined);
+                  } else if (!data.pending && request.current === null) {
+                    highlight(undefined);
+                  }
+                  return;
                 }
                 if (
-                  data?.type !== `assembly-${room}-status` ||
-                  data.pollId !== pollId
+                  data?.pollId !== pollId ||
+                  request.current === null ||
+                  data.requestId !== request.current
                 )
                   return;
-                if (data.expired) {
-                  close();
-                  return;
+                if (data.type === `assembly-${room}-optimistic` && typeof data.optionId === "string")
+                  onOptimistic(data.optionId);
+                if (data.type === `assembly-${room}-rollback`) {
+                  request.current = null;
+                  setSending(false);
+                  onRollback(data.ownVote);
                 }
-                if (typeof data.timer === "string") {
-                  setCaption(
-                    (data.ownVote
-                      ? "Глас је забележен · "
-                      : "Већ је гласано · ") + data.timer,
-                  );
-                  highlight(data.ownVote);
-                  setShow(false);
-                } else if (data.attention) setShow(true);
               }}
             />
-            {show && (
+            {verifying && (
               <Button variant="outline" size="sm" onClick={close}>
                 Затвори
               </Button>

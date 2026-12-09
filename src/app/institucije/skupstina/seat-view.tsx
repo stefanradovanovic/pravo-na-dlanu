@@ -29,7 +29,7 @@ import { CardRatingActions, PausedVotingNotice } from "./member-rating";
 import type { Member } from "./member-map";
 import { PersonalGrades } from "./personal-rating-board";
 import { AssemblyVotingAction, RoomVoteAction } from "./assembly-voting-action";
-import { subscribeRecordedRatings } from "./local-standings";
+import { subscribeRatingActivity } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
 import {
   centralHallHash,
@@ -367,6 +367,23 @@ export function SeatView({
   const mainHallPoll = liveHall ? (mainHallVoting.poll ?? null) : undefined;
   const officePoll = liveOffice ? officeVoting.poll : officePreviewPoll;
   const hallPoll = inOffice ? (officePoll ?? null) : mainHallPoll;
+  const activeRoomPoll =
+    !inChamber && liveRoomPoll && !hallVoting.unavailable && hallVoting.open
+      ? hallPoll
+      : null;
+  const [embeddedCounts, setEmbeddedCounts] = useState<{
+    pollId: string;
+    version: number;
+    counts: Record<string, number>;
+  }>();
+  const mainHallCounts = embeddedCounts && mainHallPoll?.status === "open" && embeddedCounts.pollId === mainHallPoll.id &&
+    embeddedCounts.version === mainHallPoll.resultsVersion
+    ? embeddedCounts.counts
+    : mainHallVoting.voteCounts;
+  const officeCounts = embeddedCounts && officePoll?.status === "open" && embeddedCounts.pollId === officePoll.id &&
+    embeddedCounts.version === officePoll.resultsVersion
+    ? embeddedCounts.counts
+    : officeVoting.voteCounts;
   const hallDescription =
     hallPoll?.status === "paused"
       ? hallPausedAnnouncement
@@ -383,7 +400,7 @@ export function SeatView({
     preset,
     votes: standingsPreview
       ? (standingsPreview.hallVotes[id] ?? 0)
-      : (hallVoting.voteCounts?.[id] ??
+      : ((inOffice ? officeCounts : mainHallCounts)?.[id] ??
         (inOffice ? 0 : hallVoteCounts?.[id]) ??
         0),
   }));
@@ -732,8 +749,8 @@ export function SeatView({
         rankingMessage,
       );
       mountedEngine.updateRatingHighlights(recordedRatings);
-      mountedEngine.updateHallPoll(mainHallPoll, mainHallVoting.voteCounts);
-      mountedEngine.updateOfficePoll(officePoll, officeVoting.voteCounts);
+      mountedEngine.updateHallPoll(mainHallPoll, mainHallCounts);
+      mountedEngine.updateOfficePoll(officePoll, officeCounts);
       mountedEngine.setOfficeRefreshTimer(officeVoting.refreshTimer);
       if (inHall) mountedEngine.setHallRefreshCaption(hallRefreshCaption);
       if (!liveHall) mountedEngine.updateHallVoteCounts(hallVoteCounts);
@@ -751,11 +768,11 @@ export function SeatView({
     engine.current?.showAnnouncements(notice, hallOpen, officeOpen);
   }, [hallOpen, officeOpen, notice]);
   useEffect(() => {
-    engine.current?.updateHallPoll(mainHallPoll, mainHallVoting.voteCounts);
-  }, [mainHallPoll, mainHallVoting.voteCounts]);
+    engine.current?.updateHallPoll(mainHallPoll, mainHallCounts);
+  }, [mainHallPoll, mainHallCounts]);
   useEffect(() => {
-    engine.current?.updateOfficePoll(officePoll, officeVoting.voteCounts);
-  }, [officePoll, officeVoting.voteCounts]);
+    engine.current?.updateOfficePoll(officePoll, officeCounts);
+  }, [officePoll, officeCounts]);
   useEffect(() => {
     engine.current?.setOfficeRefreshTimer(officeVoting.refreshTimer);
   }, [officeVoting.refreshTimer]);
@@ -767,7 +784,7 @@ export function SeatView({
     ratingDialogOpen.current = false;
   }, [seat]);
   useEffect(() => {
-    if (liveRoomPoll && !inChamber)
+    if (liveRoomPoll && !inChamber && !assemblyViewOnly)
       engine.current?.highlightHallVote(
         hallVoting.pendingVote?.optionId ?? hallVoting.ownVote,
       );
@@ -876,15 +893,20 @@ export function SeatView({
 
   useEffect(
     () =>
-      subscribeRecordedRatings(({ term: ratingTerm, memberId, score }) => {
+      subscribeRatingActivity(({ term: ratingTerm, memberId, score }, canceled) => {
         if (ratingTerm !== term) return;
+        const increase = {
+          memberId,
+          points: score === "warning" ? null : score,
+          warnings: score === "warning" ? 1 : 0,
+        };
+        if (canceled) {
+          engine.current?.retractRating(increase);
+          return;
+        }
         const layer = selectedActivity.current;
         engine.current?.showRating(
-          {
-            memberId,
-            points: score === "warning" ? null : score,
-            warnings: score === "warning" ? 1 : 0,
-          },
+          increase,
           selectedMemberId && layer
             ? {
                 memberId: selectedMemberId,
@@ -1206,18 +1228,29 @@ export function SeatView({
           <div ref={setRoomOverlay} className="assembly-hall-turnstile" />
         )}
         <div ref={hallVoteMarker} className="assembly-hall-vote-marker" hidden>
-          {assemblyViewOnly &&
-          liveRoomPoll &&
-          !hallVoting.unavailable &&
-          hallPoll?.status === "open" ? (
+          {assemblyViewOnly && activeRoomPoll ? (
             process.env.NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN ? (
               <RoomVoteAction
                 room={inOffice ? "office" : "hall"}
-                key={hallPoll.id}
-                pollId={hallPoll.id}
+                key={activeRoomPoll.id}
+                pollId={activeRoomPoll.id}
                 overlay={roomOverlay}
                 selection={() => engine.current?.hallSelection()}
                 highlight={(id) => engine.current?.highlightHallVote(id)}
+                onOptimistic={(id) => engine.current?.showHallVote(id, activeRoomPoll.id)}
+                onRollback={(id) => engine.current?.rollbackHallVote(activeRoomPoll.id, id)}
+                onCounts={(version, counts) => {
+                  setEmbeddedCounts((previous) => {
+                    if (version === undefined || !counts)
+                      return previous?.pollId === activeRoomPoll.id ? undefined : previous;
+                    if (
+                      previous?.pollId === activeRoomPoll.id && previous.version === version &&
+                      Object.keys(previous.counts).length === Object.keys(counts).length &&
+                      Object.entries(counts).every(([id, count]) => previous.counts[id] === count)
+                    ) return previous;
+                    return { pollId: activeRoomPoll.id, version, counts };
+                  });
+                }}
               />
             ) : (
               <AssemblyVotingAction
@@ -1236,30 +1269,16 @@ export function SeatView({
               </AssemblyVotingAction>
             )
           ) : (
-            (!hallVoteLocked || inOffice) && (
+            !assemblyViewOnly &&
+            !hallVoting.pendingVote &&
+            (activeRoomPoll || (inHall && hallVotePreview && !hallVoteLocked)) && (
               <Button
                 variant="outline"
                 className="w-full whitespace-normal disabled:opacity-100"
-                disabled={
-                  liveRoomPoll
-                    ? hallVoting.pendingVote !== null ||
-                      hallVoting.unavailable ||
-                      (!hallCountdown && hallPoll?.status !== "open")
-                    : !(inHall && hallVotePreview)
-                }
+                disabled={Boolean(hallCountdown)}
                 onClick={voteInHall}
               >
-                {hallCountdown
-                  ? hallVoting.timer
-                  : hallVoting.pendingVote
-                    ? "Бележи се глас…"
-                    : (inHall && hallVotePreview) || hallPoll?.status === "open"
-                      ? "Гласај"
-                      : hallPoll?.status === "paused"
-                        ? "Гласање је паузирано"
-                        : hallPoll?.status === "finished"
-                          ? "Анкета је завршена"
-                          : hallClosedAnnouncement}
+                {hallCountdown ? hallVoting.timer : "Гласај"}
               </Button>
             )
           )}
@@ -1283,7 +1302,7 @@ export function SeatView({
             </div>
           )}
         <Dialog
-          open={!inChamber && liveRoomPoll && hallVoting.notice !== null}
+          open={Boolean(activeRoomPoll && hallVoting.notice)}
           onOpenChange={(open) => {
             if (!open) hallVoting.setNotice(null);
           }}

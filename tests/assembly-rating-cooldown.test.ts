@@ -184,7 +184,7 @@ function ratingHandlers(tables: Record<string, Record<string, unknown>[]>) {
       })),
     read: (
       options: Partial<
-        Pick<FunctionArgs<Read>, "cooldownFor" | "networkKey">
+        Pick<FunctionArgs<Read>, "cooldownFor" | "networkKey" | "credentialHash">
       > & {
         now?: number;
       } = {},
@@ -459,7 +459,7 @@ test("Sunday accepts repeat grades through midnight and Monday starts a new ball
   assert.equal((await read({ now: clock })).allowance.vote, 9);
 });
 
-test("grades are consumed once per browser and reset in the next voting round", async (t) => {
+test("grades are consumed once per browser and network and reset in the next voting round", async (t) => {
   let clock = Date.parse("2026-12-07T18:00:00Z");
   t.mock.method(Date, "now", () => clock);
   const { board, change, submit, read } = ratingHandlers({
@@ -471,6 +471,14 @@ test("grades are consumed once per browser and reset in the next voting round", 
   assert.equal((await submit(first.id, 12)).status, "ok");
   assert.equal((await submit(first.id, 5)).status, "cooldown");
   assert.equal((await submit(first.id, 5, "other")).status, "network-cooldown");
+  const networkReuse = await submit(others[0].id, 12, "other");
+  assert.equal(networkReuse.status, "score-used");
+  if (networkReuse.status === "score-used")
+    assert.deepEqual(networkReuse.allowance.usedScores, [12]);
+  assert.deepEqual(
+    (await read({ now: clock, credentialHash: "other" })).allowance.usedScores,
+    [12],
+  );
   assert.equal(
     (await submit(differentDeputy, 12, "other", "other-network")).status,
     "ok",
@@ -511,6 +519,10 @@ test("grades are consumed once per browser and reset in the next voting round", 
   await change(2, 1260, 1320);
   clock += 2 * hour;
   assert.deepEqual((await read({ now: clock })).allowance.usedScores, []);
+  assert.deepEqual(
+    (await read({ now: clock, credentialHash: "other" })).allowance.usedScores,
+    [],
+  );
   assert.deepEqual((await board()).grades, []);
   assert.equal((await submit(first.id, 12)).status, "ok");
   assert.equal((await submit(first.id, "warning")).status, "ok");

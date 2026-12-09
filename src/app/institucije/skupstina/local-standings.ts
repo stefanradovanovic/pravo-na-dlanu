@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { AssemblySnapshot } from "@/lib/assembly-snapshot";
 import { assemblyVotingWeek } from "@/lib/assembly-voting-week";
-import type { RatingChoice } from "../../../../convex/ratingContract";
+import { isRatingScore, type RatingChoice } from "../../../../convex/ratingContract";
 import { currentVoting, votingNow } from "./use-voting-hours";
 
 type RecordedRating = {
@@ -27,7 +27,7 @@ const key = "assembly-unpublished";
 const empty: Change[] = [];
 let changes = empty;
 const listeners = new Set<() => void>();
-const recordedListeners = new Set<(rating: RecordedRating) => void>();
+const activityListeners = new Set<(rating: RecordedRating, canceled: boolean) => void>();
 function subscribe(notify: () => void) {
   listeners.add(notify);
   return () => {
@@ -58,8 +58,7 @@ if (typeof window !== "undefined") {
         Number.isSafeInteger(c.at) &&
         (c.windowId === undefined ||
           (Number.isSafeInteger(c.windowId) && c.windowId >= 0)) &&
-        (c.score === "warning" ||
-          (Number.isInteger(c.score) && c.score >= 0 && c.score <= 10)),
+        (c.score === "warning" || isRatingScore(c.score, c.at)),
     );
   } catch {
     /* Ignore unavailable or invalid session data. */
@@ -70,6 +69,7 @@ export function previewRating(
   term: number,
   memberId: string,
   score: RatingChoice,
+  showImmediately = false,
 ) {
   const change = {
     term,
@@ -80,26 +80,30 @@ export function previewRating(
     windowId: currentVoting()?.schedule.windowId,
   };
   replace([...changes, change]);
+  if (showImmediately)
+    for (const notify of activityListeners) notify(change, false);
   return (recordedAt?: number) => {
     if (!changes.includes(change)) return;
     const rest = changes.filter((c) => c !== change);
     if (recordedAt === undefined) {
       replace(rest);
+      if (showImmediately)
+        for (const notify of activityListeners) notify(change, true);
       return;
     }
     const recorded = { ...change, at: recordedAt, pending: false };
     replace([...rest, recorded]);
-    // Published totals and restored entries never emit live rating activity.
-    for (const notify of recordedListeners) notify(recorded);
+    if (!showImmediately)
+      for (const notify of activityListeners) notify(recorded, false);
   };
 }
 
-export function subscribeRecordedRatings(
-  notify: (rating: RecordedRating) => void,
+export function subscribeRatingActivity(
+  notify: (rating: RecordedRating, canceled: boolean) => void,
 ) {
-  recordedListeners.add(notify);
+  activityListeners.add(notify);
   return () => {
-    recordedListeners.delete(notify);
+    activityListeners.delete(notify);
   };
 }
 

@@ -36,7 +36,7 @@ export const hallTurnstileKey = siteKey;
 type Target = { pollId: string; optionId: string };
 type Notice =
   | { kind: "cooldown"; cooldown: HallCooldown }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; closed?: { pollId: string; revision: number } };
 type LocalCooldown = HallCooldown & { localUntil: number };
 type VoteAttempt = {
   target: Target;
@@ -122,7 +122,12 @@ export function useHallVoting(
     };
   }, [enabled, room]);
 
-  const openPollId = poll?.status === "open" ? poll.id : undefined;
+  const closed = notice?.kind === "error" ? notice.closed : undefined;
+  const openPollId =
+    poll?.status === "open" &&
+    !(closed?.pollId === poll.id && closed.revision === poll.revision)
+      ? poll.id
+      : undefined;
   useEffect(() => {
     if (!votingEnabled || !openPollId) return;
     const request = new AbortController();
@@ -223,6 +228,9 @@ export function useHallVoting(
       }
       setNotice({
         kind: "error",
+        ...(result.status === "closed" && poll && {
+          closed: { pollId: target.pollId, revision: poll.revision },
+        }),
         message:
           result.status === "closed"
             ? "Гласање тренутно није отворено."
@@ -259,6 +267,7 @@ export function useHallVoting(
       verifying: false,
     };
     activeAttempt.current = attempt;
+    setNotice(null);
     setPendingVote({ ...target, baseVersion: poll?.resultsVersion ?? 0 });
     onOptimistic(target);
     void submit(attempt);
@@ -297,6 +306,7 @@ export function useHallVoting(
   );
   return {
     poll,
+    open: Boolean(openPollId),
     unavailable,
     locked,
     ownVote,
