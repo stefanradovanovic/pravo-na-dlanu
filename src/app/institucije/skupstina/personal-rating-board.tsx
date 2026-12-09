@@ -17,7 +17,7 @@ import {
   ratingRequest,
 } from "./rating-client";
 import { useVotingWindow } from "./use-voting-hours";
-import { deputyCameraHref } from "./use-chamber-view";
+import { deputyCameraHref } from "@/lib/assembly-navigation";
 import { StandingsDialog } from "./rang-lista/standings-dialog";
 import { RankedStandingsTable } from "./rang-lista/standings-table";
 import { shareRatingBoard } from "./share-rating-board";

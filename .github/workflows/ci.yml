@@ -2,6 +2,8 @@ name: Validate application and legal corpus
 on:
   push:
     branches: [main, master]
+    paths-ignore:
+      - "apps/3d/**"
   workflow_dispatch:
 permissions:
   contents: read

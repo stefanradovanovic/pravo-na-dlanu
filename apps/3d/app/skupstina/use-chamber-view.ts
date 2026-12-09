@@ -4,29 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { SeatViewSelection } from "./seat-view";
 
 import {
-  assemblyModelHref,
   assemblyPath,
-  assemblyViewOnly,
   liveAssemblyHref,
   modelsCatalogHref,
 } from "@/lib/assembly-site";
-export const seatHashPrefix = "#sala-3d-mesto-";
-const chamberHash = "#sala-3d";
-const deputyHashPrefix = `${chamberHash}-poslanik-`;
-export const centralHallHash = "#centralni-hol";
-export const presidentsOfficeHash = "#kabinet-predsednika";
-
-export function deputyCameraHref(memberId: string) {
-  return (assemblyViewOnly ? assemblyPath : assemblyModelHref) + deputyHashPrefix + memberId;
-}
-
-export function modelDeputyCameraHref(memberId: string) {
-  return assemblyModelHref + deputyHashPrefix + memberId;
-}
-
-export function liveDeputyCameraHref(memberId: string) {
-  return liveAssemblyHref(deputyHashPrefix + memberId);
-}
+import {
+  assemblyRoomFromHash,
+  centralHallHash,
+  chamberHash,
+  deputyHashPrefix,
+  presidentsOfficeHash,
+  seatHashPrefix,
+} from "@/lib/assembly-navigation";
 
 export function isHallView(seat: SeatViewSelection) {
   return seat.location === "hall" || seat.location === "hall-entrance";
@@ -40,24 +29,12 @@ function roomForView(seat: SeatViewSelection) {
   return isHallView(seat) ? "hall" : isOfficeView(seat) ? "office" : "chamber";
 }
 
-export function assemblyRoomFromHash(hash: string) {
-  if (hash === centralHallHash) return "hall";
-  if (hash === presidentsOfficeHash) return "office";
-  return hash === chamberHash || hash.startsWith(deputyHashPrefix) || hash.startsWith(seatHashPrefix)
-    ? "chamber"
-    : null;
-}
-
 function currentRoom() {
   if (window.location.pathname !== assemblyPath) return null;
-  return (
-    assemblyRoomFromHash(window.location.hash) ??
-    (assemblyViewOnly ? "chamber" : null)
-  );
+  return assemblyRoomFromHash(window.location.hash) ?? "chamber";
 }
 
 export function useChamberView(
-  enabled: boolean,
   getDefaultSeat: (hash?: string) => SeatViewSelection | null,
   getDeputySeat: (memberId: string) => SeatViewSelection | null,
 ) {
@@ -72,13 +49,13 @@ export function useChamberView(
     setView(seat);
   }, []);
 
-  const dismiss = useCallback((scrollToMap = false) => {
+  const dismiss = useCallback(() => {
     const seat = active.current;
     if (!seat) return;
     active.current = null;
     setView(null);
     requestAnimationFrame(() => {
-      if (!active.current) seat.trigger.focus({ preventScroll: !scrollToMap });
+      if (!active.current) seat.trigger.focus({ preventScroll: true });
     });
   }, []);
 
@@ -96,10 +73,7 @@ export function useChamberView(
               : chamberHash;
       const nextUrl =
         assemblyPath + (room ? window.location.search : "") + hash;
-      if (!room) {
-        window.history.pushState({ assemblyChamberEntry: true }, "", nextUrl);
-      } else if (window.location.hash !== hash) {
-        // Moving between the rooms keeps the original return target.
+      if (window.location.hash !== hash) {
         window.history.replaceState(window.history.state, "", nextUrl);
       }
       visit(seat);
@@ -108,28 +82,14 @@ export function useChamberView(
   );
 
   function close() {
-    if (assemblyViewOnly) {
-      window.location.replace(modelsCatalogHref);
-      return;
-    }
-    if (currentRoom()) {
-      if (window.history.state?.assemblyChamberEntry === true) {
-        window.history.back();
-        return;
-      }
-      window.history.replaceState(null, "", assemblyPath + "#mapa-poslanika");
-      dismiss(true);
-    } else {
-      dismiss();
-    }
+    window.location.replace(modelsCatalogHref);
   }
 
   useEffect(() => {
-    if (!enabled) return;
     function sync() {
-      const {hash,search}=window.location;
-      if(assemblyViewOnly && (hash==="#mapa-poslanika" || hash.startsWith("#poslanik-"))){
-        window.location.replace(liveAssemblyHref()+search+hash);
+      const { hash, search } = window.location;
+      if (hash === "#mapa-poslanika" || hash.startsWith("#poslanik-")) {
+        window.location.replace(liveAssemblyHref() + search + hash);
         return;
       }
       const room = currentRoom();
@@ -153,11 +113,7 @@ export function useChamberView(
         if (seat) visit(seat);
         else {
           const fallback = `#poslanik-${id}`;
-          window.location.replace(
-            assemblyViewOnly
-              ? liveAssemblyHref(fallback)
-              : assemblyPath + fallback,
-          );
+          window.location.replace(liveAssemblyHref(fallback));
         }
         return;
       }
@@ -193,7 +149,7 @@ export function useChamberView(
       window.removeEventListener("popstate", sync);
       window.removeEventListener("hashchange", sync);
     };
-  }, [dismiss, enabled, getDefaultSeat, getDeputySeat, visit]);
+  }, [dismiss, getDefaultSeat, getDeputySeat, visit]);
 
   return { view, open, close };
 }

@@ -125,6 +125,19 @@ export async function route(request, env, authorize = allowed) {
     )
       return deny();
     const data = await request.json().catch(() => null);
+    if (data?.publishedAt !== undefined) {
+      if (
+        !Number.isSafeInteger(data.publishedAt) ||
+        data.publishedAt < Date.now() - 300000 ||
+        data.publishedAt > Date.now() + 60000 ||
+        (data.siteUsage !== undefined && !validSiteUsage(data.siteUsage))
+      )
+        return new Response(null, { status: 400 });
+      const room = env.ROOM.getByName("site");
+      if (data.siteUsage) await room.confirmSiteUsage(data.siteUsage);
+      await room.confirmPublication(data.publishedAt);
+      return new Response(null, { status: 204 });
+    }
     if (
       validSiteUsage(data?.siteUsage) &&
       data.siteUsage.confirmedAt <= Date.now() + 60000
@@ -144,7 +157,14 @@ export async function route(request, env, authorize = allowed) {
     request.headers.get("Origin") === origin &&
     request.headers.get("Upgrade")?.toLowerCase() === "websocket";
   if (pathname === publicStream) {
-    if (!socketUpgrade) return deny();
+    const publicUpgrade =
+      request.headers.get("Upgrade")?.toLowerCase() === "websocket" &&
+      [
+        origin,
+        "https://3d.pravonadlanu.com",
+        "https://www.pravonadlanu.com",
+      ].includes(request.headers.get("Origin"));
+    if (!publicUpgrade) return deny();
     const uncounted = request.headers
       .get("Cookie")
       ?.split(/;\s*/)
@@ -202,6 +222,11 @@ const worker = {
 };
 
 export class Presence extends DurableObject {
+  confirmPublication(publishedAt) {
+    if (publishedAt <= (this.ctx.storage.kv.get("publishedAt") ?? 0)) return;
+    this.ctx.storage.kv.put("publishedAt", publishedAt);
+    this.broadcast();
+  }
   closeForDay(fullUntil) {
     // Older scheduled notifications do not carry a cap revision.
     const { windowId, siteLimitRevision } = this.settings().schedule;
@@ -587,8 +612,7 @@ export class Presence extends DurableObject {
               : await this.control({ operation: "publish" }, 30000);
           if (!Number.isSafeInteger(publishedAt))
             throw Error("Missing publication time");
-          this.ctx.storage.kv.put("publishedAt", publishedAt);
-          this.broadcast();
+          this.confirmPublication(publishedAt);
           return Response.json(
             { ...this.settings(), now: Date.now() },
             {

@@ -149,7 +149,7 @@ function createFeed(
     revision = nextRevision;
     if (revision === undefined || !attempted) return;
     if (manual && publishedAt > (state.data?.updatedAt ?? 0)) {
-      scheduleRefresh(1500);
+      scheduleRefresh(0);
       return;
     }
     const next = publication(state.data);

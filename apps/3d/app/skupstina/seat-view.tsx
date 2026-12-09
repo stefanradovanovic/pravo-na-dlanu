@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Footprints, House, ListOrdered } from "lucide-react";
-import { assemblyViewOnly, liveAssemblyHref } from "@/lib/assembly-site";
+import { liveAssemblyHref } from "@/lib/assembly-site";
 import {
   useEffect,
   useEffectEvent,
@@ -13,31 +13,39 @@ import {
   type CSSProperties,
   type Ref,
 } from "react";
-import { useCardRatings, useTopDeputies } from "./card-ratings";
-import { DeputyCardArt } from "./deputy-card-art";
-import { ChamberTouchControls } from "./chamber-touch-controls";
+import {
+  useCardRatings,
+  useTopDeputies,
+} from "@/app/institucije/skupstina/card-ratings";
+import { DeputyCardArt } from "@/app/institucije/skupstina/deputy-card-art";
+import { ChamberTouchControls } from "@/app/institucije/skupstina/chamber-touch-controls";
 import {
   ChamberSessionResults,
   ChamberVotingNotice,
   useChamberSessionResults,
-} from "./chamber-session-results";
+} from "@/app/institucije/skupstina/chamber-session-results";
 import {
   assemblyVotingPaused,
   type RatingKind,
 } from "../../../../convex/ratingContract";
-import { CardRatingActions, PausedVotingNotice } from "./member-rating";
-import type { Member } from "./member-map";
-import { PersonalGrades } from "./personal-rating-board";
-import { AssemblyVotingAction, RoomVoteAction } from "./assembly-voting-action";
-import { subscribeRatingActivity } from "./local-standings";
-import { useVotingWindow } from "./use-voting-hours";
+import {
+  CardRatingActions,
+  PausedVotingNotice,
+} from "@/app/institucije/skupstina/member-rating";
+import type { Member } from "@/app/institucije/skupstina/member-map";
+import { PersonalGrades } from "@/app/institucije/skupstina/personal-rating-board";
+import {
+  AssemblyVotingAction,
+  RoomVoteAction,
+} from "@/app/institucije/skupstina/assembly-voting-action";
+import { subscribeRatingActivity } from "@/app/institucije/skupstina/local-standings";
+import { useVotingWindow } from "@/app/institucije/skupstina/use-voting-hours";
 import {
   centralHallHash,
   deputyCameraHref,
-  isHallView,
-  isOfficeView,
   presidentsOfficeHash,
-} from "./use-chamber-view";
+} from "@/lib/assembly-navigation";
+import { isHallView, isOfficeView } from "./use-chamber-view";
 import {
   hallAnnouncement,
   hallClosedAnnouncement,
@@ -47,25 +55,20 @@ import {
   officePreviewPoll,
   rankHallCandidates,
   type HallCard,
-} from "./hall-poll";
+} from "@/app/institucije/skupstina/hall-poll";
 import {
   hallResultsConfigured,
-  hallTurnstileKey,
-  hallVotingConfigured,
   useHallVoting,
-} from "./use-hall-voting";
-import { hallVoteAction } from "../../../../convex/hallPollContract";
-import { Turnstile } from "./turnstile";
-import { SeatSearch } from "./seat-search";
-import { readStandingsPreview } from "./standings-preview";
-import { AssemblyRankingCards } from "./rang-lista/ranking-portrait";
-import { RatingRanking } from "./rang-lista/rating-ranking";
-import { StandingsDialog } from "./rang-lista/standings-dialog";
-import { RoomStandingsTable } from "./rang-lista/standings-table";
-import { topDeputiesMessage } from "./deputy-ranking";
-import { ratingNumber, ratingConfiguration } from "./rating-client";
-import { useRecordedRatingHighlights } from "./recorded-rating-highlights";
-import { voteGlowColor } from "./vote-sparks";
+} from "@/app/institucije/skupstina/use-hall-voting";
+import { SeatSearch } from "@/app/institucije/skupstina/seat-search";
+import { AssemblyRankingCards } from "@/app/institucije/skupstina/rang-lista/ranking-portrait";
+import { RatingRanking } from "@/app/institucije/skupstina/rang-lista/rating-ranking";
+import { StandingsDialog } from "@/app/institucije/skupstina/rang-lista/standings-dialog";
+import { RoomStandingsTable } from "@/app/institucije/skupstina/rang-lista/standings-table";
+import { topDeputiesMessage } from "@/app/institucije/skupstina/deputy-ranking";
+import { ratingNumber } from "@/app/institucije/skupstina/rating-client";
+import { useRecordedRatingHighlights } from "@/app/institucije/skupstina/recorded-rating-highlights";
+import { voteGlowColor } from "@/app/institucije/skupstina/vote-sparks";
 import {
   candidateAge,
   cardHeight,
@@ -73,7 +76,7 @@ import {
   isDeputyCard,
   loadCardArtwork,
   traceCardShield,
-} from "./deputy-card";
+} from "@/app/institucije/skupstina/deputy-card";
 import { SupportBanner } from "@/components/support-banner";
 import { ProjectSupport } from "@/components/project-support";
 import { Button } from "@/components/ui/button";
@@ -95,76 +98,12 @@ import type {
   DoorwayTarget,
   mountChamber,
   WalkDirection,
-} from "./chamber-scene";
+} from "@/app/institucije/skupstina/chamber-scene";
 
 const tickerNotice = "Гласање";
-const hallPreviewLockMs = 12_000;
-const hallPreviewStorageKey = "assembly-hall-vote-preview";
 const voteGlowStyle = {
   "--assembly-vote-green": voteGlowColor,
 } as CSSProperties;
-type HallPreviewVote = {
-  candidateId: string;
-  expiresAt: number;
-  counts: Record<string, number>;
-};
-let lastHallPreviewVote: HallPreviewVote | null = null;
-
-function readHallPreviewVote() {
-  try {
-    const saved = JSON.parse(
-      sessionStorage.getItem(hallPreviewStorageKey) ?? "null",
-    );
-    if (
-      saved &&
-      typeof saved.candidateId === "string" &&
-      Number.isSafeInteger(saved.expiresAt)
-    ) {
-      const counts = Object.fromEntries(
-        Object.entries(saved.counts ?? {}).filter(
-          (entry): entry is [string, number] =>
-            typeof entry[1] === "number" &&
-            Number.isSafeInteger(entry[1]) &&
-            entry[1] >= 0,
-        ),
-      );
-      lastHallPreviewVote = {
-        candidateId: saved.candidateId,
-        expiresAt: saved.expiresAt,
-        counts,
-      };
-    }
-  } catch {
-    // Keep the in-page preview working when session storage is unavailable.
-  }
-  return (
-    lastHallPreviewVote && {
-      ...lastHallPreviewVote,
-      expiresAt:
-        lastHallPreviewVote.expiresAt > Date.now()
-          ? lastHallPreviewVote.expiresAt
-          : 0,
-    }
-  );
-}
-
-function recordHallPreviewVote(
-  candidateId: string,
-  counts: HallPreviewVote["counts"] | undefined,
-) {
-  const vote: HallPreviewVote = {
-    candidateId,
-    expiresAt: Date.now() + hallPreviewLockMs,
-    counts: { ...counts, [candidateId]: (counts?.[candidateId] ?? 0) + 1 },
-  };
-  lastHallPreviewVote = vote;
-  try {
-    sessionStorage.setItem(hallPreviewStorageKey, JSON.stringify(vote));
-  } catch {
-    // The preview still locks voting for this page.
-  }
-  return vote;
-}
 
 const lookPerPixel = 0.004;
 const hallSwipeIntentPx = 8;
@@ -339,26 +278,8 @@ export function SeatView({
   const officeDoorwayMarker = useRef<HTMLDivElement>(null);
   const [roomOverlay, setRoomOverlay] = useState<HTMLDivElement | null>(null);
   const hallVoteMarker = useRef<HTMLDivElement>(null);
-  const [standingsPreview] = useState(() =>
-    assemblyViewOnly ? undefined : readStandingsPreview(occupants),
-  );
-  const [hallVotePreview] = useState(
-    () =>
-      !assemblyViewOnly &&
-      process.env.NODE_ENV === "development" &&
-      typeof window !== "undefined" &&
-      new URLSearchParams(window.location.search).has("hall-vote-preview"),
-  );
-  const [hallPreviewVote, setHallPreviewVote] = useState(() =>
-    hallVotePreview ? readHallPreviewVote() : null,
-  );
-  const hallVoteLocked = (hallPreviewVote?.expiresAt ?? 0) > 0;
-  const hallVoteCounts = hallPreviewVote?.counts;
-  const publicPolls = assemblyViewOnly
-    ? hallResultsConfigured
-    : hallVotingConfigured;
-  const liveHall = publicPolls && !hallVotePreview && !standingsPreview;
-  const liveOffice = publicPolls && !standingsPreview;
+  const liveHall = hallResultsConfigured;
+  const liveOffice = hallResultsConfigured;
   const mainHallVoting = useHallVoting(liveHall, inHall);
   // Load the cards before the doorway comes into view. Voting stays room-local.
   const officeVoting = useHallVoting(liveOffice, inOffice, "office");
@@ -376,14 +297,20 @@ export function SeatView({
     version: number;
     counts: Record<string, number>;
   }>();
-  const mainHallCounts = embeddedCounts && mainHallPoll?.status === "open" && embeddedCounts.pollId === mainHallPoll.id &&
+  const mainHallCounts =
+    embeddedCounts &&
+    mainHallPoll?.status === "open" &&
+    embeddedCounts.pollId === mainHallPoll.id &&
     embeddedCounts.version === mainHallPoll.resultsVersion
-    ? embeddedCounts.counts
-    : mainHallVoting.voteCounts;
-  const officeCounts = embeddedCounts && officePoll?.status === "open" && embeddedCounts.pollId === officePoll.id &&
+      ? embeddedCounts.counts
+      : mainHallVoting.voteCounts;
+  const officeCounts =
+    embeddedCounts &&
+    officePoll?.status === "open" &&
+    embeddedCounts.pollId === officePoll.id &&
     embeddedCounts.version === officePoll.resultsVersion
-    ? embeddedCounts.counts
-    : officeVoting.voteCounts;
+      ? embeddedCounts.counts
+      : officeVoting.voteCounts;
   const hallDescription =
     hallPoll?.status === "paused"
       ? hallPausedAnnouncement
@@ -398,16 +325,8 @@ export function SeatView({
     name,
     portraitId: id,
     preset,
-    votes: standingsPreview
-      ? (standingsPreview.hallVotes[id] ?? 0)
-      : ((inOffice ? officeCounts : mainHallCounts)?.[id] ??
-        (inOffice ? 0 : hallVoteCounts?.[id]) ??
-        0),
+    votes: (inOffice ? officeCounts : mainHallCounts)?.[id] ?? 0,
   }));
-  const hallCountdown =
-    hallVoting.locked &&
-    hallPoll &&
-    (hallPoll.status === "open" || hallPoll.status === "paused");
   const hallRefreshCaption =
     !inChamber && hallVoting.refreshTimer
       ? `Пресек гласања: ${hallVoting.refreshTimer}`
@@ -424,8 +343,7 @@ export function SeatView({
   const rankingTitle = "Ова недеља";
   const rankingMessage = topDeputiesMessage(topDeputies);
   const hallOpen =
-    hallVotePreview ||
-    (!mainHallVoting.unavailable && mainHallPoll?.status === "open");
+    !mainHallVoting.unavailable && mainHallPoll?.status === "open";
   const officeOpen = !officeVoting.unavailable && officePoll?.status === "open";
   const returnAnnouncement =
     votingEndsAt !== undefined ? "Гласање за посланике је у току" : undefined;
@@ -442,8 +360,7 @@ export function SeatView({
     checkingHall ? null : hallOpen,
     canvas,
   );
-  const showSessionResults =
-    inChamber && !fromDoor && !standingsPreview && sessionResults.visible;
+  const showSessionResults = inChamber && !fromDoor && sessionResults.visible;
   const assemblyFinished = !assemblyVotingPaused && voting?.finished;
   const assemblyNotice = assemblyVotingPaused
     ? ""
@@ -561,13 +478,6 @@ export function SeatView({
     engine.current?.pauseWalking();
   }
 
-  function previewHallVote() {
-    if (!hallVotePreview || hallVoteLocked) return;
-    const candidateId = engine.current?.previewHallVote();
-    if (!candidateId) return;
-    setHallPreviewVote(recordHallPreviewVote(candidateId, hallVoteCounts));
-  }
-
   function visitCard(card: ChamberOccupant, animate: boolean) {
     if (!inHall && card.id === seat.memberId) {
       if (walkMode !== "seated") leaveWalking("seated");
@@ -617,22 +527,6 @@ export function SeatView({
       return;
     }
     if (card && "seat" in card) visitCard(card, animate);
-  }
-
-  function voteInHall() {
-    if (assemblyViewOnly) return;
-    if (!liveRoomPoll) {
-      if (inHall) previewHallVote();
-      return;
-    }
-    const optionId = engine.current?.hallSelection();
-    if (!optionId) return;
-    hallVoting.vote(
-      optionId,
-      (target) => engine.current?.showHallVote(target.optionId, target.pollId),
-      (target, ownOptionId) =>
-        engine.current?.rollbackHallVote(target.pollId, ownOptionId),
-    );
   }
 
   function enterDoorway(target: DoorwayTarget = "doorway") {
@@ -753,15 +647,7 @@ export function SeatView({
       mountedEngine.updateOfficePoll(officePoll, officeCounts);
       mountedEngine.setOfficeRefreshTimer(officeVoting.refreshTimer);
       if (inHall) mountedEngine.setHallRefreshCaption(hallRefreshCaption);
-      if (!liveHall) mountedEngine.updateHallVoteCounts(hallVoteCounts);
       visitRoom(mountedEngine, seat);
-      mountedEngine.highlightHallVote(
-        liveRoomPoll
-          ? hallVoting.ownVote
-          : inHall && hallVoteLocked
-            ? hallPreviewVote?.candidateId
-            : undefined,
-      );
     },
   );
   useEffect(() => {
@@ -784,37 +670,6 @@ export function SeatView({
     ratingDialogOpen.current = false;
   }, [seat]);
   useEffect(() => {
-    if (liveRoomPoll && !inChamber && !assemblyViewOnly)
-      engine.current?.highlightHallVote(
-        hallVoting.pendingVote?.optionId ?? hallVoting.ownVote,
-      );
-    else if (!liveHall && !inOffice)
-      engine.current?.updateHallVoteCounts(hallVoteCounts);
-  }, [
-    liveRoomPoll,
-    liveHall,
-    inOffice,
-    inChamber,
-    seat,
-    hallPoll?.id,
-    hallVoting.ownVote,
-    hallVoting.pendingVote,
-    hallVoteCounts,
-  ]);
-  useEffect(() => {
-    if (liveHall || inOffice) return;
-    engine.current?.highlightHallVote(
-      hallVoteLocked ? hallPreviewVote?.candidateId : undefined,
-    );
-    if (!hallVoteLocked || !hallPreviewVote) return;
-    const timeout = window.setTimeout(
-      () => setHallPreviewVote((vote) => vote && { ...vote, expiresAt: 0 }),
-      Math.max(0, hallPreviewVote.expiresAt - Date.now()),
-    );
-    return () => window.clearTimeout(timeout);
-  }, [hallPreviewVote, hallVoteLocked, liveHall, inOffice, inHall]);
-
-  useEffect(() => {
     let mounted = true;
     const element = canvas.current;
     const activity = activityLayer.current;
@@ -831,7 +686,10 @@ export function SeatView({
       setState("unavailable");
     }
     element.addEventListener("webglcontextlost", lost);
-    Promise.all([import("./chamber-scene"), loadCardArtwork()])
+    Promise.all([
+      import("@/app/institucije/skupstina/chamber-scene"),
+      loadCardArtwork(),
+    ])
       .then(([{ mountChamber }, artwork]) => {
         if (!mounted) return;
         engine.current = mountChamber(
@@ -893,29 +751,31 @@ export function SeatView({
 
   useEffect(
     () =>
-      subscribeRatingActivity(({ term: ratingTerm, memberId, score }, canceled) => {
-        if (ratingTerm !== term) return;
-        const increase = {
-          memberId,
-          points: score === "warning" ? null : score,
-          warnings: score === "warning" ? 1 : 0,
-        };
-        if (canceled) {
-          engine.current?.retractRating(increase);
-          return;
-        }
-        const layer = selectedActivity.current;
-        engine.current?.showRating(
-          increase,
-          selectedMemberId && layer
-            ? {
-                memberId: selectedMemberId,
-                layer,
-                covered: ratingDialogOpen.current,
-              }
-            : undefined,
-        );
-      }),
+      subscribeRatingActivity(
+        ({ term: ratingTerm, memberId, score }, canceled) => {
+          if (ratingTerm !== term) return;
+          const increase = {
+            memberId,
+            points: score === "warning" ? null : score,
+            warnings: score === "warning" ? 1 : 0,
+          };
+          if (canceled) {
+            engine.current?.retractRating(increase);
+            return;
+          }
+          const layer = selectedActivity.current;
+          engine.current?.showRating(
+            increase,
+            selectedMemberId && layer
+              ? {
+                  memberId: selectedMemberId,
+                  layer,
+                  covered: ratingDialogOpen.current,
+                }
+              : undefined,
+          );
+        },
+      ),
     [term, selectedMemberId],
   );
 
@@ -1224,12 +1084,12 @@ export function SeatView({
               engine.current?.endHallCandidateSwipe(0, 0);
           }}
         />
-        {!inChamber && assemblyViewOnly && (
+        {!inChamber && (
           <div ref={setRoomOverlay} className="assembly-hall-turnstile" />
         )}
         <div ref={hallVoteMarker} className="assembly-hall-vote-marker" hidden>
-          {assemblyViewOnly && activeRoomPoll ? (
-            process.env.NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN ? (
+          {activeRoomPoll &&
+            (process.env.NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN ? (
               <RoomVoteAction
                 room={inOffice ? "office" : "hall"}
                 key={activeRoomPoll.id}
@@ -1237,17 +1097,28 @@ export function SeatView({
                 overlay={roomOverlay}
                 selection={() => engine.current?.hallSelection()}
                 highlight={(id) => engine.current?.highlightHallVote(id)}
-                onOptimistic={(id) => engine.current?.showHallVote(id, activeRoomPoll.id)}
-                onRollback={(id) => engine.current?.rollbackHallVote(activeRoomPoll.id, id)}
+                onOptimistic={(id) =>
+                  engine.current?.showHallVote(id, activeRoomPoll.id)
+                }
+                onRollback={(id) =>
+                  engine.current?.rollbackHallVote(activeRoomPoll.id, id)
+                }
                 onCounts={(version, counts) => {
                   setEmbeddedCounts((previous) => {
                     if (version === undefined || !counts)
-                      return previous?.pollId === activeRoomPoll.id ? undefined : previous;
+                      return previous?.pollId === activeRoomPoll.id
+                        ? undefined
+                        : previous;
                     if (
-                      previous?.pollId === activeRoomPoll.id && previous.version === version &&
-                      Object.keys(previous.counts).length === Object.keys(counts).length &&
-                      Object.entries(counts).every(([id, count]) => previous.counts[id] === count)
-                    ) return previous;
+                      previous?.pollId === activeRoomPoll.id &&
+                      previous.version === version &&
+                      Object.keys(previous.counts).length ===
+                        Object.keys(counts).length &&
+                      Object.entries(counts).every(
+                        ([id, count]) => previous.counts[id] === count,
+                      )
+                    )
+                      return previous;
                     return { pollId: activeRoomPoll.id, version, counts };
                   });
                 }}
@@ -1267,72 +1138,8 @@ export function SeatView({
               >
                 Гласај
               </AssemblyVotingAction>
-            )
-          ) : (
-            !assemblyViewOnly &&
-            !hallVoting.pendingVote &&
-            (activeRoomPoll || (inHall && hallVotePreview && !hallVoteLocked)) && (
-              <Button
-                variant="outline"
-                className="w-full whitespace-normal disabled:opacity-100"
-                disabled={Boolean(hallCountdown)}
-                onClick={voteInHall}
-              >
-                {hallCountdown ? hallVoting.timer : "Гласај"}
-              </Button>
-            )
-          )}
+            ))}
         </div>
-        {inHall && hallVotePreview && (
-          <span className="sr-only" role="status">
-            {hallVoteLocked ? "Пробни глас је забележен." : ""}
-          </span>
-        )}
-        {!inChamber &&
-          liveRoomPoll &&
-          hallVoting.verifying &&
-          hallTurnstileKey && (
-            <div className="assembly-hall-turnstile">
-              <Turnstile
-                siteKey={hallTurnstileKey}
-                action={hallVoteAction}
-                onFailure={hallVoting.failChallenge}
-                onToken={hallVoting.confirmChallenge}
-              />
-            </div>
-          )}
-        <Dialog
-          open={Boolean(activeRoomPoll && hallVoting.notice)}
-          onOpenChange={(open) => {
-            if (!open) hallVoting.setNotice(null);
-          }}
-        >
-          {hallVoting.notice && (
-            <DialogContent className="text-center" initialFocus="content">
-              {hallVoting.notice.kind === "cooldown" ? (
-                <>
-                  <DialogTitle className="px-5">
-                    {hallVoting.notice.cooldown.source === "network"
-                      ? "Са ове мреже већ је забележен глас"
-                      : "Ваш глас је већ забележен"}
-                  </DialogTitle>
-                  <DialogDescription>
-                    {hallVoting.locked
-                      ? `Можете поново гласати за ${hallVoting.timer}.`
-                      : "Сада можете поново гласати."}
-                  </DialogDescription>
-                </>
-              ) : (
-                <>
-                  <DialogTitle>Глас није забележен</DialogTitle>
-                  <DialogDescription>
-                    {hallVoting.notice.message}
-                  </DialogDescription>
-                </>
-              )}
-            </DialogContent>
-          )}
-        </Dialog>
         <div ref={doorwayMarker} className="assembly-doorway-marker" hidden>
           <Button
             variant="ghost"
@@ -1389,7 +1196,7 @@ export function SeatView({
         )}
         {inChamber && !assemblyVotingPaused && (
           <>
-            {!fromDoor && !standingsPreview && (
+            {!fromDoor && (
               <>
                 <ChamberVotingNotice
                   session={sessionResults}
@@ -1501,9 +1308,7 @@ export function SeatView({
                   <Button
                     size="sm"
                     variant="outline"
-                    aria-label={
-                      assemblyViewOnly ? "Назад на 3Д моделе" : "Назад на мапу"
-                    }
+                    aria-label="Назад на 3Д моделе"
                   />
                 }
               >
@@ -1547,11 +1352,6 @@ export function SeatView({
                   >
                     {!inChamber ? (
                       <>
-                        {standingsPreview && (
-                          <p className="ui-dialog-description">
-                            Пробни резултати
-                          </p>
-                        )}
                         <RoomStandingsTable
                           rows={hallRanking}
                           renderPerson={({ id, name }, content) => (
@@ -1574,22 +1374,14 @@ export function SeatView({
                     ) : (
                       <RatingRanking
                         personal={
-                          assemblyViewOnly ||
-                          ratingConfiguration ||
-                          standingsPreview?.personalGrades ? (
-                            <PersonalGrades
-                              members={members}
-                              previewGrades={standingsPreview?.personalGrades}
-                              onVisit={() => setRankingOpen(false)}
-                            />
-                          ) : (
-                            <p role="status">Оцене тренутно нису доступне.</p>
-                          )
+                          <PersonalGrades
+                            members={members}
+                            onVisit={() => setRankingOpen(false)}
+                          />
                         }
                         term={term}
                         members={members}
                         renderName={rankedName}
-                        preview={standingsPreview}
                       />
                     )}
                   </AssemblyRankingCards>

@@ -16,7 +16,6 @@ export function AssemblyRoomView({
   close,
   getDefaultSeat,
   getDeputySeat,
-  selectSeat,
   ...room
 }: Pick<
   ComponentProps<typeof SeatView>,
@@ -27,7 +26,6 @@ export function AssemblyRoomView({
   close: () => void;
   getDefaultSeat: () => SeatViewSelection | null;
   getDeputySeat: (id: string) => SeatViewSelection | null;
-  selectSeat?: (id: string) => HTMLElement | undefined;
 }) {
   return (
     <SeatView
@@ -39,7 +37,7 @@ export function AssemblyRoomView({
         open({
           ...card.seat,
           memberId: card.id,
-          trigger: selectSeat?.(card.id) ?? view.trigger,
+          trigger: view.trigger,
           animateEntry: !isHallView(view) && animateEntry,
         });
       }}

@@ -52,7 +52,11 @@ function connect() {
   if (document.hidden || socket || reconnect !== undefined) return;
   const origin = localAssemblyPreview()
     ? `ws://${localAssemblyWorker}`
-    : location.hostname === "pravonadlanu.com"
+    : [
+          "pravonadlanu.com",
+          "www.pravonadlanu.com",
+          "3d.pravonadlanu.com",
+        ].includes(location.hostname)
       ? "wss://pravonadlanu.com"
       : "";
   if (!origin) return;

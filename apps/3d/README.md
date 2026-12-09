@@ -6,7 +6,9 @@ The catalog lives at `https://pravonadlanu.com/3d`. The old 3D home page redirec
 
 The directory and rankings live on `pravonadlanu.com`. The old 3D directory URL preserves room and deputy bookmarks and sends directory visits to the main site. The old 3D rankings URL forwards to the main-site rankings.
 
-Voting and private ratings open on `pravonadlanu.com` using the corresponding room or deputy link. Vote credentials, Turnstile and voting administration stay on the main origin. The 3D build omits the write endpoint and site key. Its response headers permit only same-origin connections and the public Convex results subscription.
+The room viewer, its wrapper and navigation hook live only in `app/skupstina/`. The main site imports the shared bookmark helpers from `src/lib/assembly-navigation.ts` and forwards old viewer bookmarks to this subdomain. It does not import or mount a second room viewer. Card artwork, seating data, public snapshots and the rendering engine remain shared. The `assembly-build-boundaries` test checks the main-site dependency graph.
+
+Voting and private ratings open on `pravonadlanu.com` using the corresponding room or deputy link. Vote credentials, Turnstile and voting administration stay on the main origin. The 3D build omits the write endpoint and site key. Its response headers permit same-origin connections, the main-origin live update socket and the public Convex results subscription.
 
 ## Previewing voting inside the model
 
