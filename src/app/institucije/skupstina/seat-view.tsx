@@ -28,10 +28,7 @@ import {
 import { CardRatingActions, PausedVotingNotice } from "./member-rating";
 import type { Member } from "./member-map";
 import { PersonalGrades } from "./personal-rating-board";
-import {
-  AssemblyVotingAction,
-  OfficeVoteAction,
-} from "./assembly-voting-action";
+import { AssemblyVotingAction, RoomVoteAction } from "./assembly-voting-action";
 import { subscribeRecordedRatings } from "./local-standings";
 import { useVotingWindow } from "./use-voting-hours";
 import {
@@ -340,9 +337,7 @@ export function SeatView({
   const canvas = useRef<HTMLCanvasElement>(null);
   const doorwayMarker = useRef<HTMLDivElement>(null);
   const officeDoorwayMarker = useRef<HTMLDivElement>(null);
-  const [officeOverlay, setOfficeOverlay] = useState<HTMLDivElement | null>(
-    null,
-  );
+  const [roomOverlay, setRoomOverlay] = useState<HTMLDivElement | null>(null);
   const hallVoteMarker = useRef<HTMLDivElement>(null);
   const [standingsPreview] = useState(() =>
     assemblyViewOnly ? undefined : readStandingsPreview(occupants),
@@ -1207,19 +1202,20 @@ export function SeatView({
               engine.current?.endHallCandidateSwipe(0, 0);
           }}
         />
-        {inOffice && assemblyViewOnly && (
-          <div ref={setOfficeOverlay} className="assembly-hall-turnstile" />
+        {!inChamber && assemblyViewOnly && (
+          <div ref={setRoomOverlay} className="assembly-hall-turnstile" />
         )}
         <div ref={hallVoteMarker} className="assembly-hall-vote-marker" hidden>
           {assemblyViewOnly &&
           liveRoomPoll &&
           !hallVoting.unavailable &&
           hallPoll?.status === "open" ? (
-            inOffice && process.env.NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN ? (
-              <OfficeVoteAction
+            process.env.NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN ? (
+              <RoomVoteAction
+                room={inOffice ? "office" : "hall"}
                 key={hallPoll.id}
                 pollId={hallPoll.id}
-                overlay={officeOverlay}
+                overlay={roomOverlay}
                 selection={() => engine.current?.hallSelection()}
                 highlight={(id) => engine.current?.highlightHallVote(id)}
               />

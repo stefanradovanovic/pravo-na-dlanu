@@ -217,6 +217,7 @@ async function checkBrowser(engine) {
                     nextWarningAt: null,
                   },
                   allowance: {
+                    usedScores: [4],
                     vote: 9,
                     warning: 5,
                     full: false,
@@ -251,7 +252,15 @@ async function checkBrowser(engine) {
     }
 
     const ballot = await openPanel("view=rating&deputy=" + deputy.id);
-    const score = ballot.getByRole("button", { name: "0", exact: true });
+    const toolbar = ballot.getByRole("toolbar", { name: "Оцена од 1 до 12" });
+    await expect(toolbar.getByRole("button")).toHaveText(
+      Array.from({ length: 12 }, (_, i) => String(i + 1)),
+      { timeout: 20000 },
+    );
+    await expect(
+      toolbar.getByRole("button", { name: "4", exact: true }),
+    ).toBeDisabled();
+    const score = toolbar.getByRole("button", { name: "12", exact: true });
     await expect(score).toBeEnabled({ timeout: 20000 });
     await score.click();
     await expect(ballot.getByRole("status")).toHaveText("Оцена је забележена.");
@@ -265,12 +274,11 @@ async function checkBrowser(engine) {
         .filter(({ operation }) => operation === "write")
         .map(({ memberId, score }) => [memberId, score]),
       [
-        [deputy.id, 0],
+        [deputy.id, 12],
         [deputy.id, "warning"],
       ],
     );
-    const deputyModel =
-      model + "/skupstina#sala-3d-poslanik-" + deputy.id;
+    const deputyModel = model + "/skupstina#sala-3d-poslanik-" + deputy.id;
     const personal = await openPanel("view=personal");
     await expect(
       personal.getByRole("link", { name: deputy.name }),
@@ -312,40 +320,74 @@ async function checkBrowser(engine) {
         .map(({ pollId }) => pollId),
       ["hall-fixture", "office-fixture"],
     );
-    // Loading a cabinet URL alone must never cast. Only the trusted parent can
-    // deliver the matching selection, and repeated delivery must be harmless.
-    const direct = await openPanel("view=office&candidate=one&mode=submit");
-    await expect(
-      direct.getByRole("heading", { name: "Избор председника" }),
-    ).toBeVisible({ timeout: 20000 });
-    await expect(direct.getByRole("table")).toHaveCount(0);
-    const casts = () => calls.filter(({ operation }) => operation === "cast");
-    assert.equal(casts().length, 2);
-    await page.evaluate((origin) => {
-      const frame = document.querySelector(
-        "[data-voting-fixture]",
-      ).contentWindow;
-      for (let i = 0; i < 2; i++)
-        frame.postMessage(
-          {
-            type: "assembly-office-vote",
-            pollId: "office-fixture",
-            candidate: "one",
-          },
-          origin,
-        );
-    }, main);
-    await expect(direct.getByText(/Ваш глас је забележен/)).toBeVisible({
-      timeout: 20000,
-    });
-    assert.equal(casts().length, 3);
-    assert.equal(casts().at(-1).optionId, "one");
+    for (const [index, room] of ["office", "hall"].entries()) {
+      // Loading a room URL alone must never cast. Only the trusted parent can
+      // deliver the matching selection, and repeated delivery must be harmless.
+      const direct = await openPanel(`view=${room}&candidate=one&mode=submit`);
+      await expect(
+        direct.getByRole("heading", {
+          name: room === "office" ? "Избор председника" : "Избор премијера",
+        }),
+      ).toBeVisible({ timeout: 20000 });
+      await expect(direct.getByRole("table")).toHaveCount(0);
+      const casts = () => calls.filter(({ operation }) => operation === "cast");
+      assert.equal(casts().length, 2 + index);
+      await page.evaluate(
+        ({ origin, room }) => {
+          const frame = document.querySelector(
+            "[data-voting-fixture]",
+          ).contentWindow;
+          for (let i = 0; i < 2; i++)
+            frame.postMessage(
+              {
+                type: `assembly-${room}-vote`,
+                pollId: room + "-fixture",
+                candidate: "one",
+              },
+              origin,
+            );
+        },
+        { origin: main, room },
+      );
+      await expect(direct.getByText(/Ваш глас је забележен/)).toBeVisible({
+        timeout: 20000,
+      });
+      assert.equal(casts().length, 3 + index);
+      assert.equal(casts().at(-1).optionId, "one");
+    }
     const rankings = await openPanel("view=rankings");
     await rankings.getByRole("tab", { name: /Недељ|Ова недеља/i }).click();
     await expect(
       rankings.getByRole("link", { name: deputy.name }).first(),
     ).toHaveAttribute("href", deputyModel);
     assert.equal(page.url(), hostPage);
+    if (engine === chromium) {
+      const scene = await context.newPage();
+      await scene.goto(deputyModel, { waitUntil: "domcontentloaded" });
+      await expect(
+        scene.getByRole("region", { name: "Топ 5 · Ова недеља" }),
+      ).toContainText(deputy.name, { timeout: 45000 });
+      await scene.goto(model + "/skupstina#centralni-hol");
+      await scene.getByRole("button", { name: "Табела", exact: true }).click();
+      await scene
+        .getByRole("button", { name: "Пробни кандидат", exact: true })
+        .click();
+      const button = scene.locator(".assembly-hall-vote-marker button");
+      const before = calls.filter((c) => c.operation === "cast").length;
+      await button.click();
+      await expect(button).toContainText("Глас је забележен", {
+        timeout: 20000,
+      });
+      assert.equal(
+        calls.filter((c) => c.operation === "cast").length,
+        before + 1,
+      );
+      assert.equal(
+        calls.filter((c) => c.operation === "cast").at(-1).pollId,
+        "hall-fixture",
+      );
+      await scene.close();
+    }
     const callCount = calls.length;
     await page.addInitScript(() => {
       if (window !== window.top) {
