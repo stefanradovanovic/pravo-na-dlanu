@@ -5,6 +5,7 @@ import { AssemblyRoomView } from "@/app/institucije/skupstina/assembly-room-view
 import { balconyGuest } from "@/app/institucije/skupstina/deputy-card";
 import {
   assemblyModelSeating,
+  modelSeatFromHash,
   type Member,
   type Groups,
 } from "@/app/institucije/skupstina/member-map";
@@ -37,9 +38,11 @@ export function AssemblyModel({
     },
     [deputies],
   );
-  const getDefaultSeat = useCallback(() => {
+  const getDefaultSeat = useCallback((hash?: string) => {
     const trigger = stage.current;
     if (!trigger) return null;
+    const seat = hash && modelSeatFromHash(hash);
+    if (seat) return { ...seat, trigger, animateEntry: false };
     return (
       getDeputySeat(speakerId) ?? { bench: 0, trigger, animateEntry: false }
     );

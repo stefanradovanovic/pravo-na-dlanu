@@ -7,6 +7,7 @@ export const modelsCatalogPath = "/3d";
 export const modelsCatalogHref = siteUrl(modelsCatalogPath);
 export const assemblyModelPath = "/modeli/skupstina";
 export const assemblyModelHref =
+  process.env.NEXT_PUBLIC_ASSEMBLY_MODEL_URL ||
   "https://3d.pravonadlanu.com" + assemblyModelPath;
 export const assemblyPath = assemblyViewOnly
   ? assemblyModelPath

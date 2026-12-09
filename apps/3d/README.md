@@ -10,7 +10,7 @@ Voting and private ratings open on `pravonadlanu.com` using the corresponding ro
 
 ## Previewing voting inside the model
 
-Set `NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN` to the origin serving the voting panel. For the public release, use `https://pravonadlanu.com` after `/institucije/skupstina/glasanje` is live. The 3D viewer opens this panel in a dialog and links to the standalone panel as a fallback. The panel uses the existing main-origin voter credential and services. The current vote links remain active when the setting is absent.
+Set `NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN` to the origin serving the voting panel. For the public release, use `https://pravonadlanu.com` after `/institucije/skupstina/glasanje` is live. The 3D viewer opens this panel in a dialog and links to the standalone panel as a fallback. The panel uses the existing main-origin voter credential and services. Keep this setting enabled while the directory forwards room and seat bookmarks. For a viewer-only rollback, use the previous panel-enabled 3D deployment. To restore legacy voting, first restore the main Pages deployment with both the old viewer and the panel, verify a deputy bookmark there, then restore the flag-off 3D deployment. Leave Convex and voter storage unchanged.
 
 The browser check in `check-voting-panel.mjs` serves the static builds locally under the two production origins and intercepts the voting service. Build the main project with `NEXT_PUBLIC_CONVEX_SITE_URL=https://votes-fixture.invalid`, `NEXT_PUBLIC_CONVEX_URL=https://polls-fixture.invalid`, and the Turnstile test site key. Build the 3D project with `NEXT_PUBLIC_ASSEMBLY_VOTING_ORIGIN`=`https://pravonadlanu.com`, then run `node apps/3d/check-voting-panel.mjs` from the repository root. These fixture builds are for local testing.
 
@@ -20,3 +20,5 @@ The browser check in `check-voting-panel.mjs` serves the static builds locally u
 - Set Node 24, build system v3 and `SKIP_DEPENDENCY_INSTALL=true`.
 - Use `master` for production and enable only the designated review branch for this preview.
 - Watch `apps/3d/*`, the shared Assembly and navigation components, shared styles and utilities, the Assembly content and assets, and the root dependency files. The main build owns the legal corpus and law index.
+
+Run `node apps/3d/check-bookmarks.mjs` from the repository root to verify directory and model navigation without voting. Set `MAIN` and `MODEL` to the two preview origins to check a preview.
