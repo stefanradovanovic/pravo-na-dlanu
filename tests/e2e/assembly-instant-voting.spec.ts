@@ -78,6 +78,17 @@ for (const warning of [false, true]) {
     try {
       await expect(choice).toBeVisible({ timeout: 1000 });
       await expect(choice).toBeEnabled();
+      if (!warning) {
+        await expect(
+          page.getByText("Сваку оцену можете дати једном у овој рунди.", {
+            exact: true,
+          }),
+        ).toBeVisible({ timeout: 1000 });
+        await expect(page.getByRole("toolbar")).toHaveAttribute(
+          "data-single-use",
+          "",
+        );
+      }
       await page.screenshot({ path: testInfo.outputPath("ballot-ready.png") });
       await choice.click();
       await expect(
