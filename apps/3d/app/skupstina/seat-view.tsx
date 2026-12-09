@@ -28,10 +28,8 @@ import {
   assemblyVotingPaused,
   type RatingKind,
 } from "../../../../convex/ratingContract";
-import {
-  CardRatingActions,
-  PausedVotingNotice,
-} from "@/app/institucije/skupstina/member-rating";
+import { PausedVotingNotice } from "@/app/institucije/skupstina/member-rating";
+import { NativeCardRatingActions } from "./native-rating-actions";
 import type { Member } from "@/app/institucije/skupstina/member-map";
 import { PersonalGrades } from "@/app/institucije/skupstina/personal-rating-board";
 import {
@@ -1530,7 +1528,7 @@ export function SeatView({
                 onToggle={toggleCardSize}
               />
               {deputy && (
-                <CardRatingActions
+                <NativeCardRatingActions
                   member={deputy}
                   term={term}
                   onDialogCoveredChange={(covered) => {

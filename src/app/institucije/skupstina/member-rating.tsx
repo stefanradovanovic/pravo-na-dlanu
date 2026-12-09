@@ -240,7 +240,7 @@ function RatingSummary(published: { sum: number; count: number }) {
   );
 }
 
-function RatingChoices({
+export function RatingChoices({
   endpoint,
   siteKey,
   term,
@@ -249,6 +249,8 @@ function RatingChoices({
   onRecorded,
   onRatingMessage,
   inline = false,
+  credentialStore,
+  active = true,
 }: {
   endpoint: URL;
   siteKey: string;
@@ -258,6 +260,12 @@ function RatingChoices({
   onRecorded: (allowance: Allowance, rating: AssemblyRatingRecorded) => void;
   onRatingMessage?: (rating: AssemblyRatingMessage) => void;
   inline?: boolean;
+  active?: boolean;
+  credentialStore?: {
+    read: typeof readCredential;
+    get: typeof guestCredential;
+    errorMessage?: string;
+  };
 }) {
   const memberId = member.id;
   const cooldownFor = warning ? "warning" : "vote";
@@ -268,7 +276,7 @@ function RatingChoices({
     windowState?.until,
     windowState?.schedule.limits ?? dailyLimits,
   ]);
-  const [initialCredential] = useState(readCredential);
+  const [initialCredential] = useState(credentialStore?.read ?? readCredential);
   const [current, setCurrent] = useState<PrivateRating | null>(null);
   const [cooldown, setCooldown] = useState<RatingCooldown | null>(null);
   const [allowance, setAllowance] = useState<Allowance | null>(null);
@@ -282,14 +290,14 @@ function RatingChoices({
   const activeAttempt = useRef<AssemblyRatingMessage | null>(null);
 
   useEffect(() => {
+    if (!active) return;
     const controller = new AbortController();
-    void dialogRead(
-      endpoint,
-      term,
-      memberId,
-      initialCredential,
-      cooldownFor,
-      limitsKey,
+    const read = (credential: string | null) =>
+      dialogRead(endpoint, term, memberId, credential, cooldownFor, limitsKey);
+    void (
+      credentialStore
+        ? credentialStore.get().then(read)
+        : read(initialCredential)
     )
       .then((response) => {
         if (controller.signal.aborted) return;
@@ -306,7 +314,16 @@ function RatingChoices({
         if (!controller.signal.aborted) setReadFailed(true);
       });
     return () => controller.abort();
-  }, [cooldownFor, endpoint, initialCredential, memberId, term, limitsKey]);
+  }, [
+    cooldownFor,
+    endpoint,
+    initialCredential,
+    memberId,
+    term,
+    limitsKey,
+    credentialStore,
+    active,
+  ]);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
@@ -420,11 +437,14 @@ function RatingChoices({
   }
 
   async function record(request: AbortController, score: RatingChoice) {
-    const credential = await guestCredential().catch(() => null);
+    const credential = await (credentialStore?.get ?? guestCredential)().catch(
+      () => null,
+    );
     if (request.signal.aborted) return;
     if (!credential) {
       setError(
-        "Дозволите овом сајту да сачува податке у прегледачу, па покушајте поново.",
+        credentialStore?.errorMessage ??
+          "Дозволите овом сајту да сачува податке у прегледачу, па покушајте поново.",
       );
       return;
     }

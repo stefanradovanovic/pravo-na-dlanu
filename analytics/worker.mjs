@@ -11,6 +11,7 @@ import tokens from "../src/app/design-tokens.css";
 import components from "../src/app/components.css";
 import dashboardStyles from "./dashboard.css";
 import controls from "./controls.generated.mjs";
+import { voterIdentityResponse } from "./assembly-voter.mjs";
 import {
   defaultSchedule,
   extendedRefreshMinutes,
@@ -55,6 +56,7 @@ async function allowed(request, env) {
 }
 export async function route(request, env, authorize = allowed) {
   const { pathname, origin, protocol, searchParams } = new URL(request.url);
+  if (pathname === "/api/assembly-voter") return voterIdentityResponse(request);
   const deny = () =>
     new Response(null, {
       status: 403,

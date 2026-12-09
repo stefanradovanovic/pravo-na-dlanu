@@ -13,6 +13,10 @@
   },
   "routes": [
     {
+      "pattern": "pravonadlanu.com/api/assembly-voter",
+      "zone_name": "pravonadlanu.com",
+    },
+    {
       "pattern": "pravonadlanu.com/api/assembly-time*",
       "zone_name": "pravonadlanu.com",
     },

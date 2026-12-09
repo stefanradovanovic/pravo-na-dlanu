@@ -8,7 +8,9 @@ The directory and rankings live on `pravonadlanu.com`. The old 3D directory URL 
 
 The room viewer, its wrapper and navigation hook live only in `app/skupstina/`. The main site imports the shared bookmark helpers from `src/lib/assembly-navigation.ts` and forwards old viewer bookmarks to this subdomain. It does not import or mount a second room viewer. Card artwork, seating data, public snapshots and the rendering engine remain shared. The `assembly-build-boundaries` test checks the main-site dependency graph.
 
-Voting and private ratings open on `pravonadlanu.com` using the corresponding room or deputy link. Vote credentials, Turnstile and voting administration stay on the main origin. The 3D build omits the write endpoint and site key. Its response headers permit same-origin connections, the main-origin live update socket and the public Convex results subscription.
+Deputy scoring and warnings render directly in the 3D app. Their controls and instructions appear immediately, while eligibility is checked in the background. The app calls the existing Convex HTTP action and renders Turnstile locally when verification is required. Configure `NEXT_PUBLIC_CONVEX_SITE_URL` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` for the 3D build, and allow its origin in Convex and the Turnstile widget. The backend continues to enforce voter, network, score and shared limits.
+
+A small, uncached document at `pravonadlanu.com/api/assembly-voter` preserves the existing voter identity. The live Worker serves it without loading the main site's application. It accepts messages only from the 3D parent and preserves an existing main-site credential. New visitors receive the same credential on both origins. Failure to restore it prevents a submission instead of silently creating a different identity. The forms render while this handoff runs. Room voting and the private grades view retain their existing main-origin panels.
 
 ## Previewing voting inside the model
 
