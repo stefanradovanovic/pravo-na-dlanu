@@ -164,7 +164,18 @@ try {
   const mobileBubbleWidth = (await mobilePost.boundingBox()).width;
   const hideMessages = guest.getByRole("button", { name: "Сакриј поруке" });
   const showMessages = guest.getByRole("button", { name: "Прикажи поруке" });
+  const zoomIn = guest.getByRole("button", { name: /Увећај картицу/ });
+  const zoomOut = guest.getByRole("button", { name: /Смањи картицу/ });
+  await zoomIn.click();
+  await mobilePost.waitFor({ state: "hidden" });
+  await zoomOut.click();
+  await mobilePost.waitFor();
+
   await hideMessages.click();
+  await mobilePost.waitFor({ state: "hidden" });
+  await zoomIn.click();
+  await zoomOut.click();
+  await showMessages.waitFor();
   await mobilePost.waitFor({ state: "hidden" });
   await showMessages.click();
   await mobilePost.waitFor();

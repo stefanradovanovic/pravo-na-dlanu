@@ -93,8 +93,10 @@ export function AssemblyChat({
     follow = useRef(true);
   const [open, setOpen] = useState(false),
     [menu, setMenu] = useState(false);
-  const [messagesHidden, setMessagesHidden] = useState(cardExpanded);
+  const [hiddenByEye, setHiddenByEye] = useState(false);
+  const [hiddenForZoom, setHiddenForZoom] = useState(cardExpanded);
   const [lastCardExpanded, setLastCardExpanded] = useState(cardExpanded);
+  const messagesHidden = hiddenByEye || hiddenForZoom;
   const [messages, set] = useState<Message[]>([]),
     [limits, restrict] = useState<Limit[]>([]),
     [selected, select] = useState<number | null>(null);
@@ -118,7 +120,7 @@ export function AssemblyChat({
   const [emojiOpen, setEmojiOpen] = useState(false);
   if (cardExpanded !== lastCardExpanded) {
     setLastCardExpanded(cardExpanded);
-    setMessagesHidden(cardExpanded);
+    setHiddenForZoom(cardExpanded);
   }
   const close = useCallback((restoreFocus = true) => {
     setOpen(false);
@@ -278,7 +280,7 @@ export function AssemblyChat({
         if (p.error) warn(p.error);
         if (p.restored) {
           follow.current = true;
-          setMessagesHidden(false);
+          setHiddenForZoom(false);
           warn("");
           close();
         }
@@ -338,6 +340,11 @@ export function AssemblyChat({
       socket.current.send(JSON.stringify(data));
       select(null);
     }
+  }
+  function showMessages() {
+    follow.current = true;
+    setHiddenByEye(false);
+    setHiddenForZoom(false);
   }
   function toggleMessageActions(messageId: number) {
     if (!open) {
@@ -823,8 +830,8 @@ export function AssemblyChat({
                 aria-controls={logId}
                 aria-expanded={!messagesHidden}
                 onClick={() => {
-                  if (messagesHidden) follow.current = true;
-                  setMessagesHidden(!messagesHidden);
+                  if (messagesHidden) showMessages();
+                  else setHiddenByEye(true);
                 }}
               >
                 {messagesHidden ? (
@@ -842,8 +849,7 @@ export function AssemblyChat({
               aria-label="Отвори разговор"
               aria-expanded={false}
               onClick={() => {
-                follow.current = true;
-                setMessagesHidden(false);
+                showMessages();
                 setOpen(true);
               }}
             >
