@@ -87,18 +87,26 @@ export function rankDeputies(members: RankingMember[], totals: RatingTotal[]) {
       hasActivity: count > 0 || warnings > 0,
     };
   });
-  entries.sort((left, right) => {
-    const activityOrder = Number(right.hasActivity) - Number(left.hasActivity);
+  type Entry = (typeof entries)[number];
+  function compareRank(left: Entry, right: Entry) {
+    const leftAverage = left.count ? left.sum / left.count : -Infinity;
+    const rightAverage = right.count ? right.sum / right.count : -Infinity;
     return (
-      activityOrder ||
-      (left.hasActivity ? right.netPoints - left.netPoints : 0) ||
-      byName.compare(left.name, right.name)
+      Number(right.hasActivity) - Number(left.hasActivity) ||
+      right.netPoints - left.netPoints ||
+      rightAverage - leftAverage ||
+      left.warnings - right.warnings
     );
-  });
+  }
+  entries.sort(
+    (left, right) =>
+      compareRank(left, right) || byName.compare(left.name, right.name),
+  );
   let place = 0;
   return entries.map(({ hasActivity, ...entry }, index) => {
     if (!hasActivity) return { ...entry, place: null };
-    if (entries[index - 1]?.netPoints !== entry.netPoints) place = index + 1;
+    if (index === 0 || compareRank(entries[index - 1], entries[index]) !== 0)
+      place++;
     return { ...entry, place };
   });
 }
