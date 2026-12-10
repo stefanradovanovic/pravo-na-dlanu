@@ -404,6 +404,11 @@ async function checkBrowser(engine, touch = false) {
     await expect(
       page.getByRole("link", { name: "Табела", exact: true }),
     ).toHaveCount(0);
+    const typedNickname = touch ? "" : "Грађанин";
+    const savedNickname = typedNickname || "Гост";
+    await page.addInitScript((origin) => {
+      if (location.origin === origin) localStorage.setItem("chat-name", "Мина");
+    }, model);
     let previousMessageRequest;
     await page.route(main + "/api/assembly-deputy-message", (route) => {
       const headers = {
@@ -423,6 +428,7 @@ async function checkBrowser(engine, touch = false) {
           headers,
           json: { status: input.operation, remaining: 10, total: 0, resetsAt },
         });
+      assert.equal(input.nickname, typedNickname || null);
       if (!previousMessageRequest) {
         previousMessageRequest = input.requestId;
         return route.fulfill({ status: 503, headers, json: { status: "unavailable" } });
@@ -436,7 +442,12 @@ async function checkBrowser(engine, touch = false) {
           total: 1,
           resetsAt,
           contactedToday: true,
-          message: { id: input.requestId, text: input.message, sentAt: now },
+          message: {
+            id: input.requestId,
+            nickname: savedNickname,
+            text: input.message,
+            sentAt: now,
+          },
         },
       });
     });
@@ -484,7 +495,14 @@ async function checkBrowser(engine, touch = false) {
     const sendMessage = composer.getByRole("button", { name: "Пошаљи" });
     await expect(sendMessage).toHaveCSS("min-height", touch ? "44px" : "36px");
     await expect(sendMessage).toBeDisabled();
+    const nicknameInput = composer.getByRole("textbox", { name: "Надимак" });
+    await expect(nicknameInput).toHaveValue("Мина");
+    await expect(nicknameInput).toHaveAttribute("placeholder", "Гост");
     await messageText.fill("Пробна порука.");
+    await nicknameInput.fill("!");
+    await expect(nicknameInput).toHaveAttribute("aria-invalid", "true");
+    await expect(sendMessage).toBeDisabled();
+    await nicknameInput.fill(typedNickname);
     await sendMessage.click();
     await expect(composer.getByRole("alert")).toHaveText(
       "Порука није сачувана. Покушајте поново.",
@@ -495,9 +513,11 @@ async function checkBrowser(engine, touch = false) {
     await expect(openComposer).toBeFocused();
     await openComposer.click();
     await expect(messageText).toHaveValue("Пробна порука.");
+    await expect(nicknameInput).toHaveValue(typedNickname);
     await sendMessage.click();
     await expect(composer).toBeHidden();
     await expect(messageCard.getByRole("log")).toContainText("Пробна порука.");
+    await expect(messageCard.getByRole("log")).toContainText(savedNickname);
     await expect(openComposer).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(messageCard).toBeHidden();

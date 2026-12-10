@@ -10,10 +10,16 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogTrigger } from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AssemblyDialog } from "@/app/institucije/skupstina/assembly-dialog";
 import { votingNow } from "@/app/institucije/skupstina/use-voting-hours";
-import { readAssemblyChatNickname } from "@/lib/assembly-chat";
+import {
+  assemblyChatNicknameMaxLength,
+  assemblyChatNicknamePattern,
+  readAssemblyChatNickname,
+} from "@/lib/assembly-chat";
 import {
   deputyMessageDailyLimit,
   deputyMessageGuestNickname,
@@ -232,6 +238,10 @@ export function useDeputyMessageForm(
   active: boolean,
   acceptCounts: (counts: DeputyMessageCounts) => void,
 ) {
+  const [nickname, setNickname] = useState<string | null>(null);
+  const displayNickname = nickname?.trim().normalize("NFKC") ?? "";
+  const invalidNickname =
+    displayNickname !== "" && !assemblyChatNicknamePattern.test(displayNickname);
   const [message, setMessage] = useState("");
   const [history, setHistory] = useState<DeputyMessage[]>([]);
   const [feedback, setFeedback] = useState<DeputyMessageStatus | null>(
@@ -267,7 +277,7 @@ export function useDeputyMessageForm(
 
   async function submitMessage(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!message.trim() || sending) return;
+    if (!message.trim() || invalidNickname || sending) return;
     setSending(true);
     setFeedback(null);
     try {
@@ -277,7 +287,7 @@ export function useDeputyMessageForm(
         memberId,
         message: message.trim(),
         requestId: requestId.current,
-        nickname: readAssemblyChatNickname(),
+        nickname: displayNickname || null,
       });
       acceptCounts(result);
       const { status } = result;
@@ -298,6 +308,8 @@ export function useDeputyMessageForm(
   }
 
   return {
+    nickname: nickname ?? "",
+    invalidNickname,
     message,
     history,
     showSamples:
@@ -309,6 +321,15 @@ export function useDeputyMessageForm(
     feedback,
     submitMessage,
     clearFeedback: () => setFeedback(null),
+    prepareComposer() {
+      if (nickname === null) setNickname(readAssemblyChatNickname() ?? "");
+      setFeedback(null);
+    },
+    changeNickname(next: string) {
+      setNickname(next);
+      setFeedback(null);
+      requestId.current = null;
+    },
     changeMessage(next: string) {
       setMessage(next);
       setFeedback(null);
@@ -412,7 +433,7 @@ export function DeputyMessageThread({
         onOpenChange={(open) => {
           if (open) {
             setInitialLimit(remainingMessages === 0 ? "daily-limit" : null);
-            form.clearFeedback();
+            form.prepareComposer();
           }
           setComposing(open);
         }}
@@ -466,6 +487,25 @@ export function DeputyMessageThread({
                 if (await form.submitMessage(event)) setComposing(false);
               }}
             >
+              <Field invalid={form.invalidNickname}>
+                <FieldLabel>Надимак</FieldLabel>
+                <Input
+                  name="nickname"
+                  autoComplete="nickname"
+                  placeholder={deputyMessageGuestNickname}
+                  maxLength={assemblyChatNicknameMaxLength}
+                  readOnly={form.sending}
+                  value={form.nickname}
+                  onValueChange={form.changeNickname}
+                />
+                {form.invalidNickname && (
+                  <FieldDescription>
+                    Надимак има од 2 до {assemblyChatNicknameMaxLength} знака и
+                    почиње словом или бројем. Дозвољени су и размаци, цртице и
+                    доње црте.
+                  </FieldDescription>
+                )}
+              </Field>
               <Textarea
                 name="message"
                 aria-label="Текст поруке"
@@ -484,7 +524,7 @@ export function DeputyMessageThread({
               <Button
                 type="submit"
                 size="sm"
-                disabled={form.sending || !form.message.trim()}
+                disabled={form.sending || form.invalidNickname || !form.message.trim()}
               >
                 {form.sending ? "Слање…" : "Пошаљи"}
               </Button>
