@@ -52,7 +52,7 @@ async function serveFixtureSite(route, url) {
     headers["content-security-policy"] = "frame-ancestors 'self' " + model;
   if (url.origin === model)
     headers["content-security-policy"] =
-      "connect-src 'self' https://votes-fixture.invalid https://valuable-warbler-786.convex.site https://challenges.cloudflare.com wss://pravonadlanu.com wss://valuable-warbler-786.convex.cloud; frame-src " +
+      "connect-src 'self' https://pravonadlanu.com https://votes-fixture.invalid https://valuable-warbler-786.convex.site https://challenges.cloudflare.com wss://pravonadlanu.com wss://valuable-warbler-786.convex.cloud; frame-src " +
       main +
       " https://challenges.cloudflare.com";
   return route.fulfill({
@@ -168,6 +168,27 @@ async function expectNativePaint(page, state) {
   await page.evaluate(
     () => delete document.documentElement.dataset.nativeBallotPaint,
   );
+}
+
+async function checkDeputyActions(scene) {
+  const actions = scene.getByRole("group", { name: "Радње за посланика" });
+  const buttons = actions.getByRole("button");
+  await expect(buttons).toHaveText(["Бодуј", "", "Опомени"]);
+  const [vote, warning] = await Promise.all([
+    buttons.first().boundingBox(),
+    buttons.last().boundingBox(),
+  ]);
+  assert.equal(warning.y, vote.y);
+  assert(vote.x + vote.width < warning.x);
+  assert(Math.abs(warning.width - vote.width) < 1);
+  const message = buttons.nth(1);
+  await expect(message).toHaveAccessibleName("Напиши поруку посланику");
+  await expect(message).toBeEnabled();
+  const messageBounds = await message.boundingBox();
+  assert.equal(messageBounds.y, vote.y);
+  assert(vote.x + vote.width < messageBounds.x);
+  assert(messageBounds.x + messageBounds.width < warning.x);
+  return actions.boundingBox();
 }
 
 async function checkBrowser(engine, touch = false) {
@@ -383,6 +404,107 @@ async function checkBrowser(engine, touch = false) {
     await expect(
       page.getByRole("link", { name: "Табела", exact: true }),
     ).toHaveCount(0);
+    let previousMessageRequest;
+    await page.route(main + "/api/assembly-deputy-message", (route) => {
+      const headers = {
+        "Access-Control-Allow-Origin": model,
+        "Access-Control-Allow-Methods": "POST",
+        "Access-Control-Allow-Headers": "Content-Type",
+      };
+      const request = route.request();
+      if (request.method() === "OPTIONS")
+        return route.fulfill({ status: 204, headers });
+      const input = request.postDataJSON();
+      assert.equal(input.memberId, deputy.id);
+      assert.equal(input.credential, credential);
+      const resetsAt = now + 86_400_000;
+      if (input.operation)
+        return route.fulfill({
+          headers,
+          json: { status: input.operation, remaining: 10, total: 0, resetsAt },
+        });
+      if (!previousMessageRequest) {
+        previousMessageRequest = input.requestId;
+        return route.fulfill({ status: 503, headers, json: { status: "unavailable" } });
+      }
+      assert.equal(input.requestId, previousMessageRequest);
+      return route.fulfill({
+        headers,
+        json: {
+          status: "accepted",
+          remaining: 9,
+          total: 1,
+          resetsAt,
+          contactedToday: true,
+          message: { id: input.requestId, text: input.message, sentAt: now },
+        },
+      });
+    });
+    await page.route(model + "/api/assembly-time", (route) =>
+      route.fulfill({
+        json: {
+          now,
+          schedule: {
+            on: Date.UTC(2026, 11, 8, 23),
+            start: 480,
+            end: 1320,
+            paused: true,
+          },
+        },
+      }),
+    );
+    await page.goto(deputyModel, { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByText(/Гласање.*привремено паузирано/).first(),
+    ).toBeAttached();
+    const closedActions = page.getByRole("group", { name: "Радње за посланика" });
+    const closedButtons = closedActions.getByRole("button");
+    await expect(closedButtons).toHaveCount(1);
+    await expect(closedButtons).toHaveAccessibleDescription("Укупно порука посланику: 0");
+    const messageLabel = closedButtons.locator(".assembly-deputy-message-label");
+    if (touch) await expect(messageLabel).toBeHidden();
+    else await expect(messageLabel).toBeVisible();
+    await expect(closedButtons).toHaveAccessibleName("Порука посланику");
+    await expect(closedButtons).toBeEnabled();
+    await expect(page.locator("[data-assembly-rating-dialog]")).toHaveCount(0);
+    const [message, portrait] = await Promise.all([
+      closedButtons.boundingBox(),
+      page.locator(".assembly-seat-portrait").boundingBox(),
+    ]);
+    assert(Math.abs(message.width - (portrait.width * 184) / 192) < 1);
+    await closedButtons.click();
+    const messageCard = page.getByRole("dialog", { name: deputy.name, exact: true });
+    const openComposer = messageCard.getByRole("button", { name: "Пошаљи поруку", exact: true });
+    await expect(messageCard.getByRole("textbox")).toHaveCount(0);
+    await openComposer.click();
+    const composer = page.getByRole("dialog", { name: "Пошаљи поруку", exact: true });
+    await expect(composer).toContainText(deputy.name);
+    const messageText = composer.getByRole("textbox", { name: "Текст поруке" });
+    await expect(messageText).toHaveAttribute("placeholder", "Текст поруке");
+    const sendMessage = composer.getByRole("button", { name: "Пошаљи" });
+    await expect(sendMessage).toHaveCSS("min-height", touch ? "44px" : "36px");
+    await expect(sendMessage).toBeDisabled();
+    await messageText.fill("Пробна порука.");
+    await sendMessage.click();
+    await expect(composer.getByRole("alert")).toHaveText(
+      "Порука није сачувана. Покушајте поново.",
+    );
+    await expect(messageText).toHaveValue("Пробна порука.");
+    await page.keyboard.press("Escape");
+    await expect(composer).toBeHidden();
+    await expect(openComposer).toBeFocused();
+    await openComposer.click();
+    await expect(messageText).toHaveValue("Пробна порука.");
+    await sendMessage.click();
+    await expect(composer).toBeHidden();
+    await expect(messageCard.getByRole("log")).toContainText("Пробна порука.");
+    await expect(openComposer).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(messageCard).toBeHidden();
+    await expect(closedButtons).toBeFocused();
+    await expect(closedButtons).toHaveAccessibleDescription("Укупно порука посланику: 1");
+    await page.close();
+
     const scene = await context.newPage();
     const nativePageRequests = [];
     scene.on("request", (request) => {
@@ -397,6 +519,25 @@ async function checkBrowser(engine, touch = false) {
     await expect(
       scene.getByRole("region", { name: "Топ 5 · Ова недеља" }),
     ).toContainText(deputy.name, { timeout: 45000 });
+    const compactActions = await checkDeputyActions(scene);
+    const card = await scene.locator(".assembly-seat-portrait").boundingBox();
+    if (touch) {
+      assert(compactActions.width > card.width * 184 / 192);
+    }
+    const flipCard = scene.getByRole("button", { name: `Окрени картицу: ${deputy.name}` });
+    await flipCard.press("Enter");
+    const cardBack = scene.getByRole("dialog", { name: deputy.name, exact: true });
+    await expect(cardBack).toBeVisible();
+    await expect(cardBack.getByRole("button", { name: "Пошаљи поруку", exact: true })).toBeVisible();
+    const enlarged = await cardBack.boundingBox();
+    const viewport = scene.viewportSize();
+    assert(enlarged.width > card.width);
+    assert(Math.abs(enlarged.x + enlarged.width / 2 - viewport.width / 2) < 1);
+    assert(Math.abs(enlarged.y + enlarged.height / 2 - viewport.height / 2) < 1);
+    await scene.keyboard.press("Escape");
+    await expect(cardBack).toBeHidden();
+    await expect(flipCard).toBeFocused();
+    await checkDeputyActions(scene);
     await captureNativePaint(scene, "Бодуј");
     const openRating = scene.getByRole("button", {
       name: "Бодуј",

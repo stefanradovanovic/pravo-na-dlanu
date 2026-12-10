@@ -3,6 +3,7 @@ import {
   assemblyChatHistoryLimit,
   assemblyChatMessageMaxLength,
   assemblyChatNicknameMaxLength,
+  assemblyChatNicknamePattern,
   assemblyChatRestoreMaxLength,
   assemblyChatTimeoutMinutes,
 } from "../src/lib/assembly-chat.ts";
@@ -10,10 +11,6 @@ const sendInterval = 60_000;
 const path = "/api/assembly-chat";
 const moderatorCookie = "pnd_chat_moderator";
 const banDuration = 24 * 60 * 60_000;
-const customNickname = new RegExp(
-  String.raw`^[\p{L}\d][\p{L}\d _-]{1,${assemblyChatNicknameMaxLength - 1}}$`,
-  "u",
-);
 const numberedGuestName = /^(?:гост|gost)[ _-]*\d+$/iu;
 const restoredLine = /^((?:[01]\d|2[0-3]):[0-5]\d)\s+(.+)$/u;
 const cookie = (r, key) =>
@@ -412,7 +409,7 @@ export class AssemblyChat extends DurableObject {
       if (
         !admin &&
         customName &&
-        (!customNickname.test(customName) ||
+        (!assemblyChatNicknamePattern.test(customName) ||
           numberedGuestName.test(customName) ||
           /admin|mode[pr]ato[pr]/.test(key(customName)))
       )

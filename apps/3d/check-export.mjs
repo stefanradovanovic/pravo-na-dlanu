@@ -12,6 +12,10 @@ assert.match(
   headers,
   /connect-src[^;\r\n]*\bwss:\/\/pravonadlanu\.com(?:\s|;)/,
 );
+assert.match(
+  headers,
+  /connect-src[^;\r\n]*\bhttps:\/\/pravonadlanu\.com(?:\s|;)/,
+);
 const entries = await readdir(output);
 for (const name of [
   "index.html",

@@ -528,6 +528,7 @@
   }
 }
 .assembly-seat-deputy {
+  --seat-artwork-width: calc(100% * 192 / 184);
   position: relative;
   isolation: isolate;
   justify-self: center;
@@ -551,7 +552,7 @@
   isolation: isolate;
   padding-block-end: var(--space-1);
   /* Match the buttons to the painted shield inside the transparent canvas. */
-  inline-size: calc(100% * 192 / 184);
+  inline-size: var(--seat-artwork-width);
 }
 .assembly-seat-glow,
 .assembly-seat-portrait {
@@ -626,59 +627,31 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: auto auto;
   gap: var(--space-1);
+  inline-size: calc(var(--seat-artwork-width) * 184 / 192);
+  min-inline-size: max-content;
+  inset-inline-start: 50%;
+  translate: -50%;
+}
+.assembly-card-actions[data-voting-open] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.assembly-card-actions[data-voting-open]:has(> .assembly-deputy-message) {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.assembly-card-actions:not([data-voting-open]) > .assembly-deputy-message {
+  inline-size: 100%;
 }
 .assembly-seat-deputy .assembly-card-actions > .ui-button {
-  min-inline-size: 0;
   padding-inline: var(--space-2);
-  text-align: center;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.assembly-seat-deputy .assembly-card-actions > .ui-button:only-of-type {
-  grid-column: 1 / -1;
-}
-@media (max-width: 35rem), (max-height: 30rem) and (pointer: coarse) {
-  .assembly-seat-deputy {
-    --seat-artwork-zoom-scale: 0.72;
-  }
-  .assembly-seat-deputy .assembly-card-actions {
-    row-gap: var(--space-2);
-  }
-  .assembly-seat-deputy:has(.assembly-seat-size-toggle[aria-expanded="false"])
-    .assembly-card-actions {
-    grid-template-columns: minmax(0, 1fr);
-    inline-size: calc(var(--seat-artwork-compact-limit) * 184 / 192);
-    margin-inline: auto;
-  }
-  .assembly-seat-deputy:has(.assembly-seat-size-toggle[aria-expanded="true"])
-    .assembly-card-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    /* Align the row with the painted shield inside the canvas. */
-    inline-size: calc(var(--seat-artwork-zoom-width) * 184 / 192);
-    inset-inline-start: 50%;
-    translate: -50%;
-  }
-  .assembly-seat-deputy .assembly-card-actions > .ui-button {
-    position: relative;
-    min-block-size: calc(var(--control-height) - var(--space-2));
-    padding-inline: 0;
-    font-size: var(--text-caption);
-  }
-  .assembly-seat-deputy .assembly-card-actions > .ui-button::before {
-    /* Keep the compact button's touch area 44px high. */
-    content: "";
-    position: absolute;
-    inset-block: calc(-1 * var(--space-1) - 1px);
-    inset-inline: 0;
-  }
+  font-size: var(--text-caption);
 }
 @media (max-width: 35rem), (max-height: 30rem) {
   .assembly-seat-view {
-    --seat-artwork-compact-limit: min(42vw, 18dvh, 9rem);
+    --seat-artwork-compact-limit: min(44vw, 19dvh, 9.5rem);
   }
   .assembly-seat-deputy {
+    --seat-artwork-width: min(var(--seat-artwork-compact-limit), calc(100% * 192 / 184));
     /* Fit the whole shield between the navigation and the footer actions. */
     --seat-artwork-zoom-width: calc(
       var(--seat-artwork-zoom-scale, 1) * min(
@@ -688,12 +661,12 @@
       )
     );
   }
-  .assembly-seat-artwork {
-    max-inline-size: var(--seat-artwork-compact-limit);
+  .assembly-seat-deputy:has(.assembly-seat-size-toggle[aria-expanded="true"]) {
+    --seat-artwork-width: var(--seat-artwork-zoom-width);
   }
-  .assembly-seat-artwork:has(> [aria-expanded="true"]) {
-    inline-size: var(--seat-artwork-zoom-width);
-    max-inline-size: none;
+  .assembly-seat-deputy .assembly-card-actions > .ui-button {
+    padding-inline: var(--space-1);
+    font-size: calc(var(--text-caption) - 1.5px);
   }
   .assembly-seat-size-toggle {
     display: flex;
@@ -708,12 +681,29 @@
     cursor: zoom-out;
   }
 }
+@media (max-width: 35rem), (max-height: 30rem) and (pointer: coarse) {
+  .assembly-seat-view {
+    --seat-artwork-compact-limit: min(46vw, 20dvh, 10rem);
+  }
+  .assembly-seat-deputy {
+    --seat-artwork-zoom-scale: 0.72;
+  }
+  .assembly-seat-deputy:has(.assembly-seat-size-toggle[aria-expanded="false"], .assembly-deputy-card-trigger)
+    .assembly-card-actions[data-voting-open] {
+    inline-size: min(
+      max(12rem, calc(var(--seat-artwork-width) * 184 / 192 + 2 * var(--space-8))),
+      calc(100vw - var(--seat-inset-left) - var(--seat-inset-right))
+    );
+  }
+}
+@media (max-width: 35rem) and (orientation: portrait) {
+  .assembly-seat-view {
+    --seat-artwork-compact-limit: clamp(8.5rem, min(46vw, 20dvh), 10rem);
+  }
+}
 @media (max-height: 30rem) {
   .assembly-seat-deputy {
     inline-size: clamp(6.25rem, 29dvh, 8rem);
-  }
-  .assembly-seat-deputy .assembly-card-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (orientation: landscape) and (min-width: 30rem) and (max-height: 30rem) {
@@ -729,6 +719,14 @@
           * 192 / 270
       )
     );
+  }
+  .assembly-seat-deputy:has(.assembly-seat-size-toggle[aria-expanded="true"]) {
+    justify-self: start;
+  }
+  .assembly-seat-deputy:has(.assembly-seat-size-toggle[aria-expanded="true"])
+    .assembly-card-actions {
+    inset-inline-start: calc(var(--seat-artwork-width) * 4 / 192);
+    translate: none;
   }
   .assembly-seat-artwork:has(> [aria-expanded="true"]) {
     position: fixed;

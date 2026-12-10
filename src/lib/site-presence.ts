@@ -7,6 +7,7 @@ type AssemblyMessage = {
   schedule?: Schedule;
   notice?: string;
   welcomeNotice?: AssemblyWelcomeNotice | null;
+  deputyMessagesEnabled?: boolean;
   pending?: boolean;
   sitePresence?: boolean;
 };

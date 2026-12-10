@@ -17,14 +17,6 @@
   block-size: min(44rem, calc(100dvh - 2 * var(--space-3)));
 }
 
-.assembly-seat-ranking-header {
-  display: flex;
-  flex-shrink: 0;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
 @media (max-width: 48rem), (max-height: 30rem) and (pointer: coarse) {
   .ui-dialog.assembly-seat-ranking {
     --standings-gutter: clamp(var(--space-1), 5dvw - 0.75rem, var(--space-2));
