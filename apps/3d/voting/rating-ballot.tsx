@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Toolbar, ToolbarButton } from "@/components/ui/toolbar";
 import { Flag, Vote } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   AssemblyRatingMessage,
   AssemblyRatingRecorded,
@@ -136,6 +136,10 @@ function CooldownMessage({
 // Keep only the latest dialog read, in memory. Every submission is checked by Convex.
 // The allowance belongs to the voter and round. Cooldowns belong to a deputy.
 let lastAllowance: { key: string; value: Allowance } | undefined;
+function cacheAllowance(key: string, value: Allowance) {
+  lastAllowance = { key, value };
+}
+
 function allowanceKey(
   endpoint: URL,
   term: number,
@@ -182,10 +186,10 @@ function dialogRead(
     (value) => {
       if (value.status === "ok") {
         if (lastRead === entry)
-          lastAllowance = {
-            key: allowanceKey(endpoint, term, limitsKey, credential),
-            value: value.allowance,
-          };
+          cacheAllowance(
+            allowanceKey(endpoint, term, limitsKey, credential),
+            value.allowance,
+          );
         entry.until = Math.min(entry.until, value.allowance.resetsAt);
       } else entry.until = 0;
     },
@@ -245,23 +249,38 @@ export function RatingChoices({
   const activeRequest = useRef<AbortController | null>(null);
   const activeAttempt = useRef<AssemblyRatingMessage | null>(null);
 
-  useEffect(() => {
+  const readBallot = useCallback(() => {
+    const read = (credential: string | null) =>
+      dialogRead(endpoint, term, memberId, credential, cooldownFor, limitsKey);
+    return credentialStore
+      ? credentialStore.get().then(read)
+      : read(initialCredential);
+  }, [
+    cooldownFor,
+    endpoint,
+    initialCredential,
+    memberId,
+    term,
+    limitsKey,
+    credentialStore,
+  ]);
+
+  const [previousRead, setPreviousRead] = useState({ readBallot, active });
+  if (previousRead.readBallot !== readBallot || previousRead.active !== active) {
+    setPreviousRead({ readBallot, active });
     setReadFailed(false);
     if (!active) {
       setAllowance(null);
       setCooldown(null);
       setCurrent(null);
     }
+  }
+
+  useEffect(() => {
     // Warm the vote read when the card opens. Opening the dialog joins it.
     if (!active && warning) return;
     const controller = new AbortController();
-    const read = (credential: string | null) =>
-      dialogRead(endpoint, term, memberId, credential, cooldownFor, limitsKey);
-    void (
-      credentialStore
-        ? credentialStore.get().then(read)
-        : read(initialCredential)
-    )
+    void readBallot()
       .then((response) => {
         if (controller.signal.aborted) return;
         if (response.status !== "ok") setReadFailed(true);
@@ -277,17 +296,7 @@ export function RatingChoices({
         if (!controller.signal.aborted) setReadFailed(true);
       });
     return () => controller.abort();
-  }, [
-    cooldownFor,
-    endpoint,
-    initialCredential,
-    memberId,
-    term,
-    limitsKey,
-    credentialStore,
-    active,
-    warning,
-  ]);
+  }, [active, cooldownFor, readBallot, warning]);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
@@ -314,10 +323,10 @@ export function RatingChoices({
     if (request.signal.aborted) return;
     clearDialogRead();
     if (response && "allowance" in response && response.allowance)
-      lastAllowance = {
-        key: allowanceKey(endpoint, term, limitsKey, credential),
-        value: response.allowance,
-      };
+      cacheAllowance(
+        allowanceKey(endpoint, term, limitsKey, credential),
+        response.allowance,
+      );
     if (response?.status === "ok") {
       const at = response.recordedAt ?? Math.round(votingNow());
       const until = warning

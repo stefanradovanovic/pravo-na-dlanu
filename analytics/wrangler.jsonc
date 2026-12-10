@@ -21,6 +21,10 @@
       "zone_name": "pravonadlanu.com",
     },
     {
+      "pattern": "pravonadlanu.com/api/assembly-deputy-message",
+      "zone_name": "pravonadlanu.com",
+    },
+    {
       "pattern": "pravonadlanu.com/api/assembly-time*",
       "zone_name": "pravonadlanu.com",
     },

@@ -5,6 +5,7 @@ import {
   ChartNoAxesColumnIncreasing,
   Clock,
   Gauge,
+  Mail,
   Megaphone,
   MessageCircle,
   Scale,
@@ -23,6 +24,7 @@ import { votingDay } from "../src/lib/assembly-voting-week";
 import { period, statusAt } from "../src/lib/live-voting";
 import { ChatControls, Controls } from "./controls.jsx";
 import { HallPollControls } from "./hall-polls.jsx";
+import { DeputyInbox } from "./deputy-inbox.jsx";
 
 const number = new Intl.NumberFormat("sr-Cyrl-RS");
 const analyticsUrl =
@@ -38,6 +40,7 @@ const sections = [
   { id: "limits", label: "Лимити по кориснику", icon: Users },
   { id: "message", label: "Обавештење", icon: Megaphone },
   { id: "chat", label: "Разговор", icon: MessageCircle },
+  { id: "deputy-messages", label: "Поруке посланицима", icon: Mail },
 ];
 
 const rooms = [
@@ -160,10 +163,11 @@ function Overview({ settings, viewers, viewerStatus }) {
   );
 }
 
-function useSiteViewers() {
+function useSiteViewers(enabled) {
   const [viewers, setViewers] = useState(null);
   const [viewerStatus, setViewerStatus] = useState("Повезивање…");
   useEffect(() => {
+    if (!enabled) return;
     let socket;
     let retry;
     function connect() {
@@ -215,20 +219,21 @@ function useSiteViewers() {
       window.removeEventListener("pagehide", disconnect);
       window.removeEventListener("pageshow", syncVisibility);
     };
-  }, []);
+  }, [enabled]);
   return { viewers, viewerStatus };
 }
 
 function Dashboard() {
   const [settings, setSettings] = useState(window.dashboardSettings);
   const [stale, setStale] = useState(false);
-  const viewers = useSiteViewers();
   const ready = Boolean(settings);
   const [hash, setHash] = useState(() => location.hash.slice(1));
   const section = [...sections, ...rooms].some((item) => item.id === hash)
     ? hash
     : "hours";
   const room = rooms.find((item) => item.id === section) ?? rooms[0];
+  const isInbox = section === "deputy-messages";
+  const viewers = useSiteViewers(!isInbox);
 
   useEffect(() => {
     let busy = false;
@@ -265,13 +270,13 @@ function Dashboard() {
     window.addEventListener("dashboard-settings", syncSettings);
     document.addEventListener("visibilitychange", refresh);
     refresh();
-    const timer = setInterval(refresh, 15000);
+    const timer = isInbox ? undefined : setInterval(refresh, 15000);
     return () => {
       clearInterval(timer);
       window.removeEventListener("dashboard-settings", syncSettings);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, []);
+  }, [isInbox]);
 
   useEffect(() => {
     const change = () => setHash(location.hash.slice(1));
@@ -331,6 +336,11 @@ function Dashboard() {
             key={room.id}
             room={room.id === "office-polls" ? "office" : "hall"}
           />
+        ) : isInbox ? (
+          <>
+            <DeputyInbox />
+            {ready && <Controls settings={settings} section={section} />}
+          </>
         ) : section === "chat" ? (
           <ChatControls />
         ) : ready ? (
@@ -338,7 +348,7 @@ function Dashboard() {
         ) : (
           !stale && <p role="status">Учитавање подешавања…</p>
         )}
-        {room.id === "hours" && <Overview settings={settings} {...viewers} />}
+        {room.id === "hours" && !isInbox && <Overview settings={settings} {...viewers} />}
       </main>
     </div>
   );

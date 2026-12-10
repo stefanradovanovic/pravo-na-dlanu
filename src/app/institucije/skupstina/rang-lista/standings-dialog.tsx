@@ -1,48 +1,20 @@
 "use client";
 
-import { X } from "lucide-react";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { AssemblyDialog } from "../assembly-dialog";
 
 export function StandingsDialog({
-  title,
   className,
-  children,
   ...props
-}: Omit<ComponentProps<typeof DialogContent>, "title" | "showCloseButton"> & {
-  title: string;
-}) {
+}: ComponentProps<typeof AssemblyDialog>) {
   return (
-    <DialogContent
+    <AssemblyDialog
       {...props}
       className={cn(
         "assembly-standings-dialog assembly-seat-ranking",
         className,
       )}
-      showCloseButton={false}
-    >
-      <div className="assembly-seat-ranking-header">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogClose
-          render={
-            <Button
-              className="assembly-panel-action"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Затвори"
-            />
-          }
-        >
-          <X aria-hidden="true" />
-        </DialogClose>
-      </div>
-      {children}
-    </DialogContent>
+    />
   );
 }

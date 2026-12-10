@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { buttonVariants } from "./button";
 
 const Dialog = Primitive.Dialog;
+const createDialogController = Primitive.createDialogController;
 const DialogTrigger = Primitive.DialogTrigger;
 const DialogClose = Primitive.DialogClose;
 function DialogContent({
@@ -85,6 +86,7 @@ function DialogDescription({
   );
 }
 export {
+  createDialogController,
   Dialog,
   DialogTrigger,
   DialogClose,

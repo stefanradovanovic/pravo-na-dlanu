@@ -15,6 +15,13 @@ import components from "../src/app/components.css";
 import dashboardStyles from "./dashboard.css";
 import controls from "./controls.generated.mjs";
 import { voterIdentityResponse } from "./assembly-voter.mjs";
+import { deputyMessagePath } from "../src/lib/deputy-messages.ts";
+import {
+  deputyInboxQuery,
+  deputyMessageRoute,
+  listDeputyInbox,
+  recordDeputyMessage,
+} from "./deputy-messages.mjs";
 import {
   defaultSchedule,
   extendedRefreshMinutes,
@@ -60,6 +67,7 @@ async function allowed(request, env) {
 export async function route(request, env, authorize = allowed) {
   const { pathname, origin, protocol, searchParams } = new URL(request.url);
   if (pathname === "/api/assembly-voter") return voterIdentityResponse(request);
+  if (pathname === deputyMessagePath) return deputyMessageRoute(request, env);
   if (pathname === "/api/assembly-chat" || pathname === base + "/chat/status")
     return chatRoute(request, env, authorize);
   const deny = () =>
@@ -189,15 +197,31 @@ export async function route(request, env, authorize = allowed) {
     return env.ROOM.getByName("site").fetch(new Request(request, { headers }));
   }
   if (
-    ![base, base + "/", base + "/data", base + "/controls.js"].includes(
-      pathname,
-    )
+    ![
+      base,
+      base + "/",
+      base + "/data",
+      base + "/controls.js",
+      base + "/deputy-messages",
+    ].includes(pathname)
   )
     return deny();
   const expiresAt = await authorize(request, env);
   if (!expiresAt) return deny();
   if (pathname === base + "/data")
     return env.ROOM.getByName("site").fetch(request);
+  if (pathname === base + "/deputy-messages") {
+    const headers = { "Cache-Control": "private, no-store" };
+    if (request.method !== "GET")
+      return new Response(null, {
+        status: 405,
+        headers: { ...headers, Allow: "GET" },
+      });
+    const query = deputyInboxQuery(searchParams);
+    if (!query) return new Response(null, { status: 400, headers });
+    const inbox = await env.ROOM.getByName("site").listDeputyInbox(query);
+    return Response.json(inbox, { headers });
+  }
   if (pathname === base + "/controls.js")
     return new Response(controls, {
       headers: {
@@ -240,6 +264,19 @@ const worker = {
 };
 
 export class Presence extends DurableObject {
+  listDeputyInbox(query) {
+    return listDeputyInbox(this.ctx.storage, query, this.env.LOCAL_PREVIEW === "1");
+  }
+
+  recordDeputyMessage(submission) {
+    return recordDeputyMessage(
+      this.ctx.storage,
+      Date.now(),
+      submission,
+      this.env.LOCAL_PREVIEW === "1",
+    );
+  }
+
   confirmPublication(publishedAt) {
     if (publishedAt <= (this.ctx.storage.kv.get("publishedAt") ?? 0)) return;
     this.ctx.storage.kv.put("publishedAt", publishedAt);
@@ -373,6 +410,8 @@ export class Presence extends DurableObject {
       queue: this.ctx.storage.kv.get("queue") ?? [],
       notice: saved?.notice ?? "",
       welcomeNotice: this.ctx.storage.kv.get("welcomeNotice") ?? null,
+      deputyMessagesEnabled:
+        this.ctx.storage.kv.get("deputyMessagesEnabled") !== false,
       limits: ratingLimitsAt(now, saved?.limits),
       publishedAt: this.ctx.storage.kv.get("publishedAt") ?? null,
       revision: saved?.revision ?? 0,
@@ -386,12 +425,19 @@ export class Presence extends DurableObject {
     };
   }
   publicState() {
-    const { notice, schedule, limits, publishedAt, welcomeNotice } =
-      this.settings();
+    const {
+      notice,
+      schedule,
+      limits,
+      publishedAt,
+      welcomeNotice,
+      deputyMessagesEnabled,
+    } = this.settings();
     const pending = this.ctx.storage.kv.get("pending");
     return {
       notice,
       welcomeNotice,
+      deputyMessagesEnabled,
       schedule: { ...schedule, limits, publishedAt },
       now: Date.now(),
       pending:
@@ -618,6 +664,25 @@ export class Presence extends DurableObject {
     }
     if (request.method === "POST") {
       const data = await request.json().catch(() => null);
+      if (data?.operation === "deputy-messages") {
+        if (
+          typeof data.enabled !== "boolean" ||
+          typeof data.previousEnabled !== "boolean"
+        )
+          return new Response(null, { status: 400 });
+        const kv = this.ctx.storage.kv;
+        const enabled = kv.get("deputyMessagesEnabled") !== false;
+        if (data.enabled !== enabled) {
+          if (data.previousEnabled !== enabled)
+            return new Response(null, { status: 409 });
+          kv.put("deputyMessagesEnabled", data.enabled);
+          this.broadcast();
+        }
+        return Response.json(
+          { ...this.settings(), now: Date.now() },
+          { headers: { "Cache-Control": "no-store" } },
+        );
+      }
       if (data?.operation === "welcome-notice") {
         if (data.previousNoticeId !== (settings.welcomeNotice?.id ?? null))
           return new Response(null, { status: 409 });

@@ -31,6 +31,7 @@ type State = ReturnType<typeof statusAt> & {
   schedule: LiveSchedule;
   notice: string;
   welcomeNotice: AssemblyWelcomeNotice | null;
+  deputyMessagesEnabled: boolean;
 };
 const listeners = new Set<() => void>();
 let schedule: LiveSchedule = defaultSchedule,
@@ -40,6 +41,7 @@ let schedule: LiveSchedule = defaultSchedule,
   last = 0;
 let current: State | null = null,
   welcomeNotice: AssemblyWelcomeNotice | null = null,
+  deputyMessagesEnabled: boolean | undefined,
   timer: number,
   loading = false;
 let localFull:
@@ -99,6 +101,7 @@ function update() {
     schedule,
     notice,
     welcomeNotice,
+    deputyMessagesEnabled: deputyMessagesEnabled ?? false,
     checking: pending || unavailable,
   };
   if (pending || unavailable) {
@@ -128,6 +131,7 @@ function accept(
     schedule?: LiveSchedule;
     notice?: string;
     welcomeNotice?: AssemblyWelcomeNotice | null;
+    deputyMessagesEnabled?: boolean;
     pending?: boolean;
   },
   received: number,
@@ -146,6 +150,8 @@ function accept(
     schedule = data.schedule;
     notice = data.notice ?? "";
     welcomeNotice = data.welcomeNotice ?? null;
+    deputyMessagesEnabled =
+      data.deputyMessagesEnabled ?? deputyMessagesEnabled ?? true;
     pending = !!data.pending;
   } else if (productionClock()) return;
   last = data.now;

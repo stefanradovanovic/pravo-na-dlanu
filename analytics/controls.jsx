@@ -664,6 +664,7 @@ export function Controls({ settings, section }) {
           received: Date.now(),
           notice: saved.notice,
           welcomeNotice: saved.welcomeNotice,
+          deputyMessagesEnabled: saved.deputyMessagesEnabled,
           schedule: {
             ...saved.schedule,
             limits: saved.limits,
@@ -689,6 +690,39 @@ export function Controls({ settings, section }) {
     } finally {
       setBusy(false);
     }
+  }
+  if (section === "deputy-messages") {
+    const enabled = settings.deputyMessagesEnabled !== false;
+    return (
+      <div className="dashboard-controls">
+        <ControlCard
+          id="deputy-message-settings"
+          title="Пријем порука"
+          feedback={feedback("deputy-messages")}
+        >
+          <p className="dashboard-inset">
+            {enabled
+              ? "Поруке посланицима су омогућене."
+              : "Поруке посланицима су онемогућене."}
+          </p>
+          <div className="line dashboard-actions">
+            <Button
+              variant={enabled ? "outline" : "default"}
+              disabled={saving}
+              onClick={() =>
+                save("deputy-messages", {
+                  operation: "deputy-messages",
+                  enabled: !enabled,
+                  previousEnabled: enabled,
+                })
+              }
+            >
+              {enabled ? "Онемогући поруке" : "Омогући поруке"}
+            </Button>
+          </div>
+        </ControlCard>
+      </div>
+    );
   }
   return (
     <div className="dashboard-controls" data-section={section}>

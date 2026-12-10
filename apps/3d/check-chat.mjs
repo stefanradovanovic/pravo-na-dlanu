@@ -235,13 +235,15 @@ try {
   const mobileEye = guest.getByRole("button", {
     name: /^(Прикажи|Сакриј) поруке$/,
   });
-  const zoomIn = guest.getByRole("button", { name: /Увећај картицу/ });
-  const zoomOut = guest.getByRole("button", { name: /Смањи картицу/ });
+  const flipCard = guest.getByRole("button", { name: /Окрени картицу/ });
+  const cardBack = guest.locator(".assembly-deputy-card-dialog");
   await closeChat(guest);
   assert.equal(await mobileEye.count(), 0);
   await mobilePost.waitFor({ state: "hidden" });
-  await zoomIn.click();
-  await zoomOut.click();
+  await flipCard.click();
+  await cardBack.waitFor();
+  await guest.keyboard.press("Escape");
+  await cardBack.waitFor({ state: "hidden" });
   assert.equal(await mobileEye.count(), 0);
 
   await closeChat(admin);

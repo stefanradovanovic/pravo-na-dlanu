@@ -2,6 +2,8 @@
 
 import { AssemblyChat } from "./chat";
 import { AssemblyWelcomeNotice } from "./assembly-welcome-notice";
+import { DeputyCardBack } from "./deputy-card-back";
+import { useDeputyMessageCounts } from "./deputy-message-form";
 import { ArrowLeft, Footprints, House, ListOrdered } from "lucide-react";
 import {
   useEffect,
@@ -12,6 +14,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
   type Ref,
 } from "react";
 import {
@@ -74,6 +77,7 @@ import { ProjectSupport } from "@/components/project-support";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent } from "@/components/ui/tooltip";
 import {
+  createDialogController,
   Dialog,
   DialogClose,
   DialogContent,
@@ -177,6 +181,7 @@ function SelectedCardArtwork({
   expanded,
   highlight,
   onToggle,
+  children,
 }: {
   ref: Ref<HTMLDivElement>;
   activityRef: Ref<HTMLDivElement>;
@@ -184,6 +189,7 @@ function SelectedCardArtwork({
   expanded: boolean;
   highlight: RatingKind | undefined;
   onToggle: (animate: boolean) => void;
+  children?: ReactNode;
 }) {
   return (
     <div
@@ -209,13 +215,15 @@ function SelectedCardArtwork({
         className="assembly-selected-rating-activity"
         aria-hidden="true"
       />
-      <Button
-        variant="ghost"
-        className="assembly-seat-size-toggle"
-        aria-label={`${expanded ? "Смањи" : "Увећај"} картицу: ${member.name}`}
-        aria-expanded={expanded}
-        onClick={(event) => onToggle(event.detail > 0)}
-      />
+      {children ?? (
+        <Button
+          variant="ghost"
+          className="assembly-seat-size-toggle"
+          aria-label={`${expanded ? "Смањи" : "Увећај"} картицу: ${member.name}`}
+          aria-expanded={expanded}
+          onClick={(event) => onToggle(event.detail > 0)}
+        />
+      )}
     </div>
   );
 }
@@ -314,6 +322,13 @@ export function SeatView({
   const countdownId = useId();
   const tickerNoticeId = useId();
   const voting = useVotingWindow();
+  const messagesEnabled = voting?.deputyMessagesEnabled === true;
+  const [deputyCardController] = useState(() => createDialogController<unknown, unknown>());
+  const { remaining, total, contactedToday, acceptCounts } = useDeputyMessageCounts(
+    messagesEnabled,
+    term,
+    deputy?.id,
+  );
   const welcomeNotice = voting?.welcomeNotice;
   const votingEndsAt =
     !assemblyVotingPaused && voting?.open ? voting.until : undefined;
@@ -801,7 +816,7 @@ export function SeatView({
           if (!expanded || !(target instanceof Element)) return;
           if (
             target.closest(
-              ".assembly-seat-size-toggle, [data-session-results], .room-chat",
+              ".assembly-seat-size-toggle, .assembly-card-actions, [data-session-results], .room-chat",
             )
           )
             return;
@@ -1470,11 +1485,25 @@ export function SeatView({
                 expanded={expanded}
                 highlight={recordedRatings.get(member.id)}
                 onToggle={toggleCardSize}
-              />
+              >
+                {deputy && (
+                  <DeputyCardBack
+                    deputy={deputy}
+                    term={term}
+                    controller={deputyCardController}
+                    messagesEnabled={messagesEnabled}
+                    remainingMessages={remaining}
+                    contactedToday={contactedToday}
+                    acceptCounts={acceptCounts}
+                  />
+                )}
+              </SelectedCardArtwork>
               {deputy && (
                 <NativeCardRatingActions
                   member={deputy}
                   term={term}
+                  messageController={messagesEnabled ? deputyCardController : undefined}
+                  totalMessages={total}
                   onDialogCoveredChange={(covered) => {
                     ratingDialogOpen.current = covered;
                     if (!covered) engine.current?.revealSelectedRating();

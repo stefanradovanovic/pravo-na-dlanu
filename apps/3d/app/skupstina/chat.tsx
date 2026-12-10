@@ -33,8 +33,10 @@ import {
   assemblyChatHistoryLimit,
   assemblyChatMessageMaxLength,
   assemblyChatNicknameMaxLength,
+  assemblyChatNicknameStorageKey,
   assemblyChatRestoreMaxLength,
   assemblyChatTimeoutMinutes,
+  readAssemblyChatNickname,
 } from "@/lib/assembly-chat";
 import "./chat.css";
 type Message = {
@@ -149,11 +151,7 @@ export function AssemblyChat({
     [count, people] = useState<number | null>(null),
     [error, warn] = useState(""),
     [retry, restart] = useState(0);
-  const [nickname, setNickname] = useState(() =>
-    typeof window === "undefined"
-      ? null
-      : localStorage.getItem("chat-name") || null,
-  );
+  const [nickname, setNickname] = useState(readAssemblyChatNickname);
   const [nicknameDraft, setNicknameDraft] = useState<string | null>(null),
     [restoreDraft, setRestoreDraft] = useState<string | null>(null),
     [guestName, setGuestName] = useState(""),
@@ -364,8 +362,13 @@ export function AssemblyChat({
         if (p.sent) {
           if (typeof p.customName === "string") {
             setNickname(p.customName || null);
-            if (p.customName) localStorage.setItem("chat-name", p.customName);
-            else localStorage.removeItem("chat-name");
+            try {
+              if (p.customName)
+                localStorage.setItem(assemblyChatNicknameStorageKey, p.customName);
+              else localStorage.removeItem(assemblyChatNicknameStorageKey);
+            } catch {
+              // The active nickname can still be kept in memory.
+            }
           }
           draft("");
           warn("");

@@ -161,6 +161,37 @@ body {
   gap: var(--space-2);
 }
 
+.dashboard-deputy-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: end;
+  gap: var(--space-2);
+  max-width: var(--measure-reading);
+}
+
+.dashboard-deputy-picker .ui-select-trigger {
+  width: 100%;
+}
+
+.dashboard-deputy-messages {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-deputy-messages time {
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+}
+
+.dashboard-deputy-messages li > p {
+  margin-block-start: var(--space-1);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .dashboard-actions {
   margin-block-start: auto;
   padding-block-start: var(--space-3);
