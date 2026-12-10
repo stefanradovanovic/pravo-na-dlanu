@@ -3,12 +3,138 @@ import { expect, test } from "@playwright/test";
 import {
   hallInitialTicker,
   hallVoteIntervalMs,
+  type HallPollAdminState,
 } from "../../convex/hallPollContract";
 
 const dashboardUrl = "http://127.0.0.1:8788/admin/analitika";
 const siteOrigin = "http://127.0.0.1:3000";
 const voteUrl = "http://127.0.0.1:3211/hall-vote";
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
+
+test("dashboard card edits update an open 3D room and preserve recorded votes", async ({
+  page,
+  request,
+  baseURL,
+}, testInfo) => {
+  test.skip(
+    !process.env.HALL_POLLS_INTEGRATION,
+    "Requires isolated Convex, dashboard and 3D previews",
+  );
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "Exercises 3D keyboard navigation",
+  );
+  test.setTimeout(90_000);
+  const endpoint = dashboardUrl + "/hall-polls";
+  const send = (data: object) =>
+    request.post(endpoint, {
+      data: { ...data, room: "office" },
+      headers: { Origin: new URL(dashboardUrl).origin },
+    });
+  const read = async (): Promise<HallPollAdminState> => {
+    const response = await request.get(`${endpoint}?room=office`);
+    expect(response.ok()).toBe(true);
+    return response.json();
+  };
+  const name = "Бранимир Несторовић";
+  const added = "Ивица Дачић";
+  const created = await send({
+    operation: "create",
+    question: "Проба уређивања картица",
+    ticker: "",
+    refreshMinutes: 15,
+    options: [
+      { label: name, presetId: "branimir-nestorovic" },
+      { label: "Други кандидат" },
+    ],
+  });
+  expect(created.ok(), await created.text()).toBe(true);
+  const {
+    polls: [poll],
+  }: HallPollAdminState = await created.json();
+  const activePoll = async () =>
+    (await read()).polls.find(({ id }) => id === poll.id)!;
+  const vote = (optionId: string) =>
+    request.post(voteUrl, {
+      headers: {
+        Origin: baseURL!,
+        "x-assembly-rating-fixture-network": randomUUID(),
+      },
+      data: {
+        operation: "cast",
+        room: "office",
+        pollId: poll.id,
+        optionId,
+        credential: randomUUID(),
+        challenge: "XXXX.DUMMY.TOKEN.XXXX",
+      },
+    });
+  const opened = await send({
+    operation: "open",
+    pollId: poll.id,
+    revision: poll.revision,
+  });
+  expect(opened.ok(), await opened.text()).toBe(true);
+  try {
+    const recorded = await vote(poll.options[0].id);
+    expect(recorded.ok(), await recorded.text()).toBe(true);
+    await page.goto(dashboardUrl + "#office-polls");
+    const cards = page.getByRole("region", { name: "Картице у просторији" });
+    const guest = await page.context().newPage();
+    await guest.goto("/skupstina?lcd=static#kabinet-predsednika");
+    const room = guest.getByRole("dialog", { name: "Кабинет председника" });
+    const list = room.getByRole("list", { name: "Кандидати у анкети" });
+    const canvas = room.locator('canvas[tabindex="0"]');
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    await canvas.press("PageDown");
+    await expect(room.getByText(`Изабрана картица: ${name}`)).toBeAttached();
+
+    await cards.getByRole("button", { name: `Уклони картицу ${name}` }).click();
+    await expect(
+      cards.getByRole("button", { name: `Врати картицу ${name}` }),
+    ).toBeVisible();
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(room.getByText(`Изабрана картица: ${name}`)).toHaveCount(0);
+    expect(await (await vote(poll.options[0].id)).json()).toMatchObject({
+      status: "invalid",
+    });
+
+    await cards.getByRole("combobox", { name: "Картица за додавање" }).click();
+    await page.getByRole("option", { name: added, exact: true }).click();
+    await cards.getByRole("button", { name: "Додај картицу" }).click();
+    await expect(list.getByText(added, { exact: false })).toBeAttached();
+    await canvas.press("PageDown");
+    await expect(
+      room.getByText("Изабрана картица: Други кандидат"),
+    ).toBeAttached();
+    await canvas.press("PageDown");
+    await expect(room.getByText(`Изабрана картица: ${added}`)).toBeAttached();
+    const addedOption = (await activePoll()).options.find(
+      ({ label }) => label === added,
+    )!;
+    expect((await vote(addedOption.id)).ok()).toBe(true);
+
+    await page.reload();
+    await expect(
+      cards.getByRole("button", { name: `Врати картицу ${name}` }),
+    ).toBeVisible();
+    await cards.getByRole("button", { name: `Врати картицу ${name}` }).click();
+    await page.getByRole("button", { name: "Објави пресек сада" }).click();
+    for (const candidate of [name, added]) {
+      await expect(
+        list.getByRole("listitem").filter({ hasText: candidate }),
+      ).toContainText("Гласова: 1");
+    }
+  } finally {
+    const active = await activePoll();
+    if (active.status === "open")
+      await send({
+        operation: "finish",
+        pollId: active.id,
+        revision: active.revision,
+      });
+  }
+});
 
 test("the office dashboard publishes new and reused cards and keeps voting separate from the hall", async ({
   page,

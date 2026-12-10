@@ -11,6 +11,10 @@ const optionInput = {
   deputyId: v.optional(v.string()),
   presetId: v.optional(v.string()),
 };
+const newOption = v.object({
+  ...optionInput,
+  portraitJpeg: v.optional(v.string()),
+});
 export const pollRoom = v.optional(
   v.union(v.literal("hall"), v.literal("office")),
 );
@@ -18,6 +22,7 @@ const optionFields = {
   ...optionInput,
   id: v.string(),
   votes: v.number(),
+  hidden: v.optional(v.boolean()),
 };
 export const pollOption = v.object({
   ...optionFields,
@@ -65,10 +70,19 @@ export const adminCommand = v.union(
     ),
     question: v.string(),
     ticker: v.string(),
-    options: v.array(
-      v.object({ ...optionInput, portraitJpeg: v.optional(v.string()) }),
-    ),
+    options: v.array(newOption),
     refreshMinutes: v.number(),
+  }),
+  v.object({
+    ...adminTarget,
+    operation: v.literal("add-card"),
+    option: newOption,
+  }),
+  v.object({
+    ...adminTarget,
+    operation: v.literal("set-card-visibility"),
+    optionId: v.string(),
+    visible: v.boolean(),
   }),
   v.object({
     operation: v.union(

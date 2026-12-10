@@ -68,6 +68,7 @@ export type HallPollOption = Omit<HallPollOptionInput, "portraitJpeg"> & {
   id: string;
   votes: number;
   portraitUrl?: string;
+  hidden?: boolean;
 };
 
 export function isPollRoom(value: unknown): value is PollRoom {
@@ -107,9 +108,29 @@ export type HallPollCommand =
       refreshMinutes: number;
     }
   | {
-      operation: "open" | "pause" | "resume" | "reopen" | "finish" | "publish";
+      operation:
+        | "show-candidates"
+        | "open"
+        | "pause"
+        | "resume"
+        | "reopen"
+        | "finish"
+        | "publish";
       pollId: string;
       revision: number;
+    }
+  | {
+      operation: "add-card";
+      pollId: string;
+      revision: number;
+      option: HallPollOptionInput;
+    }
+  | {
+      operation: "set-card-visibility";
+      pollId: string;
+      revision: number;
+      optionId: string;
+      visible: boolean;
     }
   | {
       operation: "refresh-interval";
