@@ -806,6 +806,12 @@ export function SeatView({
         style={voteGlowStyle}
         data-theme="light"
         data-seat-view=""
+        data-release-refresh-blocked={
+          mainHallVoting.verifying ||
+          officeVoting.verifying ||
+          Boolean(mainHallVoting.pendingVote || officeVoting.pendingVote) ||
+          undefined
+        }
         data-room={
           inHall ? "central-hall" : inOffice ? "presidents-office" : "chamber"
         }

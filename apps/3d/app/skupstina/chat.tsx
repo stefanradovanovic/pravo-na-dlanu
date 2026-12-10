@@ -469,6 +469,7 @@ export function AssemblyChat({
   return (
     <section
       className="room-chat"
+      data-release-refresh-blocked={open || Boolean(body) || undefined}
       data-disabled={online && !enabled ? "" : undefined}
       ref={overlay}
       aria-label="Разговор"

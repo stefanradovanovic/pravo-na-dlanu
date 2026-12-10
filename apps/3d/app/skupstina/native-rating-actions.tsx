@@ -62,6 +62,7 @@ function NativeRatingDialog({
             size="sm"
             data-theme="light"
             aria-disabled={pending || undefined}
+            data-release-refresh-blocked={pending || undefined}
           />
         }
       >

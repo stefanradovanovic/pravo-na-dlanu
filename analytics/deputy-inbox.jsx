@@ -13,6 +13,8 @@ import {
 import { deputyMessageGuestNickname } from "../src/lib/deputy-messages";
 import { normalizePersonName } from "../src/lib/search";
 
+const allDeputies = { value: "all", label: "Сви посланици" };
+const deputyNames = new Map(members.map(({ id, name }) => [id, name]));
 const deputyOptions = members
   .map(({ id, name }) => ({
     value: id,
@@ -30,16 +32,19 @@ function SavedMessages({ memberId }) {
   const [request, setRequest] = useState({ before: null });
   const [page, setPage] = useState(null);
   const [status, setStatus] = useState("loading");
+  const showAllDeputies = memberId === allDeputies.value;
 
   useEffect(() => {
     const controller = new AbortController();
-    const params = new URLSearchParams({ deputy: memberId });
+    let retryTimer;
+    const params = new URLSearchParams();
+    if (!showAllDeputies) params.set("deputy", memberId);
     if (request.before) params.set("before", request.before);
 
     async function load() {
       try {
         const response = await fetch(
-          `/admin/analitika/deputy-messages?${params}`,
+          `/admin/analitika/deputy-messages${params.size ? "?" + params : ""}`,
           {
             signal: AbortSignal.any([
               controller.signal,
@@ -50,6 +55,10 @@ function SavedMessages({ memberId }) {
         if (!response.ok) throw Error();
         const result = await response.json();
         if (controller.signal.aborted) return;
+        if (result.indexing) {
+          retryTimer = window.setTimeout(load, 300);
+          return;
+        }
         setPage((current) => ({
           ...result,
           messages: request.before
@@ -63,8 +72,11 @@ function SavedMessages({ memberId }) {
     }
 
     void load();
-    return () => controller.abort();
-  }, [memberId, request]);
+    return () => {
+      controller.abort();
+      window.clearTimeout(retryTimer);
+    };
+  }, [memberId, request, showAllDeputies]);
 
   function loadPage(before = null) {
     setStatus("loading");
@@ -87,33 +99,43 @@ function SavedMessages({ memberId }) {
           <p role="alert">Поруке нису учитане. Покушајте поново.</p>
         )}
       </div>
-      {page?.indexing && (
-        <p role="status">
-          Припрема се приказ старијих порука. Освежите поруке за наставак.
-        </p>
-      )}
       {page?.messages.length > 0 ? (
         <ul
           className="dashboard-deputy-messages"
           role="list"
           aria-label="Сачуване поруке"
         >
-          {page.messages.map(({ id, nickname, text, sentAt }, index) => (
-            <li className="dashboard-inset" key={`${id}:${index}`}>
-              <header className="line">
-                <strong>{nickname ?? deputyMessageGuestNickname}</strong>
-                <time dateTime={new Date(sentAt).toISOString()}>
-                  {messageTime.format(sentAt)}
-                </time>
-              </header>
-              <p>{text}</p>
-            </li>
-          ))}
+          {page.messages.map(
+            ({ id, memberId: recipient, nickname, text, sentAt }, index) => (
+              <li className="dashboard-inset" key={`${id}:${index}`}>
+                <header className="line">
+                  {showAllDeputies ? (
+                    <>
+                      <strong>
+                        {deputyNames.get(recipient) ?? `Посланик ${recipient}`}
+                      </strong>
+                      <span>Од {nickname ?? deputyMessageGuestNickname}</span>
+                    </>
+                  ) : (
+                    <strong>{nickname ?? deputyMessageGuestNickname}</strong>
+                  )}
+                  <time dateTime={new Date(sentAt).toISOString()}>
+                    {messageTime.format(sentAt)}
+                  </time>
+                </header>
+                <p>{text}</p>
+              </li>
+            ),
+          )}
         </ul>
-      ) : page && !page.indexing ? (
-        <p role="status">Нема сачуваних порука за овог посланика.</p>
+      ) : page ? (
+        <p role="status">
+          {showAllDeputies
+            ? "Нема сачуваних порука."
+            : "Нема сачуваних порука за овог посланика."}
+        </p>
       ) : null}
-      {page?.next && !page.indexing && (
+      {page?.next && (
         <div className="line">
           <Button
             size="sm"
@@ -130,11 +152,12 @@ function SavedMessages({ memberId }) {
 
 export function DeputyInbox() {
   const [search, setSearch] = useState("");
-  const [memberId, setMemberId] = useState(null);
+  const [memberId, setMemberId] = useState(allDeputies.value);
   const tokens = normalizePersonName(search).split(" ").filter(Boolean);
   const results = deputyOptions.filter(({ search }) =>
     tokens.every((token) => search.includes(token)),
   );
+  const inboxOptions = [allDeputies, ...results];
 
   return (
     <div className="dashboard-controls">
@@ -151,14 +174,19 @@ export function DeputyInbox() {
           </Field>
           <Select
             value={memberId}
-            items={deputyOptions}
-            onValueChange={(id) => setMemberId(id)}
+            items={inboxOptions}
+            itemToLabel={(id) =>
+              id === allDeputies.value
+                ? allDeputies.label
+                : (deputyNames.get(id) ?? id)
+            }
+            onValueChange={(id) => setMemberId(id ?? allDeputies.value)}
           >
-            <SelectTrigger aria-label="Посланик" disabled={!results.length}>
-              <SelectValue placeholder="Изаберите посланика" />
+            <SelectTrigger aria-label="Посланик">
+              <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
-              {results.map(({ value, label }) => (
+              {inboxOptions.map(({ value, label }) => (
                 <SelectItem key={value} value={value}>
                   {label}
                 </SelectItem>
@@ -167,7 +195,7 @@ export function DeputyInbox() {
           </Select>
         </div>
         {!results.length && <p role="status">Нема пронађених посланика.</p>}
-        {memberId && <SavedMessages key={memberId} memberId={memberId} />}
+        <SavedMessages key={memberId} memberId={memberId} />
       </section>
     </div>
   );

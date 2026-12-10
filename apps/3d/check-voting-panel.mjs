@@ -27,6 +27,7 @@ const contentTypes = new Map([
   [".html", "text/html; charset=utf-8"],
   [".js", "text/javascript"],
   [".css", "text/css"],
+  [".json", "application/json"],
   [".woff2", "font/woff2"],
   [".webp", "image/webp"],
   [".png", "image/png"],
@@ -170,7 +171,18 @@ async function expectNativePaint(page, state) {
   );
 }
 
-async function checkDeputyActions(scene) {
+async function checkMobileActionAlignment(scene, buttons) {
+  const chat = scene.getByRole("button", { name: "Отвори разговор" });
+  await expect(chat).toBeVisible();
+  const chatBounds = await chat.boundingBox();
+  for (const button of await buttons.all()) {
+    const bounds = await button.boundingBox();
+    assert(Math.abs(bounds.y - chatBounds.y) < 1);
+    assert(Math.abs(bounds.height - chatBounds.height) < 1);
+  }
+}
+
+async function checkDeputyActions(scene, touch) {
   const actions = scene.getByRole("group", { name: "Радње за посланика" });
   const buttons = actions.getByRole("button");
   await expect(buttons).toHaveText(["Бодуј", "", "Опомени"]);
@@ -188,7 +200,83 @@ async function checkDeputyActions(scene) {
   assert.equal(messageBounds.y, vote.y);
   assert(vote.x + vote.width < messageBounds.x);
   assert(messageBounds.x + messageBounds.width < warning.x);
+  if (touch) await checkMobileActionAlignment(scene, buttons);
   return actions.boundingBox();
+}
+
+async function checkReleaseRefresh(browser) {
+  const { version: installed } = JSON.parse(
+    await readFile(new URL("./out/assembly-release.json", import.meta.url), "utf8"),
+  );
+  if (!installed) return;
+
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  let deployed = installed;
+  let checks = 0;
+  let navigations = 0;
+  try {
+    await page.clock.install({ time: now });
+    await context.routeWebSocket("**", () => {});
+    await context.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      return url.origin === model ? serveFixtureSite(route, url) : route.abort();
+    });
+    await page.route(model + "/api/assembly-time", (route) =>
+      route.fulfill({
+        json: { now, schedule: { on: 0, start: 480, end: 1320, paused: true } },
+      }),
+    );
+    await page.route(model + "/assembly-release.json", (route) => {
+      checks++;
+      return route.fulfill({ json: { version: deployed } });
+    });
+    await page.goto(deputyModel);
+    await expect.poll(() => checks).toBeGreaterThan(0);
+    const chat = page.getByRole("button", { name: "Отвори разговор" });
+    await chat.tap();
+    await expect(page.locator(".chat-panel[data-open]")).toBeVisible();
+    page.on("request", (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+        navigations++;
+    });
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const checksWhileHidden = checks;
+    deployed = installed + "/next";
+    await page.clock.fastForward(60_001);
+    assert.equal(checks, checksWhileHidden);
+    await page.evaluate(() => {
+      Reflect.deleteProperty(document, "hidden");
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect.poll(() => checks).toBeGreaterThan(checksWhileHidden);
+    await expect(page.locator(".chat-panel[data-open]")).toBeVisible();
+    assert.equal(navigations, 0);
+
+    await page.keyboard.press("Escape");
+    await expect(chat).toBeVisible();
+    await page.clock.fastForward(11_000);
+    const refreshed = page.waitForEvent("framenavigated", {
+      timeout: 10_000,
+      predicate: (frame) => frame === page.mainFrame(),
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    await refreshed;
+    await expect(chat).toBeVisible();
+    assert.equal(page.url(), deputyModel);
+    assert.equal(navigations, 1);
+    console.log("chromium touch: a resumed tab updated once the chat was closed.");
+  } finally {
+    await context.close();
+  }
 }
 
 async function checkBrowser(engine, touch = false) {
@@ -206,6 +294,8 @@ async function checkBrowser(engine, touch = false) {
   let finishRead;
   let requireVerification = false;
   try {
+    if (touch) await checkReleaseRefresh(browser);
+
     const context = await browser.newContext(
       touch
         ? {
@@ -404,11 +494,13 @@ async function checkBrowser(engine, touch = false) {
     await expect(
       page.getByRole("link", { name: "Табела", exact: true }),
     ).toHaveCount(0);
-    const typedNickname = touch ? "" : "Грађанин";
-    const savedNickname = typedNickname || "Гост";
-    await page.addInitScript((origin) => {
-      if (location.origin === origin) localStorage.setItem("chat-name", "Мина");
-    }, model);
+    const defaultNickname = touch ? "Гост" : "Мина";
+    const savedNickname = touch ? defaultNickname : "Грађанин";
+    if (!touch) {
+      await page.addInitScript((origin) => {
+        if (location.origin === origin) localStorage.setItem("chat-name", "Мина");
+      }, model);
+    }
     let previousMessageRequest;
     await page.route(main + "/api/assembly-deputy-message", (route) => {
       const headers = {
@@ -428,7 +520,7 @@ async function checkBrowser(engine, touch = false) {
           headers,
           json: { status: input.operation, remaining: 10, total: 0, resetsAt },
         });
-      assert.equal(input.nickname, typedNickname || null);
+      assert.equal(input.nickname, savedNickname);
       if (!previousMessageRequest) {
         previousMessageRequest = input.requestId;
         return route.fulfill({ status: 503, headers, json: { status: "unavailable" } });
@@ -477,6 +569,7 @@ async function checkBrowser(engine, touch = false) {
     else await expect(messageLabel).toBeVisible();
     await expect(closedButtons).toHaveAccessibleName("Порука посланику");
     await expect(closedButtons).toBeEnabled();
+    if (touch) await checkMobileActionAlignment(page, closedButtons);
     await expect(page.locator("[data-assembly-rating-dialog]")).toHaveCount(0);
     const [message, portrait] = await Promise.all([
       closedButtons.boundingBox(),
@@ -496,13 +589,15 @@ async function checkBrowser(engine, touch = false) {
     await expect(sendMessage).toHaveCSS("min-height", touch ? "44px" : "36px");
     await expect(sendMessage).toBeDisabled();
     const nicknameInput = composer.getByRole("textbox", { name: "Надимак" });
-    await expect(nicknameInput).toHaveValue("Мина");
+    await expect(nicknameInput).toHaveValue(defaultNickname);
     await expect(nicknameInput).toHaveAttribute("placeholder", "Гост");
     await messageText.fill("Пробна порука.");
-    await nicknameInput.fill("!");
-    await expect(nicknameInput).toHaveAttribute("aria-invalid", "true");
-    await expect(sendMessage).toBeDisabled();
-    await nicknameInput.fill(typedNickname);
+    if (!touch) {
+      await nicknameInput.fill("!");
+      await expect(nicknameInput).toHaveAttribute("aria-invalid", "true");
+      await expect(sendMessage).toBeDisabled();
+      await nicknameInput.fill(savedNickname);
+    }
     await sendMessage.click();
     await expect(composer.getByRole("alert")).toHaveText(
       "Порука није сачувана. Покушајте поново.",
@@ -511,9 +606,13 @@ async function checkBrowser(engine, touch = false) {
     await page.keyboard.press("Escape");
     await expect(composer).toBeHidden();
     await expect(openComposer).toBeFocused();
+    await expect(page.locator(".assembly-deputy-card-trigger")).toHaveAttribute(
+      "data-release-refresh-blocked",
+      "true",
+    );
     await openComposer.click();
     await expect(messageText).toHaveValue("Пробна порука.");
-    await expect(nicknameInput).toHaveValue(typedNickname);
+    await expect(nicknameInput).toHaveValue(savedNickname);
     await sendMessage.click();
     await expect(composer).toBeHidden();
     await expect(messageCard.getByRole("log")).toContainText("Пробна порука.");
@@ -539,7 +638,7 @@ async function checkBrowser(engine, touch = false) {
     await expect(
       scene.getByRole("region", { name: "Топ 5 · Ова недеља" }),
     ).toContainText(deputy.name, { timeout: 45000 });
-    const compactActions = await checkDeputyActions(scene);
+    const compactActions = await checkDeputyActions(scene, touch);
     const card = await scene.locator(".assembly-seat-portrait").boundingBox();
     if (touch) {
       assert(compactActions.width > card.width * 184 / 192);
@@ -557,7 +656,7 @@ async function checkBrowser(engine, touch = false) {
     await scene.keyboard.press("Escape");
     await expect(cardBack).toBeHidden();
     await expect(flipCard).toBeFocused();
-    await checkDeputyActions(scene);
+    await checkDeputyActions(scene, touch);
     await captureNativePaint(scene, "Бодуј");
     const openRating = scene.getByRole("button", {
       name: "Бодуј",
