@@ -114,12 +114,12 @@ async function requestDeputyMessages(
       },
   signal?: AbortSignal,
 ) {
-  const timeout = AbortSignal.timeout(8000);
   const local = localAssemblyPreview();
   const origin = local ? `http://${localAssemblyWorker}` : deputyMessageOrigin;
   const credential = await (local
     ? guestCredential()
     : voterCredentialStore.get());
+  const timeout = AbortSignal.timeout(8000);
   const response = await fetch(origin + deputyMessagePath, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -244,6 +244,10 @@ export function useDeputyMessageForm(
     displayNickname !== "" && !assemblyChatNicknamePattern.test(displayNickname);
   const [message, setMessage] = useState("");
   const [history, setHistory] = useState<DeputyMessage[]>([]);
+  const [historyStatus, setHistoryStatus] = useState<
+    "loading" | "loaded" | "error"
+  >("loading");
+  const [historyRequest, setHistoryRequest] = useState(0);
   const [feedback, setFeedback] = useState<DeputyMessageStatus | null>(
     null,
   );
@@ -262,18 +266,36 @@ export function useDeputyMessageForm(
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
-    void requestDeputyMessages(
-      { operation: "history", term, memberId },
-      controller.signal,
-    )
-      .then((result) => {
+    let retryTimer: number | undefined;
+
+    async function loadHistory(retry: boolean) {
+      try {
+        const result = await requestDeputyMessages(
+          { operation: "history", term, memberId },
+          controller.signal,
+        );
         if (controller.signal.aborted) return;
+        if (result?.status !== "history" || !Array.isArray(result.messages))
+          throw new Error("Deputy message history unavailable");
         acceptCounts(result);
-        if (Array.isArray(result.messages)) mergeHistory(result.messages);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [acceptCounts, active, memberId, mergeHistory, term]);
+        mergeHistory(result.messages);
+        setHistoryStatus("loaded");
+      } catch {
+        if (controller.signal.aborted) return;
+        if (retry) {
+          retryTimer = window.setTimeout(() => void loadHistory(false), 1000);
+        } else {
+          setHistoryStatus("error");
+        }
+      }
+    }
+
+    void loadHistory(true);
+    return () => {
+      controller.abort();
+      window.clearTimeout(retryTimer);
+    };
+  }, [acceptCounts, active, historyRequest, memberId, mergeHistory, term]);
 
   async function submitMessage(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -312,6 +334,11 @@ export function useDeputyMessageForm(
     invalidNickname,
     message,
     history,
+    historyStatus,
+    reloadHistory() {
+      setHistoryStatus("loading");
+      setHistoryRequest((request) => request + 1);
+    },
     showSamples:
       active &&
       memberId === "1487" &&
@@ -414,20 +441,43 @@ export function DeputyMessageThread({
         }}
       >
         <div className="assembly-deputy-message-list">
-          {messages.length ? (
-            messages.map(({ id, nickname, text, sentAt }) => (
-              <article className="assembly-deputy-message-entry" key={id}>
-                <header className="assembly-deputy-message-meta">
-                  <span>{nickname ?? deputyMessageGuestNickname}</span>
-                  <time dateTime={new Date(sentAt).toISOString()}>
-                    {messageTime.format(sentAt)}
-                  </time>
-                </header>
-                <p>{text}</p>
-              </article>
-            ))
-          ) : (
-            <p className="assembly-deputy-message-empty">Нема порука.</p>
+          {messages.map(({ id, nickname, text, sentAt }) => (
+            <article className="assembly-deputy-message-entry" key={id}>
+              <header className="assembly-deputy-message-meta">
+                <span>{nickname ?? deputyMessageGuestNickname}</span>
+                <time dateTime={new Date(sentAt).toISOString()}>
+                  {messageTime.format(sentAt)}
+                </time>
+              </header>
+              <p>{text}</p>
+            </article>
+          ))}
+          {!messages.length && form.historyStatus === "loading" && (
+            <p className="assembly-deputy-message-empty" role="status">
+              Учитавање порука…
+            </p>
+          )}
+          {!messages.length && form.historyStatus === "loaded" && (
+            <p className="assembly-deputy-message-empty">
+              Нема порука повезаних са овим прегледачем.
+            </p>
+          )}
+          {!form.showSamples && form.historyStatus === "error" && (
+            <>
+              <p className="assembly-deputy-message-empty" role="alert">
+                Поруке нису учитане.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  log.current?.focus({ preventScroll: true });
+                  form.reloadHistory();
+                }}
+              >
+                Покушајте поново
+              </Button>
+            </>
           )}
         </div>
       </div>

@@ -165,6 +165,7 @@ export function DeputyCardBack({
               details.source === "pen" ||
               details.source === "touch") &&
             matchMedia("(prefers-reduced-motion: no-preference)").matches;
+          form.reloadHistory();
           setOpen(true);
           return;
         }
