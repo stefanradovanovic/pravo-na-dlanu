@@ -502,6 +502,13 @@ async function checkBrowser(engine, touch = false) {
       }, model);
     }
     let previousMessageRequest;
+    let historyAttempts = 0;
+    const savedEarlier = {
+      id: crypto.randomUUID(),
+      nickname: "Мина",
+      text: "Раније сачувана порука.",
+      sentAt: now - 86_400_000,
+    };
     await page.route(main + "/api/assembly-deputy-message", (route) => {
       const headers = {
         "Access-Control-Allow-Origin": model,
@@ -515,11 +522,17 @@ async function checkBrowser(engine, touch = false) {
       assert.equal(input.memberId, deputy.id);
       assert.equal(input.credential, credential);
       const resetsAt = now + 86_400_000;
-      if (input.operation)
+      const counts = { remaining: 10, total: 1, resetsAt };
+      if (input.operation === "allowance")
+        return route.fulfill({ headers, json: { status: "allowance", ...counts } });
+      if (input.operation === "history") {
+        if (++historyAttempts <= (touch ? 2 : 1))
+          return route.fulfill({ status: 503, headers, json: { status: "unavailable" } });
         return route.fulfill({
           headers,
-          json: { status: input.operation, remaining: 10, total: 0, resetsAt },
+          json: { status: "history", ...counts, messages: [savedEarlier] },
         });
+      }
       assert.equal(input.nickname, savedNickname);
       if (!previousMessageRequest) {
         previousMessageRequest = input.requestId;
@@ -531,7 +544,7 @@ async function checkBrowser(engine, touch = false) {
         json: {
           status: "accepted",
           remaining: 9,
-          total: 1,
+          total: 2,
           resetsAt,
           contactedToday: true,
           message: {
@@ -563,7 +576,7 @@ async function checkBrowser(engine, touch = false) {
     const closedActions = page.getByRole("group", { name: "Радње за посланика" });
     const closedButtons = closedActions.getByRole("button");
     await expect(closedButtons).toHaveCount(1);
-    await expect(closedButtons).toHaveAccessibleDescription("Укупно порука посланику: 0");
+    await expect(closedButtons).toHaveAccessibleDescription("Укупно порука посланику: 1");
     const messageLabel = closedButtons.locator(".assembly-deputy-message-label");
     if (touch) await expect(messageLabel).toBeHidden();
     else await expect(messageLabel).toBeVisible();
@@ -578,6 +591,12 @@ async function checkBrowser(engine, touch = false) {
     assert(Math.abs(message.width - (portrait.width * 184) / 192) < 1);
     await closedButtons.click();
     const messageCard = page.getByRole("dialog", { name: deputy.name, exact: true });
+    if (touch) {
+      await expect(messageCard.getByRole("alert")).toHaveText("Поруке нису учитане.");
+      await messageCard.getByRole("button", { name: "Покушајте поново" }).tap();
+    }
+    await expect(messageCard.getByRole("log")).toContainText(savedEarlier.text);
+    assert.equal(historyAttempts, touch ? 3 : 2);
     const openComposer = messageCard.getByRole("button", { name: "Пошаљи поруку", exact: true });
     await expect(messageCard.getByRole("textbox")).toHaveCount(0);
     await openComposer.click();
@@ -621,7 +640,7 @@ async function checkBrowser(engine, touch = false) {
     await page.keyboard.press("Escape");
     await expect(messageCard).toBeHidden();
     await expect(closedButtons).toBeFocused();
-    await expect(closedButtons).toHaveAccessibleDescription("Укупно порука посланику: 1");
+    await expect(closedButtons).toHaveAccessibleDescription("Укупно порука посланику: 2");
     await page.close();
 
     const scene = await context.newPage();
