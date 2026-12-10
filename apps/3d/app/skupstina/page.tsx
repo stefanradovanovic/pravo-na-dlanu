@@ -1,6 +1,12 @@
+import type { Viewport } from "next";
 import { assemblyModelHref } from "@/lib/assembly-site";
 import data from "../../../../content/assembly-directory.json";
 import { AssemblyModel } from "./assembly-model";
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
 
 export const metadata = {
   title: "Народна скупштина у 3Д",

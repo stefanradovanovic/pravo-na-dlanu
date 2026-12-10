@@ -148,11 +148,36 @@ try {
   const mobileHeight = (await mobileMessage.boundingBox()).height;
   await mobileMessage.focus();
   assert.ok((await mobileMessage.boundingBox()).height > mobileHeight);
+  const setVisualViewportHeight = (height) =>
+    guest.evaluate((height) => {
+      if (height === null) {
+        delete window.visualViewport.height;
+      } else {
+        Object.defineProperty(window.visualViewport, "height", {
+          value: height,
+          configurable: true,
+        });
+      }
+      window.visualViewport.dispatchEvent(new Event("resize"));
+    }, height);
+  const waitForComposerBottom = (bottom) =>
+    guest.waitForFunction((bottom) => {
+      const surface = document.querySelector(".chat-surface");
+      return (
+        surface && Math.abs(bottom - surface.getBoundingClientRect().bottom - 8) < 1
+      );
+    }, bottom);
+
+  // A browser can resize only the visual viewport when the keyboard opens.
+  await setVisualViewportHeight(515);
+  await waitForComposerBottom(515);
+  await setVisualViewportHeight(null);
+
+  // Once the layout resizes, a smaller visual viewport must not lift the form twice.
   await guest.setViewportSize({ width: 390, height: 515 });
-  await guest.waitForFunction(() => {
-    const bottom = document.querySelector(".chat-surface")?.getBoundingClientRect().bottom;
-    return bottom !== undefined && Math.abs(window.innerHeight - bottom - 8) < 1;
-  });
+  await setVisualViewportHeight(461);
+  await waitForComposerBottom(515);
+  await setVisualViewportHeight(null);
   await guest.setViewportSize({ width: 390, height: 844 });
   await guest.waitForFunction(
     () => !document.querySelector(".chat-panel[data-keyboard-docked]"),

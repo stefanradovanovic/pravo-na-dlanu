@@ -243,23 +243,33 @@ export function AssemblyChat({
     }
     document.addEventListener("click", dismissOutside, true);
     const viewport = window.visualViewport;
-    const visibleHeight = () =>
-      (viewport?.height ?? window.innerHeight) * (viewport?.scale ?? 1);
-    let restingHeight = visibleHeight();
+    let restingLayoutHeight = window.innerHeight;
+    let restingVisibleHeight =
+      (viewport?.height ?? restingLayoutHeight) * (viewport?.scale ?? 1);
     let docked = false;
     const fit = () => {
-      const height = visibleHeight();
+      const layoutHeight = window.innerHeight;
+      const visibleHeight = viewport?.height ?? layoutHeight;
+      const scale = viewport?.scale ?? 1;
+      const layoutResized =
+        restingLayoutHeight - layoutHeight >= minimumKeyboardHeight;
       const editing = chat.querySelector("input:focus, textarea:focus") !== null;
       docked =
         mobile.matches &&
         (editing || docked) &&
-        restingHeight - height >= minimumKeyboardHeight;
-      if (!editing && !docked) restingHeight = height;
+        (layoutResized ||
+          restingVisibleHeight - visibleHeight * scale >= minimumKeyboardHeight);
+      if (!editing && !docked) {
+        restingLayoutHeight = layoutHeight;
+        restingVisibleHeight = visibleHeight * scale;
+      }
       composerPanel.toggleAttribute("data-keyboard-docked", docked);
       if (!docked) return;
       const bounds = chat.getBoundingClientRect();
-      const top = viewport?.offsetTop ?? 0;
-      const bottom = top + (viewport?.height ?? window.innerHeight);
+      // The resized layout already ends above the keyboard at normal zoom.
+      const useLayoutViewport = layoutResized && scale === 1;
+      const top = useLayoutViewport ? 0 : (viewport?.offsetTop ?? 0);
+      const bottom = useLayoutViewport ? layoutHeight : top + visibleHeight;
       composerPanel.style.setProperty(
         "--chat-keyboard-inset",
         `${Math.max(0, bounds.bottom - bottom)}px`,
@@ -272,11 +282,13 @@ export function AssemblyChat({
     const observer = new ResizeObserver(fit);
     observer.observe(chat);
     fit();
+    window.addEventListener("resize", fit);
     viewport?.addEventListener("resize", fit);
     viewport?.addEventListener("scroll", fit);
     return () => {
       document.removeEventListener("click", dismissOutside, true);
       observer.disconnect();
+      window.removeEventListener("resize", fit);
       viewport?.removeEventListener("resize", fit);
       viewport?.removeEventListener("scroll", fit);
       composerPanel.removeAttribute("data-keyboard-docked");
