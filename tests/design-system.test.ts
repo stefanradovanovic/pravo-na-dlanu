@@ -151,6 +151,72 @@ test("an agent can reopen a finished hall poll through the named dashboard actio
   }
 });
 
+test("an agent can remove and restore a named office card", async () => {
+  const originalFetch = globalThis.fetch;
+  const card = {
+    id: "2",
+    label: "Бранимир Несторовић",
+    votes: 7,
+    hidden: false,
+  };
+  const poll = {
+    id: "office-poll",
+    question: "Изаберите кандидата",
+    status: "open",
+    ticker: "Изаберите кандидата",
+    revision: 4,
+    options: [card],
+    winnerIds: [],
+    refreshMinutes: 15,
+    refreshedAt: null,
+    nextRefreshAt: null,
+  };
+  const commands: unknown[] = [];
+  globalThis.fetch = async (_url, init) => {
+    if (init?.method === "POST") {
+      const command = JSON.parse(String(init.body));
+      commands.push(command);
+      card.hidden = !command.visible;
+      poll.revision++;
+    }
+    return Response.json({ currentId: poll.id, polls: [poll] });
+  };
+  const view = render(
+    h(HallPollControls, { room: "office", serverNow: undefined }),
+  );
+  try {
+    await act(async () => {});
+    for (const action of ["Уклони", "Врати"]) {
+      const label = `${action} картицу ${card.label}`;
+      assert.ok(
+        agent
+          .snapshot()
+          .some((entry) => !entry.offPage && entry.label === label),
+      );
+      await act(async () => {
+        const result = await agent.act({
+          steps: [{ ref: label, action: "press" }],
+        });
+        assert.ok(result.ok, result.error?.message);
+      });
+    }
+    assert.deepEqual(
+      commands,
+      [false, true].map((visible, i) => ({
+        operation: "set-card-visibility",
+        optionId: card.id,
+        pollId: poll.id,
+        revision: 4 + i,
+        visible,
+        room: "office",
+      })),
+    );
+  } finally {
+    view.unmount();
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("an agent can open the support dialog and find the PayPal link", async () => {
   const view = render(h(ProjectSupport, { labeled: true }));
   try {

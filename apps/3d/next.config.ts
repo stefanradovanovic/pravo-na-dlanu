@@ -5,7 +5,9 @@ const config: NextConfig = {
   output: "export",
   env: {
     NEXT_PUBLIC_ASSEMBLY_VIEW_ONLY: "1",
-    NEXT_PUBLIC_CONVEX_URL: "https://valuable-warbler-786.convex.cloud",
+    NEXT_PUBLIC_CONVEX_URL:
+      process.env.NEXT_PUBLIC_CONVEX_URL ||
+      "https://valuable-warbler-786.convex.cloud",
   },
   turbopack: {
     root: path.resolve(import.meta.dirname, "../.."),

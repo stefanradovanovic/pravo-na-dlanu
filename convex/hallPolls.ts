@@ -17,6 +17,7 @@ import {
   hallVoteIntervalMs,
   officeCandidatePresets,
   pollPortraitLimit,
+  type HallPollOptionInput,
   type PollRoom,
 } from "./hallPollContract";
 import {
@@ -50,7 +51,14 @@ function publication(ctx: QueryCtx, room: PollRoom) {
     .unique();
 }
 
-async function asPublic(ctx: QueryCtx, poll: Doc<"hallPolls">) {
+async function pollView(
+  ctx: QueryCtx,
+  poll: Doc<"hallPolls">,
+  includeHidden = false,
+) {
+  const options = includeHidden
+    ? poll.options
+    : poll.options.filter(({ hidden }) => !hidden);
   return {
     id: poll._id,
     openedAt: poll.openedAt,
@@ -61,7 +69,7 @@ async function asPublic(ctx: QueryCtx, poll: Doc<"hallPolls">) {
     ticker: poll.ticker,
     status: poll.status,
     options: await Promise.all(
-      poll.options.map(async ({ portraitId, ...option }) => {
+      options.map(async ({ portraitId, ...option }) => {
         const preset = officeCandidatePresets.find(
           ({ id }) => id === option.presetId,
         );
@@ -163,7 +171,7 @@ async function listPolls(ctx: QueryCtx, room: PollRoom) {
   }
   return {
     currentId: published?.pollId ?? null,
-    polls: await Promise.all(polls.map((poll) => asPublic(ctx, poll))),
+    polls: await Promise.all(polls.map((poll) => pollView(ctx, poll, true))),
   };
 }
 
@@ -174,7 +182,7 @@ export const current = query({
     const published = await publication(ctx, room);
     if (!published) return null;
     const poll = await ctx.db.get("hallPolls", published.pollId);
-    return poll ? await asPublic(ctx, poll) : null;
+    return poll ? await pollView(ctx, poll) : null;
   },
 });
 
@@ -203,6 +211,59 @@ function readPortrait(value: string) {
   } catch {
     return null;
   }
+}
+
+function candidateKey(label: string) {
+  return label.normalize("NFKC").toLocaleLowerCase("sr");
+}
+
+function readCandidate(
+  room: PollRoom,
+  option: HallPollOptionInput,
+  index: number,
+) {
+  const preset = officeCandidatePresets.find(
+    ({ id }) => id === option.presetId,
+  );
+  if (
+    option.presetId !== undefined &&
+    (room !== "office" ||
+      !preset ||
+      option.deputyId !== undefined ||
+      option.portraitJpeg !== undefined)
+  )
+    return null;
+  const label =
+    preset?.label ??
+    (option.deputyId === undefined
+      ? option.label.trim()
+      : deputyNames.get(option.deputyId));
+  if (!label || label.length > 85) return null;
+  const portrait =
+    option.portraitJpeg === undefined
+      ? undefined
+      : room === "office" && option.deputyId === undefined
+        ? readPortrait(option.portraitJpeg)
+        : null;
+  if (portrait === null) return null;
+  return {
+    id: String(index + 1),
+    label,
+    ...(option.deputyId !== undefined && { deputyId: option.deputyId }),
+    ...(preset && { presetId: preset.id }),
+    portrait,
+    votes: 0,
+  };
+}
+
+async function storeCandidate(
+  ctx: MutationCtx,
+  { portrait, ...option }: NonNullable<ReturnType<typeof readCandidate>>,
+) {
+  return {
+    ...option,
+    ...(portrait && { portraitId: await ctx.storage.store(portrait) }),
+  };
 }
 
 async function finishPoll(ctx: MutationCtx, poll: Doc<"hallPolls">) {
@@ -385,41 +446,12 @@ export const manage = internalMutation({
       const keys = new Set<string>();
       const candidates = [];
       for (const option of command.options) {
-        const preset = officeCandidatePresets.find(
-          ({ id }) => id === option.presetId,
-        );
-        if (
-          option.presetId !== undefined &&
-          (room !== "office" ||
-            !preset ||
-            option.deputyId !== undefined ||
-            option.portraitJpeg !== undefined)
-        )
-          return { status: "invalid" as const };
-        const label =
-          preset?.label ??
-          (option.deputyId === undefined
-            ? option.label.trim()
-            : deputyNames.get(option.deputyId));
-        if (!label || label.length > 85) return { status: "invalid" as const };
-        const key = label.normalize("NFKC").toLocaleLowerCase("sr");
+        const candidate = readCandidate(room, option, candidates.length);
+        if (!candidate) return { status: "invalid" as const };
+        const key = candidateKey(candidate.label);
         if (keys.has(key)) return { status: "invalid" as const };
         keys.add(key);
-        const portrait =
-          option.portraitJpeg === undefined
-            ? undefined
-            : room === "office" && !option.deputyId
-              ? readPortrait(option.portraitJpeg)
-              : null;
-        if (portrait === null) return { status: "invalid" as const };
-        candidates.push({
-          id: String(candidates.length + 1),
-          label,
-          ...(option.deputyId !== undefined && { deputyId: option.deputyId }),
-          ...(preset && { presetId: preset.id }),
-          portrait,
-          votes: 0,
-        });
+        candidates.push(candidate);
       }
       const timing = command.timing;
       if (timing) {
@@ -432,10 +464,7 @@ export const manage = internalMutation({
         if (failure) return failure;
       }
       const options = await Promise.all(
-        candidates.map(async ({ portrait, ...option }) => ({
-          ...option,
-          ...(portrait && { portraitId: await ctx.storage.store(portrait) }),
-        })),
+        candidates.map((candidate) => storeCandidate(ctx, candidate)),
       );
       const pollId = await ctx.db.insert("hallPolls", {
         ...timing,
@@ -465,7 +494,54 @@ export const manage = internalMutation({
       if (poll.revision !== command.revision)
         return { status: "conflict" as const };
       const revision = poll.revision + 1;
-      if (command.operation === "ticker") {
+      if (command.operation === "set-card-visibility") {
+        const card = poll.options.find(({ id }) => id === command.optionId);
+        if (!card) return { status: "invalid" as const };
+        const hidden = !command.visible;
+        if (Boolean(card.hidden) !== hidden) {
+          if (
+            command.visible &&
+            poll.options.filter(({ hidden }) => !hidden).length >=
+              hallPollMaxOptions
+          )
+            return { status: "invalid" as const };
+          await ctx.db.patch("hallPolls", poll._id, {
+            options: poll.options.map((option) =>
+              option === card ? { ...option, hidden } : option,
+            ),
+            revision,
+          });
+        }
+      } else if (command.operation === "add-card") {
+        const candidate = readCandidate(
+          room,
+          command.option,
+          poll.options.length,
+        );
+        if (
+          !candidate ||
+          poll.options.filter(({ hidden }) => !hidden).length >=
+            hallPollMaxOptions ||
+          poll.options.some(
+            ({ label }) =>
+              candidateKey(label) === candidateKey(candidate.label),
+          )
+        )
+          return { status: "invalid" as const };
+        const total = await totals(ctx, poll._id);
+        const counts = poll.options.map(
+          ({ votes }, i) => total?.counts[i] ?? votes,
+        );
+        counts.push(0);
+        const option = await storeCandidate(ctx, candidate);
+        if (total) await ctx.db.patch("hallPollTotals", total._id, { counts });
+        else
+          await ctx.db.insert("hallPollTotals", { pollId: poll._id, counts });
+        await ctx.db.patch("hallPolls", poll._id, {
+          options: [...poll.options, option],
+          revision,
+        });
+      } else if (command.operation === "ticker") {
         const ticker = command.ticker.trim();
         if (!ticker || ticker.length > hallPollTextLimit)
           return { status: "invalid" as const };
@@ -660,7 +736,7 @@ export const cast = internalMutation({
     )
       return { status: "closed" as const };
     const optionIndex = poll.options.findIndex(
-      (option) => option.id === optionId,
+      (option) => option.id === optionId && !option.hidden,
     );
     if (optionIndex < 0) return { status: "invalid" as const };
     const browserKey = lockKey(room, credentialHash);

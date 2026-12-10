@@ -33,7 +33,11 @@ import {
   hallStartZ,
 } from "./central-hall-layout";
 import { mountHallCandidateCards } from "./hall-candidate-cards";
-import { hallPausedAnnouncement, hallPollCandidates } from "./hall-poll";
+import {
+  hallPausedAnnouncement,
+  hallPollCandidates,
+  type HallCard,
+} from "./hall-poll";
 import {
   hallInitialTicker,
   type HallPoll,
@@ -98,6 +102,16 @@ export type DoorwayArrival = "walk" | "portal";
 export type DoorwayTarget = "doorway" | "office-doorway";
 const displayNames = ["countdown", "ranking"] as const;
 export type ChamberDisplay = (typeof displayNames)[number];
+
+function cardLineupChanged(
+  cards: readonly HallCard[],
+  options: HallPoll["options"],
+) {
+  return (
+    cards.length !== options.length ||
+    options.some(({ id }, index) => id !== cards[index].id)
+  );
+}
 
 export function mountChamber(
   canvas: HTMLCanvasElement,
@@ -766,15 +780,17 @@ export function mountChamber(
     officeCandidateCards?.dispose();
     officeTicker?.dispose();
     officeCandidateCards = officeTicker = undefined;
-    if (!officeRoom || !officePoll || !officeOptions.length) return;
-    officeCandidateCards = mountHallCandidateCards(
-      officeRoom.scene,
-      officeOptions,
-      artwork,
-      officeVoteCounts,
-      requestDraw,
-      officeCardLayout,
-    );
+    if (!officeRoom || !officePoll) return;
+    if (officeOptions.length) {
+      officeCandidateCards = mountHallCandidateCards(
+        officeRoom.scene,
+        officeOptions,
+        artwork,
+        officeVoteCounts,
+        requestDraw,
+        officeCardLayout,
+      );
+    }
     officeTicker = mountHallTicker(
       officeRoom.scene,
       activityLayer,
@@ -1440,13 +1456,16 @@ export function mountChamber(
       counts?: Readonly<Record<string, number>>,
     ) {
       const key = poll === null ? null : poll?.id;
+      const newPoll = key !== hallPollKey;
       hallNotice =
         poll?.status === "paused"
           ? hallPausedAnnouncement
           : (poll?.ticker ?? hallInitialTicker);
       hallTicker?.setNotice(hallNotice);
       if (poll !== undefined) hallVoteCounts = counts ?? {};
-      if (key !== hallPollKey) {
+      if (newPoll || (poll && cardLineupChanged(hallOptions, poll.options))) {
+        if (inHall && selectedHallCandidate)
+          focusHallCandidate(undefined, false);
         hallPollKey = key;
         hallOptions = hallPollCandidates(occupants, poll);
         if (hallRoom) {
@@ -1459,7 +1478,8 @@ export function mountChamber(
             requestDraw,
           );
         }
-        if (inHall) visitHall();
+        if (inHall && newPoll) visitHall();
+        else if (inHall && candidateView) eye.z = hallOverviewZ();
       } else {
         hallCandidateCards?.updateVoteCounts(hallVoteCounts);
       }
@@ -1469,7 +1489,9 @@ export function mountChamber(
       poll: HallPoll | null | undefined,
       counts: Readonly<Record<string, number>> | undefined,
     ) {
-      const changed = poll?.id !== officePoll?.id;
+      const changed =
+        poll?.id !== officePoll?.id ||
+        (poll && cardLineupChanged(officeOptions, poll.options));
       officePoll = poll;
       officeVoteCounts = counts ?? {};
       if (changed) {
