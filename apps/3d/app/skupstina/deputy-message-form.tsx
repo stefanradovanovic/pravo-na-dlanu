@@ -322,7 +322,15 @@ export function useDeputyMessageForm(
     submitMessage,
     clearFeedback: () => setFeedback(null),
     prepareComposer() {
-      if (nickname === null) setNickname(readAssemblyChatNickname() ?? "");
+      if (nickname === null) {
+        const chatNickname =
+          readAssemblyChatNickname()?.trim().normalize("NFKC") ?? "";
+        setNickname(
+          assemblyChatNicknamePattern.test(chatNickname)
+            ? chatNickname
+            : deputyMessageGuestNickname,
+        );
+      }
       setFeedback(null);
     },
     changeNickname(next: string) {

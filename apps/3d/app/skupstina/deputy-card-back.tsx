@@ -202,6 +202,7 @@ export function DeputyCardBack({
       }}
     >
       <DialogTrigger
+        data-release-refresh-blocked={Boolean(form.message) || form.sending || undefined}
         ref={trigger}
         aria-label={`Окрени картицу: ${deputy.name}`}
         render={

@@ -24,14 +24,20 @@ const inboxPageSize = 25;
 const inboxIndexBatchSize = 100;
 const inboxCursorPattern = /^\d{16}:[a-z0-9-]{1,64}:\d{1,16}:[a-z0-9-]{1,36}$/;
 
-function inboxKey(prefix, memberId, historyKey, sentAt) {
-  const timestamp = String(sentAt).padStart(16, "0");
-  const record = historyKey.slice((prefix + "history:").length);
-  return `${prefix}inbox:${memberId}:${timestamp}:${record}`;
+function inboxPrefix(prefix, memberId) {
+  return memberId === null
+    ? prefix + "inbox-recent:"
+    : `${prefix}inbox:${memberId}:`;
 }
 
-function indexInboxBatch(kv, prefix) {
-  const progressKey = prefix + "inbox-index";
+function inboxOrderKey(historyPrefix, historyKey, sentAt) {
+  const timestamp = String(sentAt).padStart(16, "0");
+  return `${timestamp}:${historyKey.slice(historyPrefix.length)}`;
+}
+
+function indexInboxBatch(kv, prefix, allDeputies) {
+  const progressKey =
+    prefix + (allDeputies ? "inbox-recent-index" : "inbox-index");
   const progress = kv.get(progressKey);
   if (progress === true) return false;
 
@@ -49,7 +55,9 @@ function indexInboxBatch(kv, prefix) {
       return true;
     }
     const [, memberId] = key.slice(historyPrefix.length).split(":");
-    const indexKey = inboxKey(prefix, memberId, key, message.sentAt);
+    const indexKey =
+      inboxPrefix(prefix, allDeputies ? null : memberId) +
+      inboxOrderKey(historyPrefix, key, message.sentAt);
     if (!kv.get(indexKey)) kv.put(indexKey, key);
     last = key;
     count++;
@@ -62,7 +70,7 @@ export function deputyInboxQuery(searchParams) {
   const memberId = searchParams.get("deputy");
   const before = searchParams.get("before");
   if (
-    !memberIds.has(memberId) ||
+    (memberId !== null && !memberIds.has(memberId)) ||
     (before !== null && !inboxCursorPattern.test(before))
   )
     return null;
@@ -73,22 +81,29 @@ export function listDeputyInbox(storage, { memberId, before }, local) {
   const prefix = local ? previewPrefix : livePrefix;
   return storage.transactionSync(() => {
     const { kv } = storage;
-    const indexing = indexInboxBatch(kv, prefix);
-    const inboxPrefix = `${prefix}inbox:${memberId}:`;
+    const indexing = indexInboxBatch(kv, prefix, memberId === null);
+    const indexPrefix = inboxPrefix(prefix, memberId);
     const entries = Array.from(
       kv.list({
-        prefix: inboxPrefix,
-        ...(before && { end: inboxPrefix + before }),
+        prefix: indexPrefix,
+        ...(before && { end: indexPrefix + before }),
         reverse: true,
         limit: inboxPageSize + 1,
       }),
     );
     const page = entries.slice(0, inboxPageSize);
     return {
-      messages: page.map(([, historyKey]) => kv.get(historyKey)),
+      messages: page.map(([, historyKey]) => {
+        const message = kv.get(historyKey);
+        if (memberId !== null) return message;
+        const [, recipient] = historyKey
+          .slice((prefix + "history:").length)
+          .split(":");
+        return { ...message, memberId: recipient };
+      }),
       next:
         entries.length > inboxPageSize
-          ? page.at(-1)[0].slice(inboxPrefix.length)
+          ? page.at(-1)[0].slice(indexPrefix.length)
           : null,
       indexing,
     };
@@ -294,7 +309,9 @@ export function recordDeputyMessage(storage, now, submission, local) {
     kv.put(keys[0], { day, entries: [...browserEntries, entry] });
     kv.put(keys[1], { day, entries: [...networkEntries, entry] });
     kv.put(historyKey, saved);
-    kv.put(inboxKey(prefix, memberId, historyKey, now), historyKey);
+    const order = inboxOrderKey(historyPrefix, historyKey, now);
+    kv.put(inboxPrefix(prefix, memberId) + order, historyKey);
+    kv.put(inboxPrefix(prefix, null) + order, historyKey);
     kv.put(totalKey, total + 1);
     return {
       status: "accepted",

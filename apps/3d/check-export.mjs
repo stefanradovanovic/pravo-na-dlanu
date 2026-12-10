@@ -16,6 +16,9 @@ assert.match(
   headers,
   /connect-src[^;\r\n]*\bhttps:\/\/pravonadlanu\.com(?:\s|;)/,
 );
+assert.match(headers, /^\/assembly-release\.json\r?\n  Cache-Control: no-store$/m);
+const release = JSON.parse(await readFile(new URL("assembly-release.json", output), "utf8"));
+assert.equal(release.version, process.env.CF_PAGES_URL || null);
 const entries = await readdir(output);
 for (const name of [
   "index.html",

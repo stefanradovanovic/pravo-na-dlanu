@@ -12,7 +12,7 @@ The uncached Worker document at `pravonadlanu.com/api/assembly-voter` restores a
 
 ## Local verification
 
-Build the 3D project with `NEXT_PUBLIC_CONVEX_SITE_URL=https://votes-fixture.invalid`, the Turnstile test key and the production identity origin. Build the main project normally. Then run `node apps/3d/check-voting-panel.mjs` from the repository root. This browser check serves both exports under the production origins, mocks backend writes, and verifies native ballots, room cooldowns, private grades, identity migration, immediate feedback, failed-write rollback and blocked storage. It rejects requests for the removed main-site voting page. Fixture exports are for local testing only.
+Build the 3D project with `NEXT_PUBLIC_CONVEX_SITE_URL=https://votes-fixture.invalid`, the Turnstile test key and the production identity origin. Set a fixture `CF_PAGES_URL` to also exercise automatic mobile updates. Build the main project normally. Then run `node apps/3d/check-voting-panel.mjs` from the repository root. This browser check serves both exports under the production origins, mocks backend writes, and verifies native ballots, room cooldowns, private grades, identity migration, immediate feedback, failed-write rollback and blocked storage. It rejects requests for the removed main-site voting page. Fixture exports are for local testing only.
 
 Run `node apps/3d/check-bookmarks.mjs` to verify directory and model navigation. Set `MAIN` and `MODEL` to the two preview origins. The model's `/modeli/skupstina` and room/seat redirects preserve saved bookmarks. The main catalog remains at `pravonadlanu.com/3d`.
 

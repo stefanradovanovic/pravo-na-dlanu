@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { build } from "esbuild";
 import directory from "../content/assembly-directory.json";
-import { deputyMessageOrigin, deputyMessagePath } from "../src/lib/deputy-messages";
+import { deputyMessageOrigin, deputyMessagePath, type DeputyMessage } from "../src/lib/deputy-messages";
 
 const bundle = await build({
   entryPoints: ["analytics/worker.mjs"],
@@ -282,7 +282,8 @@ test("deputy messages enforce both daily quotas and keep live history separate f
   assert.equal((await result(submit(deputy, liveHistory))).messages.length, 2);
 });
 
-test("the owner inbox pages saved messages by deputy and backfills existing rows in bounded batches", async () => {
+test("the owner inbox pages all messages and per-deputy messages, including existing rows", async (t) => {
+  t.mock.method(Date, "now", () => 1796943601000);
   const deputy = directory.members[0].id;
   const otherDeputy = directory.members[1].id;
   const rows = new Map<string, unknown>([["deputyMessagesEnabled", false]]);
@@ -324,8 +325,9 @@ test("the owner inbox pages saved messages by deputy and backfills existing rows
   );
   const env = { ROOM: { getByName: () => room } };
   const url = "https://pravonadlanu.com/admin/analitika/deputy-messages";
-  const load = (memberId: string, before?: string) => {
-    const params = new URLSearchParams({ deputy: memberId });
+  const load = (memberId?: string, before?: string) => {
+    const params = new URLSearchParams();
+    if (memberId !== undefined) params.set("deputy", memberId);
     if (before) params.set("before", before);
     return route(new Request(`${url}?${params}`), env, () => Date.now() + 60_000);
   };
@@ -347,6 +349,52 @@ test("the owner inbox pages saved messages by deputy and backfills existing rows
   assert.equal(older.messages.length, 25);
   assert.deepEqual((await (await load(otherDeputy)).json()).messages, []);
   assert.deepEqual(requestedLimits, [101, 26, 101, 26, 26, 26]);
+
+  const historical = {
+    id: crypto.randomUUID(),
+    text: "Ранија порука другом посланику",
+    sentAt: 1796943600101,
+  };
+  const historyKey = ["deputy-message", "history", "0".repeat(64), otherDeputy, historical.id].join(":");
+  rows.set(historyKey, historical);
+  assert.equal((await route(new Request(url), env, () => false)).status, 403);
+  assert.equal((await load(undefined, "invalid")).status, 400);
+  assert.equal((await (await load()).json()).indexing, true);
+  const all = await (await load()).json();
+  assert.equal(all.indexing, false);
+  assert.equal(all.messages.length, 25);
+  assert.equal(all.messages[0].text, "Порука 101");
+  assert.equal(all.messages[0].memberId, deputy);
+  assert.deepEqual(all.messages[1], { ...historical, memberId: otherDeputy });
+  const next = await (await load(undefined, all.next)).json();
+  assert.equal(next.messages[0].text, "Порука 77");
+  assert.equal(next.messages.length, 25);
+  const pagedIds = [...all.messages, ...next.messages].map(({ id }) => id);
+  assert.equal(new Set(pagedIds).size, 50);
+  assert.deepEqual(requestedLimits.slice(6), [101, 26, 101, 26, 26]);
+
+  rows.set("deputyMessagesEnabled", true);
+  const submission = {
+    browser: "1".repeat(64),
+    network: "2".repeat(64),
+    memberId: otherDeputy,
+    requestId: crypto.randomUUID(),
+    message: "Нова порука другом посланику",
+    nickname: "Мина",
+    readAllowance: false,
+  };
+  assert.equal(room.recordDeputyMessage(submission).status, "accepted");
+  assert.equal(room.recordDeputyMessage(submission).status, "accepted");
+  const refreshed: { messages: (DeputyMessage & { memberId: string })[] } =
+    await (await load()).json();
+  assert.deepEqual(refreshed.messages[0], {
+    id: submission.requestId,
+    memberId: otherDeputy,
+    nickname: submission.nickname,
+    text: submission.message,
+    sentAt: Date.now(),
+  });
+  assert.equal(refreshed.messages.filter(({ id }) => id === submission.requestId).length, 1);
 });
 
 test("authenticated publication updates broadcast once and never move viewers backwards", async (t) => {

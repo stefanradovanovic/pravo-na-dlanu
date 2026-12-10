@@ -11,6 +11,7 @@ import {
   type Groups,
 } from "@/app/institucije/skupstina/member-map";
 import { useChamberView } from "./use-chamber-view";
+import { useReleaseRefresh } from "./use-release-refresh";
 import { speakerId } from "@/lib/assembly-presidium";
 import { liveAssemblyHref, modelsCatalogHref } from "@/lib/assembly-site";
 
@@ -23,6 +24,7 @@ export function AssemblyModel({
   groups: Groups;
   term: number;
 }) {
+  useReleaseRefresh();
   const stage = useRef<HTMLElement>(null);
   const { deputies, rows } = useMemo(
     () => assemblyModelSeating(members, groups),
