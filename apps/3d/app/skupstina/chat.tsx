@@ -457,12 +457,11 @@ export function AssemblyChat({
       body.slice(0, selectionStart) + emoji + body.slice(selectionEnd);
     if (nextBody.length > assemblyChatMessageMaxLength) return;
     draft(nextBody);
+    // Restore focus during the tap so the keyboard resize can dock the composer.
+    input.focus({ preventScroll: true });
     setEmojiOpen(false);
-    requestAnimationFrame(() => {
-      input.focus({ preventScroll: true });
-      const caret = selectionStart + emoji.length;
-      input.setSelectionRange(caret, caret);
-    });
+    const caret = selectionStart + emoji.length;
+    requestAnimationFrame(() => input.setSelectionRange(caret, caret));
   }
   return (
     <section

@@ -148,18 +148,22 @@ try {
   const mobileHeight = (await mobileMessage.boundingBox()).height;
   await mobileMessage.focus();
   assert.ok((await mobileMessage.boundingBox()).height > mobileHeight);
-  const setVisualViewportHeight = (height) =>
-    guest.evaluate((height) => {
-      if (height === null) {
-        delete window.visualViewport.height;
-      } else {
-        Object.defineProperty(window.visualViewport, "height", {
-          value: height,
-          configurable: true,
-        });
-      }
-      window.visualViewport.dispatchEvent(new Event("resize"));
-    }, height);
+  const setVisualViewportHeight = (height, afterClick = false) =>
+    guest.evaluate(({ height, afterClick }) => {
+      const resize = () => {
+        if (height === null) {
+          delete window.visualViewport.height;
+        } else {
+          Object.defineProperty(window.visualViewport, "height", {
+            value: height,
+            configurable: true,
+          });
+        }
+        window.visualViewport.dispatchEvent(new Event("resize"));
+      };
+      if (afterClick) window.addEventListener("click", resize, { once: true });
+      else resize();
+    }, { height, afterClick });
   const waitForComposerBottom = (bottom) =>
     guest.waitForFunction((bottom) => {
       const surface = document.querySelector(".chat-surface");
@@ -208,10 +212,16 @@ try {
   await guest
     .getByRole("textbox", { name: "Претражи емоџије" })
     .fill("blago nasmejano lice");
+  // The keyboard may resize the viewport before the next animation frame.
+  await setVisualViewportHeight(515, true);
   await guest
     .getByRole("button", { name: "благо насмејано лице", exact: true })
     .click();
   assert.equal(await mobileMessage.inputValue(), firstLine + " 🙂");
+  await waitForComposerBottom(515);
+  const sendBounds = await sendButton(guest).boundingBox();
+  assert.ok(sendBounds.y + sendBounds.height <= 515);
+  await setVisualViewportHeight(null);
   await mobileMessage.press("Shift+Enter");
   await guest.keyboard.insertText("Други ред");
   assert.equal(await mobileMessage.inputValue(), body);
