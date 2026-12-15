@@ -396,7 +396,10 @@ export function addNews(
       normalized +
       " " +
       normalizePersonName(entry.description ?? entry.excerpt ?? "");
-    const linked = domestic.test(evidence) || places.test(evidence);
+    // A nationality reference in a foreign report does not establish a domestic link.
+    const linked =
+      domestic.test(evidence.replace(/\bsrpske nacionalnosti\b/g, "")) ||
+      places.test(evidence);
     if (foreign.test(evidence) && !linked && !entry.social) continue;
     // Named domestic actors and a concrete civic action must both be present.
     const civicAction =
