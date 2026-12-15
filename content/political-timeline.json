@@ -177,6 +177,10 @@
         {
           "label": "Н1 — ВЈТ Ниш: Испитује се пријава о утицају на осуђенике у Лесковцу да гласају за Вучића",
           "url": "https://n1info.rs/vesti/vjt-nis-ispituje-uticaj-na-osudjenike-u-leskovcu-glasanje-za-vucica/"
+        },
+        {
+          "label": "Инсајдер — ВЈТ Ниш: Испитује се пријава о утицају на осуђенике у Лесковцу да гласају за Вучића",
+          "url": "https://insajder.net/prenosimo/vjt-nis-ispituje-se-prijava-o-uticaju-na-osudenike-u-leskovcu-da-glasaju-za-vucica"
         }
       ]
     },
@@ -188,6 +192,10 @@
         {
           "label": "Н1 — Изабрано ново руководство Војног синдиката Србије, Милан Раденковић нови председник",
           "url": "https://n1info.rs/vesti/izabrano-novo-rukovodstvo-vojnog-sindikata-srbije-milan-radenkovic-novi-predsednik/"
+        },
+        {
+          "label": "Нова — Изабрано ново руководство Војног синдиката Србије, Милан Раденковић нови председник",
+          "url": "https://nova.rs/vesti/drustvo/izabrano-novo-rukovodstvo-vojnog-sindikata-srbije-milan-radenkovic-novi-predsednik/"
         }
       ]
     },
@@ -254,6 +262,103 @@
         {
           "label": "Инсајдер — Биочанин: Тражио сам од Министарства одбране дозволу за отварање складишта ван Барича, али нисмо добили одговор",
           "url": "https://insajder.net/prenosimo/biocanin-trazio-sam-od-ministarstva-odbrane-dozvolu-za-otvaranje-skladista-van-barica-ali-nismo-dobili-odgovor"
+        }
+      ]
+    },
+    {
+      "headline": "Мацут: Сви погођени трагедијом у Баричу добиће трајни смештај и 30 дана плаћеног одсуства уз пуну зараду",
+      "automatic": true,
+      "reportedAt": "14:26",
+      "sources": [
+        {
+          "label": "НИН — Мацут: Сви погођени трагедијом у Баричу добиће трајни смештај и 30 дана плаћеног одсуства уз пуну зараду",
+          "url": "https://nin.rs/politika/vesti/132319/macut-otkrio-kada-pocinje-zbrinjavanje-stanovnika-pogodenih-tragedijom-u-baricu"
+        },
+        {
+          "label": "Н1 — Мацут: Сви из Барича ће добити кров над главом",
+          "url": "https://n1info.rs/vesti/macut-svi-iz-barica-ce-dobiti-krov-nad-glavom/"
+        },
+        {
+          "label": "Инсајдер — Мацут: Запосленима из подручја Барича 30 дана плаћеног одсуства, свако ће добити кров над главом",
+          "url": "https://insajder.net/prenosimo/macut-zaposlenima-iz-podrucja-barica-30-dana-placenog-odsustva-svako-ce-dobiti-krov-nad-glavom"
+        }
+      ],
+      "summary": "НИН — На ванредној седници Владе Србије, Мацут је најавио трајни смештај за угрожене у Баричу и 30 дана плаћеног одсуства уз пуну зараду."
+    },
+    {
+      "headline": "Колапс система МУП-а: У Србији тренутно није могуће полагати возачки испит",
+      "automatic": true,
+      "reportedAt": "17:45",
+      "sources": [
+        {
+          "label": "НИН — Колапс система МУП-а: У Србији тренутно није могуће полагати возачки испит",
+          "url": "https://nin.rs/drustvo/vesti/132321/auto-skole-sirom-srbije-blokirane-hiljade-kandidata-ceka-na-polaganje"
+        }
+      ]
+    },
+    {
+      "headline": "Вучић најавио давање партијског новца за помоћ Баричу, огласила се Агенција за спречавање корупције",
+      "automatic": true,
+      "reportedAt": "13:22",
+      "sources": [
+        {
+          "label": "Данас — Вучић најавио давање партијског новца за помоћ Баричу, огласила се Агенција за спречавање корупције",
+          "url": "https://www.danas.rs/vesti/politika/agencija-za-sprecavanje-korupcije-stranke-novac-baric/"
+        }
+      ]
+    },
+    {
+      "headline": "Влада Србије препоручила послодавцима да се особама с боравиштем на територији Барича одобри 30 дана плаћеног одсуства",
+      "automatic": true,
+      "reportedAt": "17:21",
+      "sources": [
+        {
+          "label": "Нова — Влада Србије препоручила послодавцима да се особама с боравиштем на територији Барича одобри 30 дана плаћеног одсуства",
+          "url": "https://nova.rs/vesti/politika/vlada-srbije-preporucila-poslodavcima-da-se-osobama-s-boravistem-na-teritoriji-barica-odobri-30-dana-placenog-odsustva/"
+        }
+      ]
+    },
+    {
+      "headline": "Одборница поднела кривичну пријаву због незаконитог усвајања ребаланса буџета и прикривања снимка седнице Скупштине Града Вршца",
+      "automatic": true,
+      "reportedAt": "15:14",
+      "sources": [
+        {
+          "label": "Нова — Одборница поднела кривичну пријаву због незаконитог усвајања ребаланса буџета и прикривања снимка седнице Скупштине Града Вршца",
+          "url": "https://nova.rs/vesti/politika/odbornica-podnela-krivicnu-prijavu-zbog-nezakonitog-usvajanja-rebalansa-budzeta-i-prikrivanja-snimka-sednice-skupstine-grada-vrsca/"
+        }
+      ]
+    },
+    {
+      "headline": "Мацут: Становници Барича добиће смештај, планира се трајно решење",
+      "automatic": true,
+      "reportedAt": "16:17",
+      "sources": [
+        {
+          "label": "Време — Мацут: Становници Барича добиће смештај, планира се трајно решење",
+          "url": "https://vreme.com/vesti/macut-smestaj-za-stanovnike-barica-i-placeno-odsustvo/"
+        }
+      ]
+    },
+    {
+      "headline": "Епархија жичка упозорила да се у Чачку појавио лажни свештеник који прикупља помоћ за Барич, ОЈТ формирало предмет",
+      "automatic": true,
+      "reportedAt": "13:11",
+      "sources": [
+        {
+          "label": "Инсајдер — Епархија жичка упозорила да се у Чачку појавио лажни свештеник који прикупља помоћ за Барич, ОЈТ формирало предмет",
+          "url": "https://insajder.net/prenosimo/eparhija-zicka-upozorila-da-se-u-cacku-pojavio-lazni-svestenik-koji-prikuplja-pomoc-za-baric-ojt-formiralo-predmet"
+        }
+      ]
+    },
+    {
+      "headline": "Подигнута оптужница против челника МСК Кикинда због организованог одласка радника на страначке скупове",
+      "automatic": true,
+      "reportedAt": "12:21",
+      "sources": [
+        {
+          "label": "РТС — Подигнута оптужница против челника МСК Кикинда због организованог одласка радника на страначке скупове",
+          "url": "https://www.rts.rs/vesti/hronika/6106978/podignuta-optuznica-protiv-celnika-msk-kikinda-zbog-organizovanog-odlaska-radnika-na-stranacke-skupove.html"
         }
       ]
     }
