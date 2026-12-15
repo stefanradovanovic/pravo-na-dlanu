@@ -11,6 +11,18 @@
         {
           "label": "021 — БИРН објавио налазе инспекције о „Првој искри“ из 2025.",
           "url": "https://www.021.rs/info/srbija/464725/birn-mup-upozorio-na-opasnost-od-eksplozije-u-prvoj-iskri-pre-godinu-dana"
+        },
+        {
+          "label": "Машина — БИРН: Инспекција је крајем 2025. године у фабрици „Прва искра“ утврдила непосредну опасност од експлозије",
+          "url": "https://www.masina.rs/birn-inspekcija-je-krajem-2025-godine-u-fabrici-prva-iskra-utvrdila-neposrednu-opasnost-od-eksplozije/",
+          "reportedAt": "13:17",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "НИН — Инспекција упозорила на опасност од експлозије у \"Првој искри\" још у јануару, у марту наложено отклањање неправилности",
+          "url": "https://nin.rs/drustvo/vesti/132327/inspekcija-mup-a-upozorila-na-opasnost-od-eksplozije-u-prvoj-iskri",
+          "reportedAt": "15:38",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -21,6 +33,12 @@
         {
           "label": "Н1 — Директор „Прве искре“ даје изјаву полицији",
           "url": "https://n1info.rs/vesti/direktor-prve-iskre-daje-izjavu-u-policiji/"
+        },
+        {
+          "label": "РТС — Директор \"Прве искре\" на информативном разговору у Управи криминалистичке полиције",
+          "url": "https://www.rts.rs/vesti/hronika/6107306/direktor-prve-iskre-na-informativnom-razgovoru-u-upravi-kriminalisticke-policije.html",
+          "reportedAt": "17:51",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -58,6 +76,10 @@
         {
           "label": "Нова — Влада Србије препоручила послодавцима да се особама с боравиштем на територији Барича одобри 30 дана плаћеног одсуства",
           "url": "https://nova.rs/vesti/politika/vlada-srbije-preporucila-poslodavcima-da-se-osobama-s-boravistem-na-teritoriji-barica-odobri-30-dana-placenog-odsustva/"
+        },
+        {
+          "label": "Влада Србије — Обезбеђивање материјалне сигурности запосленима из Барича у периоду санације последица несреће",
+          "url": "https://www.srbija.gov.rs/vest/1014294/obezbedjivanje-materijalne-sigurnosti-zaposlenima-iz-barica-u-periodu-sanacije-posledica-nesrece.php"
         }
       ]
     },
@@ -72,6 +94,12 @@
         {
           "label": "РТС — Подигнута оптужница против челника МСК Кикинда због организованог одласка радника на страначке скупове",
           "url": "https://www.rts.rs/vesti/hronika/6106978/podignuta-optuznica-protiv-celnika-msk-kikinda-zbog-organizovanog-odlaska-radnika-na-stranacke-skupove.html"
+        },
+        {
+          "label": "НИН — Оптужница против тројице руководилаца МСК Кикинда због исплата за одлазак на митинге",
+          "url": "https://nin.rs/drustvo/vesti/132298/tuzilastvo-podiglo-optuznicu-zbog-zloupotrebe-polozaja-u-msk-kikinda",
+          "reportedAt": "13:46",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -102,6 +130,24 @@
         {
           "label": "РТС — У Приштини условна казна Александру Спирићу због сукоба у Звечану",
           "url": "https://www.rts.rs/vesti/politika/6107056/aleksandar-spiric-kfor-napad-pristina.html"
+        },
+        {
+          "label": "Инсајдер — Суд у Приштини осудио Александра Спирића због напада на припаднике КФОР-а у Звечану",
+          "url": "https://insajder.net/prenosimo/sud-u-pristini-osudio-aleksandra-spirica-zbog-napada-na-pripadnike-kfor-a-u-zvecanu",
+          "reportedAt": "14:10",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Време — Спирић осуђен због напада на КФОР: Две године затвора условно и 10.000 евра",
+          "url": "https://vreme.com/vesti/aleksandar-spiric-presuda-napad-kfor-zvecan/",
+          "reportedAt": "14:15",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Данас — Приштина: Осуђен Србин због оптужби за напад на Кфор у Звечану",
+          "url": "https://www.danas.rs/vesti/politika/pristina-osudjen-srbin-zbog-optuzbi-za-napad-na-kfor-u-zvecanu/",
+          "reportedAt": "14:28",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -128,6 +174,12 @@
         {
           "label": "РТС — Бирачки спискови и трошење буџетских средстава у фокусу Одбора за дијаспору",
           "url": "https://www.rts.rs/vesti/politika/6107263/dijaspora-odbor-sednica-skupstina-srbija.html"
+        },
+        {
+          "label": "Данас — Одбор за дијаспору тражи одговоре о изборним неправилностима и трошењу средстава",
+          "url": "https://www.danas.rs/vesti/politika/odbor-za-dijasporu-trazi-odgovore-o-izbornim-nepravilnostima-i-trosenju-sredstava/",
+          "reportedAt": "16:38",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -150,6 +202,18 @@
         {
           "label": "НИН — Скупштина Београда 20. децембра о ребалансу буџета за 2026. и буџету за 2027.",
           "url": "https://nin.rs/politika/vesti/132279/skupstina-beograda-20-decembra-raspravlja-o-budzetu-za-2027-godinu"
+        },
+        {
+          "label": "Данас — ЦЛС: Буџет Београда за 2027. годину биће усвојен на седници 20. децембра",
+          "url": "https://www.danas.rs/vesti/politika/cls-budzet-beograda-za-2027-godinu-bice-usvojen-na-sednici-20-decembra/",
+          "reportedAt": "08:43",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Машина — ЦЛС: Смањење буџета Београда за наредну годину указује на недостатак финансијских средстава",
+          "url": "https://www.masina.rs/cls-smanjenje-budzeta-beograda-za-narednu-godinu-ukazuje-na-nedostatak-finansijskih-sredstava/",
+          "reportedAt": "10:02",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -176,6 +240,12 @@
         {
           "label": "Инсајдер — Тужилаштво тражи притвор за осумњиченог за напад на посматраче Студентске листе на Звездари",
           "url": "https://insajder.net/prenosimo/tuzilastvo-trazi-pritvor-za-osumnjicenog-za-napad-na-posmatrace-studentske-liste-na-zvezdari"
+        },
+        {
+          "label": "РТС — Саслушан осумњичени за напад на посматраче \"Студентске листе\" на Звездари, тужилаштво тражи притвор",
+          "url": "https://www.rts.rs/vesti/hronika/6107320/napad-posmatraci-studenti-lista-tuzilastvo-pritvor-.html",
+          "reportedAt": "17:59",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -210,6 +280,18 @@
         {
           "label": "Нова — Изабрано ново руководство Војног синдиката Србије, Милан Раденковић нови председник",
           "url": "https://nova.rs/vesti/drustvo/izabrano-novo-rukovodstvo-vojnog-sindikata-srbije-milan-radenkovic-novi-predsednik/"
+        },
+        {
+          "label": "Инсајдер — Изабрано ново руководство Војног синдиката Србије",
+          "url": "https://insajder.net/prenosimo/izabrano-novo-rukovodstvo-vojnog-sindikata-srbije",
+          "reportedAt": "14:40",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "021 — Милан Раденковић нови председник Војног синдиката Србије",
+          "url": "https://www.021.rs/info/srbija/464777/milan-radenkovic-novi-predsednik-vojnog-sindikata-srbije",
+          "reportedAt": "19:17",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -221,6 +303,30 @@
         {
           "label": "Данас — Одбор подржао Камберијеву иницијативу о заступљености Албанаца у полицији Србије, 44 кандидата на тестирању",
           "url": "https://www.danas.rs/vesti/politika/odbor-podrzao-kamberijevu-inicijativu-o-zastupljenosti-albanaca-u-policiji-srbije-44-kandidata-na-testiranju/"
+        },
+        {
+          "label": "Време — На тестирању за посао у полицији 44 кандидата албанске националности",
+          "url": "https://vreme.com/drustvo/odbor-trazi-podatke-zastupljenost-albanaca-u-policiji/",
+          "reportedAt": "14:26",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Нова — Председник скупштинског Одбора Шаип Камбери тражи више Албанаца у полицији",
+          "url": "https://nova.rs/vesti/politika/predsednik-skupstinskog-odbora-saip-kamberi-trazi-vise-albanaca-u-policiji/",
+          "reportedAt": "19:53",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Н1 — Председник скупштинског Одбора Шаип Камбери тражи више Албанаца у полицији",
+          "url": "https://n1info.rs/vesti/saip-kamberi-trazi-vise-albanaca-u-policiji/",
+          "reportedAt": "20:02",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Данас — Шаип Камбери тражи више Албанаца у полицији",
+          "url": "https://www.danas.rs/vesti/politika/saip-kamberi-trazi-vise-albanaca-u-policiji/",
+          "reportedAt": "20:16",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -232,6 +338,18 @@
         {
           "label": "Нова — Огласили се студенти Медицинског факултета из Ниша: Драган Милић никада није имао подршку студентског покрета",
           "url": "https://nova.rs/vesti/drustvo/oglasili-se-studenti-medicinskog-fakulteta-iz-nisa-dragan-milic-nikada-nije-imao-podrsku-studentskog-pokreta/"
+        },
+        {
+          "label": "Н1 — Студенти Медицинског из Ниша поручили да Драган Милић нема њихову подршку: \"Борба за фотеље не сме бити приоритет\"",
+          "url": "https://n1info.rs/vesti/studenti-medicinskog-iz-nisa-porucili-da-dragan-milic-nema-njihovu-podrsku-borba-za-fotelje-ne-sme-biti-prioritet/",
+          "reportedAt": "21:37",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "021 — Нишки студенти поручили Драгану Милићу да нема њихову подршку: \"Борба за фотеље није приоритет\"",
+          "url": "https://www.021.rs/info/srbija/464789/niski-studenti-porucili-draganu-milicu-da-nema-njihovu-podrsku-borba-za-fotelje-nije-prioritet",
+          "reportedAt": "21:46",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -258,6 +376,18 @@
         {
           "label": "Инсајдер — Биочанин: Тражио сам од Министарства одбране дозволу за отварање складишта ван Барича, али нисмо добили одговор",
           "url": "https://insajder.net/prenosimo/biocanin-trazio-sam-od-ministarstva-odbrane-dozvolu-za-otvaranje-skladista-van-barica-ali-nismo-dobili-odgovor"
+        },
+        {
+          "label": "Време — Директор „Прве искре“: Министарство одбране није одговорило на моје захтеве",
+          "url": "https://vreme.com/vesti/biocanin-trazio-izmestanje-skladista-eksploziva-iz-barica/",
+          "reportedAt": "17:34",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "РТС — Биочанин: Министарство одбране није одговарало на наше захтеве да изместимо експлозив",
+          "url": "https://www.rts.rs/vesti/hronika/6107258/biocanin-ministarstvo-odbrane-nije-odgovaralo-na-nase-zahteve-da-izmestimo-eksploziv.html",
+          "reportedAt": "18:44",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -331,37 +461,26 @@
       ]
     },
     {
-      "headline": "Председник Одбора за европске интеграције разговарао са амбасадором Кипра у Србији",
-      "automatic": true,
+      "headline": "Бауцал у разговору са амбасадором Кипра затражио охрабрење из Брисела за европске интеграције Србије",
       "sources": [
         {
           "label": "Народна скупштина — Председник Одбора за европске интеграције разговарао са амбасадором Кипра у Србији",
           "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9E%D0%B4%D0%B1%D0%BE%D1%80%D0%B0_%D0%B7%D0%B0_%D0%B5%D0%B2%D1%80%D0%BE%D0%BF%D1%81%D0%BA%D0%B5.54395.43.html"
-        }
-      ]
-    },
-    {
-      "headline": "Саслушан осумњичени за напад на посматраче \"Студентске листе\" на Звездари, тужилаштво тражи притвор",
-      "automatic": true,
-      "reportedAt": "17:59",
-      "sources": [
+        },
         {
-          "label": "РТС — Саслушан осумњичени за напад на посматраче \"Студентске листе\" на Звездари, тужилаштво тражи притвор",
-          "url": "https://www.rts.rs/vesti/hronika/6107320/napad-posmatraci-studenti-lista-tuzilastvo-pritvor-.html"
+          "label": "Нова — Бауцал: Потребан нам је сигнал из Брисела",
+          "url": "https://nova.rs/vesti/politika/baucal-potreban-nam-je-signal-iz-brisela/",
+          "reportedAt": "20:35",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Данас — Бауцал тражи сигнал и охрабрење из Брисела за европске интеграције Србије",
+          "url": "https://www.danas.rs/vesti/politika/baucal-trazi-signal-i-ohrabrenje-iz-brisela-za-evropske-integracije-srbije/",
+          "reportedAt": "21:02",
+          "reportedDate": "2026-12-15"
         }
       ],
-      "summary": "РТС — Прво основно јавно тужилаштво у Београду саслушало је С."
-    },
-    {
-      "headline": "Милан Раденковић нови председник Војног синдиката Србије",
-      "automatic": true,
-      "reportedAt": "19:17",
-      "sources": [
-        {
-          "label": "021 — Милан Раденковић нови председник Војног синдиката Србије",
-          "url": "https://www.021.rs/info/srbija/464777/milan-radenkovic-novi-predsednik-vojnog-sindikata-srbije"
-        }
-      ]
+      "reportedAt": "20:35"
     },
     {
       "headline": "Станаревић: Несхватљиво да Министарство одбране није одговорило на захтев за измештање експлозива из Барича",
@@ -401,6 +520,12 @@
         {
           "label": "Инсајдер — АНЕМ осудио непримерен однос градоначелника Београда Александра Шапића према новинарима Н1 и Инсајдера",
           "url": "https://insajder.net/prenosimo/anem-osudio-neprimeren-odnos-gradonacelnika-beograda-aleksandra-sapica-prema-novinarima-n1-i-insajdera"
+        },
+        {
+          "label": "РТС — УНС и АНЕМ протестују због одбијања Шапића да одговори на питања новинарке Н1",
+          "url": "https://www.rts.rs/vesti/drustvo/6107328/uns-anem-sapic-n1-televizija.html",
+          "reportedAt": "18:37",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -444,6 +569,24 @@
         {
           "label": "Време — Амбасада Русије протестује због помињања „руског трага“ у Баричу",
           "url": "https://vreme.com/vesti/ruska-ambasada-reagovala-na-pominjanje-ruskog-traga-u-baricu/"
+        },
+        {
+          "label": "Н1 — Амбасада Русије: Тврдње о умешаности у трагедију у Баричу неодговорне спекулације, тражимо јавни деманти Тањуг ТВ",
+          "url": "https://n1info.rs/vesti/ambasada-rusije-tvrdnje-o-umesanosti-u-tragediju-u-baricu-neodgovorne-spekulacije-trazimo-javni-demanti-tanjug-tv/",
+          "reportedAt": "19:25",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Данас — Огласила се руска амбасада о тврдњама појединаца да та држава стоји иза трагедије у Баричу",
+          "url": "https://www.danas.rs/vesti/politika/rusija-baric/",
+          "reportedAt": "19:56",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Бета — Амбасада Русије: Тврдње о умешаности у трагедију у Баричу неодговорне спекулације",
+          "url": "https://beta.rs/content/257767-ambasada-rusije-tvrdnje-o-umesanosti-u-tragediju-u-baricu-neodgovorne-spekulacije",
+          "reportedAt": "20:50",
+          "reportedDate": "2026-12-15"
         }
       ]
     },
@@ -455,6 +598,12 @@
         {
           "label": "Инсајдер — Изабрана нова Влада Републике Српске на челу са премијером Игором Додиком",
           "url": "https://insajder.net/prenosimo/izabrana-nova-vlada-republike-srpske-na-celu-sa-premijerom-igorom-dodikom"
+        },
+        {
+          "label": "Бета — Изабрана нова Влада РС с премијером Игором Додиком, опозиција гласала против",
+          "url": "https://beta.rs/content/257770-izabrana-nova-vlada-rs-s-premijerom-igorom-dodikom-opozicija-glasala-protiv",
+          "reportedAt": "22:05",
+          "reportedDate": "2026-12-15"
         }
       ],
       "historical": true,
@@ -490,6 +639,538 @@
         {
           "label": "Н1 — \"Није ухапшен АИ, него је ухапшен Н. П.\": Приведен осумњичени за паљење Нишке тврђаве, Вучић тврдио да је снимак дело вештачке интелигенције",
           "url": "https://n1info.rs/vesti/paljenje-niske-tvrdjave-vucic-tvrdio-da-je-snimak-pozara-tokom-sns-skupa-ai/"
+        }
+      ]
+    },
+    {
+      "headline": "Радар о поступку у Гучи: Тужилаштво тражи по седам месеци затвора за двојицу полицајаца",
+      "reportedAt": "00:01",
+      "sources": [
+        {
+          "label": "Радар — Тужилац за полицијску отмицу и батине тражи само седам месеци затвора",
+          "url": "https://radar.nova.rs/drustvo/otmica-radovana-denadica-suk-mup-guca/",
+          "reportedAt": "00:01",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Радар истражио улагање средстава Гарантног фонда у хотел на Златибору",
+      "reportedAt": "00:03",
+      "sources": [
+        {
+          "label": "Радар — Новац Гарантног фонда завршио у хотелу на Златибору",
+          "url": "https://radar.nova.rs/ekonomija/garantni-fond-uos-hotel-na-zlatiboru/",
+          "reportedAt": "00:03",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "ЕУ потврдила пријем захтева Србије за активирање Механизма цивилне заштите после експлозије у Баричу",
+      "reportedAt": "08:02",
+      "sources": [
+        {
+          "label": "Данас — ЕУ добила званичан захтев Србије за активирање Механизма цивилне заштите",
+          "url": "https://www.danas.rs/vesti/politika/mehanizam-civilne-zastite-eu-baric/",
+          "reportedAt": "08:02",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Министарство здравља организовало 15 мобилних тимова за психолошку подршку после експлозије у Баричу",
+      "reportedAt": "08:26",
+      "sources": [
+        {
+          "label": "Инсајдер — Формирано 15 мобилних тимова за психолошку подршку грађанима након експлозије у Баричу",
+          "url": "https://insajder.net/prenosimo/posle-eksplozije-u-baricu-formirano-15-mobilnih-timova-za-psiholosku-podrsku",
+          "reportedAt": "08:26",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Шапић саопштио да је Београд формирао комисију за попис штете у Баричу",
+      "reportedAt": "09:57",
+      "sources": [
+        {
+          "label": "Инсајдер — Шапић: Формирана градска комисија која ће се бавити ситуацијом у Баричу, одмаралиште \"Шупља стена\" биће преуређено за смештај",
+          "url": "https://insajder.net/prenosimo/sapic-formirana-gradska-komisija-koja-ce-se-baviti-situacijom-u-baricu",
+          "reportedAt": "09:57",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Данас — Шапић: Формирана градска комисија која ће се бавити ситуацијом у Баричу",
+          "url": "https://www.danas.rs/vesti/politika/sapic-formirana-gradska-komisija-koja-ce-se-baviti-situacijom-u-baricu/",
+          "reportedAt": "10:05",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Машина — Шапић: Формирана комисија за попис штете у Баричу",
+          "url": "https://www.masina.rs/sapic-formirana-komisija-za-popis-stete-u-baricu/",
+          "reportedAt": "11:22",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Посланици групе „Студенти побеђују“ и чланови радне групе затражили повлачење две тачке о ветроелектрани „Горњак“ у Петровцу на Млави",
+      "reportedAt": "10:06",
+      "sources": [
+        {
+          "label": "Машина — Посланици Студентске листе против усвајања докумената за ветроелектрану „Горњак“ због правних питања",
+          "url": "https://www.masina.rs/poslanici-studentske-liste-protiv-usvajanja-dokumenata-za-vetroelektranu-gornjak-zbog-pravnih-pitanja/",
+          "reportedAt": "10:06",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Најављена посета Урсуле фон дер Лајен и Марте Кос Србији после трагедије у Баричу",
+      "reportedAt": "11:04",
+      "sources": [
+        {
+          "label": "НИН — Фон дер Лајен и Марта Кос стижу у Србију, састаће се са људима погођеним експлозијом",
+          "url": "https://nin.rs/politika/vesti/132289/marta-kos-i-ursula-fon-der-lajen-dolaze-u-srbiju-17-decembra",
+          "reportedAt": "11:04",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Инсајдер — Фон дер Лајен и Марта Кос у четвртак у Београду: Државе чланице ЕУ шаљу експерте и мобилне лабораторије за проверу загађења",
+          "url": "https://insajder.net/prenosimo/fon-der-lajen-najavila-posetu-srbiji-u-cetvrtak-solidarnost-podrazumeva-podrsku-i-prisustvo-na-terenu",
+          "reportedAt": "11:17",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Данас — Урсула фон дер Лајен долази у четвртак у Србију како би лично изразила солидарност после експлозије у Баричу",
+          "url": "https://www.danas.rs/vesti/politika/ursula-fon-der-lajen-dolazi-sutra-u-srbiju-kako-bi-licno-izrazila-solidarnost-posle-eksplozije-u-baricu/",
+          "reportedAt": "11:29",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Машина — Урсула фон дер Лајен долази у Србију",
+          "url": "https://www.masina.rs/ursula-fon-der-lajen-dolazi-u-srbiju/",
+          "reportedAt": "12:08",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Данас — Марта Кос долази у Србију заједно са председницом Европске комисије фон дер Лајен",
+          "url": "https://www.danas.rs/vesti/politika/marta-kos-dolazi-u-srbiju-zajedno-sa-predsednicom-evropske-komisije-fon-der-lajen/",
+          "reportedAt": "12:09",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "РТС — Урсула фон дер Лајен и Марта Кос у четвртак долазе у Србију",
+          "url": "https://www.rts.rs/vesti/politika/6106919/ursula-fon-der-lajen-i-marta-kos-u-cetvrtak-dolaze-u-srbiju.html",
+          "reportedAt": "14:55",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Општина Обреновац објавила резултате мерења формалдехида у евакуисаној зони у Баричу",
+      "reportedAt": "11:22",
+      "sources": [
+        {
+          "label": "Инсајдер — Општина Обреновац: У евакуисаној зони смањене концентрације честица формалдехида у ваздуху",
+          "url": "https://insajder.net/prenosimo/opstina-obrenovac-u-evakuisanoj-zoni-smanjene-koncentracije-cestica-formaldehida-u-vazduhu",
+          "reportedAt": "11:22",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Машина — У евакуисаној зони у Баричу смањене концентрације честица формалдехида",
+          "url": "https://www.masina.rs/u-evakuisanoj-zoni-u-baricu-smanjene-koncentracije-cestica-formaldehida/",
+          "reportedAt": "13:38",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Синдикат металаца „Независност“ затражио од Скупштине и Владе независну истрагу несреће у Баричу",
+      "reportedAt": "11:51",
+      "sources": [
+        {
+          "label": "Машина — Синдикат металаца „Независност“ тражи независну истрагу несреће у Баричу",
+          "url": "https://www.masina.rs/sindikat-metalaca-nezavisnost-trazi-nezavisnu-istragu-nesrece-u-baricu/",
+          "reportedAt": "11:51",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Слободан универзитет затражио преиспитивање одлука о отказима Јелени Клеут и Владимиру Михићу",
+      "reportedAt": "12:35",
+      "sources": [
+        {
+          "label": "Машина — Слободан универзитет: Размотрити одлуке по којима су Клеут и Михић добили отказ",
+          "url": "https://www.masina.rs/slobodni-univerzitet-razmotriti-odluke-po-kojima-su-kleut-i-mihic-dobili-otkaz/",
+          "reportedAt": "12:35",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Пољопривредници у Приштини протестовали због ненадокнађене штете од непогода",
+      "reportedAt": "13:16",
+      "sources": [
+        {
+          "label": "Данас — Пољопривредници протестују испред владе у Приштини, најављују блокаде",
+          "url": "https://www.danas.rs/vesti/politika/poljoprivrednici-protestuju-ispred-vlade-u-pristini-najavljuju-blokade/",
+          "reportedAt": "13:16",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Општина Обреновац отворила позивни центар за грађане Барича",
+      "reportedAt": "13:24",
+      "sources": [
+        {
+          "label": "НИН — Обреновац отворио кол-центар за грађане Барича након експлозије у фабрици \"Прва искра\"",
+          "url": "https://nin.rs/drustvo/vesti/132311/vazan-broj-za-stanovnike-barica-otvoren-kol-centar-nakon-eksplozije-u-fabrici",
+          "reportedAt": "13:24",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "УНС затражио да Александар Шапић одговара на питања свих новинара",
+      "reportedAt": "13:35",
+      "sources": [
+        {
+          "label": "Инсајдер — УНС: Шапић да одговара на питања свих новинара, Закон о јавном информисању забрањује дискриминацију",
+          "url": "https://insajder.net/prenosimo/uns-sapic-da-odgovara-na-pitanja-svih-novinara-zakon-o-javnom-informisanju-zabranjuje-diskriminaciju",
+          "reportedAt": "13:35",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Објављен правилник о поступку именовања чланова управних одбора РТС-а и РТВ-а",
+      "reportedAt": "14:30",
+      "sources": [
+        {
+          "label": "Инсајдер — Објављен Правилник о именовању чланова управних одбора РТС и РТВ",
+          "url": "https://insajder.net/prenosimo/objavljen-pravilnik-o-imenovanju-clanova-upravnih-odbora-rts-i-rtv",
+          "reportedAt": "14:30",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "НИН — Објављен Правилник о именовању чланова управних одбора РТС и РТВ",
+          "url": "https://nin.rs/drustvo/vesti/132320/rem-objavio-pravilnik-za-izbor-clanova-upravnih-odbora-rts-a-i-rtv-a",
+          "reportedAt": "17:06",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "СДА Санџака у Сјеници саопштила да је искључила три члана и затражила враћање одборничког мандата",
+      "reportedAt": "14:39",
+      "sources": [
+        {
+          "label": "Данас — СДА Санџака: Одборник у Сјеници да врати мандат",
+          "url": "https://www.danas.rs/vesti/politika/sda-sandzaka-odbornik-u-sjenici-da-vrati-mandat/",
+          "reportedAt": "14:39",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Национална служба за запошљавање продужила рок за подношење захтева за новчану накнаду грађанима Барича и Обреновца",
+      "reportedAt": "15:01",
+      "sources": [
+        {
+          "label": "Инсајдер — Национална служба за запошљавање: Продужен рок за подношење захтева за новчану накнаду грађанима Барича и Обреновца",
+          "url": "https://insajder.net/prenosimo/nacionalna-sluzba-za-zaposljavanje-produzen-rok-za-podnosenje-zahteva-za-novcanu-naknadu-gradanima-barica-i-obrenovca",
+          "reportedAt": "15:01",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "НИН — Национална служба за запошљавање обезбедила олакшице за грађане Барича и Обреновца",
+          "url": "https://nin.rs/drustvo/vesti/132324/produzen-rok-za-podnosenje-zahteva-za-novcanu-naknadu-u-obrenovcu",
+          "reportedAt": "15:31",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Шапић на конференцији за медије одбио да одговори на питања новинарке Н1",
+      "reportedAt": "15:09",
+      "sources": [
+        {
+          "label": "Инсајдер — Непримерен однос према новинарима на конференцији Александра Шапића",
+          "url": "https://insajder.net/prenosimo/neprimeren-odnos-prema-novinarima-na-konferenciji-aleksandra-sapica",
+          "reportedAt": "15:09",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "РТС — Шапић одбио да одговори на питања новинарке Н1, удружења указују на одговорност јавних функционера",
+          "url": "https://www.rts.rs/vesti/drustvo/6107395/televizija-n1-sapic.html",
+          "reportedAt": "20:45",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Н1 — Шовљански за РТС о Шапићевом одбијању да одговори на питања Н1: Однос јавних функционера према медијима мора да се промени",
+          "url": "https://n1info.rs/vesti/sovljanski-o-sapicevom-odbijanju-da-odgovori-na-pitanja-n1-odnos-javnih-funkcionera-prema-medijima-mora-da-se-promeni/",
+          "reportedAt": "20:41",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "На суђењу за „Јовањицу“ одбрана изводила доказе о индустријској конопљи, тужилаштво их оспорило",
+      "reportedAt": "15:51",
+      "sources": [
+        {
+          "label": "БИРН — Јовањица: Одбрана изводила доказе о индустријској конопљи, тужилаштво их оспорава",
+          "url": "https://birn.rs/jovanjica-odbrana-izvodila-dokaze-o-industrijskoj-konoplji/"
+        },
+        {
+          "label": "Инсајдер — Суђење Колувији: Извођење доказа одбране, тужилац тврди да је документација служила за покривање илегалног пословања",
+          "url": "https://insajder.net/drustvo/sudenje-koluviji-izvodenje-dokaza-odbrane-tuzilac-tvrdi-da-je-dokumentacija-sluzila-za-pokrivanje-ilegalnog-poslovanja",
+          "reportedAt": "15:51",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Министарство здравља саопштило да је надзор утврдио пропуст диспечерке Хитне помоћи у Јагодини",
+      "reportedAt": "16:23",
+      "sources": [
+        {
+          "label": "НИН — Извештај о смрти девојчице и оца: Диспечерка требало да пошаље екипу Хитне помоћи",
+          "url": "https://nin.rs/drustvo/vesti/132329/dispecerka-kriva-jer-nije-poslala-hitnu-pomoc-za-devojcicu",
+          "reportedAt": "16:23",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Инсајдер — Министарство здравља: Унутрашњи ванредни надзор уврдио да диспечарка Хитне помоћи у ДЗ Јагодина није поступала у складу с правилником",
+          "url": "https://insajder.net/prenosimo/ministarstvo-zdravlja-unutrasnji-vanredni-nadzor-uvrdio-da-dispecarka-hitne-pomoci-u-dz-jagodina-nije-postupala-u-skladu-s-pravilnikom",
+          "reportedAt": "16:45",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "РТС — Министарство здравља: Диспечерка Хитне помоћи у Јагодини није послала екипу по девојчицу која је преминула",
+          "url": "https://www.rts.rs/vesti/drustvo/6107279/jagodina-devojcica-smrt-min-zdravlja-nadzor.html",
+          "reportedAt": "17:19",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Време — Министарство: Диспечерка хитне помоћи у Јагодини није послала екипу",
+          "url": "https://vreme.com/drustvo/ministarstvo-zdravlja-nadzor-hitna-pomoc-jagodina-smrt-devojcice/",
+          "reportedAt": "17:56",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Заштитник грађана обишао прихватни центар на Београдском сајму и указао на положај страних радника без исправа",
+      "reportedAt": "16:53",
+      "sources": [
+        {
+          "label": "Инсајдер — Заштитник грађана Пашалић: На Београдском сајму 280 страних радника из Барича, поједини без исправа",
+          "url": "https://insajder.net/prenosimo/zastitnik-gradana-pasalic-na-beogradskom-sajmu-280-stranih-radnika-iz-barica-pojedini-bez-isprava",
+          "reportedAt": "16:53",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Удружење банака Србије усвојило олакшице за грађане погођене експлозијом у Баричу",
+      "reportedAt": "17:24",
+      "sources": [
+        {
+          "label": "Инсајдер — Удружење банака усвојило олакшице за грађане погођене експлозијом у Баричу",
+          "url": "https://insajder.net/prenosimo/udruzenje-banaka-usvojilo-olaksice-za-gradane-pogodene-eksplozijom-u-baricu",
+          "reportedAt": "17:24",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Дом здравља на Умци привремено затворен због оштећења, пацијенти преусмерени у Сремчицу и Остружницу",
+      "reportedAt": "18:29",
+      "sources": [
+        {
+          "label": "Н1 — Дом здравља на Умци затворен, пацијенти иду у Сремчицу и Остружницу",
+          "url": "https://n1info.rs/vesti/dom-zdravlja-na-umci-zatvoren-pacijenti-idu-u-sremcicu-i-ostruznicu/",
+          "reportedAt": "18:29",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Нова — Дом здравља на Умци затворен, пацијенти иду у Сремчицу и Остружницу",
+          "url": "https://nova.rs/vesti/drustvo/dom-zdravlja-na-umci-zatvoren-pacijenti-idu-u-sremcicu-i-ostruznicu/",
+          "reportedAt": "18:50",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Бета — Дом здравља Умка затворен због експлозије, пацијенти преусмерени",
+          "url": "https://beta.rs/content/257763-dom-zdravlja-umka-zatvoren-zbog-eksplozije-pacijenti-preusmereni",
+          "reportedAt": "20:30",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "021 — Дом здравља Умка привремено затворен због оштећења, пацијенти упућени у Сремчицу и Остружницу",
+          "url": "https://www.021.rs/info/srbija/464785/dom-zdravlja-umka-privremeno-zatvoren-zbog-ostecenja-pacijenti-upuceni-u-sremcicu-i-ostruznicu",
+          "reportedAt": "21:12",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Румунија понудила авионе за превоз повређених из Барича, Италија најавила стручни тим",
+      "reportedAt": "18:48",
+      "sources": [
+        {
+          "label": "Н1 — Румунија понудила два авиона за превоз повређених из Барича, Италија шаље тим за хемијске и радиолошке претње",
+          "url": "https://n1info.rs/vesti/rumunija-ponudila-dva-aviona-italija-salje-tim-za-hemijske-pretnje/",
+          "reportedAt": "18:48",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Европска комесарка Хаџа Лабиб најавила слање двоје стручњака ЕУ у Србију после експлозија у Баричу",
+      "reportedAt": "18:57",
+      "sources": [
+        {
+          "label": "Н1 — Европска комесарка: Координишемо одговор након експлозија у Баричу, шаљемо два експерта ЕУ на терен",
+          "url": "https://n1info.rs/vesti/evropska-komesarka-koordinisemo-odgovor-nakon-eksplozija-u-baricu-saljemo-dva-eksperta-eu-na-teren/",
+          "reportedAt": "18:57",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Време — ЕУ шаље два стручњака у Србију након експлозија у Баричу",
+          "url": "https://vreme.com/vesti/eu-salje-dva-strucnjaka-u-srbiju-nakon-eksplozija-u-baricu/",
+          "reportedAt": "19:07",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Данас — Стижу експерти из ЕУ у Барич",
+          "url": "https://www.danas.rs/vesti/politika/stizu-eksperti-iz-eu-u-baric/",
+          "reportedAt": "19:20",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "РТС — ЕУ припрема помоћ за Барич – стручњаке за процену ризика, у разматрању и финансијска подршка",
+          "url": "https://www.rts.rs/vesti/drustvo/6107380/eu-priprema-pomoc-za-baric--strucnjake-za-procenu-rizika-u-razmatranju-i-finansijska-podrska.html",
+          "reportedAt": "20:36",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Ватрогасци локализовали пожар у блоку А фабрике „Прва искра“ у Баричу",
+      "reportedAt": "19:29",
+      "sources": [
+        {
+          "label": "Н1 — Ватрогасци локализовали пожар у Блоку А фабрике \"Прва искра\" у Баричу, очекује се да ускоро буде угашен",
+          "url": "https://n1info.rs/vesti/vatrogasci-lokalizovali-pozar-u-bloku-a-fabrike-prva-iskra-u-baricu/",
+          "reportedAt": "19:29",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "НУНС затражио оставку градоначелника Београда Александра Шапића због односа према новинарима",
+      "reportedAt": "20:26",
+      "sources": [
+        {
+          "label": "Н1 — НУНС тражи Шапићеву оставку због односа према Н1 и Инсајдеру: \"Јавни функционери не могу да бирају којим новинарима ће одговарати\"",
+          "url": "https://n1info.rs/vesti/nuns-trazi-sapicevu-ostavku-zbog-odnosa-prema-novinarima-n1-i-insajdera/",
+          "reportedAt": "20:26",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Нова — НУНС: Шапић није достојан функције, захтевамо његову оставку",
+          "url": "https://nova.rs/vesti/politika/nuns-sapic-nije-dostojan-funkcije-zahtevamo-njegovu-ostavku/",
+          "reportedAt": "20:33",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Бета — НУНС: Шапић није достојан функције, захтевамо његову оставку",
+          "url": "https://beta.rs/content/257768-nuns-sapic-nije-dostojan-funkcije-zahtevamo-njegovu-ostavku",
+          "reportedAt": "21:15",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "021 — НУНС: Шапић наставља недолично да се односи према новинарима, треба да поднесе оставку",
+          "url": "https://www.021.rs/info/srbija/464787/nuns-sapic-nastavlja-nedolicno-da-se-odnosi-prema-novinarima-treba-da-podnese-ostavku",
+          "reportedAt": "21:35",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Инсајдер истражио зашто план за измештање „Прве искре“ из 2007. није спроведен",
+      "reportedAt": "20:44",
+      "sources": [
+        {
+          "label": "Инсајдер — Измештање Прве искре разматрано 2007. године: \"План остао само слово на папиру\"",
+          "url": "https://insajder.net/teme/izmestanje-prve-iskre-razmatrano-2007-godine-plan-ostao-samo-slovo-na-papiru-video",
+          "reportedAt": "20:44",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "РТС истражио надлежност за узбуњивање грађана после изостанка сирена у Баричу",
+      "reportedAt": "20:51",
+      "sources": [
+        {
+          "label": "РТС — Сирене које се нису огласиле у Баричу – ко је надлежан за узбуњивање грађана",
+          "url": "https://www.rts.rs/vesti/drustvo/6107333/sirene-uzbunjivanje.html",
+          "reportedAt": "20:51",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Крени-промени саопштио да је поднео кривичну пријаву против Миломира Марића због изјаве о студентима",
+      "reportedAt": "21:10",
+      "sources": [
+        {
+          "label": "Нова — Крени-Промени поднео кривичну пријаву против Миломира Марића због изјаве да су студенти тражили од Ирана да бомбардује фабрику оружја у Србији",
+          "url": "https://nova.rs/vesti/politika/kreni-promeni-podneo-krivicnu-prijavu-protiv-milomira-marica-zbog-izjave-da-su-studenti-trazili-od-irana-da-bombarduje-srbiju-video/",
+          "reportedAt": "21:10",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Бета — Крени-Промени поднео кривичну пријаву против Миломира Марића због изјаве о студентима и Техерану",
+          "url": "https://beta.rs/content/257771-kreni-promeni-podneo-krivicnu-prijavu-protiv-milomira-marica-zbog-izjave-o-studentima-i-teheranu",
+          "reportedAt": "22:10",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Општина Обреновац саопштила да и даље важи препорука да се вода из водоводне мреже не пије",
+      "reportedAt": "22:01",
+      "sources": [
+        {
+          "label": "Инсајдер — Општина Обреновац: И даље на снази препорука да се не пије вода из водоводне мреже",
+          "url": "https://insajder.net/prenosimo/opstina-obrenovac-i-dalje-na-snazi-preporuka-da-se-ne-pije-voda-iz-vodovodne-mreze",
+          "reportedAt": "22:01",
+          "reportedDate": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "headline": "Главни урбаниста Новог Пазара Елвир Хамидовић поднео оставку",
+      "reportedAt": "22:06",
+      "sources": [
+        {
+          "label": "Н1 — Главни урбаниста Новог Пазара поднео оставку",
+          "url": "https://n1info.rs/vesti/glavni-urbanista-novog-pazara-podneo-ostavku/",
+          "reportedAt": "22:06",
+          "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Нова — Главни урбаниста Новог Пазара поднео оставку",
+          "url": "https://nova.rs/vesti/drustvo/glavni-urbanista-novog-pazara-podneo-ostavku/",
+          "reportedAt": "22:20",
+          "reportedDate": "2026-12-15"
         }
       ]
     }
