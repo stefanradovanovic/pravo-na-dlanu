@@ -11,7 +11,6 @@ import {
 import { cleanArchive } from "./news-retention";
 import { reconcileNews } from "./news-events";
 import { editNews } from "./news-editor";
-import { localClock } from "../src/lib/news";
 import { sources } from "./news-sources";
 import { timelineSchema } from "../src/lib/timeline-model";
 import { normalizePersonName } from "../src/lib/search";
@@ -84,13 +83,6 @@ async function collect(source: Source) {
 }
 
 async function main() {
-  if (
-    process.env.GITHUB_EVENT_NAME === "schedule" &&
-    localClock(now).time < "08:00"
-  ) {
-    console.log("Outside publishing hours");
-    return;
-  }
   const original = JSON.parse(await readFile(file, "utf8"));
   timelineSchema.parse(original);
   const selected = Object.values(sources);

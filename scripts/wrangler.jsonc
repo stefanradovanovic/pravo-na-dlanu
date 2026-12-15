@@ -4,6 +4,7 @@
   "compatibility_date": "2026-12-15",
   "workers_dev": true,
   "preview_urls": false,
+  "triggers": { "crons": ["0 6-22 * * *"] },
   "ai": { "binding": "AI" },
   "observability": { "enabled": true, "traces": { "enabled": true } }
 }
