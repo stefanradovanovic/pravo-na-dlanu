@@ -50,9 +50,10 @@ export async function checkHour(scheduledTime, env, send = fetch) {
   const tick = Math.floor(scheduledTime / 300000) * 300000;
   const active = Number.isFinite(reader) && reader > scheduledTime - 960000;
   const previous = last?.pending?.time >= slot ? last.pending : undefined;
-  // Only begin a second scan on the half-hour. Intermediate ticks confirm or retry it.
-  const half = slot + 1800000;
-  const due = active && (tick === half || previous?.time >= half) ? half : slot;
+  // Start reader scans on quarter-hours. Intermediate ticks confirm or retry them.
+  const quarter = Math.floor(tick / 900000) * 900000;
+  const due =
+    active && (tick === quarter || previous?.time >= quarter) ? quarter : slot;
   if ((last?.started ?? last?.slot) >= due && !previous) return "complete";
   const response = await send(
     workflow + "/runs?branch=master&event=workflow_dispatch&per_page=50",
