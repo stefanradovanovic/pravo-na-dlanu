@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
   latest,
@@ -8,7 +9,8 @@ import {
   type Context,
 } from "../src/lib/vesti-edge";
 import { timelineSchema } from "../src/lib/timeline-model";
-import { timelineView } from "../src/lib/timeline-view";
+import { readingLinks, timelineView } from "../src/lib/timeline-view";
+import { sources } from "../scripts/news-sources";
 import published from "../content/political-timeline.json";
 
 const event = {
@@ -38,13 +40,25 @@ function context(path = "/vesti", checked = Date.now()) {
     waitUntil: () => {},
   } satisfies Context;
 }
+test("published and configured sources have local icons", () => {
+  const urls = new Set(Object.values(sources).map((s) => s.url));
+  for (const report of Object.values(published).flat()) {
+    for (const source of report.sources) urls.add(source.url);
+  }
+  for (const url of urls) {
+    const html = readingLinks([{ label: "Извор", url }]);
+    const icon = html.match(/<img src="(\/news-icons\/[^"]+)"/)?.[1];
+    assert.ok(icon && existsSync("public" + icon), url);
+  }
+});
+
 test("compact source names distinguish reports and preserve full print labels", () => {
   const reports = timelineSchema.parse({
     "2026-12-15": [
       {
         ...event,
         sources: [
-          { label: 'РТС — "Први"', url: "https://example.org/1" },
+          { label: 'РТС — "Први"', url: "https://www.rts.rs/1" },
           { label: "РТС · Други", url: "https://example.org/2" },
           { label: "Саопштење", url: "https://example.org/3" },
         ],
@@ -52,6 +66,13 @@ test("compact source names distinguish reports and preserve full print labels", 
     ],
   });
   const { html } = timelineView(reports, "")!;
+  assert.match(html, /Прочитајте вест/);
+  assert.match(html, /<img src="\/news-icons\/rts.rs.png" alt=""/);
+  assert.equal(html.match(/<img/g)?.length, 1);
+  assert.doesNotMatch(
+    timelineView(reports, "stampa")!.html,
+    /<img|Прочитајте вест/,
+  );
   assert.match(html, /title="РТС — &quot;Први&quot;".*?>РТС 1<\/a>/);
   assert.match(html, />РТС 2<\/a>/);
   assert.match(html, />Саопштење<\/a>/);
