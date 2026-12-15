@@ -438,6 +438,41 @@
           "url": "https://vreme.com/vesti/ruska-ambasada-reagovala-na-pominjanje-ruskog-traga-u-baricu/"
         }
       ]
+    },
+    {
+      "headline": "Изабрана нова Влада Републике Српске на челу са премијером Игором Додиком",
+      "automatic": true,
+      "reportedAt": "20:25",
+      "sources": [
+        {
+          "label": "Инсајдер — Изабрана нова Влада Републике Српске на челу са премијером Игором Додиком",
+          "url": "https://insajder.net/prenosimo/izabrana-nova-vlada-republike-srpske-na-celu-sa-premijerom-igorom-dodikom"
+        }
+      ],
+      "historical": true,
+      "summary": "Инсајдер — Народна скупштина Републике Српске изабрала је вечерас нову Владу Српске на челу са премијером Игором Додиком, након чега су премијер и министри положили свечану заклетву."
+    },
+    {
+      "headline": "Чупић се опет изјаснио о европским интеграцијама",
+      "automatic": true,
+      "reportedAt": "20:10",
+      "sources": [
+        {
+          "label": "Данас — Чупић се опет изјаснио о европским интеграцијама",
+          "url": "https://www.danas.rs/vesti/politika/cupic-se-opet-izjasnio-o-evropskim-integracijama-srbije/"
+        }
+      ]
+    },
+    {
+      "headline": "Експлозија у Баричу: Како је Мацут одговорио на питање Инсајдера о политичкој одговорности",
+      "automatic": true,
+      "reportedAt": "19:22",
+      "sources": [
+        {
+          "label": "Инсајдер — Експлозија у Баричу: Како је Мацут одговорио на питање Инсајдера о политичкој одговорности",
+          "url": "https://insajder.net/teme/eksplozija-u-baricu-kako-je-macut-odgovorio-na-pitanje-insajdera-o-politickoj-odgovornosti"
+        }
+      ]
     }
   ],
   "2026-12-14": [
