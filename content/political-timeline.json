@@ -92,6 +92,170 @@
           "url": "https://www.rts.rs/vesti/politika/6107056/aleksandar-spiric-kfor-napad-pristina.html"
         }
       ]
+    },
+    {
+      "headline": "Председнику Народне скупштине и народним посланицима представљено истраживање НДИ о очекивањима грађана",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Народна скупштина — Председнику Народне скупштине и народним посланицима представљено истраживање НДИ о очекивањима грађана",
+          "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA%D1%83_%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D0%B5_%D1%81%D0%BA%D1%83%D0%BF%D1%88%D1%82%D0%B8%D0%BD%D0%B5.54380.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Бирачки спискови и трошење буџетских средстава у фокусу Одбора за дијаспору",
+      "automatic": true,
+      "reportedAt": "16:38",
+      "sources": [
+        {
+          "label": "РТС — Бирачки спискови и трошење буџетских средстава у фокусу Одбора за дијаспору",
+          "url": "https://www.rts.rs/vesti/politika/6107263/dijaspora-odbor-sednica-skupstina-srbija.html"
+        }
+      ]
+    },
+    {
+      "headline": "Студентска листа жели да се мандатар изабере пре председничких избора, а нова Влада формира до краја године",
+      "automatic": true,
+      "reportedAt": "12:55",
+      "sources": [
+        {
+          "label": "НИН — Студентска листа жели да се мандатар изабере пре председничких избора, а нова Влада формира до краја године",
+          "url": "https://nin.rs/politika/vesti/132305/formiranje-nove-vlade-srbije-do-kraja-godine-poslanici-studentske-liste-traze-da-se-proce"
+        }
+      ]
+    },
+    {
+      "headline": "Скупштина Београда 20. децембра о ребалансу буџета за 2026. и буџету за 2027.",
+      "automatic": true,
+      "reportedAt": "11:36",
+      "sources": [
+        {
+          "label": "НИН — Скупштина Београда 20. децембра о ребалансу буџета за 2026. и буџету за 2027.",
+          "url": "https://nin.rs/politika/vesti/132279/skupstina-beograda-20-decembra-raspravlja-o-budzetu-za-2027-godinu"
+        }
+      ]
+    },
+    {
+      "headline": "Спор око надлежности о истрази у Баричу: Више тужилаштво у Београду није добило писану одлуку",
+      "automatic": true,
+      "reportedAt": "14:10",
+      "sources": [
+        {
+          "label": "НИН — Спор око надлежности о истрази у Баричу: Више тужилаштво у Београду није добило писану одлуку",
+          "url": "https://nin.rs/drustvo/vesti/132302/ko-je-nadlezan-za-istragu-eksplozije-u-baricu-vjt-u-beogradu-ceka-odluku-zagorke-dolovac"
+        }
+      ]
+    },
+    {
+      "headline": "Мацут: Сви ће имати кров над главом, трага се за трајнијим решењем",
+      "automatic": true,
+      "reportedAt": "15:18",
+      "sources": [
+        {
+          "label": "Машина — Мацут: Сви ће имати кров над главом, трага се за трајнијим решењем",
+          "url": "https://www.masina.rs/macut-svi-ce-imati-krov-nad-glavom-traga-se-za-trajnijim-resenjem/"
+        }
+      ]
+    },
+    {
+      "headline": "Тужилаштво предложило притвор осумњиченом за напад на посматраче Студентске листе",
+      "automatic": true,
+      "reportedAt": "17:05",
+      "sources": [
+        {
+          "label": "Н1 — Тужилаштво предложило притвор осумњиченом за напад на посматраче Студентске листе",
+          "url": "https://n1info.rs/vesti/tuzilastvo-predlozilo-pritvor-osumnjicenom-za-napad-na-posmatrace-studentske-liste/"
+        }
+      ]
+    },
+    {
+      "headline": "ВЈТ Ниш: Испитује се пријава о утицају на осуђенике у Лесковцу да гласају за Вучића",
+      "automatic": true,
+      "reportedAt": "16:03",
+      "sources": [
+        {
+          "label": "Н1 — ВЈТ Ниш: Испитује се пријава о утицају на осуђенике у Лесковцу да гласају за Вучића",
+          "url": "https://n1info.rs/vesti/vjt-nis-ispituje-uticaj-na-osudjenike-u-leskovcu-glasanje-za-vucica/"
+        }
+      ]
+    },
+    {
+      "headline": "Изабрано ново руководство Војног синдиката Србије, Милан Раденковић нови председник",
+      "automatic": true,
+      "reportedAt": "14:26",
+      "sources": [
+        {
+          "label": "Н1 — Изабрано ново руководство Војног синдиката Србије, Милан Раденковић нови председник",
+          "url": "https://n1info.rs/vesti/izabrano-novo-rukovodstvo-vojnog-sindikata-srbije-milan-radenkovic-novi-predsednik/"
+        }
+      ]
+    },
+    {
+      "headline": "Одбор подржао Камберијеву иницијативу о заступљености Албанаца у полицији Србије, 44 кандидата на тестирању",
+      "automatic": true,
+      "reportedAt": "13:39",
+      "sources": [
+        {
+          "label": "Данас — Одбор подржао Камберијеву иницијативу о заступљености Албанаца у полицији Србије, 44 кандидата на тестирању",
+          "url": "https://www.danas.rs/vesti/politika/odbor-podrzao-kamberijevu-inicijativu-o-zastupljenosti-albanaca-u-policiji-srbije-44-kandidata-na-testiranju/"
+        }
+      ]
+    },
+    {
+      "headline": "Огласили се студенти Медицинског факултета из Ниша: Драган Милић никада није имао подршку студентског покрета",
+      "automatic": true,
+      "reportedAt": "17:07",
+      "sources": [
+        {
+          "label": "Нова — Огласили се студенти Медицинског факултета из Ниша: Драган Милић никада није имао подршку студентског покрета",
+          "url": "https://nova.rs/vesti/drustvo/oglasili-se-studenti-medicinskog-fakulteta-iz-nisa-dragan-milic-nikada-nije-imao-podrsku-studentskog-pokreta/"
+        }
+      ]
+    },
+    {
+      "headline": "Мацут објавио где ће трајно бити смештене породице из Барича",
+      "automatic": true,
+      "reportedAt": "16:25",
+      "sources": [
+        {
+          "label": "Нова — Мацут објавио где ће трајно бити смештене породице из Барича",
+          "url": "https://nova.rs/vesti/drustvo/macut-objavio-gde-ce-trajno-biti-smestene-porodice-iz-barica/"
+        }
+      ]
+    },
+    {
+      "headline": "Тужилаштво у Чачку тражи „лажног свештеника“ који скупља новац за Барич",
+      "automatic": true,
+      "reportedAt": "16:53",
+      "sources": [
+        {
+          "label": "Време — Тужилаштво у Чачку тражи „лажног свештеника“ који скупља новац за Барич",
+          "url": "https://vreme.com/drustvo/tuzilastvo-cacak-lazni-svestenik-prevara-baric/"
+        }
+      ]
+    },
+    {
+      "headline": "Мађарски министар саобраћаја: Возови без путника пробно се саобраћају на прузи Будимпешта - Београд кроз Мађарску",
+      "automatic": true,
+      "reportedAt": "16:10",
+      "sources": [
+        {
+          "label": "Инсајдер — Мађарски министар саобраћаја: Возови без путника пробно се саобраћају на прузи Будимпешта - Београд кроз Мађарску",
+          "url": "https://insajder.net/prenosimo/madarski-ministar-saobracaja-vozovi-bez-putnika-probno-saobracaju-na-pruzi-budimpesta-beograd-kroz-madarsku"
+        }
+      ]
+    },
+    {
+      "headline": "Биочанин: Тражио сам од Министарства одбране дозволу за отварање складишта ван Барича, али нисмо добили одговор",
+      "automatic": true,
+      "reportedAt": "14:17",
+      "sources": [
+        {
+          "label": "Инсајдер — Биочанин: Тражио сам од Министарства одбране дозволу за отварање складишта ван Барича, али нисмо добили одговор",
+          "url": "https://insajder.net/prenosimo/biocanin-trazio-sam-od-ministarstva-odbrane-dozvolu-za-otvaranje-skladista-van-barica-ali-nismo-dobili-odgovor"
+        }
+      ]
     }
   ],
   "2026-12-14": [
