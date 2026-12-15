@@ -191,6 +191,10 @@
         {
           "label": "Инсајдер — ВЈТ Ниш: Испитује се пријава о утицају на осуђенике у Лесковцу да гласају за Вучића",
           "url": "https://insajder.net/prenosimo/vjt-nis-ispituje-se-prijava-o-uticaju-na-osudenike-u-leskovcu-da-glasaju-za-vucica"
+        },
+        {
+          "label": "РТС — ВЈТ Ниш: Испитује се пријава о утицају на осуђенике у Лесковцу да гласају за Вучића",
+          "url": "https://www.rts.rs/vesti/hronika/6107371/vjt-nis-ispituje-se-prijava-o-uticaju-na-osudjenike-u-leskovcu-da-glasaju-za-vucica.html"
         }
       ]
     },
@@ -471,6 +475,17 @@
         {
           "label": "Инсајдер — Експлозија у Баричу: Како је Мацут одговорио на питање Инсајдера о политичкој одговорности",
           "url": "https://insajder.net/teme/eksplozija-u-baricu-kako-je-macut-odgovorio-na-pitanje-insajdera-o-politickoj-odgovornosti"
+        }
+      ]
+    },
+    {
+      "headline": "\"Није ухапшен АИ, него је ухапшен Н. П.\": Приведен осумњичени за паљење Нишке тврђаве, Вучић тврдио да је снимак дело вештачке интелигенције",
+      "automatic": true,
+      "reportedAt": "20:44",
+      "sources": [
+        {
+          "label": "Н1 — \"Није ухапшен АИ, него је ухапшен Н. П.\": Приведен осумњичени за паљење Нишке тврђаве, Вучић тврдио да је снимак дело вештачке интелигенције",
+          "url": "https://n1info.rs/vesti/paljenje-niske-tvrdjave-vucic-tvrdio-da-je-snimak-pozara-tokom-sns-skupa-ai/"
         }
       ]
     }
