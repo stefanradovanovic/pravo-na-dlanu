@@ -8,26 +8,47 @@ test("news controls and the archive keep touch targets on mobile", async ({
   await page.goto("/vesti");
   await expect(page.locator(".news-tools")).toBeVisible();
   const headline = page.locator(".timeline-event h4").first();
-  await expect(headline).toHaveCSS("font-size", "16px");
+  const phone = page.viewportSize()!.width <= 580;
+  await expect(headline).toHaveCSS("font-size", phone ? "14px" : "16px");
   await expect(headline).toHaveCSS("font-weight", "500");
-  await expect(headline).toHaveCSS("line-height", "20px");
+  await expect(headline).toHaveCSS("line-height", phone ? "17.5px" : "20px");
+  const nextStory = page.locator(".timeline-event + .timeline-event").first();
+  await expect(nextStory).toHaveCSS("padding-block", "8px");
   const hour = page.getByRole("heading", { name: /^\d{2}ч$/ }).first();
   await expect(hour).toHaveCSS("font-size", "14px");
   await expect(hour).toHaveCSS("font-weight", "400");
-  await expect(hour).toHaveCSS("padding-block", "4px");
-  await expect(hour).toHaveCSS("margin-block", "2px");
+  await expect(hour).toHaveCSS("padding-block", "0px");
   const marker = hour.locator("span");
   await expect(marker).toHaveCSS("font-size", "12px");
-  await expect(marker).toHaveCSS("border-radius", "50%");
+  await expect(marker).toHaveCSS("border-width", "0px");
   await expect(marker).toHaveCSS("width", "32px");
-  await expect(marker).toHaveCSS("height", "32px");
+  await expect(marker).toHaveCSS("height", "18px");
   const offset = await marker.evaluate((el) => {
     const box = el.getBoundingClientRect();
-    const day = el.closest(".timeline-day")!;
-    const rail = parseFloat(getComputedStyle(day, "::before").left);
-    return box.x + box.width / 2 - (day.getBoundingClientRect().x + rail);
+    const divider = el.parentElement!.getBoundingClientRect();
+    return box.x + box.width / 2 - (divider.x + divider.width / 2);
   });
   expect(Math.abs(offset)).toBeLessThan(1);
+  const time = page.locator(".timeline-time").first();
+  const tick = await time.evaluate((el) => {
+    const style = getComputedStyle(el, "::before");
+    const dot = getComputedStyle(el, "::after");
+    const day = el.closest(".timeline-day")!;
+    const rail = parseFloat(getComputedStyle(day, "::before").left);
+    const start = el.getBoundingClientRect().x + parseFloat(style.left);
+    return {
+      offset: start - (day.getBoundingClientRect().x + rail),
+      dotSize: dot.width,
+      dotRadius: dot.borderRadius,
+      clearance: start - el.closest("article")!.getBoundingClientRect().x,
+      thickness: style.borderTopWidth,
+    };
+  });
+  expect(tick.thickness).toBe("1px");
+  expect(tick.dotSize).toBe("4px");
+  expect(tick.dotRadius).toBe("50%");
+  expect(tick.clearance).toBeGreaterThanOrEqual(2);
+  expect(Math.abs(tick.offset)).toBeLessThan(1);
   const search = page.getByRole("searchbox", { name: "Претражи вести" });
   const follow = page.getByRole("button", { name: "Пратим", exact: true });
   const topic = page.getByRole("button", { name: "Све", exact: true });
@@ -72,6 +93,14 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   await page.getByRole("button", { name: "Прикажи све" }).click();
   const row = page.getByRole("article").first();
   await row.getByRole("button", { name: /Сачувај вест/ }).click();
+  await expect(row.getByRole("list", { name: "Извори" })).toHaveCount(0);
+  await row.locator("summary").focus();
+  const timestamp = row.locator(".timeline-time");
+  const markerColor = await timestamp.evaluate(
+    (el) => getComputedStyle(el, "::after").backgroundColor,
+  );
+  await expect(timestamp).toHaveCSS("color", markerColor);
+  await expect(row.locator("h4")).toHaveCSS("color", markerColor);
   await row.locator("summary").click();
   const details = row.locator(".news-details");
   await expect(details).not.toContainText("Аутоматски пренет");
@@ -159,6 +188,7 @@ test("last successful check updates independently of publication times and survi
   );
   await page.goto("/vesti");
   const stamp = page.locator(".news-head time");
+  await expect(page.locator(".news-head")).not.toContainText("Последња објава");
   await expect(stamp).toHaveText("Последња провера · 11:02");
   await expect(page.locator(".news-head")).toContainText(
     "Обрада вести · само основна провера",

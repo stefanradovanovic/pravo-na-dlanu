@@ -30,7 +30,7 @@ export function NewsControls({
         <Input
           type="search"
           aria-label="Претражи вести"
-          placeholder="Претражи вести и изворе"
+          placeholder="Претражи вести"
           value={query}
           onChange={(e) => search(e.currentTarget.value)}
         />

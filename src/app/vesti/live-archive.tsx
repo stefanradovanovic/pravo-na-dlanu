@@ -26,7 +26,7 @@ import {
   reportCount,
   type TimelineView,
 } from "@/lib/timeline-view";
-import { age, ago, localClock, stories, type Story } from "@/lib/news";
+import { age, localClock, stories, type Story } from "@/lib/news";
 import { normalizePersonName } from "@/lib/search";
 import { LegacyDateLink } from "./legacy-date-link";
 import { NewsControls, type Filter } from "./news-controls";
@@ -273,16 +273,6 @@ function Feed({
   const status = (
     <div className="news-head">
       {live && <strong className="news-live">Уживо</strong>}
-      {updated && (
-        <span>
-          Последња објава ·{" "}
-          {elapsed === undefined
-            ? updated.date.split("-").reverse().join(".") +
-              ". у " +
-              updated.reportedAt
-            : ago(elapsed)}
-        </span>
-      )}
       {edition.latest && checked && completed && (
         <time
           dateTime={new Date(completed).toISOString()}
