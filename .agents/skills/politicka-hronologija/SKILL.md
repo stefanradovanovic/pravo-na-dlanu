@@ -42,3 +42,9 @@ If a consequential lead still needs verification, state what remains unresolved 
 Invite selection by ID, for example „Уврсти 2, 5 и 8“ or „Уврсти све потврђене“. End the discovery run at that choice. Apply only the editor's selected entries when asked to update the timeline.
 
 Append each accepted headline to its date with a `sources` array of descriptive Serbian Cyrillic labels and direct URLs. Include `reportedAt` (HH:mm, Europe/Belgrade) when a linked source timestamps that report on the event date. For live blogs, use the timestamp of the individual update. Leave it absent when only the date is established or the source was published on another day.
+
+## Resume after missed runs
+
+For scheduled reviews, include every missed calendar day through now in Europe/Belgrade. Start on the earliest of the usual accepted-event cutoff, the last partially checked date, the first day after the last fully checked date and any unresolved earlier gap. Record fully checked dates, empty days, partial-day cutoffs and unresolved gaps in the review. A later accepted story never closes a gap.
+
+After explicit editorial selection, keep the news change confined to `content/political-timeline.json`. Validate it with `npx tsx --test tests/vesti.test.ts` and follow the independent publishing instructions in `docs/hosting.md`. Research alone never authorizes publication.
