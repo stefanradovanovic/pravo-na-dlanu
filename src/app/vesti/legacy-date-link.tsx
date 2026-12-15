@@ -7,9 +7,10 @@ export function LegacyDateLink() {
   useEffect(() => {
     function openArchivedMonth() {
       const hash = window.location.hash;
-      const month = /^#(?:mesec-(\d{4}-\d{2})|dan-(\d{4}-\d{2})-\d{2})$/.exec(
-        hash,
-      );
+      const month =
+        /^#(?:mesec-(\d{4}-\d{2})|(?:dan|vest)-(\d{4}-\d{2})-\d{2}(?:-[a-z0-9]+)?)$/.exec(
+          hash,
+        );
       if (!month || document.getElementById(hash.slice(1))) return;
       const path = `/vesti/${month[1] ?? month[2]}`;
       if (document.querySelector(`.page-index a[href="${path}"]`)) {

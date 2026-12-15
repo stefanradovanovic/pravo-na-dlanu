@@ -65,7 +65,11 @@ export function renderPage(shell: string, view: TimelineView) {
   const start = shell.indexOf('<div id="hronologija">');
   const end = shell.indexOf('<span hidden="" id="timeline-end">', start);
   if (start < 0 || end < 0) throw Error("Missing Vesti template markers");
-  const index = encodeURIComponent(JSON.stringify(view.items));
+  const index = JSON.stringify({ items: view.items, edition: view.edition })
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
   const header = shell.slice(0, start);
   const archive =
     view.canonical.startsWith("/vesti/") && view.canonical !== "/vesti/stampa";
@@ -105,6 +109,14 @@ export function sitemap(xml: string, data: Timeline) {
 export async function serve(ctx: Context) {
   const url = new URL(ctx.request.url);
   const xml = url.pathname === "/sitemap.xml";
+  if (url.pathname === "/vesti/feed.json") {
+    const feed = await latest(ctx);
+    return feed
+      ? Response.json(feed, {
+          headers: { "Cache-Control": "private, max-age=300" },
+        })
+      : ctx.next();
+  }
   const match = /^\/vesti(?:\/(stampa|\d{4}-\d{2}))?\/?$/.exec(url.pathname);
   if (!xml && !match) return ctx.next();
   const data = await latest(ctx);

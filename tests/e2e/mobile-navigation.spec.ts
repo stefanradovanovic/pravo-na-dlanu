@@ -5,6 +5,8 @@ test.beforeEach(dismissVotingNotice);
 
 const destinations = [
   { name: "Почетак", href: "/" },
+  { name: "Вести", href: "/vesti" },
+  { name: "3Д модели", href: "/3d" },
   { name: "Институције", href: "/institucije" },
   { name: "Мапа тужилаштава", href: "/institucije/tuzilastva" },
   { name: "Мапа судова Србије", href: "/institucije/sudovi" },
@@ -17,7 +19,6 @@ const destinations = [
     href: "/institucije/pokrajinska-vlast",
   },
   { name: "Избори", href: "/izbori" },
-  { name: "Вести", href: "/vesti" },
   { name: "Политичке странке", href: "/politicke-stranke" },
   { name: "Скупштина", href: "/institucije/skupstina" },
   { name: "Квиз", href: "/ucenje" },
@@ -234,10 +235,10 @@ test("desktop keeps header navigation while the hamburger is hidden for desktop 
     await expect(navigation).toBeVisible();
     await expect(navigation.locator("a")).toHaveText([
       "Прописи",
+      "Вести",
       "3Д модели",
       "Институције",
       "Избори",
-      "Вести",
       "Странке",
       "Скупштина",
     ]);

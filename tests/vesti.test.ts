@@ -38,6 +38,53 @@ function context(path = "/vesti", checked = Date.now()) {
     waitUntil: () => {},
   } satisfies Context;
 }
+test("compact source names distinguish reports and preserve full print labels", () => {
+  const reports = timelineSchema.parse({
+    "2026-12-15": [
+      {
+        ...event,
+        sources: [
+          { label: 'РТС — "Први"', url: "https://example.org/1" },
+          { label: "РТС · Други", url: "https://example.org/2" },
+          { label: "Саопштење", url: "https://example.org/3" },
+        ],
+      },
+    ],
+  });
+  const { html } = timelineView(reports, "")!;
+  assert.match(html, /title="РТС — &quot;Први&quot;".*?>РТС 1<\/a>/);
+  assert.match(html, />РТС 2<\/a>/);
+  assert.match(html, />Саопштење<\/a>/);
+  assert.match(timelineView(reports, "stampa")!.html, />РТС · Други<\/a>/);
+});
+
+test("estimates sort with publication times and remain visibly distinct", () => {
+  const estimate = { ...event, estimatedEventTime: "23:40" };
+  const reports = timelineSchema.parse({
+    "2026-12-15": [event, { ...event, reportedAt: "21:15" }, estimate],
+  });
+  const { html } = timelineView(reports, "")!;
+  assert.match(html, /≈23:40.*21:15.*—:—/);
+  assert.doesNotMatch(html, /datetime="23:40"/);
+  for (const invalid of [
+    { ...estimate, reportedAt: "21:15" },
+    { ...estimate, estimatedEventTime: "25:00" },
+  ]) {
+    assert.throws(() => timelineSchema.parse({ "2026-12-15": [invalid] }));
+  }
+});
+
+test("every report has a time slot without inventing midnight for missing times", () => {
+  const reports = timelineSchema.parse({
+    "2026-12-15": [event, { ...event, reportedAt: "00:00" }],
+  });
+  const { html } = timelineView(reports, "")!;
+  assert.equal(html.match(/class="timeline-time"/g)?.length, 2);
+  assert.equal(html.match(/datetime="00:00"/g)?.length, 1);
+  assert.match(html, /—:—/);
+  assert.match(html, /Време објаве није познато/);
+});
+
 test("approved chronology is valid and has no duplicate headlines per day", () => {
   for (const reports of Object.values(timelineSchema.parse(published)))
     assert.equal(new Set(reports.map((r) => r.headline)).size, reports.length);

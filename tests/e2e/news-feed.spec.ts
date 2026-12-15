@@ -1,0 +1,71 @@
+import { test, expect } from "@playwright/test";
+import data from "../../content/political-timeline.json" with { type: "json" };
+
+test("news search, follows, bookmarks, deep links and read history", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: baseURL!,
+  });
+  await page.goto("/vesti");
+  const search = page.getByRole("searchbox", { name: "Претражи вести" });
+  for (const term of ["Барич", "Barič", "baric"]) {
+    await search.fill(term);
+    await expect(page.getByRole("article").first()).toBeVisible();
+  }
+  await search.fill("");
+  await page.getByRole("button", { name: "Избори", exact: true }).click();
+  await page.getByRole("button", { name: /Прати тему/ }).click();
+  await page.getByRole("button", { name: "Пратим", exact: true }).click();
+  await expect(page.getByText("Теме које пратиш · Избори")).toBeVisible();
+  await page.getByRole("button", { name: "Прикажи све" }).click();
+  const row = page.getByRole("article").first();
+  await row.getByRole("button", { name: /Сачувај вест/ }).click();
+  await row.locator("summary").click();
+  await row.getByRole("button", { name: "Копирај везу" }).click();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  await page.goto(url);
+  await page.reload();
+  await expect(row.locator("details")).toHaveAttribute("open", "");
+  await expect(row).toHaveAttribute("data-read", "true");
+  await page.getByRole("button", { name: "Сачувано", exact: true }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await row.getByRole("button", { name: /Уклони из сачуваних/ }).click();
+  await expect(page.getByRole("article")).toHaveCount(0);
+});
+
+test("hourly checks defer new stories until accepted", async ({ page }) => {
+  let requests = 0;
+  await page.clock.install();
+  await page.route("**/vesti/feed.json", (route) => {
+    requests++;
+    return route.fulfill({
+      json: {
+        ...data,
+        "2099-01-01": [
+          {
+            headline: "Вест из новог месеца",
+            reportedAt: "09:15",
+            sources: [{ label: "Извор", url: "https://example.org/report" }],
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/vesti");
+  await expect(page.locator(".news-controls")).toBeVisible();
+  const first = page.locator("article").first();
+  const original = await first.locator("h4").textContent();
+  await page.clock.fastForward(30 * 60000);
+  expect(requests).toBe(0);
+  await page.clock.fastForward(31 * 60000);
+  const button = page.getByRole("button", { name: "1 нова вест" });
+  await expect(button).toBeVisible();
+  await expect(first.locator("h4")).toHaveText(original!);
+  await button.click();
+  await expect(first.locator("h4")).toHaveText("Вест из новог месеца");
+  await expect(page.getByText("Ново од последње посете")).toBeVisible();
+  expect(requests).toBe(1);
+});

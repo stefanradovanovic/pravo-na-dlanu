@@ -8,6 +8,43 @@ function escape(value: string) {
     .replaceAll('"', "&quot;");
 }
 
+export function reportTime(time?: string, estimate?: string) {
+  if (estimate) {
+    return `<span class="timeline-time" title="Приближно време догађаја"><span aria-hidden="true">≈${estimate}</span><span class="sr-only">Догађај око ${estimate}</span></span>`;
+  }
+  return time
+    ? `<time class="timeline-time" datetime="${time}">${time}</time>`
+    : '<span class="timeline-time" title="Време објаве није познато"><span aria-hidden="true">—:—</span><span class="sr-only">Време објаве није познато</span></span>';
+}
+
+export function reportCount(count: number) {
+  return count % 10 === 1 && count % 100 !== 11
+    ? `${count} вест`
+    : `${count} вести`;
+}
+
+export function sourceLinks(
+  sources: Timeline[string][number]["sources"],
+  print: boolean,
+) {
+  const names = sources.map(({ label }) => label.split(/ [—·] /, 1)[0]);
+  return sources
+    .map(({ url, label }, index) => {
+      const name = names[index];
+      const repeated = names.indexOf(name) !== names.lastIndexOf(name);
+      const number = repeated
+        ? " " + names.slice(0, index + 1).filter((item) => item === name).length
+        : "";
+      const text = print ? label : name + number;
+      const detail =
+        text === label
+          ? ""
+          : ` title="${escape(label)}" aria-label="${escape(number ? text + " · " + label : label)}"`;
+      return `<li><a href="${escape(url)}" target="_blank" rel="noreferrer"${detail}>${escape(text)}</a></li>`;
+    })
+    .join("");
+}
+
 export function timelineView(data: Timeline, selection: string) {
   const months = archiveMonths(data);
   const print = selection === "stampa";
@@ -37,17 +74,12 @@ export function timelineView(data: Timeline, selection: string) {
           .map(
             (day) =>
               `<section id="${day.id}" class="timeline-day" data-index-entry="" tabindex="-1" aria-labelledby="${day.id}-naslov">
- <h3 id="${day.id}-naslov"><time datetime="${day.date}">${day.label}</time> <span>· ${weekdayFormat.format(new Date(day.date))}</span></h3>` +
+ <h3 id="${day.id}-naslov"><time datetime="${day.date}">${day.label}</time> <span>· ${weekdayFormat.format(new Date(day.date))} · ${reportCount(data[day.date].length)}</span></h3>` +
               data[day.date]
                 .map(
-                  ({ headline, reportedAt, sources }) =>
-                    `<article class="timeline-event">${reportedAt ? `<time class="timeline-time" datetime="${reportedAt}">${reportedAt}</time>` : ""}<div><h4>${escape(headline)}</h4><ul aria-label="Извори">` +
-                    sources
-                      .map(
-                        ({ url, label }) =>
-                          `<li><a href="${escape(url)}" target="_blank" rel="noreferrer">${escape(label)}</a></li>`,
-                      )
-                      .join("") +
+                  ({ headline, reportedAt, estimatedEventTime, sources }) =>
+                    `<article class="timeline-event">${reportTime(reportedAt, estimatedEventTime)}<div><h4>${escape(headline)}</h4><ul aria-label="Извори">` +
+                    sourceLinks(sources, print) +
                     "</ul></div></article>",
                 )
                 .join("") +
@@ -69,6 +101,15 @@ export function timelineView(data: Timeline, selection: string) {
         .join("") +
       '<a href="/vesti/stampa">Све вести за штампу</a></nav>';
   return {
+    edition: print
+      ? null
+      : {
+          month: months[current].month,
+          data: Object.fromEntries(
+            months[current].days.map(({ date }) => [date, data[date]]),
+          ),
+          latest: current === 0,
+        },
     items,
     html: reports + nav,
     label: months[current].label,

@@ -1,0 +1,97 @@
+import type { Source } from "./news-publisher";
+
+// IDs correspond to editorial source selections. Keep credentials and URL overrides out of the input.
+export const sources: Record<number, Source> = {
+  1: {
+    name: "Влада Србије",
+    url: "https://www.srbija.gov.rs/",
+    format: "official",
+    paths: /^\/vest\/\d+\//,
+  },
+  2: {
+    name: "Народна скупштина",
+    url: "https://www.parlament.gov.rs/",
+    format: "assembly",
+    paths: /\.\d+\.\d+\.html$/,
+  },
+  3: {
+    name: "РИК",
+    url: "https://www.rik.parlament.gov.rs/",
+    format: "official",
+    paths: /^\/vest\/\d+\//,
+  },
+  4: {
+    name: "РТС",
+    url: "https://www.rts.rs/vesti/politika/rss.html",
+    paths: /^\/vesti\/politika\//,
+  },
+  5: {
+    name: "РТС",
+    url: "https://www.rts.rs/vesti/drustvo/rss.html",
+    paths: /^\/vesti\/drustvo\//,
+  },
+  6: {
+    name: "РТС",
+    url: "https://www.rts.rs/vesti/hronika/rss.html",
+    paths: /^\/vesti\/hronika\//,
+  },
+  7: { name: "Бета", url: "https://beta.rs/rss", paths: /^\/content\/\d+/ },
+  8: {
+    name: "НИН",
+    url: "https://www.nin.rs/rss/politika",
+    paths: /^\/politika\//,
+  },
+  9: {
+    name: "НИН",
+    url: "https://www.nin.rs/rss/drustvo",
+    paths: /^\/drustvo\//,
+  },
+  10: {
+    name: "Радио Слободна Европа",
+    url: "https://www.slobodnaevropa.org/api/zototl-vomx-tpepomq",
+    paths: /^\/a\//,
+  },
+  11: {
+    name: "021",
+    url: "https://www.021.rs/rss/all",
+    paths: /^\/(info\/(srbija|vojvodina)|novi-sad)\//,
+  },
+  12: { name: "КРИК", url: "https://www.krik.rs/feed/" },
+  13: { name: "ЦИНС", url: "https://www.cins.rs/feed/" },
+  14: { name: "Машина", url: "https://www.masina.rs/feed/" },
+  15: { name: "Н1", url: "https://n1info.rs/feed/", paths: /^\/vesti\// },
+  16: { name: "БИРН", url: "https://birn.rs/", format: "birn" },
+  17: {
+    name: "Данас",
+    url: "https://www.danas.rs/rubrika/politika/feed/",
+    paths: /^\/vesti\/politika\//,
+  },
+  18: {
+    name: "Нова",
+    url: "https://nova.rs/feed/",
+    paths: /^\/vesti\/(politika|drustvo)\//,
+  },
+  19: { name: "Време", url: "https://vreme.com/feed/" },
+  20: { name: "Инсајдер", url: "https://insajder.net/feed.xml" },
+  22: {
+    name: "РТВ",
+    url: "https://feeds.feedburner.com/RtvPolitikaCir",
+    origin: "https://www.rtv.rs",
+    paths: /^\/sr_ci\/politika\//,
+  },
+  26: { name: "Радар", url: "https://radar.nova.rs/feed/" },
+  27: { name: "ЦРТА", url: "https://crta.rs/feed/" },
+  29: {
+    name: "ОДИХР",
+    url: "https://odihr.osce.org/sr/odihr/elections/serbia",
+    format: "odihr",
+    paths: /^\/sr\/odihr\/\d+$/,
+  },
+  50: { name: "Истиномер", url: "https://www.istinomer.rs/feed/" },
+  51: {
+    name: "Студентска листа",
+    url: "https://studenti.org.rs/vesti/",
+    format: "students",
+    paths: /^\/vesti\/[^/]+\/$/,
+  },
+};

@@ -43,6 +43,12 @@ export const siteNavigation = [
     desktop: { label: "Прописи", accessibleLabel: "Истражи право" },
   },
   {
+    href: "/vesti",
+    label: "Вести",
+    icon: Newspaper,
+    desktop: { label: "Вести", accessibleLabel: "Вести" },
+  },
+  {
     href: modelsCatalogPath,
     label: "3Д модели",
     icon: Box,
@@ -60,12 +66,6 @@ export const siteNavigation = [
     label: "Избори",
     icon: Vote,
     desktop: { label: "Избори", accessibleLabel: "Избори" },
-  },
-  {
-    href: "/vesti",
-    label: "Вести",
-    icon: Newspaper,
-    desktop: { label: "Вести", accessibleLabel: "Вести" },
   },
   {
     href: "/politicke-stranke",
