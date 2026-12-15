@@ -173,9 +173,58 @@ test("continuous readership launches 64 scans per day with one morning review", 
   assert.equal(reviews.filter(Boolean).length, 1);
   assert.equal(await tick(192), "closed");
 });
-test("a reader arriving between slots waits until the next quarter-hour", async () => {
-  const { runs, tick, env } = fixture();
+test("returning readers share a catch-up on the next tick without repeating morning review", async () => {
+  const { runs, tick, env, reviews } = fixture();
   runs.push(published);
+  assert.equal(await tick(3), "complete");
+  await env.VESTI.put("vesti-reader-v1", String(start + 19 * 60000));
+  assert.equal(await tick(4), "dispatched");
+  assert.equal(await tick(4), "already checked");
+  runs.unshift({
+    ...published,
+    created_at: new Date(start + 4 * interval + 1000).toISOString(),
+    updated_at: new Date(start + 4 * interval + 3000).toISOString(),
+  });
+  assert.equal(await tick(5), "complete");
+  assert.equal(await tick(6), "dispatched");
+  assert.deepEqual(reviews, [false, false]);
+});
+test("catch-up uses completion time and requires strictly more than fifteen minutes", async () => {
+  for (const offset of [-1, 0, 1]) {
+    const { runs, tick, env } = fixture();
+    runs.push({
+      ...published,
+      updated_at: new Date(start + interval + offset).toISOString(),
+    });
+    assert.equal(await tick(3), "complete");
+    await env.VESTI.put("vesti-reader-v1", String(start + 4 * interval));
+    assert.equal(await tick(4), offset < 0 ? "dispatched" : "complete");
+  }
+});
+test("a fresh GitHub completion or a running publisher prevents catch-up with stale KV", async () => {
+  const { runs, tick, env, reviews } = fixture();
+  runs.push(published);
+  assert.equal(await tick(3), "complete");
+  await env.VESTI.put("vesti-reader-v1", String(start + 4 * interval));
+  runs.unshift({
+    ...published,
+    status: "in_progress",
+    conclusion: "",
+    created_at: new Date(start + 3 * interval + 1000).toISOString(),
+    updated_at: new Date(start + 4 * interval + 3000).toISOString(),
+  });
+  assert.equal(await tick(4), "busy");
+  runs[0].status = "completed";
+  runs[0].conclusion = "success";
+  assert.equal(await tick(5), "complete");
+  assert.deepEqual(reviews, []);
+});
+test("a reader arriving after a recent completion waits for the next quarter-hour", async () => {
+  const { runs, tick, env } = fixture();
+  runs.push({
+    ...published,
+    updated_at: new Date(start + 2 * interval).toISOString(),
+  });
   assert.equal(await tick(3), "complete");
   await env.VESTI.put("vesti-reader-v1", String(start + 4 * interval));
   assert.equal(await tick(4), "complete");

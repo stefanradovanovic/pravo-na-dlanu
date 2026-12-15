@@ -50,11 +50,19 @@ export async function checkHour(scheduledTime, env, send = fetch) {
   const tick = Math.floor(scheduledTime / 300000) * 300000;
   const active = Number.isFinite(reader) && reader > scheduledTime - 960000;
   const previous = last?.pending?.time >= slot ? last.pending : undefined;
-  // Start reader scans on quarter-hours. Intermediate ticks confirm or retry them.
-  const quarter = Math.floor(tick / 900000) * 900000;
+  const scanInterval = 15 * 60_000;
+  const quarter = Math.floor(tick / scanInterval) * scanInterval;
   const due =
     active && (tick === quarter || previous?.time >= quarter) ? quarter : slot;
-  if ((last?.started ?? last?.slot) >= due && !previous) return "complete";
+  // A returning reader can catch up between slots. Recheck GitHub before dispatch
+  // because KV may still be missing the most recent successful completion.
+  function upToDate(run) {
+    return (
+      (run?.started ?? run?.slot) >= due &&
+      (!active || run.completed >= scheduledTime - scanInterval)
+    );
+  }
+  if (!previous && upToDate(last)) return "complete";
   const response = await send(
     workflow + "/runs?branch=master&event=workflow_dispatch&per_page=50",
     {
@@ -87,9 +95,10 @@ export async function checkHour(scheduledTime, env, send = fetch) {
   const confirmed = newer ? success : last;
   const started = confirmed?.started ?? confirmed?.slot ?? 0;
   const busy = publishers.some((r) => r.status !== "completed");
-  if (started >= due || busy) {
+  const complete = upToDate(confirmed);
+  if (complete || busy) {
     if (newer) await env.VESTI.put(statusKey, JSON.stringify(success));
-    return started >= due ? "complete" : "busy";
+    return complete ? "complete" : "busy";
   }
   const hourlyDone = confirmed?.slot === slot;
   if (previous?.time >= tick) return "already checked";
