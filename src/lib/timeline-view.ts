@@ -38,7 +38,79 @@ export function reportCount(count: number) {
     : `${count} вести`;
 }
 
-export function sourceLinks(
+const iconHosts = new Set([
+  "021.rs",
+  "apnews.com",
+  "balkans.aljazeera.net",
+  "beta.rs",
+  "birn.rs",
+  "blic.rs",
+  "cins.rs",
+  "crta.plus",
+  "crta.rs",
+  "danas.rs",
+  "espreso.co.rs",
+  "euronews.rs",
+  "fonet.rs",
+  "glassumadije.rs",
+  "insajder.net",
+  "istinomer.rs",
+  "juznevesti.com",
+  "krik.rs",
+  "masina.rs",
+  "mondo.rs",
+  "n1info.rs",
+  "nezavisne.com",
+  "nezavisno.com",
+  "nin.rs",
+  "nova.rs",
+  "objektiv.rs",
+  "odihr.osce.org",
+  "otvoreno24.rs",
+  "politika.rs",
+  "radar.nova.rs",
+  "rtrs.tv",
+  "rts.rs",
+  "rtv.rs",
+  "rtvnp.rs",
+  "scp-ks.org",
+  "sd.rs",
+  "slobodnaevropa.org",
+  "srbija.gov.rs",
+  "studenti.org.rs",
+  "tanjug.rs",
+  "tip.rs",
+  "vreme.com",
+  "x.com",
+  "youtube.com",
+]);
+
+// These institutions share the state crest. Some offices publish no usable favicon.
+const stateHosts = new Set([
+  "parlament.gov.rs",
+  "rik.parlament.gov.rs",
+  "beograd.vjt.rs",
+  "nis.vjt.rs",
+  "novisad.vjt.rs",
+  "prvo.ojt.rs",
+  "trece.ojt.rs",
+  "tok.jt.rs",
+  "mss.jt.rs",
+]);
+
+function sourceIcon(url: string) {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  const publisher = stateHosts.has(host)
+    ? "srbija.gov.rs"
+    : host === "admin.rts.rs"
+      ? "rts.rs"
+      : host;
+  return iconHosts.has(publisher)
+    ? `<img src="/news-icons/${publisher}.png" alt="" width="14" height="14" loading="lazy">`
+    : "";
+}
+
+function sourceLinks(
   sources: Timeline[string][number]["sources"],
   print: boolean,
 ) {
@@ -55,9 +127,17 @@ export function sourceLinks(
         text === label
           ? ""
           : ` title="${escape(label)}" aria-label="${escape(number ? text + " · " + label : label)}"`;
-      return `<li><a href="${escape(url)}" target="_blank" rel="noreferrer"${detail}>${escape(text)}</a></li>`;
+      const icon = print ? "" : sourceIcon(url);
+      const style = print
+        ? ""
+        : ' class="ui-button ui-button-outline ui-button-xs"';
+      return `<li><a href="${escape(url)}" target="_blank" rel="noreferrer"${style}${detail}>${icon}${escape(text)}</a></li>`;
     })
     .join("");
+}
+
+export function readingLinks(sources: Report["sources"]) {
+  return `<span>Прочитајте вест</span><ul aria-label="Извори">${sourceLinks(sources, false)}</ul>`;
 }
 
 export function timelineView(data: Timeline, selection: string) {
@@ -100,7 +180,9 @@ export function timelineView(data: Timeline, selection: string) {
                     const hour = hourHeading(reports, i);
                     const label = hour && escape(hour);
                     const title = `<h4>${escape(headline)}</h4>`;
-                    const links = `<ul aria-label="Извори">${sourceLinks(sources, print)}</ul>`;
+                    const links = print
+                      ? `<ul aria-label="Извори">${sourceLinks(sources, true)}</ul>`
+                      : `<div class="news-sources">${readingLinks(sources)}</div>`;
                     return (
                       (hour
                         ? `<h3 class="timeline-hour">${reportedAt || estimatedEventTime ? `<span>${label}</span>` : label}</h3>`

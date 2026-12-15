@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { related, ago, type Story } from "@/lib/news";
-import { reportTime, sourceLinks } from "@/lib/timeline-view";
+import { readingLinks, reportTime } from "@/lib/timeline-view";
 
 function Actions({ story, all }: { story: Story; all: Story[] }) {
   const [notice, setNotice] = useState("");
@@ -46,15 +46,10 @@ function Actions({ story, all }: { story: Story; all: Story[] }) {
     <div className="news-details">
       {story.summary && <p>{story.summary}</p>}
       <div className="news-detail-bar">
-        <div className="news-sources">
-          <span>{story.sources.length === 1 ? "Извор" : "Извори"}</span>
-          <ul
-            aria-label="Извори"
-            dangerouslySetInnerHTML={{
-              __html: sourceLinks(story.sources, false),
-            }}
-          />
-        </div>
+        <div
+          className="news-sources"
+          dangerouslySetInnerHTML={{ __html: readingLinks(story.sources) }}
+        />
         <div className="news-buttons">
           <Button
             variant="ghost"

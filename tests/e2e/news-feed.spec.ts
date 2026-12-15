@@ -73,6 +73,7 @@ test("news controls and the archive keep touch targets on mobile", async ({
 
 test("news search, follows, bookmarks, deep links and read history", async ({
   page,
+  isMobile,
   context,
   baseURL,
 }) => {
@@ -105,10 +106,16 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   const details = row.locator(".news-details");
   await expect(details).not.toContainText("Аутоматски пренет");
   await expect(details.getByRole("button", { name: "Подели" })).toBeVisible();
-  await expect(details.locator(".news-sources a").first()).toHaveAttribute(
-    "target",
-    "_blank",
-  );
+  const source = details.locator(".news-sources a").first();
+  await expect(source).toHaveAttribute("target", "_blank");
+  if (!isMobile) {
+    const background = await source.evaluate(
+      (link) => getComputedStyle(link).backgroundColor,
+    );
+    await source.hover();
+    await expect(source).toHaveCSS("background-color", background);
+    await expect(source).not.toHaveCSS("color", background);
+  }
   await row.getByRole("button", { name: "Копирај везу" }).click();
   const url = await page.evaluate(() => navigator.clipboard.readText());
   await page.goto(url);
