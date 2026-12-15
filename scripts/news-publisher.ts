@@ -17,6 +17,8 @@ export type Candidate = {
   url: string;
   name: string;
   excerpt?: string;
+  description?: string;
+  reviewOnly?: boolean;
   social?: { label: string; url: string }[];
 };
 
@@ -97,11 +99,15 @@ export function newsWindow(now: Date) {
   return { acceptsDate, accepts };
 }
 
-function lead(description: string) {
+function context(description: string) {
   if (!description || description.length > 10000) return;
   const $ = load(description);
   $("script,style,aside").remove();
   const text = cyrillic($("body").text().replace(/\s+/g, " ").trim());
+  return text.replace(/[\u202a-\u202e\u2066-\u2069]/g, "").slice(0, 280);
+}
+
+function lead(text: string) {
   const sentence = new Intl.Segmenter("sr", { granularity: "sentence" })
     .segment(text)
     .containing(0)
@@ -176,11 +182,12 @@ export function parseNews(source: Source, body: string, now: Date) {
       ({ date, time } = localClock(published));
       title = item.children("title").first().text();
     }
-    const excerpt = source.format
-      ? undefined
-      : lead(item.children("description").first().text());
+    const description =
+      !source.format && context(item.children("description").first().text());
+    const excerpt = description && lead(description);
     result.push({
       ...(excerpt ? { excerpt } : {}),
+      ...(description ? { description } : {}),
       name: source.name,
       url,
       date,
@@ -231,7 +238,7 @@ export function studentStatement(
 const relevant =
   /\b(izbor|birac|glasanj|rik\b|skupstin|poslanik|poslanic|parlament|ministar|vlada\b|vlade\b|vladi\b|predsednik|premijer|vucic|macut|cupic|tuzilas|sud\b|sudij|vjt\b|ojt\b|pritvor|presud|optuz|protest|blokad|korupc|referendum|ustavn|zakon|uredba|budzet|javnih nabav|javn[ao] preduzec|javne nabav|opstin|gradonacel|poverenik|odbornik|kandidat|posmatrack|strank|sns\b|opozic|crta\b|studentsk|mandat|sankcij|vanredn|mup\b|javn[ie] sredstv)/;
 const exclude =
-  /\b(uzivo\b|live\b|blog\b|foto\b|video\b|anketa\b|horoskop|fudbal|kosark|sportsk|rijaliti|promocij|sponzor|kolumna|recept\b|u svetu|predsednik sad|predsednik rusije|americki predsednik|evropski parlament)/;
+  /\b(uzivo\b|live\b|blog\b|anketa\b|horoskop|fudbal|kosark|sportsk|tenis|utakmic|promocij|sponzor|oglas\b|rijaliti|estrad|kladionic|kolumna|recept\b|u svetu)/;
 export function words(s: string) {
   return new Set(
     normalizePersonName(s)
@@ -306,7 +313,20 @@ function articleKey(value: string) {
     : host + url.pathname.replace(/\/$/, "") + url.search;
 }
 
-export function addNews(original: Timeline, entries: Candidate[]) {
+const civic =
+  /\b(ministr|student|ostavk|smen[aeiu]|krivicn\w* prijav|gradsk|odgovornos|zastitnik|poveren|urbanis|sindikat|funkcion|inspekc|siren[aeu]|uzbunj|evropsk\w* integracij|nuns|kreni promeni|aktivist|gradonac|nadstresnic|uzbun|javnom interes|univerzitet|dekana?\b|rektor|vodovod|novinar|drzavn|institucij|vlast|politic|lokaln\w* samouprav)/;
+const places =
+  /\b(nov(?:i|og|om) pazar|obrenov|sapic|nisk|nuns|kreni promeni|novosad|leskov|pancev|zemun|boru\b|loznic|sombor|vrsc|vrsac|pazarsk|kragujev|nislij)/;
+const foreign =
+  /\b(predsednik sad|predsednik rusije|americki predsednik|evropski parlament|ukrajin|kijev|plenkovic|tiran[aeiu]\b|albansk|tramp|putin|izrael|gazi\b|finske|nemack|francusk|rusij|britanij|hrvatsk|crne gore|slovenij|madjarsk|bosn|americk)/;
+const mediaLabel =
+  /^(?:[\[(]?(?:VIDEO|FOTO|ВИДЕО|ФОТО)[\])]?[\s:–-]+)|(?:\s+[\[(]?(?:VIDEO|FOTO|ВИДЕО|ФОТО)[\])]?)$/gu;
+
+export function addNews(
+  original: Timeline,
+  entries: Candidate[],
+  reviewLimit = 0,
+) {
   const data = structuredClone(original);
   const urls = new Set(
     Object.values(data)
@@ -322,7 +342,7 @@ export function addNews(original: Timeline, entries: Candidate[]) {
   const attached: Candidate[] = [];
   for (const entry of entries) {
     const { url, date, time, name } = entry;
-    const headline = cyrillic(entry.title);
+    const headline = cyrillic(entry.title.replace(mediaLabel, "").trim());
     const normalized = normalizePersonName(headline);
     const official = ["РИК", "ОДИХР"].includes(name);
     const local =
@@ -338,13 +358,11 @@ export function addNews(original: Timeline, entries: Candidate[]) {
       exclude.test(normalized)
     )
       continue;
-    if (
+    const privateCase =
       /\b(pritvor|tuzilas|sud\b|vjt|ojt|presud|optuz)/.test(normalized) &&
       !/\b(javn|korup|mito|vlast|glas|minist|poslan|izbor|funkcion|predsed|student|protest|budzet|opstin|politi|stranac|vucic|odborn|gradonac|prve iskre|baric|zloupotreb|pritis|novinar)/.test(
         normalized,
-      )
-    )
-      continue;
+      );
     const links = [
       { label: name + " — " + headline, url },
       ...(entry.social ?? []),
@@ -373,12 +391,33 @@ export function addNews(original: Timeline, entries: Candidate[]) {
       attached.push(entry);
       continue;
     }
-    if (
-      titles.has(normalized) ||
-      (!official && !relevant.test(normalized)) ||
-      (!local && !domestic.test(normalized))
-    )
-      continue;
+    if (titles.has(normalized)) continue;
+    const evidence =
+      normalized +
+      " " +
+      normalizePersonName(entry.description ?? entry.excerpt ?? "");
+    const linked = domestic.test(evidence) || places.test(evidence);
+    if (foreign.test(evidence) && !linked && !entry.social) continue;
+    const reviewOnly =
+      !entry.social &&
+      (privateCase ||
+        foreign.test(evidence) ||
+        (!official && !relevant.test(normalized)) ||
+        (!local && !domestic.test(normalized)));
+    if (reviewOnly) {
+      const specialist =
+        local || ["БИРН", "КРИК", "ЦИНС", "ЦРТА", "Истиномер"].includes(name);
+      if (
+        !reviewLimit ||
+        !(
+          specialist ||
+          civic.test(evidence) ||
+          (linked && relevant.test(evidence))
+        )
+      )
+        continue;
+      reviewLimit--;
+    }
     (data[date] ??= []).push({
       headline,
       automatic: true,
@@ -387,7 +426,7 @@ export function addNews(original: Timeline, entries: Candidate[]) {
     });
     urls.add(articleKey(url));
     titles.add(normalized);
-    added.push(entry);
+    added.push(reviewOnly ? { ...entry, reviewOnly: true } : entry);
   }
   timelineSchema.parse(data);
   return { data, added, attached };

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { Candidate } from "./news-publisher";
 import {
@@ -9,11 +10,7 @@ import {
   confidence,
   type EventRow,
 } from "./news-events";
-import {
-  type Timeline,
-  type Report,
-  timelineSchema,
-} from "../src/lib/timeline-model";
+import { type Timeline, timelineSchema } from "../src/lib/timeline-model";
 
 const decisionSchema = z.strictObject({
   historical: z.array(z.int().nonnegative()).max(30).default([]),
@@ -36,8 +33,19 @@ export async function editNews(
   key?: string,
   send = fetch,
   now = new Date(),
+  rejected: Candidate[] = [],
 ) {
-  if (!added.length || !key) return baseline;
+  const pending = new Set(added.filter((x) => x.reviewOnly).map((x) => x.url));
+  function fallback() {
+    if (!pending.size) return baseline;
+    const safe = structuredClone(baseline);
+    for (const date of Object.keys(safe)) {
+      safe[date] = safe[date].filter((r) => !pending.has(r.sources[0].url));
+      if (!safe[date].length) delete safe[date];
+    }
+    return safe;
+  }
+  if (!added.length || !key) return fallback();
   try {
     const data = structuredClone(baseline);
     const fresh = added.map((item) =>
@@ -45,16 +53,24 @@ export async function editNews(
     );
     const previous: EventRow[] = [];
     const input: unknown[][] = [];
-    function append(row: unknown[]) {
-      if (Buffer.byteLength(JSON.stringify([...input, row])) > maxBytes)
+    function append(row: unknown[], limit = maxBytes) {
+      if (Buffer.byteLength(JSON.stringify([...input, row])) > limit)
         return false;
       input.push(row);
       return true;
     }
     for (const [i, x] of added.entries()) {
       const row = [i, x.date + " " + (x.time ?? ""), x.name, fresh[i].headline];
-      if (x.excerpt && append([...row, x.excerpt])) continue;
-      if (!append(row)) break;
+      const review = x.reviewOnly ? "review" : "standard";
+      const detail =
+        x.description && x.excerpt && x.description.startsWith(x.excerpt)
+          ? x.description.slice(x.excerpt.length).trim() || null
+          : (x.description ?? null);
+      if (
+        !append([...row, x.excerpt ?? null, review, detail], 7000) &&
+        !append([...row, x.excerpt ?? null, review], 7000)
+      )
+        break;
     }
     const count = input.length;
     const candidates = recentEvents(data, now)
@@ -83,15 +99,23 @@ export async function editNews(
       if (id >= count) throw Error("Invalid historical ID");
       fresh[id].historical = true;
     }
-    const removed = new Set<Report>();
+    const removed = new Set(
+      fresh.filter((_, i) => added[i].reviewOnly && actions.get(i) !== "keep"),
+    );
+    const drops: Candidate[] = [];
     let merged = 0,
       excerpts = 0;
     for (const [id, target, excerpt, score] of rows) {
       const entry = added[id],
         report = fresh[id];
       if (target === "drop") {
-        if (!entry.social && !report.historical && report.sources.length === 1)
+        if (
+          entry.reviewOnly ||
+          (!entry.social && !report.historical && report.sources.length === 1)
+        ) {
           removed.add(report);
+          drops.push(entry);
+        }
       } else if (typeof target === "number") {
         const dest =
           target < 0
@@ -105,6 +129,7 @@ export async function editNews(
         )
           throw Error("Invalid merge");
         if (
+          (target >= 0 && removed.has(dest.report)) ||
           entry.social ||
           !combine({ date: entry.date, report }, dest, score ?? 0)
         )
@@ -132,6 +157,7 @@ export async function editNews(
       if (!data[date].length) delete data[date];
     }
     timelineSchema.parse(data);
+    rejected.push(...drops);
     console.log(
       "AI editor",
       JSON.stringify({
@@ -139,7 +165,8 @@ export async function editNews(
         decisions: rows.length,
         merged,
         historical: historical.length,
-        excluded: removed.size - merged,
+        excluded: drops.length,
+        deferred: removed.size - merged - drops.length,
         excerpts,
         neurons,
       }),
@@ -149,6 +176,43 @@ export async function editNews(
     console.warn(
       "::warning::AI editor unavailable or invalid. Using validated headlines only.",
     );
-    return baseline;
+    return fallback();
+  }
+}
+
+export function fingerprint(entry: Candidate) {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        entry.date,
+        entry.url,
+        entry.title,
+        entry.description ?? entry.excerpt,
+      ]),
+    )
+    .digest("hex");
+}
+
+export async function rejectionCache(
+  key: string,
+  entries: Candidate[] = [],
+  send = fetch,
+) {
+  try {
+    const { decision } = await askEditor(
+      "rejections",
+      entries.map((e) => [fingerprint(e)]),
+      key,
+      send,
+    );
+    return new Set(
+      z
+        .array(z.string().regex(/^[a-f0-9]{64}$/))
+        .max(1000)
+        .parse(decision),
+    );
+  } catch {
+    console.warn("::warning::News rejection cache unavailable");
+    return new Set<string>();
   }
 }

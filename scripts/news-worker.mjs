@@ -8,10 +8,10 @@ Rows are [id, publication time, curated or published, headline]. Return ONLY {"p
 const system =
   grouping +
   `
-Each row is [id, date, source, headline, optional excerpt]. Negative IDs are previously published context only.
+Each row is [id, date, source, headline, excerpt or null, standard or review, optional RSS context]. Negative IDs are previously published context only.
 For EACH nonnegative ID output exactly one decision in descending public importance.
 Keep concrete Serbian public decisions, elections, statements, civic actions, investigations and legal developments.
-Drop only clearly unrelated, promotional, or purely foreign stories. Keep uncertain cases.
+Use RSS context to identify local government, accountability, student and civic initiatives, labor rights and public safety. For review rows require clear evidence of Serbian public interest to keep or merge. Drop uncertain review rows, routine crime, sports, entertainment, ads and unrelated foreign news. Keep uncertain standard rows.
 Collect ALL reporting of one event under one ID, preferring an already published ID. Never drop a duplicate; merge it directly into the kept ID. Merge only the very same reported action into a previous negative ID or a kept nonnegative ID. Never conflate proposals, decisions, allegations, responses, arrests or different stages.
 Set excerpt true only for a neutral factual complete sentence adding useful detail supported by the headline. Reject opinion, accusations, sensationalism and ambiguous quotations.
 In historical, list only nonnegative IDs of lasting national or local milestones: official election results, changes of government or resignations, major protests or student movement milestones, landmark arrests or court outcomes, enacted legislation or constitutional changes. Exclude routine reports, speculation, announcements of meetings and commentary. Use [] if none.
@@ -188,7 +188,7 @@ const worker = {
     }
     if (
       request.method !== "POST" ||
-      !["/edit", "/reconcile", "/published"].includes(path)
+      !["/edit", "/reconcile", "/published", "/rejections"].includes(path)
     )
       return new Response(null, { status: 404 });
     const token = request.headers
@@ -220,6 +220,25 @@ const worker = {
       (path === "/reconcile" ? 16000 : 9000)
     )
       return new Response(null, { status: 413 });
+    if (path === "/rejections") {
+      const rows = await new Response(input).json().catch(() => null);
+      if (
+        !Array.isArray(rows) ||
+        rows.length > 30 ||
+        rows.some(
+          (row) =>
+            !Array.isArray(row) ||
+            row.length !== 1 ||
+            typeof row[0] !== "string" ||
+            !/^[a-f0-9]{64}$/.test(row[0]),
+        )
+      )
+        return new Response(null, { status: 400 });
+      const decision = await env.NEWS_BUDGET.getByName(
+        "news-rejections-v1",
+      ).rejections(rows.flat());
+      return Response.json({ decision });
+    }
     const prompt = path === "/reconcile" ? reconcile : system;
     // Allow a token per UTF-8 byte plus template overhead, and all 512 output tokens.
     const bytes = new TextEncoder().encode(prompt + input).length;

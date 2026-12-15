@@ -10,7 +10,7 @@ import {
 } from "./news-publisher";
 import { cleanArchive } from "./news-retention";
 import { reconcileNews } from "./news-events";
-import { editNews } from "./news-editor";
+import { editNews, fingerprint, rejectionCache } from "./news-editor";
 import { sources } from "./news-sources";
 import { timelineSchema } from "../src/lib/timeline-model";
 import { normalizePersonName } from "../src/lib/search";
@@ -100,7 +100,29 @@ async function main() {
   });
   if (!batch.some((b) => b.status === "fulfilled"))
     throw Error("No available sources");
-  const { data: baseline, added, attached } = addNews(original, entries);
+  const key = process.env.VESTI_EDITOR_KEY;
+  const skipped =
+    key && entries.length ? await rejectionCache(key) : new Set<string>();
+  const eligible = entries.filter(
+    (e) => e.social || !skipped.has(fingerprint(e)),
+  );
+  const standard = addNews(original, eligible);
+  const review = addNews(
+    standard.data,
+    eligible.sort((a, b) =>
+      (b.date + (b.time ?? "")).localeCompare(a.date + (a.time ?? "")),
+    ),
+    key ? Math.max(0, 30 - standard.added.length) : 0,
+  );
+  const baseline = review.data;
+  const added = [...standard.added, ...review.added],
+    attached = [...standard.attached, ...review.attached];
+  console.log(
+    "Review candidates",
+    review.added.length,
+    "cached exclusions",
+    entries.length - eligible.length,
+  );
   console.log(attached.length + " additional sources");
   if (added.length > 30)
     throw Error("Unexpected volume. Review the sources before publishing.");
@@ -126,8 +148,15 @@ async function main() {
     cutoff,
   } = cleanArchive(baseline, now);
   console.log("Retention", JSON.stringify({ removed, marked, cutoff }));
-  const key = process.env.VESTI_EDITOR_KEY;
-  const hourly = await editNews(retained, added, key, fetch, now);
+  const rejected: Candidate[] = [];
+  const hourly = await editNews(retained, added, key, fetch, now, rejected);
+  if (
+    key &&
+    rejected.length &&
+    process.argv.includes("--write") &&
+    process.env.VESTI_CAN_PUBLISH === "true"
+  )
+    await rejectionCache(key, rejected);
   const data =
     process.env.VESTI_RECONCILE === "true"
       ? await reconcileNews(hourly, now, key)

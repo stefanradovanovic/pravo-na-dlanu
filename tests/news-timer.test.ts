@@ -384,3 +384,29 @@ test("edition patches contain only changed days and removals", () => {
     removed: ["2026-12-13"],
   });
 });
+
+test("rejection memory requires authentication and accepts only bounded hashes", async () => {
+  const key = "b".repeat(64);
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(key),
+  );
+  const call = (body: unknown, token = key) =>
+    worker.fetch(
+      new Request("https://example.test/rejections", {
+        method: "POST",
+        body: JSON.stringify(body),
+        headers: { Authorization: "Bearer " + token },
+      }),
+      {
+        KEY_HASH: Buffer.from(digest).toString("hex"),
+        NEWS_BUDGET: {
+          getByName: () => ({ rejections: (values: string[]) => values }),
+        },
+      },
+    );
+  assert.equal((await call([], "a".repeat(64))).status, 403);
+  assert.equal((await call([["raw news"]])).status, 400);
+  assert.equal((await call(Array(31).fill([key]))).status, 400);
+  assert.deepEqual(await (await call([[key]])).json(), { decision: [key] });
+});
