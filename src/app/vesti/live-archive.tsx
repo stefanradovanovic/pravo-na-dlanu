@@ -20,7 +20,7 @@ import {
   type Timeline,
 } from "@/lib/timeline-model";
 import { reportCount, type TimelineView } from "@/lib/timeline-view";
-import { age, ago, stories, type Story } from "@/lib/news";
+import { age, ago, localClock, stories, type Story } from "@/lib/news";
 import { normalizePersonName } from "@/lib/search";
 import { LegacyDateLink } from "./legacy-date-link";
 import { NewsControls, type Filter } from "./news-controls";
@@ -119,7 +119,10 @@ function Feed({ initial, items }: { initial: Edition; items: IndexGroup[] }) {
   const [filter, select] = useState<Filter>("Све");
   const terms = normalizePersonName(query);
   const filtering = !!terms || filter !== "Све";
-  const { archive, now, failed } = useArchive(filtering, initial.latest);
+  const { archive, now, failed, completed } = useArchive(
+    filtering,
+    initial.latest,
+  );
   const bookmarks = useList("saved"),
     following = useList("topics"),
     read = useList("read");
@@ -198,6 +201,7 @@ function Feed({ initial, items }: { initial: Edition; items: IndexGroup[] }) {
   const currentIndex = index.findIndex(
     (group) => group.id === "mesec-" + edition.month,
   );
+  const checked = completed ? localClock(new Date(completed)) : undefined;
   const updated = current.find((s) => s.reportedAt);
   const elapsed = updated && age(updated, now);
   const live =
@@ -250,6 +254,17 @@ function Feed({ initial, items }: { initial: Edition; items: IndexGroup[] }) {
                 updated.reportedAt
               : ago(elapsed)}
           </span>
+        )}
+        {edition.latest && checked && completed && (
+          <time
+            dateTime={new Date(completed).toISOString()}
+            title="Последња успешна провера извора · српско време"
+          >
+            Последња провера ·{" "}
+            {checked.date !== now.date &&
+              checked.date.split("-").reverse().join(".") + ". у "}
+            {checked.time}
+          </time>
         )}
         {failed && <span>Провера нових вести тренутно није доступна.</span>}
       </div>

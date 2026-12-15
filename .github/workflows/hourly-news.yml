@@ -1,5 +1,5 @@
 name: Hourly Vesti
-run-name: ${{ inputs.timer && 'Hourly Vesti · Cloudflare' || 'Hourly Vesti' }}
+run-name: ${{ inputs.publish && (inputs.timer && 'Hourly Vesti · Cloudflare' || 'Hourly Vesti · Publish') || 'Hourly Vesti' }}
 on:
   workflow_dispatch:
     inputs:
@@ -45,7 +45,7 @@ jobs:
         env:
           VESTI_RECONCILE: ${{ inputs.reconcile || false }}
           VESTI_EDITOR_KEY: ${{ github.ref == 'refs/heads/master' && github.event_name != 'pull_request' && secrets.VESTI_EDITOR_KEY || '' }}
-      - run: npx tsx --test tests/vesti.test.ts tests/news-publisher.test.ts tests/news-editor.test.ts
+      - run: npx tsx --test tests/vesti.test.ts tests/news-publisher.test.ts tests/news-editor.test.ts tests/news-timer.test.ts
       - name: Prepare only validated changes
         id: diff
         if: inputs.publish

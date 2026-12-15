@@ -76,3 +76,24 @@ test("hourly checks defer new stories until accepted", async ({ page }) => {
   await expect(page.getByText("Ново од последње посете")).toBeVisible();
   expect(requests).toBe(1);
 });
+
+test("last successful check updates independently of publication times and survives failures", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-15T10:05:00Z") });
+  let completed = Date.parse("2026-12-15T10:02:00Z");
+  await page.route("**/vesti/status.json", (route) =>
+    completed
+      ? route.fulfill({ json: { completed } })
+      : route.fulfill({ status: 503 }),
+  );
+  await page.goto("/vesti");
+  const stamp = page.locator(".news-head time");
+  await expect(stamp).toHaveText("Последња провера · 11:02");
+  completed = Date.parse("2026-12-15T10:09:00Z");
+  await page.clock.fastForward(6 * 60000);
+  await expect(stamp).toHaveText("Последња провера · 11:09");
+  completed = 0;
+  await page.clock.fastForward(6 * 60000);
+  await expect(stamp).toHaveText("Последња провера · 11:09");
+});

@@ -109,6 +109,25 @@ export function sitemap(xml: string, data: Timeline) {
 export async function serve(ctx: Context) {
   const url = new URL(ctx.request.url);
   const xml = url.pathname === "/sitemap.xml";
+  if (url.pathname === "/vesti/status.json") {
+    try {
+      const raw = await ctx.env.VESTI?.get("vesti-last-success-v1");
+      const completed = raw && JSON.parse(raw).completed;
+      const valid =
+        Number.isSafeInteger(completed) &&
+        completed > 0 &&
+        completed <= Date.now();
+      return Response.json(
+        { completed: valid ? completed : null },
+        { headers: { "Cache-Control": "public, max-age=60" } },
+      );
+    } catch {
+      return Response.json(
+        { completed: null },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+  }
   if (url.pathname === "/vesti/feed.json") {
     const feed = await latest(ctx);
     return feed
