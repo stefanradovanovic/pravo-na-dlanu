@@ -9,6 +9,7 @@ import {
   type Candidate,
 } from "./news-publisher";
 import { cleanArchive } from "./news-retention";
+import { reconcileNews } from "./news-events";
 import { editNews } from "./news-editor";
 import { localClock } from "../src/lib/news";
 import { sources } from "./news-sources";
@@ -133,9 +134,14 @@ async function main() {
     cutoff,
   } = cleanArchive(baseline, now);
   console.log("Retention", JSON.stringify({ removed, marked, cutoff }));
-  const data = await editNews(retained, added, process.env.VESTI_EDITOR_KEY);
+  const key = process.env.VESTI_EDITOR_KEY;
+  const hourly = await editNews(retained, added, key, fetch, now);
+  const data =
+    process.env.VESTI_RECONCILE === "true"
+      ? await reconcileNews(hourly, now, key)
+      : hourly;
   const delta =
-    Object.values(data).flat().length -
+    Object.values(hourly).flat().length -
     Object.values(timelineSchema.parse(original)).flat().length +
     removed;
   console.log(delta + " new stories");

@@ -24,6 +24,13 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   const row = page.getByRole("article").first();
   await row.getByRole("button", { name: /Сачувај вест/ }).click();
   await row.locator("summary").click();
+  const details = row.locator(".news-details");
+  await expect(details).not.toContainText("Аутоматски пренет");
+  await expect(details.getByRole("button", { name: "Подели" })).toBeVisible();
+  await expect(details.locator(".news-sources a").first()).toHaveAttribute(
+    "target",
+    "_blank",
+  );
   await row.getByRole("button", { name: "Копирај везу" }).click();
   const url = await page.evaluate(() => navigator.clipboard.readText());
   await page.goto(url);

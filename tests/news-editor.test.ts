@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { reconcileNews, recentEvents } from "../scripts/news-events";
 import { editNews } from "../scripts/news-editor";
 import {
   newsWindow,
@@ -72,7 +73,7 @@ test("editor selects source text, groups evidence and skips unrelated items", as
     "test",
     reply([
       [0, "keep", true],
-      [1, 0, false],
+      [1, 0, false, 98],
       [2, "drop", false],
     ]),
   );
@@ -82,13 +83,18 @@ test("editor selects source text, groups evidence and skips unrelated items", as
   assert.equal(data[date][0].sources.length, 1);
 });
 test("missing decisions keep headlines, invalid responses and outages keep the baseline", async () => {
-  const result = await editNews(data, entries, "test", reply([[1, 0, false]]));
+  const result = await editNews(
+    data,
+    entries,
+    "test",
+    reply([[1, 0, false, 98]]),
+  );
   assert.equal(result[date].length, 2);
   for (const send of [
     reply([[0, 90, true]]),
     reply([[0, "invented", false]]),
     reply([
-      [1, 0, false],
+      [1, 0, false, 98],
       [0, 1, false],
     ]),
     reply([
@@ -106,7 +112,8 @@ test("published stories retain their original title and acquire matching source 
     data,
     [entries[1]],
     "test",
-    reply([[0, -1, false]]),
+    reply([[0, -1, false, 98]]),
+    new Date("2026-12-14T15:00Z"),
   );
   assert.equal(result[date][0].headline, entries[0].title);
   assert.equal(result[date][0].sources.length, 2);
@@ -118,7 +125,7 @@ test("history follows the surviving story, including older AI responses and miss
       decision: {
         historical: [1, 2],
         rows: [
-          [1, 0, false],
+          [1, 0, false, 98],
           [2, "drop", false],
         ],
       },
@@ -147,7 +154,142 @@ test("a detention request and an order cannot be merged by the editor", async ()
     different,
     entries,
     "test",
-    reply([[1, 0, false]]),
+    reply([[1, 0, false, 98]]),
   );
   assert.equal(result[date].length, 3);
+});
+
+const now = new Date("2026-12-15T07:00Z");
+const original = "Мацут: Сви из Барича ће добити кров над главом";
+const follow = "Становници Барича добиће смештај, планира се трајно решење";
+const reports: Timeline = {
+  "2026-12-14": [
+    {
+      headline: original,
+      reportedAt: "23:54",
+      sources: [{ label: "Н1", url: entries[0].url }],
+    },
+  ],
+  "2026-12-15": [
+    {
+      headline: follow,
+      reportedAt: "00:05",
+      automatic: true,
+      historical: true,
+      sources: [{ label: "Време", url: entries[1].url }],
+    },
+  ],
+};
+const candidate = {
+  ...entries[1],
+  date: "2026-12-15",
+  title: follow,
+  time: "00:05",
+};
+
+test("hourly merges differently worded cross-midnight coverage into a curated story only at high confidence", async () => {
+  const result = await editNews(
+    reports,
+    [candidate],
+    "test",
+    async (url, init) => {
+      assert.match(String(url), /\/edit$/);
+      assert.ok(String(init?.body).includes(original));
+      return Response.json({ decision: { rows: [[0, -1, false, 97]] } });
+    },
+    now,
+  );
+  assert.deepEqual(Object.keys(result), [date]);
+  const kept = result[date][0];
+  assert.equal(kept.headline, original);
+  assert.equal(kept.reportedAt, "23:54");
+  assert.ok(kept.historical);
+  assert.equal(kept.sources[1].reportedDate, "2026-12-15");
+  assert.equal(kept.sources[1].reportedAt, "00:05");
+  for (const score of [94, undefined]) {
+    const untouched = await editNews(
+      reports,
+      [candidate],
+      "test",
+      reply([[0, -1, false, score]]),
+      now,
+    );
+    assert.deepEqual(untouched, reports);
+  }
+});
+
+test("48 hours use the Serbian clock and exclude out-of-window reports", () => {
+  const r = reports[date][0];
+  const rows = recentEvents(
+    {
+      "2026-12-13": [
+        { ...r, reportedAt: "07:59" },
+        { ...r, reportedAt: "08:00" },
+      ],
+      "2026-12-15": [{ ...r, reportedAt: "08:01" }],
+    },
+    now,
+  );
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].report.reportedAt, "08:00");
+});
+test("morning independently reviews published stories once and preserves all unique sources", async () => {
+  let calls = 0;
+  const send: typeof fetch = async (url, init) => {
+    calls++;
+    assert.match(String(url), /\/reconcile$/);
+    assert.ok(Buffer.byteLength(String(init?.body)) <= 16000);
+    return Response.json({ decision: { pairs: [[0, 1, 99]] } });
+  };
+  const result = await reconcileNews(reports, now, "key", send);
+  assert.equal(result[date][0].sources.length, 2);
+  assert.ok(result[date][0].historical);
+  assert.equal(result["2026-12-15"], undefined);
+  assert.deepEqual(await reconcileNews(result, now, "key", send), result);
+  assert.equal(calls, 1);
+  assert.equal(reports[date][0].sources.length, 1);
+});
+test("morning rejects low confidence, unknown IDs, incompatible actions, and protected posts", async () => {
+  const answer = (pairs: number[][]) => async () =>
+    Response.json({ decision: { pairs } });
+  for (const pairs of [
+    [[1, 0, 91]],
+    [
+      [1, 0, 99],
+      [0, 11, 97],
+    ],
+    [[1, 0, 110]],
+  ])
+    assert.deepEqual(
+      await reconcileNews(reports, now, "key", answer(pairs)),
+      reports,
+    );
+  for (const patch of [
+    { headline: "Суд одредио притвор" },
+    {
+      sources: [
+        {
+          label: "Студентска листа — објава",
+          url: "https://studenti.org.rs/vesti/a",
+        },
+      ],
+    },
+    { automatic: undefined },
+  ]) {
+    const input = structuredClone(reports);
+    Object.assign(input["2026-12-15"][0], patch);
+    assert.deepEqual(
+      await reconcileNews(input, now, "key", answer([[1, 0, 100]])),
+      input,
+    );
+  }
+  assert.equal(
+    await reconcileNews(
+      reports,
+      now,
+      "key",
+      async () => new Response(null, { status: 503 }),
+    ),
+    reports,
+  );
 });

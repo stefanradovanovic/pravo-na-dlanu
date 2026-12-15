@@ -55,11 +55,11 @@ export function related(story: Story, all: Story[]) {
       .filter(
         (w) =>
           w.length >= 5 &&
-          !/^(objav|nakon|protiv|zbog|srbij|gradan|tokom|izvest|predsednik)/.test(
+          !/^(objav|nakon|protiv|zbog|srbij|gradan|tokom|izvest|predsednik|prijav|tuzil|skupst|minist|vlada|odluk|izbor|student|ispitu|glasaj|uticaj|vucic\b|vucic[au]\b)/.test(
             w,
           ),
       )
-      .map((w) => w.slice(0, 5)),
+      .map((w) => w.replace(/(ama|ima|om|[aeiu])$/, "").slice(0, 8)),
   );
   return all
     .filter((s) => s.id !== story.id)
@@ -67,19 +67,19 @@ export function related(story: Story, all: Story[]) {
       const matches = new Set(
         normalizePersonName(s.headline)
           .split(" ")
-          .map((w) => w.slice(0, 5))
+          .map((w) => w.replace(/(ama|ima|om|[aeiu])$/, "").slice(0, 8))
           .filter((w) => words.has(w)),
       );
       return {
         story: s,
         score:
-          matches.size * 3 +
+          matches.size * 4 +
           s.topics.filter((t) => story.topics.includes(t)).length,
       };
     })
-    .filter((x) => x.score > 0)
+    .filter((x) => x.score >= 4)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
+    .slice(0, 2)
     .map((x) => x.story);
 }
 
