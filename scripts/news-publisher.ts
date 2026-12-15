@@ -398,12 +398,25 @@ export function addNews(
       normalizePersonName(entry.description ?? entry.excerpt ?? "");
     const linked = domestic.test(evidence) || places.test(evidence);
     if (foreign.test(evidence) && !linked && !entry.social) continue;
+    // Named domestic actors and a concrete civic action must both be present.
+    const civicAction =
+      (/\bstudent\w* u blokadi\b/.test(normalized) &&
+        /\b(izbor|mandat|protest|saopst|zahtev)/.test(normalized) &&
+        linked) ||
+      (/\bistrag/.test(normalized) &&
+        /\b(prv\w* iskr\w*|baric)\b/.test(normalized) &&
+        /\b(institucij|tuzilas|nadlezn|nezavisn)/.test(normalized) &&
+        linked) ||
+      (/\b(gradonacel|urbanist|odbornik|predsednik opstin)/.test(normalized) &&
+        /\b(podneo|podnela|prihvacena)\s+ostavk/.test(normalized) &&
+        (domestic.test(normalized) || places.test(normalized)));
     const reviewOnly =
       !entry.social &&
       (privateCase ||
         foreign.test(evidence) ||
-        (!official && !relevant.test(normalized)) ||
-        (!local && !domestic.test(normalized)));
+        (!civicAction &&
+          ((!official && !relevant.test(normalized)) ||
+            (!local && !domestic.test(normalized)))));
     if (reviewOnly) {
       const specialist =
         local || ["БИРН", "КРИК", "ЦИНС", "ЦРТА", "Истиномер"].includes(name);

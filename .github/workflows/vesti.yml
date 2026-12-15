@@ -26,5 +26,6 @@ jobs:
           VESTI_EDITOR_KEY: ${{ secrets.VESTI_EDITOR_KEY }}
         run: |
           curl --fail --silent --show-error --max-time 12 --request POST \
+            --header "X-Vesti-Commit: $GITHUB_SHA" \
             --header "Authorization: Bearer $VESTI_EDITOR_KEY" \
             https://pnd-vesti-editor.almostlogical-stefan.workers.dev/published

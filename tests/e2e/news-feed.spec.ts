@@ -127,12 +127,23 @@ test("last successful check updates independently of publication times and survi
   let completed = Date.parse("2026-12-15T10:02:00Z");
   await page.route("**/vesti/status.json", (route) =>
     completed
-      ? route.fulfill({ json: { completed } })
+      ? route.fulfill({
+          json: {
+            completed,
+            health: { checked: completed, editor: "fallback", unavailable: 1 },
+          },
+        })
       : route.fulfill({ status: 503 }),
   );
   await page.goto("/vesti");
   const stamp = page.locator(".news-head time");
   await expect(stamp).toHaveText("Последња провера · 11:02");
+  await expect(page.locator(".news-head")).toContainText(
+    "Обрада вести · само основна провера",
+  );
+  await expect(page.locator(".news-head")).toContainText(
+    "Недоступни извори · 1",
+  );
   completed = Date.parse("2026-12-15T10:09:00Z");
   await page.clock.fastForward(6 * 60000);
   await expect(stamp).toHaveText("Последња провера · 11:09");
@@ -259,7 +270,7 @@ test("live updates avoid polling, preserve position and recover after a dropped 
   await expect.poll(() => polls).toBe(2);
 });
 
-test("reconnecting readers wait for the feed to catch up to the announced edition", async ({
+test("landing readers automatically receive the newest confirmed edition", async ({
   page,
   baseURL,
 }) => {
@@ -300,8 +311,7 @@ test("reconnecting readers wait for the feed to catch up to the announced editio
   const offer = page.getByRole("button", { name: "1 нова вест" });
   await expect(offer).toHaveCount(0);
   await page.clock.fastForward(60000);
-  await expect(offer).toBeVisible();
-  await offer.click();
+  await expect(offer).toHaveCount(0);
   await expect(page.locator("article h4").first()).toHaveText("Нова објава");
   expect(reads).toBe(2);
 });

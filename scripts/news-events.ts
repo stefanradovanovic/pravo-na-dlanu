@@ -82,6 +82,8 @@ export function combine(from: EventRow, to: EventRow, score: number) {
   return true;
 }
 
+export class EditorRefusal extends Error {}
+
 export async function askEditor(
   path: "edit" | "reconcile" | "rejections",
   input: unknown[][],
@@ -101,6 +103,8 @@ export async function askEditor(
       signal: AbortSignal.timeout(path === "rejections" ? 5000 : 45000),
     },
   );
+  if ([400, 401, 403, 413, 429].includes(response.status))
+    throw new EditorRefusal("Editor declined " + response.status);
   if (!response.ok) throw Error("Editor unavailable");
   const { decision, usage } = await response.json();
   return {

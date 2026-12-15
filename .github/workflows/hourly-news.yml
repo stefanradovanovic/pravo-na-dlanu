@@ -42,11 +42,24 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx tsx scripts/publish-news.ts --write
+        id: scan
         env:
           VESTI_CAN_PUBLISH: ${{ inputs.publish || false }}
           VESTI_RECONCILE: ${{ inputs.reconcile || false }}
           VESTI_EDITOR_KEY: ${{ github.ref == 'refs/heads/master' && github.event_name != 'pull_request' && secrets.VESTI_EDITOR_KEY || '' }}
       - run: npx tsx --test tests/vesti.test.ts tests/news-publisher.test.ts tests/news-editor.test.ts tests/news-timer.test.ts
+      - name: Report validated source and editorial checks
+        if: inputs.publish && github.ref == 'refs/heads/master'
+        continue-on-error: true
+        env:
+          VESTI_EDITOR_KEY: ${{ secrets.VESTI_EDITOR_KEY }}
+          EDITOR: ${{ steps.scan.outputs.editor }}
+          UNAVAILABLE: ${{ steps.scan.outputs.unavailable }}
+        run: |
+          curl --fail --silent --show-error --max-time 12 --request POST \
+            --header "Authorization: Bearer $VESTI_EDITOR_KEY" \
+            --data "{\"editor\":\"$EDITOR\",\"unavailable\":$UNAVAILABLE}" \
+            https://pnd-vesti-editor.almostlogical-stefan.workers.dev/health
       - name: Prepare only validated changes
         id: diff
         if: inputs.publish
@@ -91,6 +104,7 @@ jobs:
         run: |
           node scripts/news-patch.mjs > "$RUNNER_TEMP/vesti-patch.json" || echo '{}' > "$RUNNER_TEMP/vesti-patch.json"
           curl --fail --silent --show-error --max-time 12 --request POST \
+            --header "X-Vesti-Commit: $(git rev-parse HEAD)" \
             --data-binary "@$RUNNER_TEMP/vesti-patch.json" \
             --header "Authorization: Bearer $VESTI_EDITOR_KEY" \
             https://pnd-vesti-editor.almostlogical-stefan.workers.dev/published

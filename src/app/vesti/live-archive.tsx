@@ -3,6 +3,7 @@
 import {
   Fragment,
   useEffect,
+  useCallback,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -133,11 +134,20 @@ function Feed({
   const [filter, select] = useState<Filter>("Све");
   const terms = normalizePersonName(query);
   const filtering = !!terms || filter !== "Све";
-  const { archive, full, now, failed, completed } = useArchive(
+  const onLanding = useCallback(
+    (data: Timeline) => {
+      const month = Object.keys(data).sort().at(-1)?.slice(0, 7);
+      if (initial.latest && month && month >= initial.month)
+        setEdition({ data: monthData(data, month), month, latest: true });
+    },
+    [initial],
+  );
+  const { archive, full, now, failed, completed, health } = useArchive(
     filtering,
     initial.latest,
     initial.data,
     version,
+    onLanding,
   );
   const bookmarks = useList("saved"),
     following = useList("topics"),
@@ -276,13 +286,31 @@ function Feed({
       {edition.latest && checked && completed && (
         <time
           dateTime={new Date(completed).toISOString()}
-          title="Последња успешна провера извора · српско време"
+          title="Последња провера извора · српско време"
         >
           Последња провера ·{" "}
           {checked.date !== now.date &&
             checked.date.split("-").reverse().join(".") + ". у "}
           {checked.time}
         </time>
+      )}
+      {edition.latest && health && (
+        <>
+          {health.unavailable > 0 && (
+            <span>Недоступни извори · {health.unavailable}</span>
+          )}
+          <span role="status">
+            Обрада вести ·{" "}
+            {
+              {
+                reviewed: "завршена",
+                partial: "делимична",
+                fallback: "само основна провера",
+                idle: "нема нових наслова за обраду",
+              }[health.editor]
+            }
+          </span>
+        </>
       )}
       {failed && <span>Провера нових вести тренутно није доступна.</span>}
     </div>

@@ -39,7 +39,13 @@ const patchSchema = z.object({
   days: timelineSchema.or(z.strictObject({})),
   removed: z.array(z.iso.date()),
 });
+const healthSchema = z.object({
+  checked: z.number().int().positive(),
+  editor: z.enum(["reviewed", "partial", "fallback", "idle"]),
+  unavailable: z.number().int().nonnegative(),
+});
 const packetSchema = z.object({
+  health: healthSchema.optional(),
   completed: z.number().int().nonnegative().nullish(),
   changed: z.number().int().nonnegative().optional(),
   patch: patchSchema.optional(),
@@ -50,17 +56,30 @@ export function useArchive(
   requested: boolean,
   latest: boolean,
   initial: Timeline,
-  initialVersion?: number,
+  initialVersion: number | undefined,
+  onLanding: (data: Timeline) => void,
 ) {
   const [full, setFull] = useState(false);
   const [archive, setArchive] = useState<Timeline>();
   const [now, setNow] = useState(() => localClock(new Date()));
   const [failed, setFailed] = useState(false);
   const [completed, setCompleted] = useState<number>();
+  const [health, setHealth] = useState<z.infer<typeof healthSchema>>();
+  const firstPacket = useRef(true);
   const edition = useRef(initialVersion ?? 0);
   const loadNow = requested && !full && !failed;
   useEffect(() => {
     const controller = new AbortController();
+    let landing = 0;
+    const stopLanding = () => {
+      firstPacket.current = false;
+      landing = 0;
+    };
+    for (const name of ["scroll", "pointerdown", "keydown", "visibilitychange"])
+      document.addEventListener(name, stopLanding, {
+        signal: controller.signal,
+        passive: true,
+      });
     let busy = false;
     let missing = 0;
     async function refresh() {
@@ -92,6 +111,15 @@ export function useArchive(
         if (!controller.signal.aborted && version === edition.current) {
           edition.current =
             stamp === null ? Math.max(edition.current, missing) : Number(stamp);
+          if (
+            landing &&
+            edition.current >= landing &&
+            !location.hash &&
+            !window.scrollY &&
+            !requested
+          )
+            onLanding(data);
+          landing = 0;
           missing = 0;
           setArchive(data);
           next = Date.now() + 3600000;
@@ -112,13 +140,21 @@ export function useArchive(
       if (controller.signal.aborted) return;
       const {
         completed: stamp,
+        health: report,
         changed,
         patch,
         base,
       } = packetSchema.parse(packet);
+      if (report && report.checked <= Date.now() + 60000)
+        setHealth((old) =>
+          old && old.checked > report.checked ? old : report,
+        );
       if (stamp && stamp <= Date.now())
         setCompleted((old) => Math.max(old ?? 0, stamp));
+      const arriving = firstPacket.current;
+      firstPacket.current = false;
       if (!changed || changed <= edition.current) return;
+      if (arriving && !patch) landing = changed;
       if (
         patch &&
         !missing &&
@@ -133,7 +169,7 @@ export function useArchive(
         setFailed(false);
         next = Date.now() + 3600000;
       } else {
-        missing = changed;
+        missing = Math.max(missing, changed);
         next = Date.now() + 55000;
         if (localClock(new Date()).time >= "08:00") void refresh();
       }
@@ -189,8 +225,15 @@ export function useArchive(
       clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [loadNow, latest, initial]);
-  return { archive, full, now, failed, completed };
+  }, [loadNow, latest, initial, onLanding, requested]);
+  return {
+    archive,
+    full,
+    now,
+    failed,
+    completed: health?.checked ?? completed,
+    health,
+  };
 }
 
 export function useReadingMarker() {

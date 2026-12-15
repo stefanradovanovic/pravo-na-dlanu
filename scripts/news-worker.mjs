@@ -81,13 +81,14 @@ function headers(token) {
   };
 }
 
-async function pulse(env, completed, changed, patch) {
+async function pulse(env, completed, changed, patch, health) {
   if (!env.NEWS_LIVE) return false;
   try {
     return await env.NEWS_LIVE.getByName("vesti").pulse(
       completed,
       changed,
       patch,
+      health,
     );
   } catch {
     console.warn("Vesti live room unavailable");
@@ -240,7 +241,9 @@ const worker = {
     }
     if (
       request.method !== "POST" ||
-      !["/edit", "/reconcile", "/published", "/rejections"].includes(path)
+      !["/edit", "/reconcile", "/published", "/health", "/rejections"].includes(
+        path,
+      )
     )
       return new Response(null, { status: 404 });
     const token = request.headers
@@ -255,9 +258,30 @@ const worker = {
       b.toString(16).padStart(2, "0"),
     ).join("");
     if (hex !== env.KEY_HASH) return new Response(null, { status: 403 });
+    if (path === "/health") {
+      const body = await request.json().catch(() => null);
+      if (
+        !["reviewed", "idle", "fallback", "partial"].includes(body?.editor) ||
+        !Number.isInteger(body.unavailable) ||
+        body.unavailable < 0 ||
+        body.unavailable > 100
+      )
+        return new Response(null, { status: 400 });
+      const health = {
+        checked: Date.now(),
+        editor: body.editor,
+        unavailable: body.unavailable,
+      };
+      await env.VESTI.put("vesti-health-v1", JSON.stringify(health));
+      await pulse(env, undefined, undefined, undefined, health);
+      return new Response(null, { status: 204 });
+    }
     if (path === "/published") {
       const changed = Date.now();
-      await env.VESTI.put("vesti-changed-v1", String(changed));
+      const sha = request.headers.get("X-Vesti-Commit");
+      const metadata =
+        sha && /^[a-f0-9]{40}$/.test(sha) ? { commit: sha } : undefined;
+      await env.VESTI.put("vesti-changed-v1", String(changed), { metadata });
       const body = await request.text();
       const patch =
         body && new TextEncoder().encode(body).length <= 131072

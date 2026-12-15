@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, appendFile } from "node:fs/promises";
 import { load } from "cheerio";
 import {
   addNews,
@@ -10,7 +10,12 @@ import {
 } from "./news-publisher";
 import { cleanArchive } from "./news-retention";
 import { reconcileNews } from "./news-events";
-import { editNews, fingerprint, rejectionCache } from "./news-editor";
+import {
+  editNews,
+  fingerprint,
+  rejectionCache,
+  type EditorialHealth,
+} from "./news-editor";
 import { sources } from "./news-sources";
 import { timelineSchema } from "../src/lib/timeline-model";
 import { normalizePersonName } from "../src/lib/search";
@@ -149,7 +154,28 @@ async function main() {
   } = cleanArchive(baseline, now);
   console.log("Retention", JSON.stringify({ removed, marked, cutoff }));
   const rejected: Candidate[] = [];
-  const hourly = await editNews(retained, added, key, fetch, now, rejected);
+  const health: EditorialHealth = { editor: "idle" };
+  const hourly = await editNews(
+    retained,
+    added,
+    key,
+    fetch,
+    now,
+    rejected,
+    health,
+  );
+  const unavailable = batch.filter((r) => r.status === "rejected").length;
+  console.log(
+    "Editorial status",
+    health.editor,
+    "unavailable sources",
+    unavailable,
+  );
+  if (process.env.GITHUB_OUTPUT)
+    await appendFile(
+      process.env.GITHUB_OUTPUT,
+      "editor=" + health.editor + "\nunavailable=" + unavailable + "\n",
+    );
   if (
     key &&
     rejected.length &&
