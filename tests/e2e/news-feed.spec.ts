@@ -97,3 +97,44 @@ test("last successful check updates independently of publication times and survi
   await page.clock.fastForward(6 * 60000);
   await expect(stamp).toHaveText("Последња провера · 11:09");
 });
+
+test("one minute status checks offer changed editions without moving headlines", async ({
+  page,
+}) => {
+  const now = Date.parse("2026-12-15T10:00Z");
+  await page.clock.install({ time: new Date(now) });
+  let changed = 0;
+  let requests = 0;
+  await page.route("**/vesti/status.json", (route) => {
+    expect(route.request().headers()["x-vesti-reader"]).toBe("visible");
+    return route.fulfill({ json: { completed: now, changed } });
+  });
+  await page.route("**/vesti/feed.json", (route) => {
+    requests++;
+    return route.fulfill({
+      json: {
+        ...data,
+        "2099-01-01": [
+          {
+            headline: "Нова објава",
+            reportedAt: "09:15",
+            sources: [{ label: "Извор", url: "https://example.org/report" }],
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/vesti");
+  await expect(page.locator(".news-head time")).toBeVisible();
+  const first = page.locator("article").first().locator("h4");
+  const original = await first.textContent();
+  changed = now + 15000;
+  await page.clock.fastForward(60000);
+  const offer = page.getByRole("button", { name: "1 нова вест" });
+  await expect(offer).toBeVisible();
+  await expect(first).toHaveText(original!);
+  await page.clock.fastForward(60000);
+  await offer.click();
+  await expect(first).toHaveText("Нова објава");
+  expect(requests).toBe(1);
+});

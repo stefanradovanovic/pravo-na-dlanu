@@ -1,9 +1,14 @@
+import { localClock } from "./news";
 import { timelineSchema, archiveMonths, type Timeline } from "./timeline-model";
 import { timelineView, type TimelineView } from "./timeline-view";
 
 interface Storage {
   get(key: string): Promise<string | null>;
-  put(key: string, value: string): Promise<void>;
+  put(
+    key: string,
+    value: string,
+    options?: { expirationTtl: number },
+  ): Promise<void>;
 }
 export interface Context {
   request: Request;
@@ -19,6 +24,19 @@ const source =
   "https://raw.githubusercontent.com/stefanradovanovic/pravo-na-dlanu/master/content/political-timeline.json";
 const interval = 300_000;
 
+async function markReader(store: Storage, now: number) {
+  if (localClock(new Date(now)).time < "08:00") return;
+  const previous = Number(await store.get("vesti-reader-v1"));
+  if (!previous || now - previous >= 240000)
+    await store.put("vesti-reader-v1", String(now), { expirationTtl: 360 });
+}
+async function edition(store: Storage) {
+  const value = Number(await store.get("vesti-changed-v1"));
+  return Number.isSafeInteger(value) && value > 0 && value <= Date.now()
+    ? value
+    : undefined;
+}
+
 export async function latest(
   ctx: Context,
   read = fetch,
@@ -26,12 +44,18 @@ export async function latest(
   const store = ctx.env.VESTI;
   if (!store) return;
   let previous: Timeline | undefined;
+  let changed: number | undefined;
   try {
-    const saved = await store.get("timeline-v1");
+    const [saved, stamp] = await Promise.all([
+      store.get("timeline-v1"),
+      edition(store).catch(() => undefined),
+    ]);
+    changed = stamp;
     if (saved) {
-      const { checked, data } = JSON.parse(saved);
+      const { checked, data, version } = JSON.parse(saved);
       previous = timelineSchema.parse(data);
-      if (checked > Date.now() - interval) return previous;
+      if (checked > Date.now() - interval && (!changed || version >= changed))
+        return previous;
     }
   } catch {
     console.warn("Cannot read Vesti snapshot");
@@ -39,14 +63,20 @@ export async function latest(
   try {
     const now = Date.now();
     const result = await read(
-      source + "?window=" + Math.floor(now / interval),
+      source +
+        "?window=" +
+        Math.floor(now / interval) +
+        (changed ? "&edition=" + changed : ""),
       { redirect: "manual", signal: AbortSignal.timeout(3500) },
     );
     if (!result.ok) throw Error("Source status " + result.status);
     const data = timelineSchema.parse(await result.json());
     ctx.waitUntil(
       store
-        .put("timeline-v1", JSON.stringify({ checked: now, data }))
+        .put(
+          "timeline-v1",
+          JSON.stringify({ checked: now, data, version: changed }),
+        )
         .catch(() => console.warn("Cannot save Vesti snapshot")),
     );
     return data;
@@ -111,15 +141,29 @@ export async function serve(ctx: Context) {
   const xml = url.pathname === "/sitemap.xml";
   if (url.pathname === "/vesti/status.json") {
     try {
-      const raw = await ctx.env.VESTI?.get("vesti-last-success-v1");
+      const store = ctx.env.VESTI;
+      if (
+        store &&
+        ctx.request.headers.get("Sec-Fetch-Site") === "same-origin" &&
+        ctx.request.headers.get("X-Vesti-Reader") === "visible"
+      )
+        ctx.waitUntil(
+          markReader(store, Date.now()).catch(() =>
+            console.warn("Cannot record Vesti activity"),
+          ),
+        );
+      const [raw, changed] = await Promise.all([
+        store?.get("vesti-last-success-v1"),
+        store && edition(store),
+      ]);
       const completed = raw && JSON.parse(raw).completed;
       const valid =
         Number.isSafeInteger(completed) &&
         completed > 0 &&
         completed <= Date.now();
       return Response.json(
-        { completed: valid ? completed : null },
-        { headers: { "Cache-Control": "public, max-age=60" } },
+        { completed: valid ? completed : null, changed },
+        { headers: { "Cache-Control": "private, max-age=45" } },
       );
     } catch {
       return Response.json(
