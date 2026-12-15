@@ -82,3 +82,12 @@ jobs:
           git add -- content/political-timeline.json
           git commit -m "Вести · аутоматска допуна проверених извора"
           git push origin HEAD:master
+
+      - name: Notify visible news tabs
+        continue-on-error: true
+        env:
+          VESTI_EDITOR_KEY: ${{ secrets.VESTI_EDITOR_KEY }}
+        run: |
+          curl --fail --silent --show-error --max-time 12 --request POST \
+            --header "Authorization: Bearer $VESTI_EDITOR_KEY" \
+            https://pnd-vesti-editor.almostlogical-stefan.workers.dev/published

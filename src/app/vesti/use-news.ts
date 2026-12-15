@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { timelineSchema, type Timeline } from "@/lib/timeline-model";
 import { localClock } from "@/lib/news";
 
@@ -38,15 +38,18 @@ export function useArchive(requested: boolean, latest: boolean) {
   const [now, setNow] = useState(() => localClock(new Date()));
   const [failed, setFailed] = useState(false);
   const [completed, setCompleted] = useState<number>();
+  const edition = useRef(0);
   const loadNow = requested && !archive && !failed;
   useEffect(() => {
+    if (!edition.current) edition.current = Date.now() - 300000;
     const controller = new AbortController();
     let busy = false;
     async function refresh() {
-      if (document.hidden || busy) return;
+      if (document.hidden || busy) return false;
       busy = true;
       try {
         const response = await fetch("/vesti/feed.json", {
+          cache: "no-store",
           signal: AbortSignal.any([
             controller.signal,
             AbortSignal.timeout(15000),
@@ -57,6 +60,7 @@ export function useArchive(requested: boolean, latest: boolean) {
         if (!controller.signal.aborted) {
           setArchive(data);
           setFailed(false);
+          return true;
         }
       } catch {
         if (!controller.signal.aborted) setFailed(true);
@@ -65,30 +69,27 @@ export function useArchive(requested: boolean, latest: boolean) {
       }
     }
     let nextStatus = 0;
-    let lastSeen = 0;
+
     async function checkStatus() {
       try {
         const response = await fetch("/vesti/status.json", {
+          headers: { "X-Vesti-Reader": "visible" },
           signal: AbortSignal.any([
             controller.signal,
             AbortSignal.timeout(10000),
           ]),
         });
         if (!response.ok) return;
-        const { completed: stamp } = await response.json();
-        if (
-          controller.signal.aborted ||
-          !Number.isSafeInteger(stamp) ||
-          stamp <= lastSeen ||
-          stamp > Date.now()
-        )
-          return;
-        setCompleted((old) => Math.max(old ?? 0, stamp));
-        if (lastSeen && !busy) {
-          next = Date.now() + 3600000;
-          void refresh();
+        const { completed: stamp, changed } = await response.json();
+        if (controller.signal.aborted) return;
+        if (Number.isSafeInteger(stamp) && stamp > 0 && stamp <= Date.now())
+          setCompleted((old) => Math.max(old ?? 0, stamp));
+        if (Number.isSafeInteger(changed) && changed > edition.current) {
+          if (await refresh()) {
+            edition.current = changed;
+            next = Date.now() + 3600000;
+          }
         }
-        lastSeen = stamp;
       } catch {
         // Preserve the last confirmed time when the status endpoint is unavailable.
       }
@@ -103,7 +104,7 @@ export function useArchive(requested: boolean, latest: boolean) {
         Date.now() >= nextStatus &&
         (!nextStatus || local.time >= "08:00")
       ) {
-        nextStatus = Date.now() + 300000;
+        nextStatus = Date.now() + 55000;
         void checkStatus();
       }
       if ((loadNow || latest) && Date.now() >= next) {

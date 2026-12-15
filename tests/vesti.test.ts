@@ -140,3 +140,59 @@ test("public news status only exposes the verified completion time", async () =>
   };
   assert.equal((await serve(ctx)).status, 503);
 });
+
+test("visible same-origin requests renew one shared expiring timestamp", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: Date.parse("2026-12-15T10:00Z"),
+  });
+  const ctx: Context = context("/vesti/status.json");
+  const pending: Promise<unknown>[] = [];
+  ctx.waitUntil = (p) => pending.push(p);
+  const values = new Map<string, string>();
+  let writes = 0;
+  ctx.env.VESTI = {
+    get: async (k) => values.get(k) ?? null,
+    put: async (k, v, options) => {
+      assert.equal(k, "vesti-reader-v1");
+      assert.equal(options?.expirationTtl, 360);
+      values.set(k, v);
+      writes++;
+    },
+  };
+  async function check() {
+    await serve(ctx);
+    await Promise.all(pending);
+  }
+  await check();
+  ctx.request.headers.set("X-Vesti-Reader", "visible");
+  await check();
+  assert.equal(writes, 0);
+  ctx.request.headers.set("Sec-Fetch-Site", "same-origin");
+  await check();
+  await check();
+  assert.equal(writes, 1);
+  t.mock.timers.tick(240000);
+  await check();
+  assert.equal(writes, 2);
+});
+test("a published edition invalidates a fresh snapshot", async () => {
+  const ctx: Context = context("/vesti/status.json");
+  const changed = Date.now() - 1000;
+  const get = ctx.env.VESTI!.get;
+  ctx.env.VESTI!.get = async (key) =>
+    key === "vesti-changed-v1" ? String(changed) : get(key);
+  assert.deepEqual(await (await serve(ctx)).json(), {
+    completed: null,
+    changed,
+  });
+  let reads = 0;
+  const read: typeof fetch = async (url) => {
+    reads++;
+    assert.ok(String(url).endsWith("&edition=" + changed));
+    return Response.json(data);
+  };
+  await latest(ctx, read);
+  await latest(ctx, read);
+  assert.equal(reads, 1);
+});

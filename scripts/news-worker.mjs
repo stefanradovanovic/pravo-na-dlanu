@@ -43,13 +43,25 @@ export async function checkHour(scheduledTime, env, send = fetch) {
   const slot = Math.floor(scheduledTime / 3600000) * 3600000;
   const token = env.VESTI_DISPATCH_TOKEN;
   if (!token) throw Error("Missing Vesti dispatch credential");
-  const last = await env.VESTI.get(statusKey, "json");
-  if (last?.slot >= slot) return "complete";
+  const attemptsKey = "vesti-attempts-" + slot;
+  const [last, reader, previous] = await Promise.all([
+    env.VESTI.get(statusKey, "json"),
+    env.VESTI.get("vesti-reader-v1", "json"),
+    env.VESTI.get(attemptsKey, "json"),
+  ]);
+  const active = Number.isFinite(reader) && reader > scheduledTime - 360000;
+  const tick = Math.floor(scheduledTime / 300000) * 300000;
+  const due = active ? tick : slot;
+  if (
+    (last?.started ?? last?.slot) >= due &&
+    !(previous?.time > (last?.started ?? last?.slot))
+  )
+    return "complete";
   const response = await send(
     workflow + "/runs?branch=master&event=workflow_dispatch&per_page=50",
     {
       headers: headers(token),
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(15000),
       cache: "no-store",
     },
@@ -66,6 +78,7 @@ export async function checkHour(scheduledTime, env, send = fetch) {
   const success = publishers
     .filter((r) => r.status === "completed" && r.conclusion === "success")
     .map((r) => ({
+      started: Date.parse(r.created_at),
       slot: Math.floor(Date.parse(r.created_at) / 3600000) * 3600000,
       completed: Date.parse(r.updated_at),
     }))
@@ -75,38 +88,51 @@ export async function checkHour(scheduledTime, env, send = fetch) {
     await env.VESTI.put(statusKey, JSON.stringify(success));
     console.log(JSON.stringify({ event: "vesti-success", ...success }));
   }
-  if (success?.slot >= slot) return "complete";
+  if (success?.started >= due) return "complete";
   if (publishers.some((r) => r.status !== "completed")) return "busy";
-  const attemptsKey = "vesti-attempts-" + slot;
-  const previous = await env.VESTI.get(attemptsKey, "json");
-  if (previous?.time >= scheduledTime) return "already checked";
+  const hourlyDone = success?.slot === slot || last?.slot === slot;
+
+  if (previous?.time >= tick) return "already checked";
   const attempts = Math.max(
-    previous?.count ?? 0,
-    publishers.filter((r) => Date.parse(r.created_at) >= slot).length,
+    previous && previous.time > (success?.started ?? 0) ? previous.count : 0,
+    publishers.filter(
+      (r) =>
+        Date.parse(r.created_at) >= slot &&
+        Date.parse(r.created_at) > (success?.started ?? 0),
+    ).length,
   );
   if (attempts >= 3) return "exhausted";
   await env.VESTI.put(
     attemptsKey,
-    JSON.stringify({ time: scheduledTime, count: attempts + 1 }),
+    JSON.stringify({ time: tick, count: attempts + 1 }),
     { expirationTtl: 7200 },
   );
-  await dispatchNews(scheduledTime, token, send);
+  await dispatchNews(scheduledTime, token, send, !hourlyDone);
   return "dispatched";
 }
 
-export async function dispatchNews(scheduledTime, token, send = fetch) {
+export async function dispatchNews(
+  scheduledTime,
+  token,
+  send = fetch,
+  firstOfHour = true,
+) {
   const hour = Number(clock.format(new Date(scheduledTime)));
   // Cron uses UTC. Only one of the two boundary hours is active each season.
   if (hour < 8 || hour > 23) return;
   if (!token) throw Error("Missing Vesti dispatch credential");
   const response = await send(workflow + "/dispatches", {
     method: "POST",
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(15000),
     headers: headers(token),
     body: JSON.stringify({
       ref: "master",
-      inputs: { publish: true, reconcile: hour === 8, timer: true },
+      inputs: {
+        publish: true,
+        reconcile: hour === 8 && firstOfHour,
+        timer: true,
+      },
     }),
   });
   if (!response.ok)
@@ -123,7 +149,10 @@ const worker = {
   },
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
-    if (request.method !== "POST" || !["/edit", "/reconcile"].includes(path))
+    if (
+      request.method !== "POST" ||
+      !["/edit", "/reconcile", "/published"].includes(path)
+    )
       return new Response(null, { status: 404 });
     const token = request.headers
       .get("Authorization")
@@ -137,6 +166,10 @@ const worker = {
       b.toString(16).padStart(2, "0"),
     ).join("");
     if (hex !== env.KEY_HASH) return new Response(null, { status: 403 });
+    if (path === "/published") {
+      await env.VESTI.put("vesti-changed-v1", String(Date.now()));
+      return new Response(null, { status: 204 });
+    }
     const input = await request.text();
     if (
       new TextEncoder().encode(input).length >
