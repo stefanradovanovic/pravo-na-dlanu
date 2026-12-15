@@ -9,13 +9,59 @@ const system =
   grouping +
   `
 Each row is [id, date, source, headline, excerpt or null, standard or review, optional RSS context]. Negative IDs are previously published context only.
-For EACH nonnegative ID output exactly one decision in descending public importance.
+For EACH nonnegative ID output exactly one decision in the required field.
 Keep concrete Serbian public decisions, elections, statements, civic actions, investigations and legal developments.
 Use RSS context to identify local government, accountability, student and civic initiatives, labor rights and public safety. For review rows require clear evidence of Serbian public interest to keep or merge. Drop uncertain review rows, routine crime, sports, entertainment, ads and unrelated foreign news. Keep uncertain standard rows.
 Collect ALL reporting of one event under one ID, preferring an already published ID. Never drop a duplicate; merge it directly into the kept ID. Merge only the very same reported action into a previous negative ID or a kept nonnegative ID. Never conflate proposals, decisions, allegations, responses, arrests or different stages.
-Set excerpt true only for a neutral factual complete sentence adding useful detail supported by the headline. Reject opinion, accusations, sensationalism and ambiguous quotations.
+List an ID in excerpts only for a neutral factual complete sentence adding useful detail supported by the headline. Reject opinion, accusations, sensationalism and ambiguous quotations.
 In historical, list only nonnegative IDs of lasting national or local milestones: official election results, changes of government or resignations, major protests or student movement milestones, landmark arrests or court outcomes, enacted legislation or constitutional changes. Exclude routine reports, speculation, announcements of meetings and commentary. Use [] if none.
-Return only JSON {"rows":[[id, target, excerpt, confidence]],"historical":[]}. target is "keep", "drop", or integer ID for a merge. excerpt is true or false. confidence is an integer, use 0 for keep or drop. No prose.`;
+Return a JSON object. For each nonnegative ID use key r followed by its ID and a string value: "keep", "drop", or "merge:targetID:confidence" (example "merge:-2:98"). Never use negative keys. Also give three arrays of nonnegative integer IDs: excerpts, historical, and order (descending public importance). Use empty arrays if none.`;
+
+export function batchFormat(input) {
+  const ids = JSON.parse(input)
+    .map((row) => row[0])
+    .filter((id) => Number.isInteger(id) && id >= 0);
+  if (ids.length > 30) throw Error("Too many news candidates");
+  const keys = ids.map((id) => "r" + id);
+  const list = { type: "array", items: { type: "integer" } };
+  const properties = {
+    ...Object.fromEntries(keys.map((k) => [k, { type: "string" }])),
+    excerpts: list,
+    historical: list,
+    order: list,
+  };
+  return {
+    type: "json_schema",
+    json_schema: {
+      type: "object",
+      properties,
+      required: Object.keys(properties),
+      additionalProperties: false,
+    },
+  };
+}
+
+export function batchDecision(raw, format) {
+  const obj = typeof raw === "string" ? JSON.parse(raw) : raw;
+  const rows = [];
+  for (const field of format.json_schema.required) {
+    if (!/^r\d+$/.test(field)) continue;
+    const value = obj[field];
+    const id = Number(field.slice(1));
+    const excerpt = Array.isArray(obj.excerpts) && obj.excerpts.includes(id);
+    const match =
+      typeof value === "string" && /^merge:(-?\d+):(\d{1,3})$/.exec(value);
+    if (match) rows.push([id, Number(match[1]), false, Number(match[2])]);
+    else if (value === "keep" || value === "drop")
+      rows.push([id, value, excerpt, 0]);
+  }
+  if (Array.isArray(obj.order)) {
+    const rank = (id) =>
+      obj.order.includes(id) ? obj.order.indexOf(id) : Infinity;
+    rows.sort((a, b) => rank(a[0]) - rank(b[0]));
+  }
+  return { rows, historical: obj.historical ?? [] };
+}
 
 const clock = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Belgrade",
@@ -240,8 +286,12 @@ const worker = {
       return Response.json({ decision });
     }
     const prompt = path === "/reconcile" ? reconcile : system;
+    const format =
+      path === "/edit" ? batchFormat(input) : { type: "json_object" };
     // Allow a token per UTF-8 byte plus template overhead, and all 512 output tokens.
-    const bytes = new TextEncoder().encode(prompt + input).length;
+    const bytes = new TextEncoder().encode(
+      prompt + input + JSON.stringify(format),
+    ).length;
     const ceiling = Math.ceil((bytes + 1024) * 0.026668 + 512 * 0.204805);
     const budget = env.NEWS_BUDGET.getByName(
       new Date().toISOString().slice(0, 10),
@@ -261,13 +311,19 @@ const worker = {
         ],
         temperature: 0,
         max_tokens: 512,
-        response_format: { type: "json_object" },
+        response_format: format,
       },
     );
     const used = result.usage?.neurons;
     if (Number.isFinite(used) && used > 0)
       await budget.settle(id, Math.ceil(used));
-    return Response.json({ decision: result.response, usage: result.usage });
+    return Response.json({
+      decision:
+        path === "/edit"
+          ? batchDecision(result.response, format)
+          : result.response,
+      usage: result.usage,
+    });
   },
 };
 
