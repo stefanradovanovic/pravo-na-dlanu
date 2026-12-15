@@ -70,6 +70,9 @@ export function useArchive(
       try {
         const response = await fetch("/vesti/feed.json", {
           cache: "no-store",
+          headers: {
+            "X-Vesti-Min-Edition": String(Math.max(version, missing)),
+          },
           signal: AbortSignal.any([
             controller.signal,
             AbortSignal.timeout(15000),
@@ -132,13 +135,14 @@ export function useArchive(
       } else {
         missing = changed;
         next = Date.now() + 55000;
-        void refresh();
+        if (localClock(new Date()).time >= "08:00") void refresh();
       }
     }
     async function checkStatus() {
       if (
         document.hidden ||
         controller.signal.aborted ||
+        localClock(new Date()).time < "08:00" ||
         Date.now() < nextStatus
       )
         return;
@@ -167,10 +171,9 @@ export function useArchive(
       setNow(local);
       const open = local.time >= "08:00";
       connection.setActive(latest && open);
-      if (latest && connection.polling && (!nextStatus || open))
-        void checkStatus();
+      if (latest && open && connection.polling) void checkStatus();
       if (
-        (loadNow || missing || (latest && connection.polling)) &&
+        (loadNow || (open && (missing || (latest && connection.polling)))) &&
         Date.now() >= next
       ) {
         next = Date.now() + 3600000;

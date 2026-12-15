@@ -197,8 +197,7 @@ test("a published edition invalidates a fresh snapshot", async () => {
   assert.equal(reads, 1);
 });
 
-test("edge cache shares status across queries without masking a visible reader", async (t) => {
-  const ctx: Context = context("/vesti/status.json");
+function testCache(t: import("node:test").TestContext) {
   const responses = new Map<string, Response>();
   const original = Object.getOwnPropertyDescriptor(globalThis, "caches");
   t.after(() => {
@@ -216,6 +215,12 @@ test("edge cache shares status across queries without masking a visible reader",
       },
     },
   });
+  return responses;
+}
+
+test("edge cache shares status across queries without masking a visible reader", async (t) => {
+  const ctx: Context = context("/vesti/status.json");
+  const responses = testCache(t);
   let reads = 0;
   ctx.env.VESTI!.get = async () => {
     reads++;
@@ -254,4 +259,42 @@ test("HTML and feed identify the same published edition for live recovery", asyn
     (await serve(ctx)).headers.get("X-Vesti-Edition"),
     String(version),
   );
+});
+
+test("the full feed shares one edge entry and bypasses old editions without caching stale retries", async (t) => {
+  const responses = testCache(t);
+  const ctx: Context = context("/vesti/feed.json");
+  let version = Date.now() - 5000,
+    reads = 0;
+  ctx.env.VESTI!.get = async (key) => {
+    reads++;
+    return key === "vesti-changed-v1"
+      ? String(version)
+      : JSON.stringify({ data, checked: Date.now(), version });
+  };
+  const first = await serve(ctx);
+  assert.equal(first.headers.get("X-Vesti-Cache"), "MISS");
+  assert.equal(first.headers.get("Cache-Control"), "private, no-store");
+  assert.equal(
+    responses.get(ctx.request.url)?.headers.get("Cache-Control"),
+    "public, max-age=60",
+  );
+  ctx.request = new Request(ctx.request.url + "?random=1");
+  const hit = await serve(ctx);
+  assert.equal(hit.headers.get("X-Vesti-Cache"), "HIT");
+  assert.equal(hit.headers.get("Cache-Control"), "private, no-store");
+  assert.deepEqual(await hit.json(), data);
+  assert.equal(reads, 2);
+  ctx.request = new Request(ctx.request.url, {
+    headers: { "X-Vesti-Min-Edition": String(version + 1) },
+  });
+  assert.equal((await serve(ctx)).headers.get("X-Vesti-Cache"), "MISS");
+  version++;
+  assert.equal(
+    (await serve(ctx)).headers.get("X-Vesti-Edition"),
+    String(version),
+  );
+  assert.equal((await serve(ctx)).headers.get("X-Vesti-Cache"), "HIT");
+  assert.equal(reads, 6);
+  assert.equal(responses.size, 1);
 });

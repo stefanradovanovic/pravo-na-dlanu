@@ -86,7 +86,7 @@ export function newsWindow(now: Date) {
     .toISOString()
     .slice(0, 10);
   const acceptsDate = (day?: string) =>
-    day === date || (morning && day === yesterday);
+    day === date || ((morning || time < "01:00") && day === yesterday);
   function accepts(stamp: Date) {
     if (!Number.isFinite(+stamp) || stamp > now) return false;
     if (+now - +stamp <= 6 * 3600000) return true;

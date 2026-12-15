@@ -9,9 +9,9 @@ import worker, {
 } from "../scripts/news-worker.mjs";
 import { readFileSync } from "node:fs";
 
-test("the UTC timer dispatches 16 local slots and one morning review, even on DST changes", async () => {
+test("the UTC timer dispatches 17 local slots and one morning review, even on DST changes", async () => {
   const config = JSON.parse(readFileSync("scripts/wrangler.jsonc", "utf8"));
-  assert.deepEqual(config.triggers.crons, ["*/5 6-22 * * *"]);
+  assert.deepEqual(config.triggers.crons, ["*/5 6-23 * * *"]);
   for (const [day, first] of [
     ["2026-01-07", 7],
     ["2026-07-04", 6],
@@ -19,7 +19,7 @@ test("the UTC timer dispatches 16 local slots and one morning review, even on DS
     ["2026-10-25", 7],
   ] as const) {
     const slots: number[] = [];
-    for (let h = 6; h <= 22; h++) {
+    for (let h = 6; h <= 23; h++) {
       await dispatchNews(
         Date.parse(day + "T00:00Z") + h * 3600000,
         "test",
@@ -45,7 +45,7 @@ test("the UTC timer dispatches 16 local slots and one morning review, even on DS
     }
     assert.deepEqual(
       slots,
-      Array.from({ length: 16 }, (_, i) => first + i),
+      Array.from({ length: 17 }, (_, i) => first + i),
     );
   }
 });
@@ -157,9 +157,9 @@ test("failed lookup does not dispatch blindly or change the last success", async
   );
 });
 
-test("continuous readership launches 64 scans per day with one morning review", async () => {
+test("continuous readership launches 65 scans per day with one morning review", async () => {
   const { runs, tick, env, reviews } = fixture();
-  for (let n = 0; n < 192; n++) {
+  for (let n = 0; n < 195; n++) {
     const now = start + n * interval;
     await env.VESTI.put("vesti-reader-v1", String(now));
     if (n % 3 !== 0) {
@@ -174,10 +174,10 @@ test("continuous readership launches 64 scans per day with one morning review", 
       updated_at: new Date(now + 40000).toISOString(),
     });
   }
-  assert.equal(reviews.length, 64);
+  assert.equal(reviews.length, 65);
   assert.equal(reviews[0], true);
   assert.equal(reviews.filter(Boolean).length, 1);
-  assert.equal(await tick(192), "closed");
+  assert.equal(await tick(195), "closed");
 });
 test("returning readers share a catch-up on the next tick without repeating morning review", async () => {
   const { runs, tick, env, reviews } = fixture();
@@ -452,4 +452,11 @@ test("editor requests one field per fresh item and only returns explicit valid d
   assert.deepEqual(batchDecision('{"r0":"keep"}', format).rows, [
     [0, "keep", false, 0],
   ]);
+});
+
+test("the midnight scan runs without readers and has bounded retries", async () => {
+  const { tick } = fixture();
+  for (const minute of [0, 5, 10])
+    assert.equal(await tick(192 + minute / 5), "dispatched");
+  for (const n of [195, 196, 203, 204]) assert.equal(await tick(n), "closed");
 });
