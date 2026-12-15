@@ -1,6 +1,33 @@
 import { test, expect } from "@playwright/test";
 import data from "../../content/political-timeline.json" with { type: "json" };
 
+test("news controls and the archive keep touch targets on mobile", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/vesti");
+  const search = page.getByRole("searchbox", { name: "Претражи вести" });
+  const follow = page.getByRole("button", { name: "Пратим", exact: true });
+  const topic = page.getByRole("button", { name: "Све", exact: true });
+  await expect(search).toHaveCSS("font-size", isMobile ? "16px" : "14px");
+  for (const control of [search, follow]) {
+    await expect(control).toHaveCSS("height", isMobile ? "44px" : "36px");
+  }
+  await expect(topic).toHaveCSS("height", isMobile ? "44px" : "32px");
+  if (isMobile) {
+    await page.getByRole("button", { name: "Изабери датум" }).click();
+  }
+  const archive = page.locator(".page-index:visible");
+  await expect(archive.locator("summary").first()).toHaveCSS(
+    "height",
+    isMobile ? "44px" : "36px",
+  );
+  await expect(archive.locator("summary").first()).toHaveCSS(
+    "font-size",
+    "14px",
+  );
+});
+
 test("news search, follows, bookmarks, deep links and read history", async ({
   page,
   context,
@@ -45,7 +72,7 @@ test("news search, follows, bookmarks, deep links and read history", async ({
 
 test("hourly checks defer new stories until accepted", async ({ page }) => {
   let requests = 0;
-  await page.clock.install({ time: new Date("2026-12-15T10:00Z") });
+  await page.clock.install({ time: new Date("2099-01-01T07:30:00Z") });
   await page.route("**/vesti/feed.json", (route) => {
     requests++;
     return route.fulfill({
@@ -73,6 +100,22 @@ test("hourly checks defer new stories until accepted", async ({ page }) => {
   await expect(first.locator("h4")).toHaveText(original!);
   await button.click();
   await expect(first.locator("h4")).toHaveText("Вест из новог месеца");
+  await expect(page.locator(".timeline-month > h2")).toHaveCount(0);
+  await expect(page.locator(".timeline-day h2")).toHaveText(
+    "Четвртак, 1. јануар 2099.",
+  );
+  await expect(page.locator(".timeline-hour")).toHaveText("09ч");
+  await expect(page.locator(".timeline-page .heading-description")).toHaveCount(
+    0,
+  );
+  const live = page.locator(
+    "#hronologija .timeline-month > .news-head:first-child .news-live",
+  );
+  await expect(live).toHaveText("Уживо");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(
+    await live.evaluate((el) => getComputedStyle(el, "::after").animationName),
+  ).toBe("none");
   await expect(page.getByText("Ново од последње посете")).toBeVisible();
   expect(requests).toBe(1);
 });

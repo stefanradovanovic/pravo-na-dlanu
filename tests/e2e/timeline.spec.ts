@@ -78,7 +78,7 @@ test("the landing page sends a single month and old date links open its archive"
       url.search === "?izvor=arhiva" &&
       url.hash === "#dan-" + olderDate,
   );
-  await expect(page.locator("#dan-" + olderDate + " h3")).toBeInViewport();
+  await expect(page.locator("#dan-" + olderDate + " h2")).toBeInViewport();
   await page.getByRole("link", { name: "Све вести за штампу" }).click();
   await expect(page.locator(".timeline-event")).toHaveCount(
     Object.values(timeline).flat().length,
@@ -89,7 +89,7 @@ test("old monthly and print links keep the target date", async ({ page }) => {
   for (const section of ["2026-10", "stampa"]) {
     await page.goto(`/hronologija/${section}#dan-2026-10-25`);
     await expect(page).toHaveURL(`/vesti/${section}#dan-2026-10-25`);
-    await expect(page.locator("#dan-2026-10-25 h3")).toBeInViewport();
+    await expect(page.locator("#dan-2026-10-25 h2")).toBeInViewport();
   }
 });
 
@@ -105,7 +105,7 @@ test("the full archive keeps its date navigation on screen and hides it in print
   await index.locator("summary").filter({ hasText: "Октобар 2026." }).click();
   await index.locator('a[href="#dan-2026-10-25"]').click();
   await expect(page).toHaveURL(/\/vesti\/stampa#dan-2026-10-25$/);
-  await expect(page.locator("#dan-2026-10-25 h3")).toBeInViewport();
+  await expect(page.locator("#dan-2026-10-25 h2")).toBeInViewport();
   if (isMobile) await expect(index).toBeHidden();
   await page.emulateMedia({ media: "print" });
   await expect(sidebar).toBeHidden();

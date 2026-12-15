@@ -1,4 +1,9 @@
-import { archiveMonths, weekdayFormat, type Timeline } from "./timeline-model";
+import {
+  archiveMonths,
+  timelineDate,
+  type Report,
+  type Timeline,
+} from "./timeline-model";
 
 function escape(value: string) {
   return value
@@ -6,6 +11,16 @@ function escape(value: string) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function hourOf(report: Report) {
+  return (report.reportedAt ?? report.estimatedEventTime)?.slice(0, 2);
+}
+
+export function hourHeading(day: Report[], index: number) {
+  const hour = hourOf(day[index]);
+  if (index > 0 && hour === hourOf(day[index - 1])) return;
+  return hour ? `${hour}ч` : "Без наведеног времена";
 }
 
 export function reportTime(time?: string, estimate?: string) {
@@ -69,18 +84,29 @@ export function timelineView(data: Timeline, selection: string) {
   const reports = (print ? months : [months[current]])
     .map(
       ({ id, label, days }) =>
-        `<section id="${id}" class="timeline-month" aria-labelledby="${id}-naslov"><h2 id="${id}-naslov">${label}</h2>` +
+        `<section id="${id}" class="timeline-month" aria-label="${label}">` +
         days
           .map(
             (day) =>
               `<section id="${day.id}" class="timeline-day" data-index-entry="" tabindex="-1" aria-labelledby="${day.id}-naslov">
- <h3 id="${day.id}-naslov"><time datetime="${day.date}">${day.label}</time> <span>· ${weekdayFormat.format(new Date(day.date))} · ${reportCount(data[day.date].length)}</span></h3>` +
+ <h2 id="${day.id}-naslov"><time datetime="${day.date}">${timelineDate(day.date)}</time></h2>` +
               data[day.date]
                 .map(
-                  ({ headline, reportedAt, estimatedEventTime, sources }) =>
-                    `<article class="timeline-event">${reportTime(reportedAt, estimatedEventTime)}<div><h4>${escape(headline)}</h4><ul aria-label="Извори">` +
-                    sourceLinks(sources, print) +
-                    "</ul></div></article>",
+                  (
+                    { headline, reportedAt, estimatedEventTime, sources },
+                    i,
+                    reports,
+                  ) => {
+                    const hour = hourHeading(reports, i);
+                    return (
+                      (hour
+                        ? `<h3 class="timeline-hour">${escape(hour)}</h3>`
+                        : "") +
+                      `<article class="timeline-event">${reportTime(reportedAt, estimatedEventTime)}<div><h4>${escape(headline)}</h4><ul aria-label="Извори">` +
+                      sourceLinks(sources, print) +
+                      "</ul></div></article>"
+                    );
+                  },
                 )
                 .join("") +
               "</section>",

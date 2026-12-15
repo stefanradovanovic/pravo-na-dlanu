@@ -74,6 +74,27 @@ test("estimates sort with publication times and remain visibly distinct", () => 
   }
 });
 
+test("hour headings group reports and estimates once per day in the feed and print archive", () => {
+  const reports = timelineSchema.parse({
+    "2026-12-15": [
+      event,
+      { ...event, reportedAt: "20:10" },
+      { ...event, estimatedEventTime: "20:55" },
+      { ...event, reportedAt: "00:01" },
+    ],
+    "2026-12-14": [{ ...event, reportedAt: "00:40" }],
+  });
+  for (const selection of ["", "stampa"]) {
+    const { html } = timelineView(reports, selection)!;
+    assert.deepEqual(
+      Array.from(html.matchAll(/class="timeline-hour">([^<]+)/g), (m) => m[1]),
+      ["20ч", "00ч", "Без наведеног времена", "00ч"],
+    );
+    assert.match(html, /Уторак, 15. децембар 2026\./);
+    assert.match(html, /20ч.*≈20:55.*20:10.*00ч.*00:01/);
+  }
+});
+
 test("every report has a time slot without inventing midnight for missing times", () => {
   const reports = timelineSchema.parse({
     "2026-12-15": [event, { ...event, reportedAt: "00:00" }],

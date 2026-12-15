@@ -45,7 +45,12 @@ function formatter(options: Intl.DateTimeFormatOptions) {
 }
 const monthFormat = formatter({ year: "numeric", month: "long" });
 const dayFormat = formatter({ day: "numeric", month: "long" });
-export const weekdayFormat = formatter({ weekday: "long" });
+const fullDateFormat = formatter({ dateStyle: "full" });
+
+export function timelineDate(date: string) {
+  const label = fullDateFormat.format(new Date(date));
+  return label[0].toUpperCase() + label.slice(1);
+}
 
 export function archiveMonths(timeline: Timeline) {
   const months = new Map<string, string[]>();

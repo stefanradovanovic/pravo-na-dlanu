@@ -176,10 +176,6 @@ html:has(.header-search .ui-input:focus) {
 .site-header-actions .ui-button {
   flex-shrink: 0;
 }
-.site-header-actions .ui-button-icon-sm {
-  inline-size: calc(var(--control-height) - var(--space-2));
-  min-block-size: calc(var(--control-height) - var(--space-2));
-}
 @media (min-width: 801px) {
   .header-search .ui-input {
     padding-inline-end: var(--control-height);
@@ -205,17 +201,11 @@ html:has(.header-search .ui-input:focus) {
   padding-block: 3rem 2.5rem;
 }
 .search-wrap .ui-input {
-  height: 3.5rem;
+  height: calc(var(--control-height) + var(--space-2));
   padding-left: 3rem;
   padding-right: 3.5rem;
   font-size: var(--text-body);
   box-shadow: 0 2px 6px #18252d06;
-}
-.search-wrap > button {
-  top: 6px;
-  right: 6px;
-  width: 44px;
-  min-height: 44px;
 }
 .workspace {
   padding-top: 2rem;
@@ -752,9 +742,10 @@ html:has(.header-search .ui-input:focus) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 44px;
+  min-height: var(--control-height);
   list-style: none;
-  font-weight: 500;
+  font-size: var(--text-caption);
+  font-weight: 600;
   cursor: pointer;
   color: var(--primary);
 }
@@ -1077,7 +1068,7 @@ html:has(.header-search .ui-input:focus) {
   padding-right: 5.5rem;
 }
 .catalog-intro .search-wrap > .catalog-search-clear {
-  inset-inline-end: calc(var(--space-1) + 2.75rem);
+  inset-inline-end: calc(var(--space-1) + var(--control-height));
 }
 .catalog-intro .suggestions {
   justify-content: flex-start;

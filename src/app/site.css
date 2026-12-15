@@ -718,8 +718,7 @@ a {
 .sidebar-label {
   font-size: var(--text-caption);
   color: var(--muted-foreground);
-  letter-spacing: 1.4px;
-  margin-bottom: 15px;
+  margin-bottom: var(--space-2);
   display: block;
   font-weight: 600;
 }
@@ -1552,6 +1551,7 @@ a {
     display: inline-flex;
   }
   .mobile-navigation:popover-open {
+    --control-height: 2.75rem;
     display: grid;
     position: fixed;
     inset: var(--header-height)
@@ -1571,7 +1571,6 @@ a {
   }
   .mobile-navigation-link {
     justify-content: flex-start;
-    min-height: var(--control-height);
   }
   .site-header {
     height: auto;

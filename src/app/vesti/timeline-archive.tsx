@@ -11,10 +11,7 @@ export function TimelineArchive({ month }: { month?: TimelineMonth }) {
   )!;
   return (
     <main id="main" className="workspace timeline-page">
-      <PageHeading
-        title="Вести"
-        description="Српско време · ≈ приближно време догађаја"
-      />
+      <PageHeading title="Вести" />
       <LiveArchive items={items} html={html} edition={edition} />
     </main>
   );
