@@ -78,7 +78,20 @@ test("the article contents show a topic below the number and link to its article
   const navigation = page.getByRole("navigation", { name: "Садржај закона" });
   const contents = navigation.locator("details");
   await expect(contents).toHaveJSProperty("open", false);
-  await contents.locator("summary").click();
+  const list = navigation.locator("ul");
+  if (isMobile) {
+    await expect(list).toBeHidden();
+    await contents.locator("summary").click();
+  } else {
+    await expect(list).toBeVisible();
+    await expect(list.locator("a").first()).toHaveCSS("font-size", "12px");
+    const sidebar = await list.boundingBox();
+    const text = await page.locator("#tekst-zakona").boundingBox();
+    expect(sidebar!.x + sidebar!.width).toBeLessThan(text!.x);
+    expect(
+      (await list.locator("li").first().boundingBox())!.height,
+    ).toBeLessThan(36);
+  }
   const article = navigation.getByRole("link", {
     name: "Члан 3.",
     exact: true,
@@ -94,7 +107,48 @@ test("the article contents show a topic below the number and link to its article
   else await article.press("Enter");
   await expect(page).toHaveURL(/#clan-3$/);
   await expect(page.locator("#clan-3")).toBeFocused();
+  if (isMobile) await expect(list).toBeHidden();
+  else await expect(article).toHaveAttribute("aria-current", "location");
   await expect(contents).toHaveJSProperty("open", false);
+});
+
+test("article arrows stay legible on hover and keep touch targets", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/propisi/zakon-o-radu#clan-15");
+  const previous = page.getByRole("link", { name: "Претходни члан" });
+  const next = page.getByRole("link", { name: "Следећи члан" });
+  for (const arrow of [previous, next]) {
+    const size = isMobile ? "44px" : "28px";
+    await expect(arrow).toHaveCSS("width", size);
+    await expect(arrow).toHaveCSS("height", size);
+    if (isMobile) continue;
+    const color = await arrow.evaluate((el) => getComputedStyle(el).color);
+    await arrow.hover();
+    await arrow.evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations().map((animation) => animation.finished),
+      );
+    });
+    await expect(arrow).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(arrow.locator("svg")).toHaveCSS("color", color);
+  }
+});
+
+test("the highlighted article follows text reflow on desktop", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile);
+  await page.goto("/propisi/zakon-o-radu#clan-104");
+  const current = page.locator('.article-navigation [aria-current="location"]');
+  await expect(current).toHaveAttribute("href", "#clan-104");
+  await page.addStyleTag({ content: "html, body { overflow-anchor: none }" });
+  await page.setViewportSize({ width: 810, height: 740 });
+  await expect(page.locator("#clan-104")).not.toBeInViewport();
+  await expect(current).not.toHaveAttribute("href", "#clan-104");
+  await expect(current).toBeInViewport();
 });
 
 test("catalog opens a standalone reader with copy and print", async ({

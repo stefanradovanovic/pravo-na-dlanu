@@ -1,11 +1,19 @@
 "use client";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ArticleNavigationEntry } from "@/lib/article-navigation-entries";
 import { articleBlocks, articlePassages } from "@/lib/article-sharing";
 import { normalizeSearch } from "@/lib/search";
+
+function navigationOffset(nav: HTMLElement) {
+  const sidebar = nav.closest<HTMLElement>(".reader-sidebar") ?? nav;
+  return getComputedStyle(sidebar).position === "sticky" &&
+    window.innerWidth <= 800
+    ? sidebar.offsetHeight + 12
+    : 12;
+}
 
 export function ArticleNavigation({
   headings,
@@ -19,19 +27,65 @@ export function ArticleNavigation({
   const navigation = useRef<HTMLElement>(null);
   const selectedPosition = useRef<{ index: number; y: number } | null>(null);
 
+  const number = normalizeSearch(query)
+    .replace(/^clan\s*/, "")
+    .replaceAll(" ", "");
+  const visible = useMemo(
+    () =>
+      number
+        ? headings.filter(
+            (heading) =>
+              normalizeSearch(heading.label.split(" (", 1)[0])
+                .replace(/^clan\s*/u, "")
+                .replaceAll(" ", "") === number,
+          )
+        : headings,
+    [headings, number],
+  );
+
+  // Keep the long list stable while the current article changes.
+  const links = useMemo(
+    () =>
+      visible.map((heading) => {
+        const descriptionId = `toc-${heading.id}-caption`;
+        return (
+          <li key={heading.id}>
+            <a
+              href={`#${heading.id}`}
+              aria-label={heading.label}
+              aria-describedby={descriptionId}
+              title={heading.subtitle}
+            >
+              <span>{heading.label}</span>
+              <span id={descriptionId} className="toc-subtitle">
+                {heading.subtitle}
+              </span>
+            </a>
+          </li>
+        );
+      }),
+    [visible],
+  );
+
   useEffect(() => {
     const container = list.current;
-    const link = container?.querySelector<HTMLElement>(
-      '[aria-current="location"]',
-    );
-    if (!open || !container || !link) return;
-    const bounds = container.getBoundingClientRect();
-    const item = link.getBoundingClientRect();
-    if (item.top < bounds.top || item.bottom > bounds.bottom) {
-      container.scrollTop +=
-        item.top - bounds.top - container.clientHeight / 2 + item.height / 2;
+    const heading = headings[active];
+    if (!container || !heading) return;
+    const link = document
+      .getElementById(`toc-${heading.id}-caption`)
+      ?.closest("a");
+    if (!link) return;
+    link.setAttribute("aria-current", "location");
+    if (container.clientHeight) {
+      const bounds = container.getBoundingClientRect();
+      const item = link.getBoundingClientRect();
+      if (item.top < bounds.top || item.bottom > bounds.bottom) {
+        container.scrollTop +=
+          item.top - bounds.top - container.clientHeight / 2 + item.height / 2;
+      }
     }
-  }, [active, open, query]);
+    return () => link.removeAttribute("aria-current");
+  }, [active, headings, open, visible]);
 
   useEffect(() => {
     const nav = navigation.current;
@@ -41,20 +95,16 @@ export function ArticleNavigation({
       document.getElementById(heading.id),
     );
     let frame = 0;
+    // Read heading positions lazily and invalidate them when text reflows.
+    const positions: number[] = [];
+    let threshold = 0;
     const measure = () => {
       frame = 0;
-      const offset =
-        (nav.closest<HTMLElement>(".reader-sidebar")?.offsetHeight ??
-          nav.offsetHeight) + 12;
-      reader.style.setProperty("--reader-navigation-offset", `${offset}px`);
-      const headerOffset =
-        Number.parseFloat(
-          getComputedStyle(document.documentElement).scrollPaddingTop,
-        ) || 0;
+      const y = window.scrollY;
       // Near the end, a short article cannot always reach the top of the viewport.
       // Keep the explicitly selected article until the reader scrolls away.
       const selected = selectedPosition.current;
-      if (selected && Math.abs(window.scrollY - selected.y) < 2) {
+      if (selected && Math.abs(y - selected.y) < 2) {
         setActive(selected.index);
         return;
       }
@@ -64,11 +114,9 @@ export function ArticleNavigation({
       let high = elements.length - 1;
       while (low <= high) {
         const middle = Math.floor((low + high) / 2);
-        if (
-          (elements[middle]?.getBoundingClientRect().top ?? Infinity) <=
-          headerOffset + offset + 2
-        )
-          low = middle + 1;
+        const top = (positions[middle] ??=
+          (elements[middle]?.getBoundingClientRect().top ?? Infinity) + y);
+        if (top <= y + threshold) low = middle + 1;
         else high = middle - 1;
       }
       setActive(high);
@@ -99,14 +147,35 @@ export function ArticleNavigation({
         schedule();
       }
     };
-    const observer = new ResizeObserver(schedule);
+    const resize = () => {
+      positions.length = 0;
+      // A reflow can move the selected article away without changing scrollY.
+      const selected = selectedPosition.current;
+      if (selected) {
+        const target = highlighted ?? elements[selected.index];
+        const bounds = target?.getBoundingClientRect();
+        if (!bounds || bounds.bottom <= 0 || bounds.top >= window.innerHeight)
+          selectedPosition.current = null;
+      }
+      const offset = navigationOffset(nav);
+      threshold =
+        (Number.parseFloat(
+          getComputedStyle(document.documentElement).scrollPaddingTop,
+        ) || 0) +
+        offset +
+        2;
+      reader.style.setProperty("--reader-navigation-offset", `${offset}px`);
+      schedule();
+    };
+    const observer = new ResizeObserver(resize);
     observer.observe(nav);
     observer.observe(reader);
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    window.addEventListener("resize", resize);
     window.addEventListener("hashchange", followHash);
     frame = requestAnimationFrame(() => {
-      measure();
+      frame = 0;
+      resize();
       followHash();
     });
     return () => {
@@ -114,25 +183,16 @@ export function ArticleNavigation({
       cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", resize);
       window.removeEventListener("hashchange", followHash);
       reader.style.removeProperty("--reader-navigation-offset");
     };
   }, [headings]);
 
   if (!headings.length) return null;
-  const number = normalizeSearch(query)
-    .replace(/^clan\s*/, "")
-    .replaceAll(" ", "");
-  const visible = headings.filter(
-    (heading) =>
-      !number ||
-      normalizeSearch(heading.label.split(" (", 1)[0])
-        .replace(/^clan\s*/u, "")
-        .replaceAll(" ", "") === number,
-  );
   function jump(id: string) {
     setOpen(false);
+    setQuery("");
     requestAnimationFrame(() => {
       const nav = navigation.current;
       const target = document.getElementById(id);
@@ -141,7 +201,7 @@ export function ArticleNavigation({
         .closest<HTMLElement>(".full-document")
         ?.style.setProperty(
           "--reader-navigation-offset",
-          `${(nav.closest<HTMLElement>(".reader-sidebar")?.offsetHeight ?? nav.offsetHeight) + 12}px`,
+          `${navigationOffset(nav)}px`,
         );
       target.scrollIntoView({ block: "start" });
       target.focus({ preventScroll: true });
@@ -150,7 +210,7 @@ export function ArticleNavigation({
       setActive(index);
     });
   }
-  function follow(event: MouseEvent<HTMLAnchorElement>, id: string) {
+  function follow(event: MouseEvent<HTMLElement>, id: string) {
     if (
       event.button ||
       event.metaKey ||
@@ -180,7 +240,7 @@ export function ArticleNavigation({
         >
           {previous ? (
             <a
-              className={buttonVariants({ variant: "outline", size: "icon" })}
+              className={buttonVariants({ variant: "ghost", size: "icon-xs" })}
               href={`#${previous.id}`}
               onClick={(event) => follow(event, previous.id)}
               aria-label="Претходни члан"
@@ -190,8 +250,8 @@ export function ArticleNavigation({
             </a>
           ) : (
             <Button
-              variant="outline"
-              size="icon"
+              variant="ghost"
+              size="icon-xs"
               disabled
               aria-label="Претходни члан"
             >
@@ -200,7 +260,7 @@ export function ArticleNavigation({
           )}
           {next ? (
             <a
-              className={buttonVariants({ variant: "outline", size: "icon" })}
+              className={buttonVariants({ variant: "ghost", size: "icon-xs" })}
               href={`#${next.id}`}
               onClick={(event) => follow(event, next.id)}
               aria-label="Следећи члан"
@@ -210,8 +270,8 @@ export function ArticleNavigation({
             </a>
           ) : (
             <Button
-              variant="outline"
-              size="icon"
+              variant="ghost"
+              size="icon-xs"
               disabled
               aria-label="Следећи члан"
             >
@@ -223,7 +283,10 @@ export function ArticleNavigation({
       <details
         className="article-contents"
         open={open}
-        onToggle={(event) => setOpen(event.currentTarget.open)}
+        onToggle={(event) => {
+          setOpen(event.currentTarget.open);
+          if (!event.currentTarget.open) setQuery("");
+        }}
       >
         <summary
           className="article-contents-toggle"
@@ -255,34 +318,18 @@ export function ArticleNavigation({
               Унесите број и притисните Enter, или изаберите члан испод.
             </p>
           </form>
-          <ul ref={list}>
-            {visible.map((heading) => {
-              const descriptionId = `toc-${heading.id}-caption`;
-              return (
-                <li key={heading.id}>
-                  <a
-                    href={`#${heading.id}`}
-                    aria-label={heading.label}
-                    aria-describedby={descriptionId}
-                    aria-current={
-                      headings[active]?.id === heading.id
-                        ? "location"
-                        : undefined
-                    }
-                    onClick={(event) => follow(event, heading.id)}
-                  >
-                    <span>{heading.label}</span>
-                    <span id={descriptionId} className="toc-subtitle">
-                      {heading.subtitle}
-                    </span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-          {!visible.length && <p role="status">Нема члана са тим бројем.</p>}
         </div>
       </details>
+      <ul
+        ref={list}
+        onClick={(event) => {
+          const link = (event.target as Element).closest("a");
+          if (link) follow(event, link.hash.slice(1));
+        }}
+      >
+        {links}
+      </ul>
+      {!visible.length && <p role="status">Нема члана са тим бројем.</p>}
     </nav>
   );
 }

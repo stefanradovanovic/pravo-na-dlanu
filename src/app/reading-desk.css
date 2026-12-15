@@ -645,12 +645,6 @@ html:has(.header-search .ui-input:focus) {
 .reading-controls .reading-control-group {
   gap: 0.25rem;
 }
-.reading-controls .ui-button {
-  width: 36px;
-  min-height: 36px;
-  background: transparent;
-  border-color: var(--border);
-}
 .article-navigation label {
   display: block;
   margin: 0.5rem 0;
@@ -748,21 +742,9 @@ html:has(.header-search .ui-input:focus) {
   max-width: var(--measure-reading);
   margin: auto;
 }
-@media (min-width: 801px) {
-  .reader-sidebar:has(.article-navigation) .back-link {
-    position: absolute;
-    left: 0;
-    top: var(--space-2);
-  }
-  .article-contents-toggle {
-    justify-content: center;
-    gap: var(--space-2);
-    width: fit-content;
-    margin: auto;
-  }
-}
 @media (max-width: 800px) {
-  .article-navigation .current-article {
+  .article-navigation .current-article,
+  .article-contents:not([open]) ~ ul {
     display: none;
   }
 }
@@ -898,9 +880,6 @@ html:has(.header-search .ui-input:focus) {
     display: none;
   }
 
-  .reading-controls .ui-button {
-    min-height: 36px;
-  }
   .article-navigation .ui-input {
     font-size: var(--text-body);
   }
@@ -909,10 +888,6 @@ html:has(.header-search .ui-input:focus) {
   .site-header .brand,
   .site-header nav :is(a, .site-group-trigger) {
     min-height: 44px;
-  }
-  .reading-controls .ui-button {
-    min-height: 44px;
-    width: 44px;
   }
   .reader-sidebar .back-link {
     min-height: 44px;
@@ -982,6 +957,89 @@ html:has(.header-search .ui-input:focus) {
   font-weight: 400;
   line-height: var(--leading-body);
   overflow-wrap: anywhere;
+}
+
+@media screen and (min-width: 801px) {
+  .full-document:has(.article-navigation) {
+    display: grid;
+    grid-template-columns:
+      clamp(13rem, 21vw, var(--reader-sidebar-width))
+      minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+  .reader-sidebar:has(.article-navigation) {
+    position: sticky;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--header-height));
+    overflow: auto;
+    background: transparent;
+    border: 0;
+  }
+  .article-navigation {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .article-navigation .reading-controls {
+    position: static;
+  }
+  .reader-sidebar:has(.article-navigation) .back-link,
+  .article-navigation
+    :is(
+      .current-article,
+      .article-contents,
+      label,
+      .article-jump-help,
+      [role="status"],
+      li a,
+      .toc-subtitle
+    ) {
+    font-size: var(--text-compact);
+  }
+  .article-navigation .article-contents {
+    margin: var(--space-2) 0 0;
+  }
+  .article-navigation .article-contents-toggle {
+    justify-content: flex-start;
+    gap: var(--space-1);
+    color: var(--muted-foreground);
+  }
+  .article-navigation ul {
+    margin: 0;
+    max-height: none;
+    scrollbar-width: thin;
+    min-height: var(--space-12);
+  }
+  .article-navigation li a {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    color: var(--muted-foreground);
+  }
+  .article-navigation li a > span:first-child {
+    flex-shrink: 0;
+    max-width: 50%;
+    overflow-wrap: anywhere;
+  }
+  .article-navigation .toc-subtitle {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: inherit;
+  }
+  .article-navigation li a:focus-visible .toc-subtitle {
+    white-space: normal;
+  }
+  @media (pointer: fine) {
+    .article-navigation li a,
+    .article-navigation .article-contents-toggle {
+      min-height: auto;
+    }
+  }
 }
 
 .document-source .source-version {
