@@ -151,12 +151,12 @@ test("failed lookup does not dispatch blindly or change the last success", async
   );
 });
 
-test("continuous readership launches 32 scans per day with one morning review", async () => {
+test("continuous readership launches 64 scans per day with one morning review", async () => {
   const { runs, tick, env, reviews } = fixture();
   for (let n = 0; n < 192; n++) {
     const now = start + n * interval;
     await env.VESTI.put("vesti-reader-v1", String(now));
-    if (n % 6 !== 0) {
+    if (n % 3 !== 0) {
       assert.equal(await tick(n), "complete");
       continue;
     }
@@ -168,17 +168,34 @@ test("continuous readership launches 32 scans per day with one morning review", 
       updated_at: new Date(now + 40000).toISOString(),
     });
   }
-  assert.equal(reviews.length, 32);
+  assert.equal(reviews.length, 64);
   assert.equal(reviews[0], true);
   assert.equal(reviews.filter(Boolean).length, 1);
   assert.equal(await tick(192), "closed");
 });
-test("expired readers skip the half hour, failures retry after five minutes", async () => {
+test("a reader arriving between slots waits until the next quarter-hour", async () => {
+  const { runs, tick, env } = fixture();
+  runs.push(published);
+  assert.equal(await tick(3), "complete");
+  await env.VESTI.put("vesti-reader-v1", String(start + 4 * interval));
+  assert.equal(await tick(4), "complete");
+  assert.equal(await tick(5), "complete");
+  assert.equal(await tick(6), "dispatched");
+  runs.unshift({
+    ...published,
+    created_at: new Date(start + 6 * interval + 1000).toISOString(),
+    updated_at: new Date(start + 6 * interval + 3000).toISOString(),
+  });
+  assert.equal(await tick(7), "complete");
+  assert.equal(await tick(9), "complete");
+});
+test("expired readers skip quarter-hours, failures retry after five minutes", async () => {
   const { runs, tick, env } = fixture();
   runs.push(published);
   await env.VESTI.put("vesti-reader-v1", String(start));
   assert.equal(await tick(1), "complete");
   assert.equal(await tick(6), "complete");
+  assert.equal(await tick(9), "complete");
   assert.equal(await tick(12), "dispatched");
   runs.unshift({
     ...published,
