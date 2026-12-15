@@ -36,6 +36,8 @@ test("the date index opens the election-night reports and their sources", async 
   const sources = celebration
     .getByRole("list", { name: "Извори" })
     .getByRole("link");
+  await expect(sources).toHaveCount(0);
+  await celebration.locator("summary").click();
   await expect(sources).toHaveCount(2);
   const sourceUrl = await sources
     .first()

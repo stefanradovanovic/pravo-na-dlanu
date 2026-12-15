@@ -145,16 +145,8 @@ export function NewsStory({
           </summary>
           {expanded && <Actions story={story} all={all} />}
         </details>
-        {!expanded && (
-          <div className="news-meta">
-            {minutes !== undefined && <small>{ago(minutes)}</small>}
-            <ul
-              aria-label="Извори"
-              dangerouslySetInnerHTML={{
-                __html: sourceLinks(story.sources, false),
-              }}
-            />
-          </div>
+        {!expanded && minutes !== undefined && (
+          <small className="news-meta">{ago(minutes)}</small>
         )}
       </div>
       <div className="news-bookmark">
