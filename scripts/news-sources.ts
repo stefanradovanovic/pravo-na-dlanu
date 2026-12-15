@@ -75,8 +75,8 @@ export const sources: Record<number, Source> = {
   20: { name: "Инсајдер", url: "https://insajder.net/feed.xml" },
   22: {
     name: "РТВ",
-    url: "https://feeds.feedburner.com/RtvPolitikaCir",
-    origin: "https://www.rtv.rs",
+    url: "https://www.rtv.rs/sr_ci/politika",
+    format: "rtv",
     paths: /^\/sr_ci\/politika\//,
   },
   26: { name: "Радар", url: "https://radar.nova.rs/feed/" },

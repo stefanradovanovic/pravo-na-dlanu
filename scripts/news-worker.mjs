@@ -154,15 +154,18 @@ async function pulse(env, completed, changed, patch, health) {
 // KV also counts dispatch requests that never made it into GitHub's run list.
 function scheduledHour(time) {
   const hour = Number(clock.format(new Date(time)));
-  // Midnight is a single closing slot. Allow two retries, never a 00:15 scan.
-  if (hour >= 8 || (hour === 0 && new Date(time).getUTCMinutes() < 15))
+  // Each closing scan (00:00 and 00:15) has two five-minute retries.
+  if (hour >= 8 || (hour === 0 && new Date(time).getUTCMinutes() < 30))
     return hour;
 }
 
 export async function checkHour(scheduledTime, env, send = fetch) {
   const hour = scheduledHour(scheduledTime);
   if (hour === undefined) return "closed";
-  const slot = Math.floor(scheduledTime / 3600000) * 3600000;
+  const scanInterval = 15 * 60_000;
+  const quarter = Math.floor(scheduledTime / scanInterval) * scanInterval;
+  const slot =
+    hour === 0 ? quarter : Math.floor(scheduledTime / 3600000) * 3600000;
   const token = env.VESTI_DISPATCH_TOKEN;
   if (!token) throw Error("Missing Vesti dispatch credential");
   const [last, reader, changed] = await Promise.all([
@@ -175,8 +178,6 @@ export async function checkHour(scheduledTime, env, send = fetch) {
   const active =
     connected || (Number.isFinite(reader) && reader > scheduledTime - 960000);
   const previous = last?.pending?.time >= slot ? last.pending : undefined;
-  const scanInterval = 15 * 60_000;
-  const quarter = Math.floor(tick / scanInterval) * scanInterval;
   const due =
     active && (tick === quarter || previous?.time >= quarter) ? quarter : slot;
   // A returning reader can catch up between slots. Recheck GitHub before dispatch
