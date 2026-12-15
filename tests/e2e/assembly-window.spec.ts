@@ -346,7 +346,7 @@ test("a two-minute session loads its closing results without waiting ten minutes
     .getByRole("cell")
     .nth(1);
   const timer = page.getByRole("timer");
-  await expect(timer).toHaveCSS("font-size", "15px");
+  await expect(timer).toHaveCSS("font-size", "16px");
   await expect(timer).toHaveText(/^Ажурирање за: [\d:]+\s*Крај гласања за: [\d:]+$/);
   const refreshBox = (await timer.boundingBox())!;
   const tabsTop = (await page.getByRole("tablist").boundingBox())!.y;

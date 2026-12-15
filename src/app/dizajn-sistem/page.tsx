@@ -134,20 +134,44 @@ export default function DesignSystemPage() {
 
           <section id="tipografija" className="ds-section">
             <SectionHeading number="02" title="Типографија">
-              Јасан интерфејс и миран ритам дугог текста. Без спољног учитавања
-              фонтова.
+              Пет величина за садржај и једна за контроле. Код наслова су прво
+              наведене величина и висина реда за шире екране, а затим за екране
+              до 760 px. Фонтови се учитавају локално.
             </SectionHeading>
             <div className="ds-type-specimen">
               <div className="ds-type-info">
                 <span>НАСЛОВ</span>
-                <code>Literata · 40 / 50</code>
+                <code>Literata · 44 / 51 · 32 / 38</code>
               </div>
               <p className="ds-display-text">Право које разумете.</p>
             </div>
             <div className="ds-type-specimen">
               <div className="ds-type-info">
+                <span>НАСЛОВ ОДЕЉКА</span>
+                <code>Literata · 32 / 40 · 22 / 27,5</code>
+              </div>
+              <h2>Од члана до става</h2>
+            </div>
+            <div className="ds-type-specimen">
+              <div className="ds-type-info">
+                <span>ПОДНАСЛОВ</span>
+                <code>Literata · 22 / 27,5 · 18 / 22,5</code>
+              </div>
+              <h3>Шта ако члан упућује на други члан?</h3>
+            </div>
+            <div className="ds-type-specimen">
+              <div className="ds-type-info">
+                <span>ОПИС</span>
+                <code>IBM Plex Sans · 18 / 27</code>
+              </div>
+              <p className="heading-description">
+                Сазнајте како да пронађете одредбу и прочитате повезане чланове.
+              </p>
+            </div>
+            <div className="ds-type-specimen">
+              <div className="ds-type-info">
                 <span>ИНТЕРФЕЈС</span>
-                <code>IBM Plex Sans · 15 / 22,5</code>
+                <code>IBM Plex Sans · 16 / 24</code>
               </div>
               <div className="ds-ui-text">
                 <strong>Пронађите пропис који вам је потребан.</strong>
@@ -171,7 +195,7 @@ export default function DesignSystemPage() {
             <div className="ds-type-specimen">
               <div className="ds-type-info">
                 <span>МЕТАПОДАЦИ</span>
-                <code>IBM Plex Sans · 13 / 21</code>
+                <code>IBM Plex Sans · 14 / 21</code>
               </div>
               <p className="ds-caption-text">
                 Извор, верзија, датум приступа и обухват приказују се као

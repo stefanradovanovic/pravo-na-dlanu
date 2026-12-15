@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeading } from "@/components/page-heading";
 import { getCourtDirectory } from "@/lib/court-directory";
 import { institutionGroups } from "@/lib/institution-directory";
 import { getProsecutionDirectory } from "@/lib/prosecution-directory";
@@ -19,9 +20,7 @@ export default function InstitutionsPage() {
   const courts = getCourtDirectory();
   return (
     <main id="main" className="institution-page">
-      <header className="institution-intro">
-        <h1>Мапа институција Србије</h1>
-      </header>
+      <PageHeading title="Мапа институција Србије" />
       <InstitutionDirectory
         groups={institutionGroups}
         courts={courts}

@@ -55,7 +55,7 @@ export default function HistoricalPartiesPage() {
                 <div>
                   <span className="party-year">{p.year}.</span>
                   <h2>{p.title}</h2>
-                  <p>{p.description}</p>
+                  <p className="heading-description">{p.description}</p>
                   <p>
                     <strong>{p.role}</strong> ·{" "}
                     {electionPortraits[p.portrait].name}

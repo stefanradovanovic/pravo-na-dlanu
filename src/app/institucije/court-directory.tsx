@@ -138,7 +138,7 @@ export function CourtDirectory({ data }: { data: CourtDirectoryData }) {
           onValueChange={setQuery}
         />
       </div>
-      <p className="institution-search-status" role="status">
+      <p className="search-status institution-search-status" role="status">
         {normalizedQuery
           ? count
             ? place

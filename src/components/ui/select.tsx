@@ -31,7 +31,7 @@ function SelectTrigger({
 function SelectContent({
   className,
   sideOffset = 4,
-  alignItemWithTrigger = true,
+  alignItemWithTrigger = false,
   ...props
 }: ComponentProps<typeof Primitive.SelectContent>) {
   return (

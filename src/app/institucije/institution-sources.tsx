@@ -8,7 +8,7 @@ export function InstitutionSources({
   sources: readonly InstitutionSource[];
 }) {
   return (
-    <ul className="institution-sources" aria-label="Извори">
+    <ul className="source-list institution-sources" aria-label="Извори">
       {sources.map((source) => (
         <li key={source.href}>
           <BookOpen size={15} aria-hidden="true" />

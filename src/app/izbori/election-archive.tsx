@@ -279,7 +279,7 @@ export function ElectionArchive({ eras }: { eras: ElectionEra[] }) {
             </TabsList>
           </div>
         </div>
-        <p role="status" className="elections-search-status">
+        <p role="status" className="search-status">
           {filtered ? `Пронађени записи: ${count}` : ""}
         </p>
         <TabsContent ref={resultsPanel} value={selectedKind}>

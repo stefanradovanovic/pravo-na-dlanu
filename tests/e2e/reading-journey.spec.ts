@@ -398,9 +398,7 @@ test("contents follow the current article while scrolling", async ({
 }) => {
   await page.goto("/propisi/zakon-o-radu#clan-104");
   const desktop = page.viewportSize()!.width >= 1024;
-  if (!desktop) {
-    await page.getByRole("button", { name: /Садржај закона/ }).click();
-  }
+  await page.getByRole("button", { name: /Садржај закона/ }).click();
   const navigation = page.getByRole("navigation", { name: "Садржај закона" });
   for (const number of [104, 105, 18]) {
     await page
@@ -413,7 +411,10 @@ test("contents follow the current article while scrolling", async ({
     await expect(current).toHaveAttribute("aria-current", "location");
     if (desktop) {
       await expect(current).toBeInViewport();
-      await expect(navigation).toHaveCSS("position", "sticky");
+      await expect(page.locator(".reader-sidebar")).toHaveCSS(
+        "position",
+        "sticky",
+      );
     }
   }
 });

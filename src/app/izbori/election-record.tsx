@@ -42,7 +42,7 @@ export function PortraitImage({
 
 export function ElectionSources({ sources }: { sources: ElectionSource[] }) {
   return (
-    <ul className="elections-sources">
+    <ul className="source-list">
       {sources.map(({ title, href }) => (
         <li key={href}>
           <SourceLink href={href}>{title}</SourceLink>
@@ -310,7 +310,7 @@ export const ElectionRecord = memo(function ElectionRecord({
           {portraits && portraits.length > 0 && (
             <div className="elections-credits">
               <p>Извори портрета · прилагођен исечак и величина</p>
-              <ul className="elections-sources">
+              <ul className="source-list">
                 {portraits.map(
                   ({ name, credit, sourceUrl, license, licenseUrl }) => (
                     <li key={sourceUrl}>

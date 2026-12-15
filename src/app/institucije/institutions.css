@@ -1,13 +1,6 @@
 .institution-page {
   padding-block: var(--space-8);
 }
-.institution-intro {
-  margin-bottom: var(--space-8);
-}
-.institution-intro h1 {
-  font: 400 clamp(2rem, 4vw, 3.25rem)/1.15 var(--type-editorial);
-  letter-spacing: -0.025em;
-}
 .institution-page .ui-tabs-list {
   flex-wrap: wrap;
 }
@@ -23,7 +16,6 @@
 }
 .institution-toolbar h2 {
   max-width: 29ch;
-  font: 400 clamp(1.35rem, 2.5vw, 1.75rem)/1.4 var(--type-editorial);
 }
 .institution-picker {
   display: grid;
@@ -88,7 +80,6 @@
   content: "";
 }
 .institution-focus h3 {
-  font: 500 1.25rem/1.4 var(--type-editorial);
   scroll-margin-block: calc(var(--header-height) + 1rem);
 }
 .institution-focus h3:focus-visible {
@@ -108,8 +99,6 @@
   padding: 0;
 }
 .institution-sources {
-  display: grid;
-  gap: var(--space-2);
   border-top: 1px solid var(--border);
   padding-top: var(--space-3);
 }
@@ -117,8 +106,6 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
-  font-size: var(--text-caption);
-  overflow-wrap: anywhere;
 }
 .institution-sources svg {
   align-self: flex-start;
@@ -168,13 +155,6 @@
 @media (max-width: 760px) {
   .institution-page {
     padding-top: var(--space-4);
-  }
-  .institution-intro {
-    margin-bottom: var(--space-3);
-  }
-  .institution-intro h1 {
-    font-size: clamp(1.6rem, 5.4vw, 2rem);
-    margin-bottom: 0;
   }
   .institution-toolbar {
     flex-direction: column;

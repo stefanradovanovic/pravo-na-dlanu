@@ -364,18 +364,16 @@ test("the three additional topics are discoverable and link answers to their own
   }
 });
 
-test("law readers lead into the matching learning path", async ({ page }) => {
+test("the reader keeps editorial examples out of the law and source details at the end", async ({
+  page,
+}) => {
   await page.goto("/propisi/zakon-o-radu");
-  const examples = page.getByRole("button", { name: /Примери из живота/ });
-  await expect(examples).toHaveAttribute("aria-expanded", "false");
-  await examples.click();
-  await expect(examples).toHaveAttribute("aria-expanded", "true");
-  await page
-    .locator(".reader-learning-link")
-    .getByRole("link", { name: "Учи и провери знање", exact: false })
-    .click();
-  await expect(page).toHaveURL(/\/ucenje\?tema=rad$/);
+  await expect(page.getByText(/Примери из живота/)).toHaveCount(0);
+  const source = page.locator(".law-reading-layout + details.document-source");
+  await expect(source).toHaveJSProperty("open", false);
+  await expect(page.locator(".source-banner")).toBeHidden();
+  await source.locator("summary").click();
   await expect(
-    page.getByRole("heading", { name: "Права на послу", exact: true }),
+    source.getByRole("link", { name: "Провери извор" }),
   ).toBeVisible();
 });

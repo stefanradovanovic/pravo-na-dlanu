@@ -58,7 +58,7 @@ export function ProsecutionDirectory({
           onValueChange={setQuery}
         />
       </div>
-      <p className="institution-search-status" role="status">
+      <p className="search-status institution-search-status" role="status">
         {place
           ? `Јавна тужилаштва за место „${place}“ · ${count}`
           : normalizedQuery

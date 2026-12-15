@@ -10,9 +10,7 @@ body:has(> .model-catalog) {
 }
 
 .model-catalog h1 {
-  margin-block: 0 var(--space-8);
-  font: 400 clamp(var(--text-title), 4.8vw, var(--text-display)) /
-    var(--leading-title) var(--type-editorial);
+  margin-block: 0 var(--space-6);
 }
 
 .model-catalog-list {
@@ -90,12 +88,9 @@ body:has(> .model-catalog) {
 
 .model-card-content h2 {
   margin: 0;
-  font: 400 clamp(var(--text-reading), 4.6vw, var(--text-title)) /
-    var(--leading-title) var(--type-editorial);
 }
 
 .model-card-content p {
-  margin: var(--space-1) 0 0;
   color: var(--foreground);
 }
 

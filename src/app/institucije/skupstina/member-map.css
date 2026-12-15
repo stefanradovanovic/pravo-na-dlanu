@@ -46,15 +46,12 @@
       minmax(0, 1fr);
   }
 }
-.member-map :is(h2, h3) {
-  font: 500 var(--text-reading)/var(--leading-title) var(--type-editorial);
-}
 .member-map header p,
 .member-map-key {
   font-size: var(--text-caption);
 }
 .member-map header p {
-  margin-top: var(--space-1);
+  margin-top: var(--space-3);
   color: var(--muted-foreground);
 }
 .member-map-body {
@@ -212,7 +209,7 @@
   gap: var(--space-1);
   white-space: nowrap;
   font-size: var(--text-body);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: var(--leading-title);
 }
@@ -309,13 +306,6 @@
   padding-block: max(var(--space-4), env(safe-area-inset-top)) var(--space-8);
   background: linear-gradient(to bottom, #000c, #0009 65%, transparent);
 }
-.assembly-seat-view-header:has(.support-banner) {
-  padding-block-start: env(safe-area-inset-top, 0px);
-}
-.assembly-seat-view-header > .support-banner {
-  align-self: stretch;
-  margin-inline: calc(-1 * var(--seat-inset-left)) calc(-1 * var(--seat-inset-right));
-}
 .assembly-seat-view-header .ui-dialog-description {
   color: inherit;
   overflow-wrap: anywhere;
@@ -357,7 +347,7 @@
   gap: calc(var(--space-1) / 2);
   padding: calc(var(--space-1) / 2) 0;
   font-size: var(--text-caption);
-  line-height: 1.2;
+  line-height: var(--leading-title);
   color: inherit;
   background: transparent;
   border-color: transparent;
@@ -368,7 +358,7 @@
   inset: -1px;
 }
 .assembly-seat-nav > .ui-button:is([aria-pressed="true"], [aria-expanded="true"], [data-open]) {
-  font-weight: 650;
+  font-weight: 600;
 }
 .assembly-seat-nav > .ui-button:focus-visible {
   outline: none;
@@ -666,7 +656,7 @@
   }
   .assembly-seat-deputy .assembly-card-actions > .ui-button {
     padding-inline: var(--space-1);
-    font-size: calc(var(--text-caption) - 1.5px);
+    font-size: var(--text-caption);
   }
   .assembly-seat-size-toggle {
     display: flex;
@@ -756,7 +746,7 @@
     box-shadow: none;
   }
   .assembly-seat-nav > .ui-button {
-    font-size: calc(var(--text-caption) - 2px);
+    font-size: var(--text-caption);
   }
   .assembly-seat-nav > .ui-button svg {
     inline-size: var(--space-4);

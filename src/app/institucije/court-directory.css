@@ -10,7 +10,6 @@
 
 .territorial-directory > .institution-search-status {
   margin: 0;
-  font-size: var(--text-caption);
 }
 
 .court-jurisdiction + .court-jurisdiction {
@@ -19,7 +18,7 @@
 
 .court-jurisdiction > h5 {
   margin-block-end: var(--space-2);
-  font: 600 var(--text-body) / var(--leading-title) var(--type-editorial);
+  font: 600 var(--text-reading) / var(--leading-title) var(--type-editorial);
 }
 
 .territorial-group {

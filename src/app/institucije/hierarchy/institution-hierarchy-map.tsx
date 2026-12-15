@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PageHeading } from "@/components/page-heading";
 import type { HierarchyContent } from "@/lib/institution-hierarchy";
 import { HierarchyExplorer } from "./hierarchy-explorer";
 import "../institutions.css";
@@ -27,13 +28,11 @@ export function InstitutionHierarchyMap({
 }: Props) {
   return (
     <main id="main" className="institution-page">
-      <header className="institution-intro">
-        <a className="text-link" href={header.backHref}>
-          ← {header.backLabel}
-        </a>
-        <h1>{header.title}</h1>
-        <p className="heading-description">{header.description}</p>
-      </header>
+      <PageHeading
+        back={{ href: header.backHref, label: header.backLabel }}
+        title={header.title}
+        description={header.description}
+      />
       <HierarchyExplorer {...content} />
       {children}
       <details className="mt-6">

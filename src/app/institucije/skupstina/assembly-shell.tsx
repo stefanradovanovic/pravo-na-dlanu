@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PageHeading } from "@/components/page-heading";
 import { assemblyPath, mainSiteHref } from "@/lib/assembly-site";
 import { SourceAccessDate } from "../ministry-profile";
 import "../institutions.css";
@@ -24,13 +25,11 @@ export function AssemblyShell({
 }) {
   return (
     <main id="main" className="institution-page assembly-page">
-      <header className="institution-intro">
-        <a className="text-link" href={backHref}>
-          ← Народна скупштина
-        </a>
-        <h1>{title}</h1>
-        <p>{description} · XV сазив</p>
-      </header>
+      <PageHeading
+        back={{ href: backHref, label: "Народна скупштина" }}
+        title={title}
+        description={`${description} · XV сазив`}
+      />
       <nav className="assembly-nav" aria-label="Састав Народне скупштине">
         {routes.map((route) => (
           <a

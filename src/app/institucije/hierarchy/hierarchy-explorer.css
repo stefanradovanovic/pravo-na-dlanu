@@ -285,7 +285,7 @@
   background: var(--surface-map);
   color: var(--foreground);
   font-size: var(--text-caption);
-  line-height: 1.25;
+  line-height: var(--leading-title);
   white-space: normal;
   overflow-wrap: anywhere;
   visibility: hidden;
@@ -416,7 +416,6 @@
   margin-block-end: var(--space-1);
   color: var(--muted-foreground);
   font-size: var(--text-caption);
-  font-weight: 600;
 }
 
 .prosecution-transition {

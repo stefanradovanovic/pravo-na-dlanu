@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { SupportBanner } from "@/components/support-banner";
-import "@/components/support-banner.css";
+import "@/components/project-support.css";
 import { SiteHeader } from "@/components/site-header";
 import { BackToTop } from "@/components/back-to-top";
 import { MobileNavigation } from "@/components/mobile-navigation";
@@ -57,9 +56,6 @@ export default function RootLayout({
         </a>
         <div id="page-top" aria-hidden="true" />
         <div className="site-masthead">
-          <div id="site-support-banner">
-            <SupportBanner />
-          </div>
           <SiteHeader />
         </div>
         {children}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { authorityMaps } from "@/lib/authority-maps";
 import { siteMetadata } from "@/lib/social-metadata";
 import { LegacyMapFragment } from "./legacy-map-fragment";
+import { PageHeading } from "@/components/page-heading";
 import "../institutions.css";
 import "../institution-directory.css";
 import "../court-directory.css";
@@ -18,12 +19,10 @@ export default function Page() {
   return (
     <main id="main" className="institution-page">
       <LegacyMapFragment />
-      <header className="institution-intro">
-        <a className="text-link" href="/institucije">
-          ← Институције
-        </a>
-        <h1>{title}</h1>
-      </header>
+      <PageHeading
+        back={{ href: "/institucije", label: "Институције" }}
+        title={title}
+      />
       <ul className="grid gap-6">
         {Object.values(authorityMaps).map((map) => (
           <li key={map.href}>
@@ -32,7 +31,7 @@ export default function Page() {
                 {map.title}
               </a>
             </h2>
-            <p>{map.description}</p>
+            <p className="heading-description">{map.description}</p>
           </li>
         ))}
       </ul>

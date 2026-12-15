@@ -40,7 +40,7 @@ export default function ModelsPage() {
               <div className="model-card-content">
                 <div>
                   <h2 id="assembly-model-title">Народна скупштина</h2>
-                  <p id="assembly-model-rooms">
+                  <p id="assembly-model-rooms" className="heading-description">
                     Велика сала, Централни хол и Кабинет председника.
                   </p>
                 </div>

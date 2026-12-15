@@ -39,7 +39,7 @@ export function remarkArticleSubtitles() {
           hName: "span",
           hProperties: { className: ["article-subtitle"] },
         },
-        children: [{ type: "text", value: ` — ${text}` }],
+        children: [{ type: "text", value: ` ${text}` }],
       });
       tree.children.splice(index - 1, 1);
       index--;

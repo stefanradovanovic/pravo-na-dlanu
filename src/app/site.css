@@ -18,9 +18,6 @@
   margin-block: var(--space-6);
   text-align: left;
 }
-.learning-intro h1 {
-  font-size: clamp(30px, 3.7vw, 48px);
-}
 .learning-workspace {
   padding-block: var(--space-6) var(--space-16);
 }
@@ -29,22 +26,10 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-6) var(--space-4);
 }
-.learning-workspace h1 {
-  font: normal clamp(var(--text-title), 4vw, var(--text-display)) /
-    var(--leading-title) var(--type-editorial);
-}
-.learning-workspace h2 {
-  font-family: var(--type-editorial);
-  font-weight: 400;
-  font-size: 1.75rem;
-  line-height: var(--leading-title);
-  letter-spacing: -0.6px;
-}
-.learning-workspace h3 {
-  font-size: 1.125rem;
-  line-height: var(--leading-title);
+.learning-page-heading h1 {
+  margin-block-end: 0;
 }
 .learning-workspace p {
   line-height: var(--leading-body);
@@ -94,7 +79,8 @@
   scroll-margin-top: calc(var(--header-height) + var(--space-4));
 }
 .glossary-entry > p {
-  margin-block: var(--space-1) var(--space-2);
+  font-size: var(--text-reading);
+  margin-block: var(--space-3) var(--space-4);
 }
 .glossary-context {
   color: var(--muted-foreground);
@@ -237,9 +223,6 @@
 .learning-question > .learning-progress {
   margin: 19px 0 28px;
 }
-.learning-question h2 {
-  font-size: 1.9375rem;
-}
 .learning-question h2:focus,
 .learning-results h2:focus {
   outline: none;
@@ -347,8 +330,7 @@
 .learning-article-dialog iframe:not([data-ready]) {
   visibility: hidden;
 }
-.quiz-law-page .complete-legal-text > :not([data-quiz-article]),
-.quiz-law-page .complete-legal-text .article-permalink {
+.quiz-law-page .complete-legal-text > :not([data-quiz-article]) {
   display: none;
 }
 .quiz-law-page .complete-legal-text {
@@ -439,7 +421,7 @@ html.quiz-law-page {
 }
 .learning-stats strong {
   display: block;
-  font: 38px var(--type-editorial);
+  font: 500 var(--text-display)/var(--leading-display) var(--type-editorial);
   margin-bottom: 10px;
 }
 .learning-stats span {
@@ -463,7 +445,7 @@ html.quiz-law-page {
   margin: 18px 0 10px;
 }
 .learning-results .learning-score {
-  font: 56px var(--type-editorial);
+  font: 500 var(--text-display)/var(--leading-display) var(--type-editorial);
   margin: 22px 0 var(--space-2);
 }
 .learning-results > .learning-caption {
@@ -520,9 +502,6 @@ html.quiz-law-page {
   .learning-results {
     padding: 22px 18px;
   }
-  .learning-question h2 {
-    font-size: 1.6875rem;
-  }
   .learning-scenario {
     font-size: var(--text-reading);
   }
@@ -541,9 +520,6 @@ html.quiz-law-page {
   }
   .learning-stats > div {
     padding: 14px 10px;
-  }
-  .learning-stats strong {
-    font-size: 1.875rem;
   }
   .learning-stats span {
     font-size: var(--text-caption);
@@ -582,7 +558,6 @@ a:focus-visible {
 button {
   cursor: pointer;
 }
-h1,
 h2,
 h3,
 p {
@@ -605,8 +580,8 @@ a {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  font-size: var(--text-title);
-  font-weight: 700;
+  font-size: var(--text-subtitle);
+  font-weight: 600;
   letter-spacing: -1px;
   white-space: nowrap;
 }
@@ -667,7 +642,7 @@ a {
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.1em;
   color: light-dark(var(--brand), var(--primary));
 }
@@ -686,11 +661,6 @@ a {
   letter-spacing: 0.08em;
 }
 .page-intro h1 {
-  font-family: var(--type-editorial);
-  font-size: var(--text-display);
-  line-height: var(--leading-title);
-  letter-spacing: -1.6px;
-  font-weight: 400;
   margin-top: var(--space-6);
 }
 .page-intro h1 > span {
@@ -698,7 +668,7 @@ a {
 }
 .page-intro > p {
   font-size: var(--text-reading);
-  line-height: 1.75;
+  line-height: var(--leading-body);
 }
 .search-wrap {
   position: relative;
@@ -762,20 +732,11 @@ a {
   justify-content: space-between;
   gap: var(--space-4);
   align-items: center;
-  margin-bottom: 23px;
+  margin-bottom: var(--space-6);
 }
 .explorer h2,
 .section-heading h2 {
-  font-size: var(--text-title);
-  letter-spacing: -0.6px;
-  font-weight: 500;
   margin-top: var(--space-2);
-}
-.explorer-header h2 {
-  line-height: var(--leading-title);
-}
-.explorer-header p {
-  font-size: var(--text-body);
 }
 .collection-bar {
   display: flex;
@@ -991,8 +952,11 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--text-caption);
+  font: 400 var(--text-caption)/var(--leading-body) var(--type-ui);
   color: light-dark(var(--brand), var(--primary));
+}
+:is(h1, h2, h3) > .text-link {
+  font: inherit;
 }
 .text-link:hover {
   text-decoration: underline;
@@ -1005,9 +969,6 @@ a {
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-}
-.section-heading h2 {
-  font-size: 1.25rem;
 }
 .section-heading button {
   font-size: var(--text-caption);
@@ -1043,9 +1004,7 @@ a {
 }
 .scenario-teaser h3 {
   font-size: var(--text-caption);
-  font-weight: 500;
   margin-top: 9px;
-  line-height: 1.45;
 }
 .scenario-teaser div > span {
   display: flex;
@@ -1063,7 +1022,7 @@ a {
   margin-top: 25px;
   font-size: var(--text-caption);
   color: var(--muted-foreground);
-  line-height: 1.6;
+  line-height: var(--leading-body);
 }
 .educational-note > svg {
   flex-shrink: 0;
@@ -1108,9 +1067,7 @@ a {
   margin-left: auto;
 }
 .law-list-row h3 {
-  font-size: var(--text-body);
-  line-height: var(--law-list-line-height);
-  font-weight: 500;
+  font: 600 var(--text-body)/var(--leading-body) var(--type-ui);
 }
 .search-results {
   border: 1px solid var(--border);
@@ -1130,7 +1087,7 @@ a {
   background: var(--surface-subtle);
 }
 .article-number {
-  font: 24px var(--type-editorial);
+  font: 600 var(--text-subtitle)/var(--leading-title) var(--type-editorial);
   color: var(--muted-foreground);
   min-width: 35px;
 }
@@ -1139,12 +1096,11 @@ a {
   color: var(--muted-foreground);
 }
 .search-result h3 {
-  font-size: var(--text-reading);
   margin-top: 7px;
 }
 .search-result p {
   font-size: var(--text-caption);
-  line-height: 1.65;
+  line-height: var(--leading-body);
   margin-top: var(--space-2);
   color: var(--muted-foreground);
 }
@@ -1157,18 +1113,18 @@ a {
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 17px;
+  gap: var(--space-3);
   align-items: center;
   min-height: 45vh;
 }
-.empty-state h3 {
-  font-size: 1.1875rem;
+.empty-state .heading-description {
+  margin: 0;
 }
 .empty-state p {
-  font-size: var(--text-body);
+  font-size: var(--text-reading);
   color: var(--muted-foreground);
   max-width: 440px;
-  line-height: 1.7;
+  line-height: var(--leading-body);
 }
 .examples-grid {
   display: grid;
@@ -1197,15 +1153,11 @@ a {
   letter-spacing: 0;
 }
 .example-card h3 {
-  font-family: var(--type-editorial);
-  font-size: var(--text-title);
-  line-height: 1.35;
   margin-top: 18px;
-  font-weight: 400;
 }
 .example-card > p {
   font-size: var(--text-caption);
-  line-height: 1.8;
+  line-height: var(--leading-body);
   color: var(--muted-foreground);
   margin-top: 13px;
 }
@@ -1233,7 +1185,7 @@ a {
   border-radius: var(--radius-md);
   font-size: var(--text-caption);
   color: var(--editorial-foreground);
-  line-height: 1.7;
+  line-height: var(--leading-body);
 }
 .quiz-answer > strong {
   display: flex;
@@ -1306,16 +1258,12 @@ a {
   margin: 7px 0 35px;
 }
 .reader-heading h1 {
-  font-family: var(--type-editorial);
-  font-size: var(--text-display);
-  letter-spacing: -1px;
-  line-height: 1.2;
-  margin: 18px 0;
+  margin-top: 18px;
 }
 .reader-heading > p {
   color: var(--muted-foreground);
-  font-size: var(--text-body);
-  line-height: 1.7;
+  font-size: var(--text-reading);
+  line-height: var(--leading-body);
 }
 .reader-meta {
   display: flex;
@@ -1349,7 +1297,7 @@ a {
 }
 .source-banner p {
   font-size: var(--text-body);
-  line-height: 1.7;
+  line-height: var(--leading-body);
   margin-top: var(--space-2);
 }
 .source-banner small {
@@ -1387,7 +1335,7 @@ a {
   gap: 10px;
   font-size: var(--text-caption);
   color: var(--muted-foreground);
-  line-height: 1.6;
+  line-height: var(--leading-body);
   padding: 10px 0;
 }
 .reader-toc > a:hover {
@@ -1406,7 +1354,7 @@ a {
   margin-top: 20px;
   padding-top: 18px;
   font-size: var(--text-caption);
-  line-height: 1.7;
+  line-height: var(--leading-body);
   color: var(--muted-foreground);
 }
 .toc-note svg {
@@ -1434,9 +1382,6 @@ a {
   gap: 15px;
 }
 .article-heading h2 {
-  font-family: var(--type-editorial);
-  font-size: 1.6875rem;
-  font-weight: 400;
   margin-top: 9px;
 }
 .article-heading small {
@@ -1446,7 +1391,7 @@ a {
   margin-top: 10px;
 }
 .legal-text {
-  font: 18px/1.85 var(--type-editorial);
+  font: 400 var(--text-reading)/var(--leading-reading) var(--type-editorial);
   color: var(--foreground);
   margin-top: 25px;
 }
@@ -1480,8 +1425,8 @@ a {
   color: var(--editorial-foreground);
 }
 .plain-explanation p {
-  font-size: var(--text-body);
-  line-height: 1.85;
+  font-size: var(--text-reading);
+  line-height: var(--leading-body);
   color: var(--editorial-foreground);
   margin-top: 11px;
 }
@@ -1519,32 +1464,24 @@ a {
   max-width: var(--measure-reading);
 }
 .about-page h1 {
-  font-family: var(--type-editorial);
-  font-size: var(--text-display);
-  line-height: 1.2;
-  font-weight: 400;
-  letter-spacing: -1px;
   margin-top: 20px;
 }
 .about-lead {
   font-size: var(--text-reading);
-  line-height: 1.8;
+  line-height: var(--leading-body);
 }
 .about-page section {
   margin-top: 38px;
   padding-top: 28px;
   border-top: 1px solid var(--border);
 }
-.about-page h2 {
-  font-size: var(--text-title);
-  font-weight: 500;
-}
 .about-page section p,
 .about-page li {
-  font-size: var(--text-body);
-  line-height: 1.9;
+  font-size: var(--text-reading);
+  line-height: var(--leading-reading);
   color: var(--muted-foreground);
-  margin-top: 15px;
+  margin-top: var(--space-3);
+  font-family: var(--type-editorial);
 }
 .about-page ol {
   list-style: decimal;
@@ -1563,14 +1500,14 @@ a {
 .sources-list strong {
   font-size: var(--text-body);
 }
-.sources-list p {
-  margin-top: 6px !important;
-  font-size: var(--text-caption) !important;
+.about-page .sources-list p {
+  margin-top: var(--space-2);
+  font: 400 var(--text-caption)/var(--leading-body) var(--type-ui);
 }
 .sources-list small {
   font-size: var(--text-caption);
   color: var(--muted-foreground);
-  line-height: 1.6;
+  line-height: var(--leading-body);
 }
 .sources-list svg {
   margin-left: auto;
@@ -1581,9 +1518,6 @@ a {
   .page-intro {
     padding-top: 60px;
     padding-bottom: 45px;
-  }
-  .page-intro h1 {
-    font-size: var(--text-display);
   }
   .map-canvas {
     height: 510px;
@@ -1611,12 +1545,6 @@ a {
   }
   .teaser-number {
     display: none;
-  }
-  .explorer h2 {
-    font-size: 1.1875rem;
-  }
-  .explorer-header {
-    gap: 10px;
   }
 }
 @media (max-width: 800px) {
@@ -1655,16 +1583,13 @@ a {
     display: none;
   }
   .brand {
-    font-size: var(--text-title);
+    font-size: var(--text-subtitle);
   }
   .header-source-label {
     display: none;
   }
   .page-intro {
     padding-top: 35px;
-  }
-  .page-intro h1 {
-    font-size: 2.25rem;
   }
   .page-intro > p {
     font-size: var(--text-reading);
@@ -1702,9 +1627,6 @@ a {
   .reader-toc .toc-note {
     display: none;
   }
-  .reader-heading h1 {
-    font-size: 2.125rem;
-  }
   .source-banner {
     flex-wrap: wrap;
   }
@@ -1724,7 +1646,7 @@ a {
     gap: var(--space-2);
   }
   .brand {
-    font-size: 1.25rem;
+    font-size: var(--text-reading);
     gap: var(--space-2);
   }
   .brand-mark {
@@ -1733,10 +1655,6 @@ a {
   }
   .brand small {
     letter-spacing: 0;
-  }
-  .page-intro h1 {
-    font-size: 1.8125rem;
-    letter-spacing: -1px;
   }
   .desktop-break {
     display: none;
@@ -1762,12 +1680,6 @@ a {
   .explorer-header {
     align-items: flex-start;
     flex-wrap: wrap;
-  }
-  .explorer-header h2 {
-    font-size: var(--text-title);
-  }
-  .explorer-header [data-slot="tabs"] {
-    margin-top: 6px;
   }
   .collection-bar {
     align-items: flex-start;
@@ -1809,9 +1721,6 @@ a {
     display: block;
     margin-right: 5px;
   }
-  .section-heading h2 {
-    font-size: 1.1875rem;
-  }
   .section-heading button {
     font-size: var(--text-caption);
   }
@@ -1831,9 +1740,6 @@ a {
   .reader {
     padding-inline: 18px;
   }
-  .reader-heading h1 {
-    font-size: 1.9375rem;
-  }
   .reader-meta {
     gap: 10px;
     flex-wrap: wrap;
@@ -1847,9 +1753,6 @@ a {
   .legal-text {
     font-size: var(--text-reading);
   }
-  .article-heading h2 {
-    font-size: 1.5625rem;
-  }
   .plain-explanation {
     padding: 18px;
   }
@@ -1858,9 +1761,6 @@ a {
   }
   .reader-layout {
     margin-top: 25px;
-  }
-  .about-page h1 {
-    font-size: 2rem;
   }
   .search-result {
     padding: 20px 15px;
@@ -1893,8 +1793,9 @@ a {
   padding: var(--space-4) !important;
 }
 .registry-node strong {
+  font-family: var(--type-ui);
   font-size: var(--text-body) !important;
-  line-height: 1.45;
+  line-height: var(--leading-body);
   display: -webkit-box;
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
@@ -1903,7 +1804,7 @@ a {
 }
 .registry-node small {
   font-size: var(--text-caption);
-  line-height: 1.5;
+  line-height: var(--leading-body);
   margin: var(--space-1) 0 0;
 }
 .registry-node .node-icon {
@@ -2005,11 +1906,8 @@ a {
   align-items: center;
   gap: 20px;
 }
-.pdf-source h2 {
-  font: 26px var(--type-editorial);
-}
 .pdf-source p {
-  line-height: 1.85;
+  line-height: var(--leading-body);
   color: var(--muted-foreground);
   font-size: var(--text-body);
 }
@@ -2033,7 +1931,7 @@ a {
   border-radius: var(--radius);
 }
 .coverage-stats strong {
-  font: 32px var(--type-editorial);
+  font: 500 var(--text-title)/var(--leading-title) var(--type-editorial);
   display: block;
 }
 .coverage-stats span {
@@ -2051,9 +1949,6 @@ a {
   }
   .source-banner > a {
     margin-left: 33px;
-  }
-  .full-document .reader-heading h1 {
-    font-size: 1.875rem;
   }
   .document-toolbar {
     align-items: flex-start;
@@ -2119,7 +2014,7 @@ a {
 .law-list-row .search-snippet {
   margin-top: var(--space-3);
   font-size: var(--text-body);
-  line-height: 1.7;
+  line-height: var(--leading-body);
   color: var(--foreground);
   overflow-wrap: anywhere;
 }
@@ -2141,8 +2036,7 @@ a {
   .law-reading-layout {
     display: block;
   }
-  .article-navigation,
-  .article-permalink {
+  .article-navigation {
     display: none !important;
   }
 }

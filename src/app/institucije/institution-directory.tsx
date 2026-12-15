@@ -273,7 +273,7 @@ export function InstitutionDirectory({
         )}
       </div>
       <div className="institution-directory-content">
-        <p className="institution-search-status" role="status">
+        <p className="search-status institution-search-status" role="status">
           {searching &&
             (count === 0
               ? "Нема резултата за овај упит."
@@ -290,7 +290,7 @@ export function InstitutionDirectory({
                 <h2 id={group.id} tabIndex={-1}>
                   {group.title}
                 </h2>
-                <p>{group.description}.</p>
+                <p className="heading-description">{group.description}.</p>
                 {group.source && (
                   <InstitutionSources sources={[group.source]} />
                 )}
@@ -298,7 +298,10 @@ export function InstitutionDirectory({
                   <div className="institution-group-note">
                     <p>{group.note.text}</p>
                     <p>
-                      <SourceLink className="text-link" href={group.note.source.href}>
+                      <SourceLink
+                        className="text-link"
+                        href={group.note.source.href}
+                      >
                         {group.note.source.title}
                       </SourceLink>
                       {" · "}
@@ -334,7 +337,9 @@ export function InstitutionDirectory({
                     <h3 id={group.subsection.id} tabIndex={-1}>
                       {group.subsection.title}
                     </h3>
-                    <p>{group.subsection.description}.</p>
+                    <p className="heading-description">
+                      {group.subsection.description}.
+                    </p>
                     {group.subsection.source && (
                       <InstitutionSources sources={[group.subsection.source]} />
                     )}

@@ -415,13 +415,18 @@ function RegistryMapContent({
   const fitWidth = compactLayout
     ? width - 2 * compactHorizontalPadding
     : availableWidth;
+  // Give spare space to category text so fitting the map doesn't magnify it.
+  const gutter = compactLayout ? compactGutter : columnStep - nodeWidth;
+  const fitCardWidth = (fitWidth - gutter * (columns - 1)) / columns;
   const childWidth = compactLayout
-    ? Math.max(1, (fitWidth - compactGutter) / columns)
-    : nodeWidth;
-  const xStep = compactLayout ? childWidth + compactGutter : columnStep;
+    ? Math.max(1, fitCardWidth)
+    : overview && !fullscreen
+      ? Math.max(nodeWidth, fitCardWidth)
+      : nodeWidth;
+  const xStep = childWidth + gutter;
   const gutterCenterOffset = (xStep - childWidth) / 2;
   const graphWidth = childWidth + (columns - 1) * xStep;
-  const rootWidth = Math.min(nodeWidth, graphWidth);
+  const rootWidth = compactLayout ? Math.min(nodeWidth, graphWidth) : childWidth;
   const options = compactLayout ? compactFitOptions : fitOptions;
   const inlineZoom = Math.min(maxZoom, fitWidth / graphWidth);
   const nodeSizes = useStore(

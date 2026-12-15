@@ -3,18 +3,22 @@ import { SourceLink } from "@/components/source-link";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
-import { ArrowUpRight, BookOpen, Info } from "lucide-react";
+import { ArrowUpRight, BookOpen, Info, Scale } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { ReaderControl, type ReaderControlProps } from "@/reader/controls";
-import { categoryLabel, type RegistryRecord } from "@/lib/registry-types";
+import {
+  categoryLabel,
+  lawPath,
+  type RegistryRecord,
+} from "@/lib/registry-types";
+import { siteUrl } from "@/lib/social-metadata";
 import {
   articleHeadings,
   normalizeArticleHeadings,
 } from "@/lib/document-navigation";
 import { articleNavigationEntries } from "@/lib/article-navigation-entries";
-import { getLawExamples } from "@/lib/learning-examples";
 import { normalizeDocumentTitle } from "@/lib/document-presentation";
 import { remarkArticleSubtitles } from "@/lib/article-subtitles";
 const legalTextSchema = {
@@ -45,7 +49,6 @@ export function FullLawDocument({
     displayMarkdown,
     record,
   );
-  const examples = getLawExamples(record.id, headings);
   const anchors = new Map(headings.map((heading) => [heading.line, heading]));
   const version = record.citation;
   const citation = version.startsWith(record.title)
@@ -72,57 +75,9 @@ export function FullLawDocument({
           </div>
         </div>
         <div className="reader-heading">
-          <div className="eyebrow">
-            {record.documentType.toLocaleUpperCase("sr")}
-          </div>
+          <Scale aria-hidden="true" size={44} strokeWidth={1.25} />
           <h1>{record.title}</h1>
-          <div className="reader-meta">
-            <span title="Правно-информациони систем Републике Србије">
-              ПИС РС
-            </span>
-            <Badge variant="outline">
-              {sourceOnly
-                ? record.sourceIssue
-                  ? "Текст захтева проверу"
-                  : "Извор у PDF издању"
-                : record.transcription
-                  ? "Препис из службеног гласила"
-                  : "Цео HTML текст ПИС-а"}
-            </Badge>
-            <span>
-              Преузето{" "}
-              {new Date(
-                record.transcription?.fetchedAt ?? record.fetchedAt,
-              ).toLocaleDateString("sr-RS", {
-                timeZone: "Europe/Belgrade",
-              })}
-            </span>
-          </div>
-          <p className="source-version">{citation}</p>
         </div>
-        <div className="source-banner">
-          <Info size={18} />
-          <div>
-            <span className="sr-only">
-              Правно-информациони систем Републике Србије
-            </span>
-            <small>
-              {record.sourceNote ??
-                (sourceOnly
-                  ? "Оригинално службено гласило може садржати више аката. Овај запис представља само наведени закон."
-                  : "Пренет је цео доступни HTML текст ПИС-а, укључујући напомене извора. Прилози и слике остају на извору.")}{" "}
-              Датум преузимања не представља правну потврду важења.
-            </small>
-          </div>
-          <a
-            href={record.transcription?.sourceUrl ?? record.sourceUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Провери извор <ArrowUpRight size={14} />
-          </a>
-        </div>
-        {examples && renderControl({ kind: "examples", ...examples })}
         {sourceOnly ? (
           <section className="pdf-source">
             <BookOpen size={32} />
@@ -149,6 +104,12 @@ export function FullLawDocument({
           </section>
         ) : (
           <div className="law-reading-layout">
+            {headings.length > 0 &&
+              renderControl({
+                kind: "share",
+                title: record.title,
+                url: siteUrl(lawPath(record)),
+              })}
             <article
               id="tekst-zakona"
               className="legal-text complete-legal-text"
@@ -163,16 +124,25 @@ export function FullLawDocument({
                     );
                     return (
                       <h2 id={heading?.id} tabIndex={heading ? -1 : undefined}>
-                        {heading && (
-                          <a
-                            className="article-permalink"
-                            href={`#${heading.id}`}
-                            aria-label={`Линк: ${heading.label}`}
+                        {heading ? (
+                          <span
+                            className="reader-article-number"
+                            data-label={heading.label}
                           >
-                            #
-                          </a>
+                            <a
+                              className="article-permalink"
+                              href={`#${heading.id}`}
+                              aria-label={`Линк: ${heading.label}`}
+                            >
+                              {Array.isArray(children) ? children[0] : children}
+                            </a>
+                          </span>
+                        ) : (
+                          children
                         )}
-                        {children}
+                        {heading &&
+                          Array.isArray(children) &&
+                          children.slice(1)}
                       </h2>
                     );
                   },
@@ -195,13 +165,54 @@ export function FullLawDocument({
             </article>
           </div>
         )}
-        <div className="educational-note">
-          <Info size={16} />
-          <p>
-            Текст извора је одвојен од наших објашњења. Измишљени примери служе
-            учењу и нису правни савет.
-          </p>
-        </div>
+        <details className="document-source" open={sourceOnly}>
+          <summary>Извор и подаци о документу</summary>
+          <div className="reader-meta">
+            <span title="Правно-информациони систем Републике Србије">
+              ПИС РС
+            </span>
+            <Badge variant="outline">
+              {sourceOnly
+                ? record.sourceIssue
+                  ? "Текст захтева проверу"
+                  : "Извор у PDF издању"
+                : record.transcription
+                  ? "Препис из службеног гласила"
+                  : "Цео HTML текст ПИС-а"}
+            </Badge>
+            <span>
+              Преузето{" "}
+              {new Date(
+                record.transcription?.fetchedAt ?? record.fetchedAt,
+              ).toLocaleDateString("sr-RS", {
+                timeZone: "Europe/Belgrade",
+              })}
+            </span>
+          </div>
+          <p className="source-version">{citation}</p>
+          <div className="source-banner">
+            <Info size={18} />
+            <div>
+              <span className="sr-only">
+                Правно-информациони систем Републике Србије
+              </span>
+              <small>
+                {record.sourceNote ??
+                  (sourceOnly
+                    ? "Оригинално службено гласило може садржати више аката. Овај запис представља само наведени закон."
+                    : "Пренет је цео доступни HTML текст ПИС-а, укључујући напомене извора. Прилози и слике остају на извору.")}{" "}
+                Датум преузимања не представља правну потврду важења.
+              </small>
+            </div>
+            <a
+              href={record.transcription?.sourceUrl ?? record.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Провери извор <ArrowUpRight size={14} />
+            </a>
+          </div>
+        </details>
       </div>
     </main>
   );

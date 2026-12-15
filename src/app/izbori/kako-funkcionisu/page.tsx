@@ -70,7 +70,7 @@ export default function ElectionsGuidePage() {
                   </dd>
                 </div>
               </dl>
-              <ul className="elections-sources elections-guide-references">
+              <ul className="source-list elections-guide-references">
                 <li>
                   <Link href={`${electionLawPaths.president}#clan-21`}>
                     Закон о избору председника Републике, чл. 21–26.
@@ -131,7 +131,7 @@ export default function ElectionsGuidePage() {
                     захтев. За иностранство подноси се преко
                     дипломатско-конзуларног представништва.
                   </p>
-                  <ul className="elections-sources elections-guide-references">
+                  <ul className="source-list elections-guide-references">
                     <li>
                       <SourceLink href="https://upit.birackispisak.gov.rs/">
                         Провери упис у бирачки списак
@@ -181,7 +181,7 @@ export default function ElectionsGuidePage() {
                     Провери да ли извештај проценат рачуна према свим бирачима
                     који су гласали или према важећим листићима.
                   </p>
-                  <ul className="elections-sources elections-guide-references">
+                  <ul className="source-list elections-guide-references">
                     <li>
                       <Link href={`${electionLawPaths.assembly}#clan-121`}>
                         Закон о избору народних посланика, члан 121.
@@ -237,7 +237,7 @@ export default function ElectionsGuidePage() {
                     гласова, које може обезбедити једна листа или више њих
                     заједно.
                   </p>
-                  <ul className="elections-sources elections-guide-references">
+                  <ul className="source-list elections-guide-references">
                     <li>
                       <Link href={`${electionLawPaths.assembly}#clan-128`}>
                         Закон о избору народних посланика, чл. 128–130. и 140.
@@ -274,7 +274,7 @@ export default function ElectionsGuidePage() {
                 приговору подноси се надлежном вишем суду преко изборне
                 комисије.
               </p>
-              <ul className="elections-sources elections-guide-references">
+              <ul className="source-list elections-guide-references">
                 <li>
                   <Link href={`${electionLawPaths.assembly}#clan-148`}>
                     Закон о избору народних посланика, одељак о заштити изборног

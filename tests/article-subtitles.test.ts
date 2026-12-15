@@ -27,7 +27,7 @@ test("constitution captions belong to the following article, with source anchors
     assert.equal(subtitle.type, "emphasis");
     if (subtitle.type === "emphasis")
       assert.deepEqual(subtitle.children, [
-        { type: "text", value: ` — ${caption}` },
+        { type: "text", value: ` ${caption}` },
       ]);
     assert.ok(
       !tree.children.some(

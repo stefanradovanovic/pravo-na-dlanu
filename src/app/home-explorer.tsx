@@ -32,7 +32,7 @@ export function HomeExplorer({
       <RegistryExplorer
         registry={registry}
         headerAction={
-          <div className="my-4 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             <AssemblyModelLink variant="outline" />
             <ProjectSupport labeled />
           </div>
