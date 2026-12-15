@@ -236,3 +236,22 @@ test("edge cache shares status across queries without masking a visible reader",
   await serve(ctx);
   assert.equal(reads, initial);
 });
+
+test("HTML and feed identify the same published edition for live recovery", async () => {
+  const version = Date.now() - 1000;
+  const ctx: Context = context();
+  ctx.env.VESTI!.get = async (key) =>
+    key === "vesti-changed-v1"
+      ? String(version)
+      : JSON.stringify({ checked: Date.now(), data, version });
+  assert.ok(
+    (await (await serve(ctx)).text()).includes(
+      "&quot;version&quot;:" + version,
+    ),
+  );
+  ctx.request = new Request("https://pravonadlanu.com/vesti/feed.json");
+  assert.equal(
+    (await serve(ctx)).headers.get("X-Vesti-Edition"),
+    String(version),
+  );
+});

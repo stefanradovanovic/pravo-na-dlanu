@@ -41,9 +41,13 @@ export async function latest(
   ctx: Context,
   read = fetch,
 ): Promise<Timeline | undefined> {
+  return (await snapshot(ctx, read))?.data;
+}
+
+async function snapshot(ctx: Context, read = fetch) {
   const store = ctx.env.VESTI;
   if (!store) return;
-  let previous: Timeline | undefined;
+  let previous: { data: Timeline; version: number } | undefined;
   let changed: number | undefined;
   try {
     const [saved, stamp] = await Promise.all([
@@ -53,7 +57,7 @@ export async function latest(
     changed = stamp;
     if (saved) {
       const { checked, data, version } = JSON.parse(saved);
-      previous = timelineSchema.parse(data);
+      previous = { data: timelineSchema.parse(data), version: version ?? 0 };
       if (checked > Date.now() - interval && (!changed || version >= changed))
         return previous;
     }
@@ -79,7 +83,7 @@ export async function latest(
         )
         .catch(() => console.warn("Cannot save Vesti snapshot")),
     );
-    return data;
+    return { data, version: changed ?? 0 };
   } catch (error) {
     console.warn(
       "Vesti refresh failed",
@@ -91,11 +95,19 @@ export async function latest(
   }
 }
 
-export function renderPage(shell: string, view: TimelineView) {
+export function renderPage(
+  shell: string,
+  view: TimelineView,
+  version?: number,
+) {
   const start = shell.indexOf('<div id="hronologija">');
   const end = shell.indexOf('<span hidden="" id="timeline-end">', start);
   if (start < 0 || end < 0) throw Error("Missing Vesti template markers");
-  const index = JSON.stringify({ items: view.items, edition: view.edition })
+  const index = JSON.stringify({
+    items: view.items,
+    edition: view.edition,
+    version,
+  })
     .replaceAll("&", "&amp;")
     .replaceAll('"', "&quot;")
     .replaceAll("<", "&lt;")
@@ -190,17 +202,21 @@ export async function serve(ctx: Context) {
     }
   }
   if (url.pathname === "/vesti/feed.json") {
-    const feed = await latest(ctx);
+    const feed = await snapshot(ctx);
     return feed
-      ? Response.json(feed, {
-          headers: { "Cache-Control": "private, max-age=300" },
+      ? Response.json(feed.data, {
+          headers: {
+            "Cache-Control": "private, max-age=300",
+            "X-Vesti-Edition": String(feed.version),
+          },
         })
       : ctx.next();
   }
   const match = /^\/vesti(?:\/(stampa|\d{4}-\d{2}))?\/?$/.exec(url.pathname);
   if (!xml && !match) return ctx.next();
-  const data = await latest(ctx);
-  if (!data) return ctx.next();
+  const current = await snapshot(ctx);
+  if (!current) return ctx.next();
+  const { data, version } = current;
   const selection = match?.[1] ?? "";
   const view = xml ? undefined : timelineView(data, selection);
   if (!xml && !view)
@@ -228,9 +244,12 @@ export async function serve(ctx: Context) {
     headers.delete(name);
   headers.set("Cache-Control", "no-store");
   try {
-    return new Response(view ? renderPage(body, view) : sitemap(body, data), {
-      headers,
-    });
+    return new Response(
+      view ? renderPage(body, view, version) : sitemap(body, data),
+      {
+        headers,
+      },
+    );
   } catch {
     console.error("Invalid Vesti template");
     return ctx.next();

@@ -1,3 +1,4 @@
+import { newsPatch } from "../scripts/news-patch.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker, { dispatchNews, checkHour } from "../scripts/news-worker.mjs";
@@ -331,4 +332,55 @@ test("both AI paths reserve before inference and keep the reservation on error",
   fail = true;
   await assert.rejects(run("reconcile"), /timeout/);
   assert.deepEqual(calls.slice(-2), ["reserve", "run"]);
+});
+
+test("the live endpoint only upgrades first-party readers", async () => {
+  let connections = 0;
+  const env = {
+    NEWS_LIVE: {
+      getByName: () => ({
+        fetch: () => {
+          connections++;
+          return new Response("open");
+        },
+      }),
+    },
+  };
+  const open = (origin: string, upgrade = "websocket") =>
+    worker.fetch(
+      new Request("https://example.test/live", {
+        headers: { origin, upgrade },
+      }),
+      env,
+    );
+  assert.equal((await open("https://elsewhere.test")).status, 403);
+  assert.equal((await open("https://pravonadlanu.com", "h2c")).status, 426);
+  assert.equal((await open("https://pravonadlanu.com")).status, 200);
+  assert.equal(connections, 1);
+});
+test("a connected room drives catch-up without an HTTP reader marker", async () => {
+  const { env, runs, tick, claims } = { ...fixture(), claims: [] as number[] };
+  runs.push(published);
+  Object.assign(env, {
+    NEWS_LIVE: {
+      getByName: () => ({
+        pulse: (stamp: number) => {
+          if (stamp) claims.push(stamp);
+          return true;
+        },
+      }),
+    },
+  });
+  assert.equal(await tick(1), "complete");
+  assert.ok(claims.includes(Date.parse(published.updated_at)));
+  assert.equal(await tick(4), "dispatched");
+  assert.equal(await env.VESTI.get("vesti-reader-v1"), null);
+});
+test("edition patches contain only changed days and removals", () => {
+  const before = { "2026-12-13": [1], "2026-12-14": [2], "2026-12-15": [3] };
+  const after = { "2026-12-14": [2], "2026-12-15": [3, 4], "2026-12-16": [5] };
+  assert.deepEqual(newsPatch(before, after), {
+    days: { "2026-12-15": [3, 4], "2026-12-16": [5] },
+    removed: ["2026-12-13"],
+  });
 });

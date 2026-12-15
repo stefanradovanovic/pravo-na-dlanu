@@ -88,6 +88,8 @@ jobs:
         env:
           VESTI_EDITOR_KEY: ${{ secrets.VESTI_EDITOR_KEY }}
         run: |
+          node scripts/news-patch.mjs > "$RUNNER_TEMP/vesti-patch.json" || echo '{}' > "$RUNNER_TEMP/vesti-patch.json"
           curl --fail --silent --show-error --max-time 12 --request POST \
+            --data-binary "@$RUNNER_TEMP/vesti-patch.json" \
             --header "Authorization: Bearer $VESTI_EDITOR_KEY" \
             https://pnd-vesti-editor.almostlogical-stefan.workers.dev/published

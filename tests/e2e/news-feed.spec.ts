@@ -140,3 +140,124 @@ test("five minute status checks offer changed editions without moving headlines"
   await expect(first).toHaveText("Нова објава");
   expect(requests).toBe(1);
 });
+
+test("live updates avoid polling, preserve position and recover after a dropped socket", async ({
+  page,
+  baseURL,
+}) => {
+  const now = Date.parse("2026-12-15T10:00Z");
+  await page.clock.install({ time: new Date(now) });
+  // Serve the built site under its production origin without reaching production.
+  await page.route("https://pravonadlanu.com/**", async (route) => {
+    const url = new URL(route.request().url());
+    const response = await route.fetch({
+      url: baseURL + url.pathname + url.search,
+    });
+    await route.fulfill({ response });
+  });
+  let polls = 0,
+    feeds = 0;
+  await page.route("**/vesti/status.json", (route) => {
+    polls++;
+    return route.fulfill({ json: { completed: now + 60000 } });
+  });
+  await page.route("**/vesti/feed.json", (route) => {
+    feeds++;
+    return route.fulfill({ json: data });
+  });
+  const sockets: import("@playwright/test").WebSocketRoute[] = [];
+  await page.routeWebSocket(
+    "wss://pnd-vesti-editor.almostlogical-stefan.workers.dev/live",
+    (ws) => {
+      sockets.push(ws);
+      ws.send(JSON.stringify({ type: "status", completed: now, changed: 0 }));
+    },
+  );
+  await page.goto("https://pravonadlanu.com/vesti");
+  await expect(page.locator(".news-head time")).toHaveText(
+    "Последња провера · 11:00",
+  );
+  const first = page.locator("article").first().locator("h4");
+  const original = await first.textContent();
+  await page.clock.fastForward(5 * 60000);
+  expect(polls).toBe(0);
+  sockets[0].send(
+    JSON.stringify({
+      type: "status",
+      changed: now + 1,
+      base: 0,
+      patch: {
+        days: {
+          "2099-01-01": [
+            {
+              headline: "Директна објава",
+              reportedAt: "11:01",
+              sources: [{ label: "Извор", url: "https://example.org/report" }],
+            },
+          ],
+        },
+        removed: [],
+      },
+    }),
+  );
+  const offer = page.getByRole("button", { name: "1 нова вест" });
+  await expect(offer).toBeVisible();
+  await expect(first).toHaveText(original!);
+  await offer.click();
+  await expect(first).toHaveText("Директна објава");
+  expect(feeds).toBe(0);
+  await sockets[0].close();
+  await expect.poll(() => polls).toBe(1);
+  await page.clock.fastForward(25000);
+  await expect.poll(() => sockets.length).toBe(2);
+  await page.clock.fastForward(5 * 60000);
+  expect(polls).toBe(1);
+  await page.clock.fastForward(4 * 60000);
+  await expect.poll(() => polls).toBe(2);
+});
+
+test("reconnecting readers wait for the feed to catch up to the announced edition", async ({
+  page,
+  baseURL,
+}) => {
+  const now = Date.parse("2026-12-15T10:00Z");
+  await page.clock.install({ time: new Date(now) });
+  await page.route("https://pravonadlanu.com/**", async (route) => {
+    const url = new URL(route.request().url());
+    const response = await route.fetch({
+      url: baseURL + url.pathname + url.search,
+    });
+    await route.fulfill({ response });
+  });
+  let reads = 0;
+  await page.route("**/vesti/feed.json", (route) => {
+    reads++;
+    return route.fulfill({
+      headers: { "X-Vesti-Edition": String(reads === 1 ? now - 1 : now) },
+      json: {
+        ...data,
+        "2099-02-01": [
+          {
+            headline: reads === 1 ? "Застарела објава" : "Нова објава",
+            reportedAt: "09:15",
+            sources: [{ label: "Извор", url: "https://example.org/report" }],
+          },
+        ],
+      },
+    });
+  });
+  await page.routeWebSocket(
+    "wss://pnd-vesti-editor.almostlogical-stefan.workers.dev/live",
+    (ws) =>
+      ws.send(JSON.stringify({ type: "status", completed: now, changed: now })),
+  );
+  await page.goto("https://pravonadlanu.com/vesti");
+  await expect.poll(() => reads).toBe(1);
+  const offer = page.getByRole("button", { name: "1 нова вест" });
+  await expect(offer).toHaveCount(0);
+  await page.clock.fastForward(60000);
+  await expect(offer).toBeVisible();
+  await offer.click();
+  await expect(page.locator("article h4").first()).toHaveText("Нова објава");
+  expect(reads).toBe(2);
+});

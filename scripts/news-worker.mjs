@@ -35,6 +35,20 @@ function headers(token) {
   };
 }
 
+async function pulse(env, completed, changed, patch) {
+  if (!env.NEWS_LIVE) return false;
+  try {
+    return await env.NEWS_LIVE.getByName("vesti").pulse(
+      completed,
+      changed,
+      patch,
+    );
+  } catch {
+    console.warn("Vesti live room unavailable");
+    return false;
+  }
+}
+
 // GitHub is authoritative for queued, running and completed publications.
 // KV also counts dispatch requests that never made it into GitHub's run list.
 export async function checkHour(scheduledTime, env, send = fetch) {
@@ -43,12 +57,15 @@ export async function checkHour(scheduledTime, env, send = fetch) {
   const slot = Math.floor(scheduledTime / 3600000) * 3600000;
   const token = env.VESTI_DISPATCH_TOKEN;
   if (!token) throw Error("Missing Vesti dispatch credential");
-  const [last, reader] = await Promise.all([
+  const [last, reader, changed] = await Promise.all([
     env.VESTI.get(statusKey, "json"),
     env.VESTI.get("vesti-reader-v1", "json"),
+    env.VESTI.get("vesti-changed-v1", "json"),
   ]);
   const tick = Math.floor(scheduledTime / 300000) * 300000;
-  const active = Number.isFinite(reader) && reader > scheduledTime - 960000;
+  const connected = await pulse(env, last?.completed, changed);
+  const active =
+    connected || (Number.isFinite(reader) && reader > scheduledTime - 960000);
   const previous = last?.pending?.time >= slot ? last.pending : undefined;
   const scanInterval = 15 * 60_000;
   const quarter = Math.floor(tick / scanInterval) * scanInterval;
@@ -97,7 +114,10 @@ export async function checkHour(scheduledTime, env, send = fetch) {
   const busy = publishers.some((r) => r.status !== "completed");
   const complete = upToDate(confirmed);
   if (complete || busy) {
-    if (newer) await env.VESTI.put(statusKey, JSON.stringify(success));
+    if (newer) {
+      await env.VESTI.put(statusKey, JSON.stringify(success));
+      await pulse(env, success.completed, changed);
+    }
     return complete ? "complete" : "busy";
   }
   const hourlyDone = confirmed?.slot === slot;
@@ -159,6 +179,13 @@ const worker = {
   },
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path === "/live" && request.method === "GET") {
+      if (request.headers.get("Origin") !== "https://pravonadlanu.com")
+        return new Response(null, { status: 403 });
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
+        return new Response(null, { status: 426 });
+      return env.NEWS_LIVE.getByName("vesti").fetch(request);
+    }
     if (
       request.method !== "POST" ||
       !["/edit", "/reconcile", "/published"].includes(path)
@@ -177,7 +204,14 @@ const worker = {
     ).join("");
     if (hex !== env.KEY_HASH) return new Response(null, { status: 403 });
     if (path === "/published") {
-      await env.VESTI.put("vesti-changed-v1", String(Date.now()));
+      const changed = Date.now();
+      await env.VESTI.put("vesti-changed-v1", String(changed));
+      const body = await request.text();
+      const patch =
+        body && new TextEncoder().encode(body).length <= 131072
+          ? JSON.parse(body)
+          : undefined;
+      await pulse(env, undefined, changed, patch);
       return new Response(null, { status: 204 });
     }
     const input = await request.text();
