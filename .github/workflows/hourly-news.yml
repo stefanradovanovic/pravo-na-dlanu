@@ -1,0 +1,72 @@
+name: Hourly Vesti
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Save eligible headlines to master
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - ".github/workflows/hourly-news.yml"
+      - "scripts/news-*.ts"
+      - "scripts/publish-news.ts"
+permissions:
+  contents: read
+concurrency:
+  group: hourly-vesti-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx tsx scripts/publish-news.ts --write
+      - run: npx tsx --test tests/vesti.test.ts tests/news-publisher.test.ts
+      - name: Prepare only validated changes
+        id: diff
+        if: github.event_name == 'schedule' || inputs.publish
+        run: |
+          if ! git diff --quiet -- content/political-timeline.json; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.diff.outputs.changed == 'true'
+        with:
+          name: timeline
+          path: content/political-timeline.json
+          retention-days: 1
+          if-no-files-found: error
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+  publish:
+    needs: check
+    if: needs.check.outputs.changed == 'true' && github.ref == 'refs/heads/master' && (github.event_name == 'schedule' || inputs.publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: timeline
+          path: content
+      - name: Commit only the new edition
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- content/political-timeline.json
+          git commit -m "Вести · аутоматска допуна проверених извора"
+          git push origin HEAD:master

@@ -1,0 +1,129 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { load } from "cheerio";
+import {
+  addNews,
+  parseNews,
+  articleURL,
+  studentStatement,
+  type Source,
+  type Candidate,
+} from "./news-publisher";
+import { sources } from "./news-sources";
+import { timelineSchema } from "../src/lib/timeline-model";
+import { normalizePersonName } from "../src/lib/search";
+
+const file = "content/political-timeline.json";
+const now = new Date();
+async function download(url: string, source: Source) {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(12000),
+    headers: {
+      "user-agent": "PravoNaDlanu/1.0 (+https://pravonadlanu.com/vesti)",
+    },
+  });
+  if (
+    !response.ok ||
+    new URL(response.url).hostname.replace(/^www\./, "") !==
+      new URL(source.url).hostname.replace(/^www\./, "")
+  )
+    throw Error("HTTP " + response.status);
+  const limit = 3_000_000;
+  let size = 0;
+  const chunks: Uint8Array[] = [];
+  if (!response.body) throw Error("Empty response");
+  const reader = response.body.getReader();
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) {
+      await reader.cancel();
+      throw Error("Response exceeds size limit");
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+async function collect(source: Source) {
+  const results = parseNews(source, await download(source.url, source), now);
+  const entries: Candidate[] = [];
+  for (const entry of results) {
+    if (source.format === "students") {
+      const statement = studentStatement(
+        entry,
+        await download(entry.url, source),
+      );
+      if (statement) entries.push(statement);
+      continue;
+    }
+    if (entry.title.endsWith("...") || entry.title.endsWith("…")) {
+      if (!source.format) continue;
+      try {
+        const $ = load(await download(entry.url, source));
+        const full = $("meta[property='og:title']").attr("content")?.trim();
+        if (
+          !full ||
+          !normalizePersonName(full).startsWith(
+            normalizePersonName(entry.title),
+          )
+        )
+          continue;
+        entry.title = full;
+      } catch {
+        continue;
+      }
+    }
+    entries.push(entry);
+  }
+  return entries;
+}
+
+async function main() {
+  const original = JSON.parse(await readFile(file, "utf8"));
+  timelineSchema.parse(original);
+  const selected = Object.values(sources);
+  const batch = await Promise.allSettled(selected.map(collect));
+  const entries = batch.flatMap((result, index) => {
+    const source = selected[index];
+    if (result.status === "rejected") {
+      console.warn(
+        "::warning::Unavailable news source " + source.name + " " + source.url,
+      );
+      return [];
+    }
+    console.log(source.name, result.value.length);
+    return result.value;
+  });
+  if (!batch.some((b) => b.status === "fulfilled"))
+    throw Error("No available sources");
+  const { data, added } = addNews(original, entries);
+  if (added.length > 30)
+    throw Error("Unexpected volume. Review the sources before publishing.");
+  for (const entry of added) {
+    const source = selected.find(
+      (s) => s.name === entry.name && articleURL(entry.url, s),
+    );
+    if (!source) throw Error("Source mismatch");
+    console.log(
+      JSON.stringify([
+        entry.name,
+        entry.date,
+        entry.time,
+        entry.title,
+        entry.url,
+      ]),
+    );
+  }
+  console.log(added.length + " new stories");
+  if (process.argv.includes("--write") && added.length) {
+    const sorted = Object.fromEntries(
+      Object.keys(data)
+        .sort()
+        .reverse()
+        .map((key) => [key, data[key]]),
+    );
+    await writeFile(file, JSON.stringify(sorted, null, 2) + "\n");
+  }
+}
+void main();

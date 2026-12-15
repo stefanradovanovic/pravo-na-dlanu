@@ -1,24 +1,36 @@
 import { z } from "zod";
 
-const event = z.object({
-  headline: z.string().trim().min(1),
-  reportedAt: z.iso.time({ precision: -1 }).optional(),
-  sources: z
-    .array(z.object({ label: z.string().trim().min(1), url: z.httpUrl() }))
-    .min(1),
-});
+const clockTime = z.iso.time({ precision: -1 });
+const event = z
+  .object({
+    headline: z.string().trim().min(1),
+    summary: z.string().trim().min(1).optional(),
+    automatic: z.literal(true).optional(),
+    reportedAt: clockTime.optional(),
+    estimatedEventTime: clockTime.optional(),
+    sources: z
+      .array(z.object({ label: z.string().trim().min(1), url: z.httpUrl() }))
+      .min(1),
+  })
+  .refine(
+    (entry) => !(entry.reportedAt && entry.estimatedEventTime),
+    "Use an event estimate only when publication time is unknown",
+  );
 const dayReports = z
   .array(event)
   .min(1)
   .transform((entries) =>
     entries.toSorted((first, second) =>
-      (second.reportedAt ?? "").localeCompare(first.reportedAt ?? ""),
+      (second.reportedAt ?? second.estimatedEventTime ?? "").localeCompare(
+        first.reportedAt ?? first.estimatedEventTime ?? "",
+      ),
     ),
   );
 export const timelineSchema = z
   .record(z.iso.date(), dayReports)
   .refine((data) => Object.keys(data).length > 0, "Empty timeline");
 export type Timeline = z.infer<typeof timelineSchema>;
+export type Report = Timeline[string][number];
 
 function formatter(options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat("sr-Cyrl-RS", { ...options, timeZone: "UTC" });

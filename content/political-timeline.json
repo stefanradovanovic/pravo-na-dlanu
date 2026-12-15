@@ -26,11 +26,16 @@
     },
     {
       "headline": "Агенција указала на забрану страначке помоћи грађанима",
+      "summary": "Агенција за спречавање корупције реаговала је на најаве Александра Вучића и Богољуба Карића да ће странке помоћи грађанима Барича.",
       "reportedAt": "16:02",
       "sources": [
         {
           "label": "021 — Агенција указала на забрану страначке помоћи грађанима",
           "url": "https://www.021.rs/info/srbija/464757/agencija-poklopila-vucica-strankama-zabranjeno-da-daju-novac-gradjanima"
+        },
+        {
+          "label": "021 — Реакција Агенције на најаве Вучића и Карића",
+          "url": "https://www.021.rs/info/srbija/464739/agencija-za-sprecavanje-korupcije-o-ponudi-vucica-i-karica-ne-moze-stranacki-novac-za-pomoc-gradjanima"
         }
       ]
     },
@@ -106,19 +111,30 @@
     },
     {
       "headline": "Влада одлучила да затражи помоћ преко механизма ЕУ",
+      "reportedAt": "21:16",
       "sources": [
         {
           "label": "Влада Србије — Влада одлучила да затражи помоћ преко механизма ЕУ",
           "url": "https://www.srbija.gov.rs/vest/1014195/vlada-usvojila-odluku-o-trazenju-medjunarodne-pomoci-za-baric.php"
+        },
+        {
+          "label": "Танјуг — Влада одлучила да затражи помоћ преко механизма ЕУ",
+          "url": "https://www.tanjug.rs/srbija/politika/306458/vlada-usvojila-odluku-o-trazenju-medunarodne-pomoci-putem-mehanizma-civilne-zastite-eu/vest"
         }
       ]
     },
     {
       "headline": "Држава отворила наменски рачун за помоћ Баричу",
+      "summary": "Министарство финансија је саопштило да грађани, предузећа и организације могу да уплате помоћ преко Управе за трезор. За уплате из иностранства отворен је девизни рачун.",
+      "reportedAt": "14:12",
       "sources": [
         {
           "label": "Влада Србије — Држава отворила наменски рачун за помоћ Баричу",
           "url": "https://www.srbija.gov.rs/vest/1014066/drzava-otvorila-namenski-racun-za-pomoc-gradjanima-barica.php"
+        },
+        {
+          "label": "ФоНет — Држава отворила наменски рачун за помоћ Баричу",
+          "url": "https://fonet.rs/drustvo/36924804/namenski-racun-za-baric.html"
         }
       ]
     },
@@ -134,10 +150,15 @@
     },
     {
       "headline": "Вучић најавио да ће СНС издвојити више од два милиона евра за помоћ Баричу",
+      "reportedAt": "13:16",
       "sources": [
         {
           "label": "021 — Вучић најавио страначку помоћ становницима Барича",
           "url": "https://www.021.rs/info/srbija/464757/agencija-poklopila-vucica-strankama-zabranjeno-da-daju-novac-gradjanima"
+        },
+        {
+          "label": "Танјуг — Вучић најавио да ће СНС издвојити више од два милиона евра за помоћ Баричу",
+          "url": "https://www.tanjug.rs/srbija/politika/306361/vucic-sns-ce-uciniti-sve-da-pomogne-gradanima-barica-pomoc-vredna-vise-od-dva-miliona-evra/vest"
         }
       ]
     },
@@ -269,19 +290,29 @@
   "2026-12-13": [
     {
       "headline": "Почело штампање председничких гласачких листића",
+      "reportedAt": "18:57",
       "sources": [
         {
           "label": "РИК — Почело штампање председничких гласачких листића",
           "url": "https://www.rik.parlament.gov.rs/vest/853835/zapoceto-stampanje-glasackih-listica-za-izbor-predsednika-republike.php"
+        },
+        {
+          "label": "РТС — Почело штампање председничких гласачких листића",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6105943/.html?print=true"
         }
       ]
     },
     {
       "headline": "Републички штаб образовао тим за пријем и расподелу помоћи",
+      "reportedAt": "18:52",
       "sources": [
         {
           "label": "Влада Србије — Републички штаб образовао тим за пријем и расподелу помоћи",
           "url": "https://www.srbija.gov.rs/vest/1013931/obrazovan-operativni-tim-za-koordinaciju-prijema-i-distribucije-pomoci-za-stanovnistvo-barica.php"
+        },
+        {
+          "label": "Србија данас — Републички штаб образовао тим за пријем и расподелу помоћи",
+          "url": "https://www.sd.rs/vesti/drustvo/vazno-obavestenje-za-sve-koji-zele-da-pomognu-stanovnicima-barica-2026-12-13"
         }
       ]
     },
@@ -309,6 +340,7 @@
   "2026-12-12": [
     {
       "headline": "Експлозије у фабрици „Прва искра“ у Баричу код Обреновца",
+      "reportedAt": "05:24",
       "sources": [
         {
           "label": "РТС — Експлозије у „Првој искри“ у Баричу",
@@ -322,15 +354,21 @@
     },
     {
       "headline": "Проглашена ванредна ситуација у Обреновцу и наређена евакуација Барича",
+      "reportedAt": "06:32",
       "sources": [
         {
           "label": "РТС — Проглашена ванредна ситуација у Обреновцу и наређена евакуација Барича",
           "url": "https://www.rts.rs/vesti/hronika/6105180/razorne-eksplozije-u-fabrici-namenske-industrije-u-baricu-kod-obrenovca--vise-od-600-povredjenih-evakuacija-mestana.html"
+        },
+        {
+          "label": "Еспресо — Проглашена ванредна ситуација у Обреновцу и наређена евакуација Барича",
+          "url": "https://www.espreso.co.rs/vesti/hronika/1634520/uvedena-vanredna-situacija-u-celom-obrenovcu"
         }
       ]
     },
     {
       "headline": "Врховно тужилаштво најавило даље поступање ЈТОК-а у Баричу",
+      "reportedAt": "08:19",
       "sources": [
         {
           "label": "РТС — Врховно тужилаштво најавило даље поступање ЈТОК-а у Баричу",
@@ -339,11 +377,16 @@
         {
           "label": "БИРН — Врховно тужилаштво најавило даље поступање ЈТОК-а у Баричу",
           "url": "https://birn.rs/prva-iskra-baric-mup-upozorio-na-opasnost-od-eksplozije/"
+        },
+        {
+          "label": "Новости — Врховно тужилаштво најавило даље поступање ЈТОК-а у Баричу",
+          "url": "https://tip.rs/c/hronika/hapsenja-i-istraga/1680023/tuzilastvo-organizovani-kriminal-preuzima-baric-hitna-odluka-vjt-nakon-katastrofe-obrenovcu"
         }
       ]
     },
     {
       "headline": "Два скупштинска одбора заједно заседала о Баричу",
+      "reportedAt": "15:09",
       "sources": [
         {
           "label": "РТС — Два скупштинска одбора заједно заседала о Баричу",
@@ -353,10 +396,15 @@
     },
     {
       "headline": "Влада прогласила 13, 14. и 15. децембар данима жалости због трагедије у Баричу",
+      "reportedAt": "16:57",
       "sources": [
         {
           "label": "Влада Србије — Влада прогласила три дана жалости",
           "url": "https://www.srbija.gov.rs/vest/1013748/vlada-proglasila-trodnevnu-zalost-povodom-tragedije-u-baricu.php"
+        },
+        {
+          "label": "Танјуг — Влада прогласила 13, 14. и 15. децембар данима жалости због трагедије у Баричу",
+          "url": "https://www.tanjug.rs/srbija/politika/305843/vlada-srbije-u-tehnickom-mandatu-proglasila-trodnevnu-zalost-zbog-tragedije-u-baricu/vest"
         }
       ]
     },
@@ -376,10 +424,15 @@
     },
     {
       "headline": "Отворени пунктови за помоћ евакуисанима у Обреновцу",
+      "reportedAt": "10:25",
       "sources": [
         {
           "label": "РТС — Отворени пунктови за помоћ евакуисанима у Обреновцу",
           "url": "https://www.rts.rs/vesti/hronika/6105180/razorne-eksplozije-u-fabrici-namenske-industrije-u-baricu-kod-obrenovca--vise-od-600-povredjenih-evakuacija-mestana.html"
+        },
+        {
+          "label": "Бета — Отворени пунктови за помоћ евакуисанима у Обреновцу",
+          "url": "https://beta.rs/content/257571-apel-za-prikupljanje-pomoci-cupic-trenutak-za-jedinstvo-i-solidarnost"
         }
       ]
     },
@@ -395,10 +448,15 @@
     },
     {
       "headline": "РИК објавио да је 11. децембра у бирачки списак било уписано 6.448.062 бирача и одредио исти број листића",
+      "reportedAt": "19:13",
       "sources": [
         {
           "label": "РИК — РИК објавио број бирача на дан 11. децембра",
           "url": "https://www.rik.parlament.gov.rs/vest/853697/98-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "Танјуг — РИК објавио да је 11. децембра у бирачки списак било уписано 6.448.062 бирача и одредио исти број листића",
+          "url": "https://www.tanjug.rs/srbija/politika/305913/rik-na-predsednickim-izborima-pravo-glasa-ce-imati-6448062-biraca/vest"
         }
       ]
     }
@@ -488,10 +546,15 @@
     },
     {
       "headline": "РИК констатовао одустајање Зоране Михајловић",
+      "reportedAt": "14:01",
       "sources": [
         {
           "label": "РИК — РИК констатовао одустајање Зоране Михајловић",
           "url": "https://www.rik.parlament.gov.rs/vest/853247/94-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РТС — РИК констатовао одустајање Зоране Михајловић",
+          "url": "https://www.rts.rs/lat/vesti/predsednicki-izbori-2026/6104618/rik-odbio-kandidaturu-nestorovica-konstatovao-odustajanje-zorane-mihajlovic.html"
         }
       ]
     },
@@ -520,6 +583,7 @@
     },
     {
       "headline": "Жребом утврђен редослед на гласачком листићу — Богољуб Карић, Ивица Дачић, Радомир Саичић, РИК усвојио листу",
+      "reportedAt": "17:55",
       "sources": [
         {
           "label": "РИК — Жреб одредио редослед Карић, Дачић, Саичић",
@@ -528,15 +592,24 @@
         {
           "label": "РИК — РИК утврдио листу председничких кандидата",
           "url": "https://www.rik.parlament.gov.rs/vest/853400/97-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РТС — Жребом утврђен редослед на гласачком листићу — Богољуб Карић, Ивица Дачић, Радомир Саичић, РИК усвојио листу",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/mobile/6104832/predsednicki-izbori-2026-rik-zreb.html?lang=cir"
         }
       ]
     },
     {
       "headline": "РИК усвојио извештај о изборима за националне савете",
+      "reportedAt": "15:29",
       "sources": [
         {
           "label": "РИК — РИК усвојио извештај о изборима за националне савете",
           "url": "https://www.rik.parlament.gov.rs/vest/853262/95-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "Н1 — РИК усвојио извештај о изборима за националне савете",
+          "url": "https://n1info.rs/vesti/rik-usvojio-izvestaj-o-izborima-za-savete-nacionalnih-manjina/"
         }
       ]
     },
@@ -552,6 +625,7 @@
     },
     {
       "headline": "ЦИНС и БИРН објавили анализе трошкова октобарске кампање",
+      "reportedAt": "12:05",
       "sources": [
         {
           "label": "ЦИНС — ЦИНС и БИРН објавили анализе трошкова октобарске кампање",
@@ -591,10 +665,15 @@
     },
     {
       "headline": "РИК одбио приговор бирача из Нове Пазове",
+      "reportedAt": "13:26",
       "sources": [
         {
           "label": "РИК — РИК одбио приговор бирача из Нове Пазове",
           "url": "https://www.rik.parlament.gov.rs/vest/852644/93-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "Н1 — РИК одбио приговор бирача из Нове Пазове",
+          "url": "https://n1info.rs/vesti/rik-odbio-prigovor-na-resenje-o-kandidaturi-dacica-za-predsednika-srbije/"
         }
       ]
     },
@@ -639,10 +718,15 @@
     },
     {
       "headline": "Влада продужила умањење акциза на гориво до 20. децембра",
+      "reportedAt": "13:06",
       "sources": [
         {
           "label": "Влада Србије — Влада продужила умањење акциза на гориво до 20. децембра",
           "url": "https://www.srbija.gov.rs/vest/1013412/produzen-rok-privremenog-smanjenja-iznosa-akciza-na-derivate-nafte-do-20-decembra.php"
+        },
+        {
+          "label": "Танјуг — Влада продужила умањење акциза на гориво до 20. децембра",
+          "url": "https://www.tanjug.rs/ekonomija/srbija/305148/vlada-srbije-produzila-privremeno-smanjenje-akciza-na-derivate-nafte-do-20-decembra/vest"
         }
       ]
     }
@@ -727,10 +811,15 @@
     },
     {
       "headline": "ЦРТА указала на сумње у кандидовање седам октобарских листа",
+      "reportedAt": "14:07",
       "sources": [
         {
           "label": "ЦРТА — ЦРТА указала на сумње у кандидовање седам октобарских листа",
           "url": "https://crta.rs/overeno-u-opstini-inzenjering-izborne-ponude-kroz-falsifikovanje-kandidatura/"
+        },
+        {
+          "label": "ЦРТА — ЦРТА указала на сумње у кандидовање седам октобарских листа",
+          "url": "https://x.com/CRTArs/status/2130650590476693587"
         }
       ]
     },
@@ -801,10 +890,15 @@
     },
     {
       "headline": "РИК прогласио Зорану Михајловић за кандидаткињу",
+      "reportedAt": "19:13",
       "sources": [
         {
           "label": "РИК — РИК прогласио Зорану Михајловић за кандидаткињу",
           "url": "https://www.rik.parlament.gov.rs/vest/827231/92-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РТС — РИК прогласио Зорану Михајловић за кандидаткињу",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6102042/.html?print=true"
         }
       ]
     },
@@ -824,28 +918,43 @@
     },
     {
       "headline": "РИК одлучио да о неправилностима обавести тужилаштво",
+      "reportedAt": "19:11",
       "sources": [
         {
           "label": "РИК — РИК одлучио да о неправилностима обавести тужилаштво",
           "url": "https://www.rik.parlament.gov.rs/vest/827231/92-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "Јуроњуз Србија — РИК одлучио да о неправилностима обавести тужилаштво",
+          "url": "https://www.euronews.rs/srbija/politika/255666/rik-obavestava-tuzilastvo-o-potpisima-za-nestorovica/vest"
         }
       ]
     },
     {
       "headline": "РИК утврдио распоред места у сталном саставу бирачких одбора",
+      "estimatedEventTime": "19:00",
       "sources": [
         {
           "label": "РИК — РИК утврдио распоред места у сталном саставу бирачких одбора",
           "url": "https://www.rik.parlament.gov.rs/vest/827231/92-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "Јуроњуз Србија — Извештај са исте седнице РИК-а у 19.11",
+          "url": "https://www.euronews.rs/srbija/politika/255666/rik-obavestava-tuzilastvo-o-potpisima-za-nestorovica/vest"
         }
       ]
     },
     {
       "headline": "Одређена бирачка места за војнике на служењу рока",
+      "estimatedEventTime": "19:00",
       "sources": [
         {
           "label": "РИК — Одређена бирачка места за војнике на служењу рока",
           "url": "https://www.rik.parlament.gov.rs/vest/827231/92-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "Јуроњуз Србија — Извештај са исте седнице РИК-а у 19.11",
+          "url": "https://www.euronews.rs/srbija/politika/255666/rik-obavestava-tuzilastvo-o-potpisima-za-nestorovica/vest"
         }
       ]
     },
@@ -893,6 +1002,7 @@
   "2026-12-07": [
     {
       "headline": "Због сумње на злоупотребе у јавним набавкама ухапшени председник општине Нови Бечеј Саша Максимовић и предузетник, обојица задржана до 48 сати",
+      "reportedAt": "17:51",
       "sources": [
         {
           "label": "Влада Србије — Ухапшени председник општине Нови Бечеј Саша Максимовић и предузетник",
@@ -901,6 +1011,10 @@
         {
           "label": "021 — Ухапшени председник општине Нови Бечеј Саша Максимовић и предузетник",
           "url": "https://www.021.rs/info/vojvodina/464084/predsedniku-opstine-novi-becej-odredjen-pritvor-do-30-dana"
+        },
+        {
+          "label": "РТС — Због сумње на злоупотребе у јавним набавкама ухапшени председник општине Нови Бечеј Саша Максимовић и предузетник, обојица задржана до 48 сати",
+          "url": "https://www.rts.rs/lat/vesti/hronika/6101422/uhapsen-predsednik-opstine-novi-becej-osumnjicen-za-zloupotrebu-polozaja.html"
         }
       ]
     },
@@ -930,10 +1044,15 @@
     },
     {
       "headline": "РИК прогласио Богољуба Карића за кандидата",
+      "reportedAt": "19:25",
       "sources": [
         {
           "label": "РИК — РИК прогласио Богољуба Карића за кандидата",
           "url": "https://www.rik.parlament.gov.rs/vest/826955/91-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РТС — РИК прогласио Богољуба Карића за кандидата",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/mobile/6101459/rik-bogoljub-karic-izbori-predsednik-srbije.html?lang=cir"
         }
       ]
     },
@@ -953,6 +1072,7 @@
     },
     {
       "headline": "ЦИНС објавио ко је постављао ограде око Пионирског парка",
+      "reportedAt": "09:05",
       "sources": [
         {
           "label": "ЦИНС — ЦИНС објавио ко је постављао ограде око Пионирског парка",
@@ -962,10 +1082,15 @@
     },
     {
       "headline": "Суботичко ВЈТ подигло оптужницу против седморо у предмету који обухвата Кањижу",
+      "reportedAt": "13:16",
       "sources": [
         {
           "label": "БИРН — Суботичко ВЈТ подигло оптужницу против седморо у предмету који обухвата Кањижу",
           "url": "https://birn.rs/optuznica-za-eksploziv-i-dronove-iz-rusije-obuhvata-i-slucaj-kanjiza/"
+        },
+        {
+          "label": "Танјуг — Суботичко ВЈТ подигло оптужницу против седморо у предмету који обухвата Кањижу",
+          "url": "https://www.tanjug.rs/srbija/hronika/304174/optuzena-grupa-za-transport-eksploziva-i-borbenih-dronova-iz-rusije-u-srbiju/vest"
         }
       ]
     }
@@ -973,6 +1098,7 @@
   "2026-12-06": [
     {
       "headline": "Покрет „Ми – снага народа“ предао потписе за Несторовића пред поноћ",
+      "estimatedEventTime": "23:40",
       "sources": [
         {
           "label": "РТС — Покрет „Ми – снага народа“ предао потписе за Несторовића пред поноћ",
@@ -981,6 +1107,10 @@
         {
           "label": "РТС — Покрет „Ми – снага народа“ предао потписе за Несторовића пред поноћ",
           "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6100448/u-ponoc-istekao-rok-za-prijavu-za-ucesce-na-predsednickim-izborima--do-sada-potvrdjena-dva-kandidata.html"
+        },
+        {
+          "label": "Н1 — Предаја потписа двадесетак минута пре поноћи",
+          "url": "https://n1info.rs/vesti/mi-snaga-naroda-predao-potpise-za-kandidaturu-branimira-nestorovica-na-predsednickim-izborima"
         }
       ]
     },
@@ -996,10 +1126,15 @@
     },
     {
       "headline": "РИК прогласио Ивицу Дачића за кандидата",
+      "reportedAt": "16:38",
       "sources": [
         {
           "label": "РИК — РИК прогласио Ивицу Дачића за кандидата",
           "url": "https://www.rik.parlament.gov.rs/vest/826784/90-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "Танјуг — РИК прогласио Ивицу Дачића за кандидата",
+          "url": "https://www.tanjug.rs/srbija/politika/303953/rik-proglasila-kandidaturu-ivice-dacica-za-predsednicke-izbore/vest"
         }
       ]
     },
@@ -1089,19 +1224,29 @@
     },
     {
       "headline": "РИК уредио гласање бирача са Косова и Метохије",
+      "reportedAt": "15:33",
       "sources": [
         {
           "label": "РИК — РИК уредио гласање бирача са Косова и Метохије",
           "url": "https://www.rik.parlament.gov.rs/vest/826538/89-sednica-republicke-izborne-komisije-.php"
+        },
+        {
+          "label": "Танјуг — РИК уредио гласање бирача са Косова и Метохије",
+          "url": "https://www.tanjug.rs/srbija/politika/303726/rik-doneo-odluku-o-nacinu-na-koji-ce-biraci-sa-ap-kosovo-i-metohija-moci-da-glasaju/vest"
         }
       ]
     },
     {
       "headline": "Одређена бирачка места у заводима за извршење кривичних санкција",
+      "reportedAt": "15:33",
       "sources": [
         {
           "label": "РИК — Одређена бирачка места у заводима за извршење кривичних санкција",
           "url": "https://www.rik.parlament.gov.rs/vest/826538/89-sednica-republicke-izborne-komisije-.php"
+        },
+        {
+          "label": "Танјуг — Одређена бирачка места у заводима за извршење кривичних санкција",
+          "url": "https://www.tanjug.rs/srbija/politika/303726/rik-doneo-odluku-o-nacinu-na-koji-ce-biraci-sa-ap-kosovo-i-metohija-moci-da-glasaju/vest"
         }
       ]
     },
@@ -1143,28 +1288,43 @@
     },
     {
       "headline": "Ухапшена заступница „Проакте“ због сумње на ненаменско трошење 11,4 милиона динара буџетског новца, одређено задржавање до 48 сати",
+      "reportedAt": "09:19",
       "sources": [
         {
           "label": "Влада Србије — Ухапшена заступница новосадске „Проакте“",
           "url": "https://www.srbija.gov.rs/vest/1012821/uhapsena-zastupnica-udruzenja-proakta-zbog-zloupotrebe-114-miliona-dinara.php"
+        },
+        {
+          "label": "Н1 — Ухапшена заступница „Проакте“ због сумње на ненаменско трошење 11,4 милиона динара буџетског новца, одређено задржавање до 48 сати",
+          "url": "https://n1info.rs/vesti/uhapsena-zastupnica-udruzenja-proakta-u-novom-sadu-zbog-sumnje-na-zloupotrebu-114-miliona-dinara-budzeta-grada-i-pokrajine/"
         }
       ]
     },
     {
       "headline": "Влада задржала ограничење цене хлеба Т-500 на три месеца",
+      "reportedAt": "12:27",
       "sources": [
         {
           "label": "Влада Србије — Влада задржала ограничење цене хлеба Т-500 на три месеца",
           "url": "https://www.srbija.gov.rs/vest/1012830/ogranicenje-cena-hleba-i-u-naredna-tri-meseca.php"
+        },
+        {
+          "label": "РТС — Влада задржала ограничење цене хлеба Т-500 на три месеца",
+          "url": "https://www.rts.rs/vesti/politika/6098963/vlada-usvojila-uredbu-kojom-se-rezim-ogranicenja-cena-hleba-produzava-jos-tri-meseca.html"
         }
       ]
     },
     {
       "headline": "Умањење акциза на гориво од 25 одсто продужено до 13. децембра",
+      "reportedAt": "12:13",
       "sources": [
         {
           "label": "Влада Србије — Умањење акциза на гориво од 25 одсто продужено до 13. децембра",
           "url": "https://www.srbija.gov.rs/vest/1012830/ogranicenje-cena-hleba-i-u-naredna-tri-meseca.php"
+        },
+        {
+          "label": "РТВ — Умањење акциза на гориво од 25 одсто продужено до 13. децембра",
+          "url": "https://www.rtv.rs/sr_lat/ekonomija/aktuelno/vlada-srbije-ostaje-ogranicenje-cena-hleba-i-smanjenja-akciza-na-naftne-derivate_1763688.html"
         }
       ]
     }
@@ -1182,15 +1342,21 @@
     },
     {
       "headline": "БИРН објавио налазе из судских списа о прекограничном преносу дронова",
+      "reportedAt": "18:12",
       "sources": [
         {
           "label": "БИРН — БИРН објавио налазе из судских списа о прекограничном преносу дронова",
           "url": "https://birn.rs/eksploziv-i-dronovi-iz-rusije-vozac-promenio-iskaz-protiv-advokatice-pokrenut-postupak/"
+        },
+        {
+          "label": "Н1 — БИРН објавио налазе из судских списа о прекограничном преносу дронова",
+          "url": "https://n1info.rs/vesti/kako-je-borbeni-dron-iz-rusije-zavrsio-u-beogradu/"
         }
       ]
     },
     {
       "headline": "На Косову ухапшен Насим Харадинај",
+      "reportedAt": "11:46",
       "sources": [
         {
           "label": "Специјализована већа — На Косову ухапшен Насим Харадинај",
@@ -1199,15 +1365,24 @@
         {
           "label": "Специјализована већа — На Косову ухапшен Насим Харадинај",
           "url": "https://www.scp-ks.org/en/nasim-haradinaj-transferred-ksc-first-appearance-tomorrow"
+        },
+        {
+          "label": "РТС — На Косову ухапшен Насим Харадинај",
+          "url": "https://www.rts.rs/lat/vesti/politika/6098192/hapsenje-haradinaj.html"
         }
       ]
     },
     {
       "headline": "Насим Харадинај пребачен у притворску јединицу у Хагу",
+      "reportedAt": "19:49",
       "sources": [
         {
           "label": "Специјализована већа — Насим Харадинај пребачен у притворску јединицу у Хагу",
           "url": "https://www.scp-ks.org/en/nasim-haradinaj-transferred-ksc-first-appearance-tomorrow"
+        },
+        {
+          "label": "Танјуг — Насим Харадинај пребачен у притворску јединицу у Хагу",
+          "url": "https://www.tanjug.rs/svet/drustvo/303330/nasim-haradinaj-sutra-ce-se-pojaviti-pred-specijalizovanim-vecima-u-hagu/vest"
         }
       ]
     }
@@ -1267,6 +1442,7 @@
     },
     {
       "headline": "КРИК објавио документа о сазнањима НБС о прекршајима у Мацуриним мењачницама пре куповине банке",
+      "reportedAt": "08:00",
       "sources": [
         {
           "label": "КРИК — КРИК објавио шта је НБС знала о прекршајима у Мацуриним мењачницама",
@@ -1276,19 +1452,29 @@
     },
     {
       "headline": "БИРН објавио сведочење о притисцима у вези са фондом „Виста рика“",
+      "reportedAt": "13:40",
       "sources": [
         {
           "label": "БИРН — БИРН објавио сведочење о притисцима у вези са фондом „Виста рика“",
           "url": "https://birn.rs/jorgovanka-tabakovic-vista-rica-milunka-savic/"
+        },
+        {
+          "label": "021 — БИРН објавио сведочење о притисцима у вези са фондом „Виста рика“",
+          "url": "https://www.021.rs/info/srbija/463261/tabakovic-zbog-fonda-vista-rica-urgirala-otkaz-sefice-za-sprecavanje-pranja-novca-u-erste-banci"
         }
       ]
     },
     {
       "headline": "Ухапшен адвокат из Куршумлије због сумње на злоупотребу е-шалтера РГЗ-а, одређено задржавање до 48 сати",
+      "reportedAt": "10:08",
       "sources": [
         {
           "label": "Влада Србије — Ухапшен адвокат из Куршумлије због сумње на злоупотребу е-шалтера РГЗ-а",
           "url": "https://www.srbija.gov.rs/vest/1012671/uhapsen-advokat-iz-kursumlije-zbog-zloupotrebe-polozaja-i-falsifikovanja-isprava.php"
+        },
+        {
+          "label": "Н1 — Ухапшен адвокат из Куршумлије због сумње на злоупотребу е-шалтера РГЗ-а, одређено задржавање до 48 сати",
+          "url": "https://n1info.rs/vesti/uhapsen-advokat-iz-kursumlije-osumnjicen-da-je-falsifikovanjem-isprava-ostetio-vlasnika-parcela-za-vise-od-35-miliona-dinara"
         }
       ]
     }
@@ -1410,6 +1596,7 @@
     },
     {
       "headline": "Чупић руском амбасадору пренео да Србија задржава став о санкцијама Русији",
+      "estimatedEventTime": "13:00",
       "sources": [
         {
           "label": "Народна скупштина — извештај са састанка",
@@ -1418,6 +1605,10 @@
         {
           "label": "Н1 — извештај о ставу Србије",
           "url": "https://n1info.rs/vesti/cupic-i-bocan-harcenko-srbija-ne-menja-politiku-prema-rusiji-ni-rusija-prema-srbiji/"
+        },
+        {
+          "label": "Танјуг — У 12.59 објављено да је састанак у току",
+          "url": "https://www.tanjug.rs/srbija/politika/302567/cupic-se-sastao-sa-ambasadorom-rusije-bocan-harcenkom/vest"
         }
       ]
     }
@@ -1531,37 +1722,57 @@
     },
     {
       "headline": "Скупштински одбор размотрио оставке четворице посланика, међу њима и Дејана Бодироге",
+      "reportedAt": "13:02",
       "sources": [
         {
           "label": "Народна скупштина — извештај са седнице одбора",
           "url": "https://www.parlament.gov.rs/Druga_sednica_Odbora_za_administrativno-bud%C5%BEetska_i_mandatno-imunitetska_pitanja.54129.941.html"
+        },
+        {
+          "label": "РТС — Скупштински одбор размотрио оставке четворице посланика, међу њима и Дејана Бодироге",
+          "url": "https://www.rts.rs/vesti/izbori-2026/6095735/skupstinski-odbor-usvojio-ostavke-cetvoro-poslanika-pavlovic-novi-sef-kabineta-predsednika-parlamenta.html"
         }
       ]
     },
     {
       "headline": "Сања Савчић изабрана за председницу Одбора за уставна питања и законодавство",
+      "reportedAt": "13:17",
       "sources": [
         {
           "label": "Народна скупштина — извештај о избору председнице и заменика",
           "url": "https://www.parlament.gov.rs/Прва_седница_Одбора_за_уставна.54125.43.html"
+        },
+        {
+          "label": "Танјуг — Сања Савчић изабрана за председницу Одбора за уставна питања и законодавство",
+          "url": "https://www.tanjug.rs/srbija/politika/302225/sanja-savcic-izabrana-za-predsednicu-odbora-za-ustavna-pitanja-i-zakonodavstvo/vest"
         }
       ]
     },
     {
       "headline": "Александра Илић изабрана за председницу Одбора за правосуђе, државну управу и локалну самоуправу",
+      "reportedAt": "14:14",
       "sources": [
         {
           "label": "Народна скупштина — извештај о избору председнице и заменика",
           "url": "https://www.parlament.gov.rs/Прва_седница_Одбора_за_правосуђе,.54131.43.html"
+        },
+        {
+          "label": "Танјуг — Александра Илић изабрана за председницу Одбора за правосуђе, државну управу и локалну самоуправу",
+          "url": "https://www.tanjug.rs/srbija/politika/302261/aleksandra-ilic-predsednica-odbora-za-pravosude-feda-dimovic-zamenik-predsednika/vest"
         }
       ]
     },
     {
       "headline": "Сто два посланика поднела предлог закључка о слободи медија",
+      "reportedAt": "14:25",
       "sources": [
         {
           "label": "Народна скупштина — текст поднетог предлога закључка",
           "url": "https://www.parlament.gov.rs/upload/archive/files/cir/pdf/akta_procedura/15_saziv/02-4222_26_Predlog_zakljucka.pdf"
+        },
+        {
+          "label": "РТС — Сто два посланика поднела предлог закључка о слободи медија",
+          "url": "https://www.rts.rs/vesti/politika/6095977/srbija-pobedjuje-predlog-zakljucka-sloboda-medija-mirkovic.html"
         }
       ]
     }
@@ -1611,10 +1822,15 @@
     },
     {
       "headline": "РИК утврдио финансијски план за председничке изборе",
+      "reportedAt": "14:44",
       "sources": [
         {
           "label": "РИК — извештај са 87. седнице",
           "url": "https://www.rik.parlament.gov.rs/vest/sr/824996/87-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "Н1 — РИК утврдио финансијски план за председничке изборе",
+          "url": "https://n1info.rs/vesti/rik-utvrdio-finansijski-plan-za-predsednicke-izbore-i-najavio-postupke-za-nabavku-materijala/"
         }
       ]
     }
@@ -1688,19 +1904,29 @@
   "2026-11-26": [
     {
       "headline": "Председнички избори расписани за 27. децембар",
+      "reportedAt": "21:00",
       "sources": [
         {
           "label": "Одлука наведена у роковнику РИК-а",
           "url": "https://www.rik.parlament.gov.rs/extfile/sr/files/additionalDocuments/824/750/ROKOVNIK%20%282%29.pdf"
+        },
+        {
+          "label": "РТС — Председнички избори расписани за 27. децембар",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6093436/mesec-dana-do-predsednickih-izbora--koji-su-rokovi-i-sta-su-naredni-koraci.html"
         }
       ]
     },
     {
       "headline": "РИК утврдио рокове за председничке изборе",
+      "reportedAt": "21:00",
       "sources": [
         {
           "label": "Роковник РИК-а (PDF)",
           "url": "https://www.rik.parlament.gov.rs/extfile/sr/files/additionalDocuments/824/750/ROKOVNIK%20%282%29.pdf"
+        },
+        {
+          "label": "РТС — РИК утврдио рокове за председничке изборе",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6093436/mesec-dana-do-predsednickih-izbora--koji-su-rokovi-i-sta-su-naredni-koraci.html"
         }
       ]
     },
@@ -1798,19 +2024,29 @@
   "2026-11-24": [
     {
       "headline": "Скупштина констатовала оставке Адријане Месаровић и Николе Селаковића",
+      "reportedAt": "19:29",
       "sources": [
         {
           "label": "Народна скупштина — запис са четвртог дана конститутивне седнице",
           "url": "https://www.parlament.gov.rs/Prva_sednica_Narodne_skup%C5%A1tine_Republike_Srbije_u_Petnaestom_sazivu_%28u_toku%29.54099.941.html"
+        },
+        {
+          "label": "РТС — Скупштина констатовала оставке Адријане Месаровић и Николе Селаковића",
+          "url": "https://www.rts.rs/lat/vesti/politika/6090791/skupstina-srbija-nastavak-24-novembar-2026-rts.html"
         }
       ]
     },
     {
       "headline": "Изабрани чланови и заменици чланова скупштинских одбора",
+      "reportedAt": "19:29",
       "sources": [
         {
           "label": "Народна скупштина — одлука о саставу одбора",
           "url": "https://www.parlament.gov.rs/Prva_sednica_Narodne_skup%C5%A1tine_Republike_Srbije_u_Petnaestom_sazivu_%28u_toku%29.54099.941.html"
+        },
+        {
+          "label": "РТС — Изабрани чланови и заменици чланова скупштинских одбора",
+          "url": "https://www.rts.rs/lat/vesti/politika/6090791/skupstina-srbija-nastavak-24-novembar-2026-rts.html"
         }
       ]
     }
@@ -1877,10 +2113,15 @@
     },
     {
       "headline": "Поновљено гласање за националне савете на пет бирачких места",
+      "reportedAt": "16:54",
       "sources": [
         {
           "label": "ЦРТА — поновљено гласање и резултати по саветима",
           "url": "https://crta.plus/sr/updates/izbori-nacionalni-saveti-konacni-rezultati-2026/"
+        },
+        {
+          "label": "РТВ — Поновљено гласање за националне савете на пет бирачких места",
+          "url": "https://www.rtv.rs/sr_lat/vojvodina/backa/na-pet-birackih-mesta-ponovljeni-izbori-za-clanove-saveta-nacionalnih-manjina_1760643.html"
         }
       ]
     }
@@ -1900,10 +2141,15 @@
   "2026-11-20": [
     {
       "headline": "Тужилаштво поднело оптужни предлог против градоначелника Београда",
+      "reportedAt": "15:21",
       "sources": [
         {
           "label": "Саопштење тужилаштва",
           "url": "https://trece.ojt.rs/aktuelnosti/27410/"
+        },
+        {
+          "label": "РТС — Тужилаштво поднело оптужни предлог против градоначелника Београда",
+          "url": "https://www.rts.rs/vesti/hronika/6088708/aleksandar-sapic-optuzba-tatjana-micic-kreni-promeni-zatvor.html"
         }
       ]
     }
@@ -1911,19 +2157,29 @@
   "2026-11-19": [
     {
       "headline": "Александар Чупић изабран за председника Скупштине",
+      "reportedAt": "13:28",
       "sources": [
         {
           "label": "Извештај Народне скупштине",
           "url": "https://www.parlament.gov.rs/Prva_sednica_Narodne_skupstine_Republike_Srbije_u_Petnaestom_sazivu.54099.941.html"
+        },
+        {
+          "label": "Н1 — Александар Чупић изабран за председника Скупштине",
+          "url": "https://n1info.rs/vesti/cupic-izabran-za-predsednika-narodne-skupstine/"
         }
       ]
     },
     {
       "headline": "Скупштина изабрала шест потпредседника",
+      "reportedAt": "23:50",
       "sources": [
         {
           "label": "Извештај Народне скупштине",
           "url": "https://www.parlament.gov.rs/Prva_sednica_Narodne_skupstine_Republike_Srbije_u_Petnaestom_sazivu.54099.941.html"
+        },
+        {
+          "label": "Н1 — Скупштина изабрала шест потпредседника",
+          "url": "https://n1info.rs/vesti/blog-konstitutivna-sednica-skupstine-treci-dan-izbori-2026/"
         }
       ]
     },
@@ -1951,10 +2207,15 @@
     },
     {
       "headline": "Настављена скупштинска расправа о кандидату за председника парламента",
+      "reportedAt": "10:03",
       "sources": [
         {
           "label": "Народна скупштина — запис са другог дана конститутивне седнице",
           "url": "https://www.parlament.gov.rs/Prva_sednica_Narodne_skup%C5%A1tine_Republike_Srbije_u_Petnaestom_sazivu_%28u_toku%29.54099.941.html"
+        },
+        {
+          "label": "РТС — Настављена скупштинска расправа о кандидату за председника парламента",
+          "url": "https://www.rts.rs/vesti/politika/mobile/6085901/drugi-dan-konstitutivne-sednice-na-dnevnom-redu-izbor-predsednika-parlamenta.html?lang=cir"
         }
       ]
     }
@@ -1962,10 +2223,15 @@
   "2026-11-17": [
     {
       "headline": "Почела конститутивна седница петнаестог сазива",
+      "reportedAt": "10:03",
       "sources": [
         {
           "label": "Извештај Народне скупштине",
           "url": "https://www.parlament.gov.rs/Prva_sednica_Narodne_skupstine_Republike_Srbije_u_Petnaestom_sazivu.54099.941.html"
+        },
+        {
+          "label": "РТС — Почела конститутивна седница петнаестог сазива",
+          "url": "https://www.rts.rs/vesti/politika/6085037/.html?print=true"
         }
       ]
     },
@@ -2029,10 +2295,15 @@
   "2026-11-12": [
     {
       "headline": "Утврђени резултати за 18 непосредно бираних националних савета",
+      "reportedAt": "19:13",
       "sources": [
         {
           "label": "ЦРТА — датуми утврђивања резултата по саветима",
           "url": "https://crta.plus/sr/updates/izbori-nacionalni-saveti-konacni-rezultati-2026/"
+        },
+        {
+          "label": "РТС — Утврђени резултати за 18 непосредно бираних националних савета",
+          "url": "https://www.rts.rs/lat/vesti/politika/6082193/rik-utvrdio-rezultate-izbora-za-18-nacionalnih-manjina-glasanje-se-ponavlja-na-pet-birackih-mesta.html"
         }
       ]
     }
@@ -2066,10 +2337,15 @@
     },
     {
       "headline": "Издати писани налози за хапшење тројице у предмету градње на месту хотела „Југославија“",
+      "reportedAt": "22:22",
       "sources": [
         {
           "label": "Радио Слободна Европа — датум и садржина налога тужилаштва",
           "url": "https://www.slobodnaevropa.org/a/tuzilastvo-milenijum-tim-nalozi-hapsenje/33895389.html"
+        },
+        {
+          "label": "РТС — Издати писани налози за хапшење тројице у предмету градње на месту хотела „Југославија“",
+          "url": "https://www.rts.rs/vesti/hronika/6080815/izdat-nalog-za-hapsenje-vlasnika-kompanije-milenijum-tim.html"
         }
       ]
     }
@@ -2103,10 +2379,15 @@
     },
     {
       "headline": "Одржани избори за националне савете националних мањина",
+      "reportedAt": "08:15",
       "sources": [
         {
           "label": "ЦРТА — преглед избора за националне савете",
           "url": "https://crta.plus/sr/updates/izbori-nacionalni-saveti-konacni-rezultati-2026/"
+        },
+        {
+          "label": "Танјуг — Отварање бирачких места у Суботици",
+          "url": "https://www.tanjug.rs/srbija/politika/296088/u-subotici-izbori-za-nacionalne-savete-nacionalnih-manjina-na-63-biracka-mesta/vest"
         }
       ]
     }
@@ -2149,10 +2430,15 @@
   "2026-11-05": [
     {
       "headline": "РИК усвојио извештај о резултатима парламентарних избора",
+      "reportedAt": "21:30",
       "sources": [
         {
           "label": "Резултати по изборним листама",
           "url": "https://www.rik.parlament.gov.rs/vest/sr/822434/75-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "Танјуг — РИК усвојио извештај о резултатима парламентарних избора",
+          "url": "https://www.tanjug.rs/srbija/politika/295572/rik-usvojio-ukupne-rezultate-studentska-lista-osvojila-140-ujedinjena-srbija-103-mandata/vest"
         }
       ]
     },
@@ -2290,10 +2576,15 @@
     },
     {
       "headline": "Поновљено гласање на 53 бирачка места на парламентарним изборима",
+      "reportedAt": "07:01",
       "sources": [
         {
           "label": "РИК — укупан извештај о резултатима парламентарних избора (ПДФ)",
           "url": "https://www.rik.parlament.gov.rs/extfile/sr/files/additionalDocuments/822/431/Ukupan%20izve%C5%A1taj%20o%20rezultatima%20izbora%20za%20narodne%20poslanike%20Narodne%20skup%C5%A1tine.pdf"
+        },
+        {
+          "label": "021 — Поновљено гласање на 53 бирачка места на парламентарним изборима",
+          "url": "https://www.021.rs/info/srbija/459929/danas-ponovljeni-parlamentarni-izbori-na-53-biracka-mesta"
         }
       ]
     }
@@ -2325,10 +2616,15 @@
   "2026-10-26": [
     {
       "headline": "РИК утврдио прелиминарне резултате избора",
+      "reportedAt": "22:17",
       "sources": [
         {
           "label": "Саопштење РИК-а",
           "url": "https://www.rik.parlament.gov.rs/vest/811613/70-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РТС — РИК утврдио прелиминарне резултате избора",
+          "url": "https://www.rts.rs/vesti/izbori-2026/mobile/6070169/rik-objavio-preliminarne-rezultate-izbora-studentska-lista-5271-ujedinjena-srbija-3917-odsto-glasova.html"
         }
       ]
     }
@@ -2386,10 +2682,15 @@
   "2026-10-23": [
     {
       "headline": "Утврђен коначан број бирача",
+      "reportedAt": "19:33",
       "sources": [
         {
           "label": "Саопштење РИК-а",
           "url": "https://www.rik.parlament.gov.rs/vest/809141/66-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РТС — Утврђен коначан број бирача",
+          "url": "https://www.rts.rs/vesti/izbori-2026/6068623/rik-utvrdio-konacan-broj-biraca-na-vanrednim-parlamentarnim-izborima.html"
         }
       ]
     }
@@ -2421,6 +2722,7 @@
     },
     {
       "headline": "ЦРТА објавила прелиминарне налазе о току кампање",
+      "reportedAt": "11:31",
       "sources": [
         {
           "label": "ЦРТА — прелиминарни извештај посматрачке мисије",
@@ -2444,6 +2746,7 @@
   "2026-10-11": [
     {
       "headline": "ЦРТА објавила први извештај о току кампање",
+      "reportedAt": "14:59",
       "sources": [
         {
           "label": "ЦРТА — први извештај о посматрању кампање",
@@ -2498,10 +2801,15 @@
     },
     {
       "headline": "РИК утврдио збирну изборну листу за парламентарне изборе",
+      "reportedAt": "22:57",
       "sources": [
         {
           "label": "РИК — одлука о збирној изборној листи",
           "url": "https://www.rik.parlament.gov.rs/vest/718695/50-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "ФоНет — РИК утврдио збирну изборну листу за парламентарне изборе",
+          "url": "https://fonet.rs/politika/izbori-2026/36895419/usvojena-zbirna-izborna-lista-.html"
         }
       ]
     }
@@ -2557,10 +2865,15 @@
   "2026-09-22": [
     {
       "headline": "Повучена изборна листа „Избор народа“",
+      "reportedAt": "13:31",
       "sources": [
         {
           "label": "ЦРТА — преглед проглашених и повучених листа",
           "url": "https://crta.plus/sr/updates/proglasene-izborne-liste-25-oktobar/"
+        },
+        {
+          "label": "РТС — Повучена изборна листа „Избор народа“",
+          "url": "https://rts.rs/vesti/izbori-2026/6046258/aleksic-koalicija-narodna-srbija-povukla-izbornu-listu.html"
         }
       ]
     }
@@ -2568,6 +2881,7 @@
   "2026-09-17": [
     {
       "headline": "ЦРТА објавила налазе о оверавању потписа без присуства бирача",
+      "reportedAt": "16:00",
       "sources": [
         {
           "label": "ЦРТА — налази посматрача о овери потписа",
@@ -2579,10 +2893,15 @@
   "2026-09-16": [
     {
       "headline": "ОДИХР отворио посматрачку мисију за парламентарне изборе",
+      "reportedAt": "17:27",
       "sources": [
         {
           "label": "ОДИХР — саопштење о отварању мисије",
           "url": "https://odihr.osce.org/odihr/667518"
+        },
+        {
+          "label": "Н1 — ОДИХР отворио посматрачку мисију за парламентарне изборе",
+          "url": "https://n1info.rs/vesti/odihr-otvorio-misiju-za-posmatranje-izbora-u-srbiji/"
         }
       ]
     }
@@ -2590,10 +2909,15 @@
   "2026-09-15": [
     {
       "headline": "РИК прогласио Студентску листу",
+      "reportedAt": "21:09",
       "sources": [
         {
           "label": "РИК — решење о проглашењу изборне листе",
           "url": "https://www.rik.parlament.gov.rs/vest/680975/20-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РТС — РИК прогласио Студентску листу",
+          "url": "https://www.rts.rs/vesti/izbori-2026/6041046/rik-proglasio-listu-studentska-lista---studenti-pobedjuju.html"
         }
       ]
     }
@@ -2647,10 +2971,15 @@
   "2026-09-09": [
     {
       "headline": "Расписани парламентарни избори",
+      "reportedAt": "13:41",
       "sources": [
         {
           "label": "Извештај РИК-а (PDF)",
           "url": "https://www.rik.parlament.gov.rs/extfile/sr/files/additionalDocuments/822/686/izvestaj.pdf"
+        },
+        {
+          "label": "021 — Расписани парламентарни избори",
+          "url": "https://www.021.rs/info/srbija/454720/objavljen-ukaz-o-raspustanju-skupstine-srbije-ovo-je-procedura-koja-sledi"
         }
       ]
     }

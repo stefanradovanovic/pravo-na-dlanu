@@ -1,0 +1,300 @@
+import { load } from "cheerio";
+import { localClock } from "../src/lib/news";
+import { normalizePersonName } from "../src/lib/search";
+import { timelineSchema, type Timeline } from "../src/lib/timeline-model";
+
+export type Source = {
+  name: string;
+  url: string;
+  origin?: string;
+  format?: "assembly" | "official" | "odihr" | "birn" | "students";
+  paths?: RegExp;
+};
+export type Candidate = {
+  title: string;
+  date: string;
+  time?: string;
+  url: string;
+  name: string;
+  social?: { label: string; url: string }[];
+};
+
+const letters: Record<string, string> = Object.fromEntries(
+  Array.from("abcčćdđefghijklmnoprsštuvzž").map((c, i) => [
+    c,
+    "абцчћдђефгхијклмнопрсштувзж"[i],
+  ]),
+);
+Object.assign(letters, { lj: "љ", nj: "њ", dž: "џ" });
+export function cyrillic(text: string) {
+  return text.normalize("NFC").replace(/dž|lj|nj|[a-zčćđšž]/gi, (match) => {
+    const char = letters[match.toLowerCase()] ?? match;
+    return match[0] === match[0].toLowerCase() ? char : char.toUpperCase();
+  });
+}
+
+export function articleURL(value: string, source: Source) {
+  try {
+    const home = new URL(source.origin ?? source.url);
+    const url = new URL(value, home);
+    const domain = (u: URL) => u.hostname.replace(/^www\./, "");
+    if (
+      !/^https?:$/.test(url.protocol) ||
+      url.username ||
+      url.password ||
+      url.port ||
+      domain(url) !== domain(home) ||
+      url.pathname === "/" ||
+      url.pathname === new URL(source.url).pathname ||
+      (source.paths && !source.paths.test(url.pathname))
+    )
+      return;
+    url.protocol = "https:";
+    url.hash = "";
+    for (const key of [...url.searchParams.keys()])
+      if (/^(utm_|fbclid|gclid)/i.test(key)) url.searchParams.delete(key);
+    return url.href;
+  } catch {
+    return;
+  }
+}
+
+const months =
+  "јануар фебруар март април мај јун јул август септембар октобар новембар децембар".split(
+    " ",
+  );
+function officialDate(label: string) {
+  const match = cyrillic(label)
+    .toLowerCase()
+    .match(/(\d{1,2})\.\s+([а-яљњћђџј]+)\s+(\d{4})/);
+  if (!match) return;
+  const m = months.indexOf(match[2]) + 1;
+  if (!m) return;
+  return [match[3], String(m).padStart(2, "0"), match[1].padStart(2, "0")].join(
+    "-",
+  );
+}
+
+export function parseNews(source: Source, body: string, now: Date) {
+  const $ = load(body, { xml: !source.format });
+  const selectors = {
+    official: ".press-title a",
+    assembly: ".news_ticker a:has(.ticker_date)",
+    odihr: "a.card:has(.card__title)",
+    birn: "article h2 a",
+    students: "main a:has(time):has(h2)",
+  };
+  const nodes = $(source.format ? selectors[source.format] : "channel > item");
+  if (!nodes.length) throw Error("No news entries");
+  const result: Candidate[] = [];
+  const today = localClock(now).date;
+  nodes.each((_, node) => {
+    const item = $(node);
+    const link = source.format
+      ? item.attr("href")
+      : item.children("link").first().text();
+    const url = link && articleURL(link.trim(), source);
+    if (!url) return;
+    let date, time, title;
+    if (source.format === "odihr") {
+      date = item.find("time").attr("datetime")?.slice(0, 10);
+      if (date !== today) return;
+      title = item.find(".card__title").text();
+    } else if (source.format === "birn") {
+      date = item
+        .closest("article")
+        .find(".date")
+        .text()
+        .trim()
+        .split("/")
+        .reverse()
+        .join("-");
+      if (date !== today) return;
+      title = item.text();
+    } else if (source.format === "students") {
+      const stamp = item.find("time").attr("datetime") ?? "";
+      const published = new Date(stamp);
+      if (
+        !stamp.endsWith("Z") ||
+        !Number.isFinite(+published) ||
+        published > now ||
+        +now - +published > 6 * 3600000
+      )
+        return;
+      ({ date, time } = localClock(published));
+      title = item.find("h2").first().text();
+    } else if (source.format) {
+      const label =
+        source.format === "assembly"
+          ? item.find(".ticker_date")
+          : item.closest(".content-items").find(".item-date");
+      date = officialDate(label.text());
+      if (!date || date !== today) return;
+      title = item.clone().children(".ticker_date").remove().end().text();
+    } else {
+      const raw = item.children("pubDate").first().text().trim();
+      if (!/(?:GMT|UTC|Z|[+-]\d{2}:?\d{2})$/i.test(raw)) return;
+      const published = new Date(raw);
+      const delta = now.getTime() - published.getTime();
+      if (!Number.isFinite(delta) || delta < 0 || delta > 6 * 3600000) return;
+      ({ date, time } = localClock(published));
+      title = item.children("title").first().text();
+    }
+    result.push({
+      name: source.name,
+      url,
+      date,
+      time,
+      title: title.replace(/\s+/g, " ").trim(),
+    });
+  });
+  return result;
+}
+
+export function studentStatement(
+  entry: Candidate,
+  html: string,
+): Candidate | undefined {
+  const $ = load(html);
+  const post = $("main article:has(h1)").first();
+  if (post.find("h1").first().text().trim() !== entry.title) return;
+  post.find("blockquote,aside,nav,script,style").remove();
+  const signed = post
+    .find('[rel="author"],.byline,.signature')
+    .toArray()
+    .concat(post.find("p").last().toArray())
+    .some((el) =>
+      /^Студентска листа(?:\s*[—–-]\s*Студенти побеђују)?[.!]?$/i.test(
+        cyrillic($(el).text().trim()),
+      ),
+    );
+  if (!signed) return;
+  const social: NonNullable<Candidate["social"]> = [];
+  post.find("a[href]").each((_, el) => {
+    const href = $(el).attr("href")!;
+    if (
+      /^https:\/\/(?:www\.)?(?:x|twitter)\.com\/studentblokade\/status\/\d+\/?$/i.test(
+        href,
+      )
+    )
+      social.push({ label: "Икс — Студентска листа", url: href });
+    if (
+      /^https:\/\/(?:www\.)?instagram\.com\/studenti_u_blokadi\/(?:p|reel)\/[\w-]+\/?$/i.test(
+        href,
+      )
+    )
+      social.push({ label: "Инстаграм — Студентска листа", url: href });
+  });
+  return { ...entry, title: "Студентска листа — " + entry.title, social };
+}
+
+const relevant =
+  /\b(izbor|birac|glasanj|rik\b|skupstin|poslanik|poslanic|parlament|ministar|vlada\b|vlade\b|vladi\b|predsednik|premijer|vucic|macut|cupic|tuzilas|sud\b|sudij|vjt\b|ojt\b|pritvor|presud|optuz|protest|blokad|korupc|referendum|ustavn|zakon|uredba|budzet|javnih nabav|javn[ao] preduzec|javne nabav|opstin|gradonacel|poverenik|odbornik|kandidat|posmatrack|strank|sns\b|opozic|crta\b|studentsk|mandat|sankcij|vanredn|mup\b|javn[ie] sredstv)/;
+const exclude =
+  /\b(uzivo\b|live\b|foto\b|video\b|anketa\b|horoskop|fudbal|kosark|sportsk|rijaliti|promocij|sponzor|kolumna|recept\b|u svetu|predsednik sad|predsednik rusije|americki predsednik|evropski parlament)/;
+function words(s: string) {
+  return new Set(
+    normalizePersonName(s)
+      .split(" ")
+      .filter(
+        (t) =>
+          t.length >= 3 &&
+          !/^(zbog|protiv|ovo|koji|koje|danas|novi|nova|nakon|srbij[aeiu])$/.test(
+            t,
+          ),
+      )
+      .map((t) => t.slice(0, 5)),
+  );
+}
+function similar(a: Set<string>, b: Set<string>) {
+  const count = [...a].filter((w) => b.has(w)).length;
+  return (
+    count >= 3 && (count >= Math.min(a.size, b.size) * 0.375 || count >= 4)
+  );
+}
+
+const domestic =
+  /\b(srbij|srpsk|beograd|nov[io]m? sad|novog sada|nis[au]?\b|kragujev|vojvodin|baric|vucic|macut|cupic|dacic|rik\b|vjt\b|ojt\b|jtok|sns\b|studentsk[ae] list|vojvodin|skupstin[ae] grada|subotic|zrenjanin|kosov|krusev|valjev|kraljev|cack|cacak|novi pazar|uzic|sabac|sapk|kikind|smederev)/;
+
+function articleKey(value: string) {
+  const url = new URL(value);
+  const host = url.hostname.replace(/^www\./, "");
+  const id =
+    host === "021.rs"
+      ? url.pathname.match(/\/(\d{5,})\//)?.[1]
+      : host === "rts.rs"
+        ? url.pathname.match(/\/(\d{6,})\//)?.[1]
+        : host === "srbija.gov.rs" || host === "rik.parlament.gov.rs"
+          ? url.pathname.match(/\/vest\/(?:sr\/)?(\d+)/)?.[1]
+          : undefined;
+  return id
+    ? host + "/" + id
+    : host + url.pathname.replace(/\/$/, "") + url.search;
+}
+
+export function addNews(original: Timeline, entries: Candidate[]) {
+  const data = structuredClone(original);
+  const urls = new Set(
+    Object.values(data)
+      .flat()
+      .flatMap((x) => x.sources.map((s) => articleKey(s.url))),
+  );
+  const titles = new Set(
+    Object.values(data)
+      .flat()
+      .map((s) => normalizePersonName(s.headline)),
+  );
+  const added: Candidate[] = [];
+  for (const entry of entries) {
+    const { url, date, time, name } = entry;
+    const headline = cyrillic(entry.title);
+    const normalized = normalizePersonName(headline);
+    const official = ["РИК", "ОДИХР"].includes(name);
+    const local =
+      official ||
+      ["Влада Србије", "Народна скупштина"].includes(name) ||
+      (name === "РТС" && url.includes("/vesti/politika/"));
+    if (name === "Студентска листа" && !entry.social) continue;
+    if (
+      urls.has(articleKey(url)) ||
+      titles.has(normalized) ||
+      headline.length < 18 ||
+      headline.length > 210 ||
+      /[a-z<>\u202a-\u202e\u2066-\u2069]|\.\.\.|…/i.test(headline) ||
+      (!official && !relevant.test(normalized)) ||
+      (!local && !domestic.test(normalized)) ||
+      exclude.test(normalized)
+    )
+      continue;
+    if (
+      /\b(pritvor|tuzilas|sud\b|vjt|ojt|presud|optuz)/.test(normalized) &&
+      !/\b(javn|korup|mito|vlast|glas|minist|poslan|izbor|funkcion|predsed|student|protest|budzet|opstin|politi|stranac|vucic|odborn|gradonac|prve iskre|baric|zloupotreb|pritis|novinar)/.test(
+        normalized,
+      )
+    )
+      continue;
+    const tokens = words(headline);
+    if (
+      data[date]?.some(
+        (x) =>
+          similar(tokens, words(x.headline)) ||
+          (x.summary && similar(tokens, words(x.headline + " " + x.summary))),
+      )
+    )
+      continue;
+    (data[date] ??= []).push({
+      headline,
+      automatic: true,
+      ...(time ? { reportedAt: time } : {}),
+      sources: [
+        { label: name + " — " + headline, url },
+        ...(entry.social ?? []),
+      ],
+    });
+    urls.add(articleKey(url));
+    titles.add(normalized);
+    added.push(entry);
+  }
+  timelineSchema.parse(data);
+  return { data, added };
+}
