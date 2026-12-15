@@ -17,7 +17,46 @@ Set excerpt true only for a neutral factual complete sentence adding useful deta
 In historical, list only nonnegative IDs of lasting national or local milestones: official election results, changes of government or resignations, major protests or student movement milestones, landmark arrests or court outcomes, enacted legislation or constitutional changes. Exclude routine reports, speculation, announcements of meetings and commentary. Use [] if none.
 Return only JSON {"rows":[[id, target, excerpt, confidence]],"historical":[]}. target is "keep", "drop", or integer ID for a merge. excerpt is true or false. confidence is an integer, use 0 for keep or drop. No prose.`;
 
+const clock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Belgrade",
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+
+export async function dispatchNews(scheduledTime, token, send = fetch) {
+  const hour = Number(clock.format(new Date(scheduledTime)));
+  // Cron uses UTC. Only one of the two boundary hours is active each season.
+  if (hour < 8 || hour > 23) return;
+  if (!token) throw Error("Missing Vesti dispatch credential");
+  const response = await send(
+    "https://api.github.com/repos/stefanradovanovic/pravo-na-dlanu/actions/workflows/hourly-news.yml/dispatches",
+    {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+      headers: {
+        Authorization: "Bearer " + token,
+        "User-Agent": "PravoNaDlanu-Vesti",
+        "Content-Type": "application/json",
+        Accept: "application/vnd.github+json",
+      },
+      body: JSON.stringify({
+        ref: "master",
+        inputs: { publish: true, reconcile: hour === 8, timer: true },
+      }),
+    },
+  );
+  if (!response.ok)
+    throw Error("Vesti dispatch failed with HTTP " + response.status);
+  console.log(
+    JSON.stringify({ event: "vesti-dispatch", hour, status: response.status }),
+  );
+}
+
 const worker = {
+  async scheduled(controller, env) {
+    await dispatchNews(controller.scheduledTime, env.VESTI_DISPATCH_TOKEN);
+  },
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (request.method !== "POST" || !["/edit", "/reconcile"].includes(path))
