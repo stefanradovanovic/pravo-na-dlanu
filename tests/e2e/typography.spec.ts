@@ -80,7 +80,10 @@ test("public pages use the type scale and group headings with descriptions", asy
           if (style.visibility !== "visible" || style.clip !== "auto") continue;
           const label = el.tagName + "." + el.className;
           const size = parseFloat(style.fontSize);
-          if (!sizes.includes(size)) issues.add(label + " " + style.fontSize);
+          const validSize = el.matches(".timeline-hour > span")
+            ? size === 12
+            : sizes.includes(size);
+          if (!validSize) issues.add(label + " " + style.fontSize);
           if (!["400", "500", "600"].includes(style.fontWeight))
             issues.add(label + " weight " + style.fontWeight);
           if (

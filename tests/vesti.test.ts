@@ -87,7 +87,10 @@ test("hour headings group reports and estimates once per day in the feed and pri
   for (const selection of ["", "stampa"]) {
     const { html } = timelineView(reports, selection)!;
     assert.deepEqual(
-      Array.from(html.matchAll(/class="timeline-hour">([^<]+)/g), (m) => m[1]),
+      Array.from(
+        html.matchAll(/class="timeline-hour">(?:<span>)?([^<]+)/g),
+        (m) => m[1],
+      ),
       ["20ч", "00ч", "Без наведеног времена", "00ч"],
     );
     assert.match(html, /Уторак, 15. децембар 2026\./);

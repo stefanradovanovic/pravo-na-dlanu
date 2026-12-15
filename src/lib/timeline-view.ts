@@ -98,9 +98,10 @@ export function timelineView(data: Timeline, selection: string) {
                     reports,
                   ) => {
                     const hour = hourHeading(reports, i);
+                    const label = hour && escape(hour);
                     return (
                       (hour
-                        ? `<h3 class="timeline-hour">${escape(hour)}</h3>`
+                        ? `<h3 class="timeline-hour">${reportedAt || estimatedEventTime ? `<span>${label}</span>` : label}</h3>`
                         : "") +
                       `<article class="timeline-event">${reportTime(reportedAt, estimatedEventTime)}<div><h4>${escape(headline)}</h4><ul aria-label="Извори">` +
                       sourceLinks(sources, print) +
