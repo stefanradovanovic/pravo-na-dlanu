@@ -1159,6 +1159,22 @@
           "url": "https://insajder.net/prenosimo/opstina-obrenovac-i-dalje-na-snazi-preporuka-da-se-ne-pije-voda-iz-vodovodne-mreze",
           "reportedAt": "22:01",
           "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Нова — Општина Обреновац: Квалитет ваздуха се поправио, али вода из водовода и даље није за пиће",
+          "url": "https://nova.rs/vesti/drustvo/opstina-obrenovac-kvalitet-vazduha-se-popravio-ali-voda-iz-vodovoda-i-dalje-nije-za-pice/",
+          "reportedDate": "2026-12-15",
+          "reportedAt": "23:29"
+        },
+        {
+          "label": "Н1 — Општина Обреновац: Квалитет ваздуха се поправио, остаје препорука да се не пије вода из водовода",
+          "url": "https://n1info.rs/vesti/opstina-obrenovac-kvalitet-vazduha-se-popravio-ostaje-preporuka-da-se-ne-pije-voda-iz-vodovoda/",
+          "reportedDate": "2026-12-15",
+          "reportedAt": "23:28"
+        },
+        {
+          "label": "Бета — Општина Обреновац: Квалитет ваздуха се поправио, остаје препорука да се не пије вода из водовода",
+          "url": "https://beta.rs/content/257775-opstina-obrenovac-kvalitet-vazduha-se-popravio-ostaje-preporuka-da-se-ne-pije-voda-iz-vodovoda"
         }
       ]
     },
@@ -1278,6 +1294,39 @@
         {
           "label": "Нова — Бојана Селаковић: Будући министар за Косово и Метохију не би могао да издаје налоге министрима здравља, просвете, финансија или социјалне политике",
           "url": "https://nova.rs/vesti/politika/bojana-selakovic-buduci-ministar-za-kosovo-i-metohiju-ne-bi-mogao-da-izdaje-naloge-ministrima-zdravlja-prosvete-finansija-ili-socijalne-politike/"
+        }
+      ]
+    },
+    {
+      "headline": "Андреј Пленковић најавио смену министра због изјаве о спомен-парку посвећеном убијеној породици српске националности",
+      "automatic": true,
+      "reportedAt": "22:49",
+      "sources": [
+        {
+          "label": "Инсајдер — Андреј Пленковић најавио смену министра због изјаве о спомен-парку посвећеном убијеној породици српске националности",
+          "url": "https://insajder.net/prenosimo/andrej-plenkovic-najavio-smenu-ministra-zbog-izjave-o-spomen-parku-posvecenom-ubijenoj-porodici-srpske-nacionalnosti"
+        }
+      ]
+    },
+    {
+      "headline": "Опозиција критиковала власт Бачке Тополе: Због новца у Алта банци многи пројекти ће бити одложени до средине идуће године",
+      "automatic": true,
+      "reportedAt": "23:23",
+      "sources": [
+        {
+          "label": "Нова — Опозиција критиковала власт Бачке Тополе: Због новца у Алта банци многи пројекти ће бити одложени до средине идуће године",
+          "url": "https://nova.rs/vesti/politika/opozicija-kritikovala-vlast-backe-topole-zbog-novca-u-alta-banci-mnogi-projekti-ce-biti-odlozeni-do-sredine-sledece-godine/"
+        }
+      ]
+    },
+    {
+      "headline": "Бојана Селаковић: Оснивање Министарства за КиМ само по себи неће значити одговорнији однос према косовским Србима",
+      "automatic": true,
+      "reportedAt": "23:24",
+      "sources": [
+        {
+          "label": "Данас — Бојана Селаковић: Оснивање Министарства за КиМ само по себи неће значити одговорнији однос према косовским Србима",
+          "url": "https://www.danas.rs/vesti/politika/bojana-selakovic-osnivanje-ministarstva-za-kim-samo-po-sebi-nece-znaciti-odgovorniji-odnos-prema-kosovskim-srbima/"
         }
       ]
     }
