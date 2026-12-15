@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useEffect,
   useMemo,
   useState,
@@ -16,10 +17,14 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   archiveMonths,
-  weekdayFormat,
+  timelineDate,
   type Timeline,
 } from "@/lib/timeline-model";
-import { reportCount, type TimelineView } from "@/lib/timeline-view";
+import {
+  hourHeading,
+  reportCount,
+  type TimelineView,
+} from "@/lib/timeline-view";
 import { age, ago, localClock, stories, type Story } from "@/lib/news";
 import { normalizePersonName } from "@/lib/search";
 import { LegacyDateLink } from "./legacy-date-link";
@@ -217,7 +222,7 @@ function Feed({
     (group) => group.id === "mesec-" + edition.month,
   );
   const checked = completed ? localClock(new Date(completed)) : undefined;
-  const updated = current.find((s) => s.reportedAt);
+  const updated = visible.find((s) => s.reportedAt);
   const elapsed = updated && age(updated, now);
   const live =
     edition.latest && !failed && elapsed !== undefined && elapsed < 60;
@@ -255,34 +260,36 @@ function Feed({
     history.replaceState(history.state, "", location.pathname);
     window.scrollTo({ top: 0 });
   }
+  const status = (
+    <div className="news-head">
+      {live && <strong className="news-live">Уживо</strong>}
+      {updated && (
+        <span>
+          Последња објава ·{" "}
+          {elapsed === undefined
+            ? updated.date.split("-").reverse().join(".") +
+              ". у " +
+              updated.reportedAt
+            : ago(elapsed)}
+        </span>
+      )}
+      {edition.latest && checked && completed && (
+        <time
+          dateTime={new Date(completed).toISOString()}
+          title="Последња успешна провера извора · српско време"
+        >
+          Последња провера ·{" "}
+          {checked.date !== now.date &&
+            checked.date.split("-").reverse().join(".") + ". у "}
+          {checked.time}
+        </time>
+      )}
+      {failed && <span>Провера нових вести тренутно није доступна.</span>}
+    </div>
+  );
   return (
     <>
       {edition.latest && <LegacyDateLink />}
-      <div className="news-head">
-        {live && <strong className="news-live">Уживо</strong>}
-        {updated && (
-          <span>
-            Последња објава ·{" "}
-            {elapsed === undefined
-              ? updated.date.split("-").reverse().join(".") +
-                ". у " +
-                updated.reportedAt
-              : ago(elapsed)}
-          </span>
-        )}
-        {edition.latest && checked && completed && (
-          <time
-            dateTime={new Date(completed).toISOString()}
-            title="Последња успешна провера извора · српско време"
-          >
-            Последња провера ·{" "}
-            {checked.date !== now.date &&
-              checked.date.split("-").reverse().join(".") + ". у "}
-            {checked.time}
-          </time>
-        )}
-        {failed && <span>Провера нових вести тренутно није доступна.</span>}
-      </div>
       <NewsControls
         {...{ query, search, filter, select }}
         following={following.values}
@@ -332,9 +339,9 @@ function Feed({
             id={m.id}
             key={m.id}
             className="timeline-month"
-            aria-labelledby={m.id + "-naslov"}
+            aria-label={m.label}
           >
-            <h2 id={m.id + "-naslov"}>{m.label}</h2>
+            {m === months[0] && status}
             {m.days.map((day) => (
               <section
                 key={day.id}
@@ -344,34 +351,34 @@ function Feed({
                 id={day.id}
                 aria-labelledby={day.id + "-naslov"}
               >
-                <h3 id={day.id + "-naslov"}>
-                  <time dateTime={day.date}>{day.label}</time>{" "}
-                  <span>
-                    · {weekdayFormat.format(new Date(day.date))} ·{" "}
-                    {reportCount(byDate[day.date].length)}
-                  </span>
-                </h3>
-                {byDate[day.date].map((s) => (
-                  <div key={s.id}>
-                    {!filtering && s.id === firstNew?.id && (
-                      <div className="news-divider">
-                        Ново од последње посете
-                      </div>
-                    )}
-                    <NewsStory
-                      story={s}
-                      all={all}
-                      minutes={age(s, now)}
-                      read={read.values.includes(s.id)}
-                      saved={bookmarks.values.includes(s.id)}
-                      fresh={isNew(s)}
-                      save={() => bookmarks.toggle(s.id)}
-                      opened={() => {
-                        if (!read.values.includes(s.id)) read.toggle(s.id);
-                      }}
-                    />
-                  </div>
-                ))}
+                <h2 id={day.id + "-naslov"}>
+                  <time dateTime={day.date}>{timelineDate(day.date)}</time>
+                </h2>
+                {byDate[day.date].map((s, i, reports) => {
+                  const hour = hourHeading(reports, i);
+                  return (
+                    <Fragment key={s.id}>
+                      {hour && <h3 className="timeline-hour">{hour}</h3>}
+                      {!filtering && s.id === firstNew?.id && (
+                        <div className="news-divider">
+                          Ново од последње посете
+                        </div>
+                      )}
+                      <NewsStory
+                        story={s}
+                        all={all}
+                        minutes={age(s, now)}
+                        read={read.values.includes(s.id)}
+                        saved={bookmarks.values.includes(s.id)}
+                        fresh={isNew(s)}
+                        save={() => bookmarks.toggle(s.id)}
+                        opened={() => {
+                          if (!read.values.includes(s.id)) read.toggle(s.id);
+                        }}
+                      />
+                    </Fragment>
+                  );
+                })}
               </section>
             ))}
           </section>
