@@ -23,3 +23,74 @@ export class NewsBudget extends DurableObject {
     kv.put("budget", state);
   }
 }
+
+// One read-only broadcast room. The scheduler supplies heartbeats, so the room
+// can hibernate without timers or an application-level ping from every tab.
+export class NewsRoom extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    if (!ctx.storage.kv.get("status")) {
+      ctx.blockConcurrencyWhile(async () => {
+        const [last, changed] = await Promise.all([
+          env.VESTI.get("vesti-last-success-v1", "json"),
+          env.VESTI.get("vesti-changed-v1", "json"),
+        ]);
+        ctx.storage.kv.put("status", {
+          completed: last?.completed ?? 0,
+          changed: changed ?? 0,
+        });
+      });
+    }
+  }
+  fetch() {
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server);
+    const kv = this.ctx.storage.kv;
+    const now = Date.now();
+    if (now - (kv.get("arrival") ?? 0) > 60000) kv.put("arrival", now);
+    server.send(JSON.stringify({ type: "status", ...kv.get("status") }));
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  pulse(completed, changed, patch) {
+    const kv = this.ctx.storage.kv;
+    const prior = kv.get("status") ?? {};
+    const status = {
+      completed: Math.max(prior.completed ?? 0, completed ?? 0),
+      changed: Math.max(prior.changed ?? 0, changed ?? 0),
+    };
+    if (
+      status.completed !== prior.completed ||
+      status.changed !== prior.changed
+    )
+      kv.put("status", status);
+    const sockets = this.ctx.getWebSockets();
+    const packet = JSON.stringify({
+      type: "status",
+      ...status,
+      ...(patch && changed > (prior.changed ?? 0)
+        ? { patch, base: prior.changed ?? 0 }
+        : {}),
+    });
+    for (const socket of sockets) {
+      try {
+        socket.send(packet);
+      } catch {
+        try {
+          socket.close(1011, "Delivery failed");
+        } catch {
+          /* Already disconnected. */
+        }
+      }
+    }
+    return sockets.length > 0 || Date.now() - (kv.get("arrival") ?? 0) < 360000;
+  }
+  webSocketMessage(socket) {
+    socket.close(1008, "Read only");
+  }
+  webSocketClose(socket, code) {
+    socket.close(code === 1000 ? 1000 : 1001);
+  }
+  webSocketError(socket) {
+    socket.close(1011, "Connection error");
+  }
+}

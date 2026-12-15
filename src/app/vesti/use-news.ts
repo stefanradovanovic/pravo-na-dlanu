@@ -1,5 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { timelineSchema, type Timeline } from "@/lib/timeline-model";
+import { newsConnection } from "./news-connection";
+import { z } from "zod";
 import { localClock } from "@/lib/news";
 
 export function loadList(key: string) {
@@ -33,20 +35,38 @@ export function useList(key: string) {
   return { values, toggle, temporary };
 }
 
-export function useArchive(requested: boolean, latest: boolean) {
+const patchSchema = z.object({
+  days: timelineSchema.or(z.strictObject({})),
+  removed: z.array(z.iso.date()),
+});
+const packetSchema = z.object({
+  completed: z.number().int().nonnegative().nullish(),
+  changed: z.number().int().nonnegative().optional(),
+  patch: patchSchema.optional(),
+  base: z.number().int().nonnegative().optional(),
+});
+
+export function useArchive(
+  requested: boolean,
+  latest: boolean,
+  initial: Timeline,
+  initialVersion?: number,
+) {
+  const [full, setFull] = useState(false);
   const [archive, setArchive] = useState<Timeline>();
   const [now, setNow] = useState(() => localClock(new Date()));
   const [failed, setFailed] = useState(false);
   const [completed, setCompleted] = useState<number>();
-  const edition = useRef(0);
-  const loadNow = requested && !archive && !failed;
+  const edition = useRef(initialVersion ?? 0);
+  const loadNow = requested && !full && !failed;
   useEffect(() => {
-    if (!edition.current) edition.current = Date.now() - 300000;
     const controller = new AbortController();
     let busy = false;
+    let missing = 0;
     async function refresh() {
       if (document.hidden || busy) return false;
       busy = true;
+      const version = edition.current;
       try {
         const response = await fetch("/vesti/feed.json", {
           cache: "no-store",
@@ -56,12 +76,27 @@ export function useArchive(requested: boolean, latest: boolean) {
           ]),
         });
         if (!response.ok) throw new Error();
+        const stamp = response.headers.get("X-Vesti-Edition");
+        // A nearby KV replica can still hold the prior edition after a live update.
+        if (
+          stamp !== null &&
+          Number(stamp) < Math.max(missing, edition.current)
+        ) {
+          next = Date.now() + 55000;
+          return false;
+        }
         const data = timelineSchema.parse(await response.json());
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && version === edition.current) {
+          edition.current =
+            stamp === null ? Math.max(edition.current, missing) : Number(stamp);
+          missing = 0;
           setArchive(data);
+          next = Date.now() + 3600000;
+          setFull(true);
           setFailed(false);
           return true;
         }
+        if (loadNow) next = Date.now() + 55000;
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       } finally {
@@ -70,7 +105,44 @@ export function useArchive(requested: boolean, latest: boolean) {
     }
     let nextStatus = 0;
 
+    function receive(packet: unknown) {
+      if (controller.signal.aborted) return;
+      const {
+        completed: stamp,
+        changed,
+        patch,
+        base,
+      } = packetSchema.parse(packet);
+      if (stamp && stamp <= Date.now())
+        setCompleted((old) => Math.max(old ?? 0, stamp));
+      if (!changed || changed <= edition.current) return;
+      if (
+        patch &&
+        !missing &&
+        (base === undefined || base === edition.current)
+      ) {
+        edition.current = changed;
+        setArchive((old) => {
+          const updated = { ...(old ?? initial), ...patch.days };
+          for (const date of patch.removed) delete updated[date];
+          return updated;
+        });
+        setFailed(false);
+        next = Date.now() + 3600000;
+      } else {
+        missing = changed;
+        next = Date.now() + 55000;
+        void refresh();
+      }
+    }
     async function checkStatus() {
+      if (
+        document.hidden ||
+        controller.signal.aborted ||
+        Date.now() < nextStatus
+      )
+        return;
+      nextStatus = Date.now() + 295000;
       try {
         const response = await fetch("/vesti/status.json", {
           headers: { "X-Vesti-Reader": "visible" },
@@ -79,35 +151,28 @@ export function useArchive(requested: boolean, latest: boolean) {
             AbortSignal.timeout(10000),
           ]),
         });
-        if (!response.ok) return;
-        const { completed: stamp, changed } = await response.json();
-        if (controller.signal.aborted) return;
-        if (Number.isSafeInteger(stamp) && stamp > 0 && stamp <= Date.now())
-          setCompleted((old) => Math.max(old ?? 0, stamp));
-        if (Number.isSafeInteger(changed) && changed > edition.current) {
-          if (await refresh()) {
-            edition.current = changed;
-            next = Date.now() + 3600000;
-          }
-        }
+        if (response.ok) receive(await response.json());
       } catch {
-        // Preserve the last confirmed time when the status endpoint is unavailable.
+        // Keep the last confirmed time until the next successful check.
       }
     }
+    const connection = newsConnection(receive, () => void checkStatus());
     let next = Date.now() + (loadNow ? 0 : 3600000);
     function tick() {
-      if (document.hidden) return;
+      if (document.hidden) {
+        connection.setActive(false);
+        return;
+      }
       const local = localClock(new Date());
       setNow(local);
-      if (
-        latest &&
-        Date.now() >= nextStatus &&
-        (!nextStatus || local.time >= "08:00")
-      ) {
-        nextStatus = Date.now() + 295000;
+      const open = local.time >= "08:00";
+      connection.setActive(latest && open);
+      if (latest && connection.polling && (!nextStatus || open))
         void checkStatus();
-      }
-      if ((loadNow || latest) && Date.now() >= next) {
+      if (
+        (loadNow || missing || (latest && connection.polling)) &&
+        Date.now() >= next
+      ) {
         next = Date.now() + 3600000;
         void refresh();
       }
@@ -117,11 +182,12 @@ export function useArchive(requested: boolean, latest: boolean) {
     document.addEventListener("visibilitychange", tick);
     return () => {
       controller.abort();
+      connection.setActive(false);
       clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [loadNow, latest]);
-  return { archive, now, failed, completed };
+  }, [loadNow, latest, initial]);
+  return { archive, full, now, failed, completed };
 }
 
 export function useReadingMarker() {

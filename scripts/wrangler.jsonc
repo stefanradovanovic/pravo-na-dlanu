@@ -2,10 +2,14 @@
   "name": "pnd-vesti-editor",
   "main": "news-service.mjs",
   "durable_objects": {
-    "bindings": [{ "name": "NEWS_BUDGET", "class_name": "NewsBudget" }]
+    "bindings": [
+      { "name": "NEWS_BUDGET", "class_name": "NewsBudget" },
+      { "name": "NEWS_LIVE", "class_name": "NewsRoom" }
+    ]
   },
   "migrations": [
-    { "tag": "news-budget-v1", "new_sqlite_classes": ["NewsBudget"] }
+    { "tag": "news-budget-v1", "new_sqlite_classes": ["NewsBudget"] },
+    { "tag": "news-live-v1", "new_sqlite_classes": ["NewsRoom"] }
   ],
   "compatibility_date": "2026-12-15",
   "workers_dev": true,

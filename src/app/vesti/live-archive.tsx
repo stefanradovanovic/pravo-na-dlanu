@@ -34,7 +34,7 @@ import {
 } from "./use-news";
 
 type Edition = NonNullable<TimelineView["edition"]>;
-type Snapshot = Pick<TimelineView, "items" | "edition">;
+type Snapshot = Pick<TimelineView, "items" | "edition"> & { version?: number };
 const subscribe = () => () => {};
 
 function ArchiveLayout({
@@ -102,6 +102,7 @@ export function LiveArchive(props: Snapshot & { html: string }) {
     <Feed
       key={snapshot.edition.month}
       initial={snapshot.edition}
+      version={snapshot.version}
       items={snapshot.items}
     />
   );
@@ -113,15 +114,25 @@ function monthData(archive: Timeline, month: string) {
   );
 }
 
-function Feed({ initial, items }: { initial: Edition; items: IndexGroup[] }) {
+function Feed({
+  initial,
+  items,
+  version,
+}: {
+  initial: Edition;
+  items: IndexGroup[];
+  version?: number;
+}) {
   const [edition, setEdition] = useState(initial);
   const [query, search] = useState("");
   const [filter, select] = useState<Filter>("Све");
   const terms = normalizePersonName(query);
   const filtering = !!terms || filter !== "Све";
-  const { archive, now, failed, completed } = useArchive(
+  const { archive, full, now, failed, completed } = useArchive(
     filtering,
     initial.latest,
+    initial.data,
+    version,
   );
   const bookmarks = useList("saved"),
     following = useList("topics"),
@@ -196,8 +207,12 @@ function Feed({ initial, items }: { initial: Edition; items: IndexGroup[] }) {
     if (!filtering && archive)
       for (const m of archiveMonths(archive).slice(1))
         list.push({ id: m.id, label: m.label, href: "/vesti/" + m.month });
+    if (!filtering && !full) {
+      for (const item of items)
+        if (item.href && !list.some((m) => m.id === item.id)) list.push(item);
+    }
     return list;
-  }, [filtering, months, byDate, items, archive, edition, initial]);
+  }, [filtering, months, byDate, items, archive, edition, initial, full]);
   const currentIndex = index.findIndex(
     (group) => group.id === "mesec-" + edition.month,
   );
@@ -283,7 +298,7 @@ function Feed({ initial, items }: { initial: Edition; items: IndexGroup[] }) {
         <div className="news-results">
           <span aria-live="polite">
             {reportCount(visible.length)}
-            {archive ? " у архиви" : " у овом месецу"}
+            {full ? " у архиви" : " у овом месецу"}
           </span>
           <Button variant="link" size="sm" onClick={reset}>
             Прикажи све
