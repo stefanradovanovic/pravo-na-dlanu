@@ -4,6 +4,22 @@ export { default } from "./news-worker.mjs";
 // One SQLite-backed object per UTC day. Only authenticated AI requests reach this binding.
 // Synchronous storage operations keep concurrent reservations atomic across isolates.
 export class NewsBudget extends DurableObject {
+  // Separate named object, shared across the overnight catch-up.
+  rejections(hashes) {
+    const kv = this.ctx.storage.kv;
+    const now = Date.now();
+    const saved = kv.get("rejections") ?? {};
+    const recent = Object.entries(saved).filter(
+      ([, time]) => time > now - 36 * 3600000,
+    );
+    const next = Object.fromEntries(
+      [...recent, ...hashes.map((hash) => [hash, now])].slice(-1000),
+    );
+    if (hashes.length || recent.length !== Object.keys(saved).length)
+      kv.put("rejections", next);
+    return Object.keys(next);
+  }
+
   reserve(id, ceiling) {
     const kv = this.ctx.storage.kv;
     const state = kv.get("budget") ?? { spent: 0, open: {} };

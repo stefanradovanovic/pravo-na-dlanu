@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reconcileNews, recentEvents } from "../scripts/news-events";
-import { editNews } from "../scripts/news-editor";
+import { editNews, fingerprint, rejectionCache } from "../scripts/news-editor";
 import {
+  addNews,
   newsWindow,
   parseNews,
   type Candidate,
@@ -291,5 +292,93 @@ test("morning rejects low confidence, unknown IDs, incompatible actions, and pro
       async () => new Response(null, { status: 503 }),
     ),
     reports,
+  );
+});
+
+test("broader Serbian coverage needs explicit approval, even with multiple links", async () => {
+  const titles = [
+    "Glavni urbanista Novog Pazara podneo ostavku",
+    "Studenti iz Niša uskratili podršku lekaru VIDEO",
+    "Još uvek traje vanredna provera",
+    "Fudbal i studenti Novog Pazara na stadionu",
+    "Parlament Finske odobrio promenu ustava",
+    "Glavni urbanista Novog Pazara podneo ostavku",
+  ];
+  const batch = titles.map((title, i) => ({
+    date,
+    title,
+    name: "НИН",
+    url: "https://nin.rs/politika/test" + i,
+    ...(i === 2
+      ? { description: "НУНС захтева одговорност јавних функционера." }
+      : {}),
+  }));
+  const baseline = { ["2026-12-13"]: data[date] };
+  assert.equal(addNews(baseline, batch).added.length, 0);
+  const abroad = {
+    ...batch[0],
+    title: "Smena ministra zbog političkog sukoba",
+    description: "Премијер Хрватске изјавио је да ће сменити министра.",
+  };
+  assert.equal(addNews(baseline, [abroad], 3).added.length, 0);
+  const review = addNews(baseline, batch, 3);
+  assert.equal(review.added.length, 3);
+  assert.equal(review.attached.length, 1);
+  assert.ok(review.added.every((x) => x.reviewOnly));
+  assert.ok(!review.data[date][1].headline.includes("ВИДЕО"));
+  for (const send of [
+    reply([]),
+    reply([[0, 999, false]]),
+    async () => new Response(null, { status: 503 }),
+  ]) {
+    assert.deepEqual(
+      await editNews(review.data, review.added, "test", send),
+      baseline,
+    );
+  }
+  assert.deepEqual(await editNews(review.data, review.added), baseline);
+  const drops: Candidate[] = [];
+  const result = await editNews(
+    review.data,
+    review.added,
+    "test",
+    async (_, init) => {
+      assert.ok(String(init?.body).includes("НУНС захтева"));
+      return Response.json({
+        decision: {
+          rows: [
+            [0, "drop", false],
+            [2, "keep", true],
+          ],
+        },
+      });
+    },
+    new Date(),
+    drops,
+  );
+  assert.deepEqual(drops, [review.added[0]]);
+  assert.deepEqual(result[date], [review.data[date][2]]);
+  assert.equal(result[date][0].summary, undefined);
+});
+test("cache stores only digests and revised reports can be reviewed", async () => {
+  const hash = fingerprint(entries[0]);
+  const memo = await rejectionCache("key", [entries[0]], async (url, init) => {
+    assert.ok(String(url).endsWith("/rejections"));
+    assert.equal(init?.body, JSON.stringify([[hash]]));
+    return Response.json({ decision: [hash] });
+  });
+  assert.ok(memo.has(hash));
+  assert.ok(
+    !memo.has(fingerprint({ ...entries[0], description: "Нови подаци" })),
+  );
+  assert.equal(
+    (
+      await rejectionCache(
+        "key",
+        [],
+        async () => new Response(null, { status: 503 }),
+      )
+    ).size,
+    0,
   );
 });

@@ -83,7 +83,7 @@ export function combine(from: EventRow, to: EventRow, score: number) {
 }
 
 export async function askEditor(
-  path: "edit" | "reconcile",
+  path: "edit" | "reconcile" | "rejections",
   input: unknown[][],
   key: string,
   send: typeof fetch,
@@ -98,7 +98,7 @@ export async function askEditor(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(input),
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(path === "rejections" ? 5000 : 45000),
     },
   );
   if (!response.ok) throw Error("Editor unavailable");
