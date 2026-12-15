@@ -10,7 +10,14 @@ const event = z
     reportedAt: clockTime.optional(),
     estimatedEventTime: clockTime.optional(),
     sources: z
-      .array(z.object({ label: z.string().trim().min(1), url: z.httpUrl() }))
+      .array(
+        z.object({
+          label: z.string().trim().min(1),
+          url: z.httpUrl(),
+          reportedDate: z.iso.date().optional(),
+          reportedAt: clockTime.optional(),
+        }),
+      )
       .min(1),
   })
   .refine(

@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Bookmark, Check, ChevronDown, Link2, Share2 } from "lucide-react";
+import {
+  ArrowRight,
+  Bookmark,
+  Check,
+  ChevronDown,
+  Link2,
+  Share2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { related, ago, type Story } from "@/lib/news";
 import { reportTime, sourceLinks } from "@/lib/timeline-view";
@@ -37,36 +44,50 @@ function Actions({ story, all }: { story: Story; all: Story[] }) {
   }
   return (
     <div className="news-details">
-      {story.automatic && (
-        <small>
-          Аутоматски пренет наслов извора. Датум се односи на објаву.
-        </small>
-      )}
       {story.summary && <p>{story.summary}</p>}
-      <ul
-        aria-label="Извори"
-        dangerouslySetInnerHTML={{ __html: sourceLinks(story.sources, true) }}
-      />
-      <div className="news-buttons">
-        <Button variant="outline" size="sm" onClick={copy}>
-          {notice === "Веза је копирана." ? <Check /> : <Link2 />}Копирај везу
-        </Button>
-        <Button variant="ghost" size="sm" onClick={share}>
-          <Share2 />
-          Подели
-        </Button>
+      <div className="news-detail-bar">
+        <div className="news-sources">
+          <span>{story.sources.length === 1 ? "Извор" : "Извори"}</span>
+          <ul
+            aria-label="Извори"
+            dangerouslySetInnerHTML={{
+              __html: sourceLinks(story.sources, false),
+            }}
+          />
+        </div>
+        <div className="news-buttons">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Копирај везу"
+            title="Копирај везу"
+            onClick={copy}
+          >
+            {notice === "Веза је копирана." ? <Check /> : <Link2 />}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Подели"
+            title="Подели"
+            onClick={share}
+          >
+            <Share2 />
+          </Button>
+        </div>
       </div>
       <small aria-live="polite">{notice}</small>
       {fallback && <a href={fallback}>{fallback}</a>}
       {others.length > 0 && (
-        <>
+        <div className="news-related">
           <strong>Повезане вести</strong>
           {others.map((s) => (
             <a key={s.id} href={"/vesti#" + s.id}>
-              {s.headline}
+              <ArrowRight size={14} aria-hidden="true" />
+              <span>{s.headline}</span>
             </a>
           ))}
-        </>
+        </div>
       )}
     </div>
   );
@@ -115,8 +136,11 @@ export function NewsStory({
         >
           <summary>
             <h4>
-              {story.headline}
-              <ChevronDown size={15} aria-hidden="true" />
+              {story.headline.slice(0, story.headline.lastIndexOf(" ") + 1)}
+              <span className="news-last-word">
+                {story.headline.slice(story.headline.lastIndexOf(" ") + 1)}
+                <ChevronDown size={15} aria-hidden="true" />
+              </span>
             </h4>
           </summary>
           {expanded && <Actions story={story} all={all} />}

@@ -1,5 +1,14 @@
 import { z } from "zod";
-import { type Candidate, words, compatibleActions } from "./news-publisher";
+import type { Candidate } from "./news-publisher";
+import {
+  askEditor,
+  affinity,
+  recentEvents,
+  combine,
+  contextRow,
+  confidence,
+  type EventRow,
+} from "./news-events";
 import {
   type Timeline,
   type Report,
@@ -14,24 +23,19 @@ const decisionSchema = z.strictObject({
         z.int().nonnegative(),
         z.union([z.literal("keep"), z.literal("drop"), z.int()]),
         z.boolean(),
+        confidence.optional(),
       ]),
     )
     .max(30),
 });
-const endpoint =
-  "https://pnd-vesti-editor.almostlogical-stefan.workers.dev/edit";
 const maxBytes = 9000;
-
-function overlap(a: string, b: string) {
-  const tokens = words(a);
-  return [...words(b)].filter((w) => tokens.has(w)).length;
-}
 
 export async function editNews(
   baseline: Timeline,
   added: Candidate[],
   key?: string,
   send = fetch,
+  now = new Date(),
 ) {
   if (!added.length || !key) return baseline;
   try {
@@ -39,7 +43,7 @@ export async function editNews(
     const fresh = added.map((item) =>
       data[item.date].find((x) => x.sources[0].url === item.url)!,
     );
-    const previous: { date: string; report: Report }[] = [];
+    const previous: EventRow[] = [];
     const input: unknown[][] = [];
     function append(row: unknown[]) {
       if (Buffer.byteLength(JSON.stringify([...input, row])) > maxBytes)
@@ -48,41 +52,30 @@ export async function editNews(
       return true;
     }
     for (const [i, x] of added.entries()) {
-      const row = [i, x.date, x.name, fresh[i].headline];
+      const row = [i, x.date + " " + (x.time ?? ""), x.name, fresh[i].headline];
       if (x.excerpt && append([...row, x.excerpt])) continue;
       if (!append(row)) break;
     }
     const count = input.length;
-    for (const date of new Set(added.map((x) => x.date))) {
-      for (const report of data[date].toReversed()) {
-        if (
-          previous.length >= 10 ||
-          !report.automatic ||
-          fresh.includes(report) ||
-          !fresh
+    const candidates = recentEvents(data, now)
+      .filter((e) => !fresh.includes(e.report))
+      .reverse();
+    const rankedContext = candidates
+      .map((e) => ({
+        e,
+        score: Math.max(
+          0,
+          ...fresh
             .slice(0, count)
-            .some((r) => overlap(r.headline, report.headline) > 0)
-        )
-          continue;
-        if (append([-1 - previous.length, date, "published", report.headline]))
-          previous.push({ date, report });
-      }
+            .map((r) => affinity(r.headline, e.report.headline)),
+        ),
+      }))
+      .sort((a, b) => b.score - a.score);
+    for (const { e } of rankedContext) {
+      if (append(contextRow(e, -1 - previous.length))) previous.push(e);
     }
-    const response = await send(endpoint, {
-      method: "POST",
-      redirect: "error",
-      headers: {
-        Authorization: "Bearer " + key,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(input),
-      signal: AbortSignal.timeout(45000),
-    });
-    if (!response.ok) throw Error("Editor unavailable");
-    const { decision, usage } = await response.json();
-    const { rows, historical } = decisionSchema.parse(
-      typeof decision === "string" ? JSON.parse(decision) : decision,
-    );
+    const { decision, neurons } = await askEditor("edit", input, key, send);
+    const { rows, historical } = decisionSchema.parse(decision);
     const actions = new Map(rows.map(([id, target]) => [id, target]));
     if (actions.size !== rows.length || rows.some(([id]) => id >= count))
       throw Error("Invalid decisions");
@@ -93,7 +86,7 @@ export async function editNews(
     const removed = new Set<Report>();
     let merged = 0,
       excerpts = 0;
-    for (const [id, target, excerpt] of rows) {
+    for (const [id, target, excerpt, score] of rows) {
       const entry = added[id],
         report = fresh[id];
       if (target === "drop") {
@@ -112,23 +105,16 @@ export async function editNews(
         )
           throw Error("Invalid merge");
         if (
-          dest.date !== entry.date ||
           entry.social ||
-          !compatibleActions(dest.report.headline, report.headline) ||
-          overlap(dest.report.headline, report.headline) < 2
+          !combine({ date: entry.date, report }, dest, score ?? 0)
         )
           continue;
-        if (report.historical) dest.report.historical = true;
-        for (const link of report.sources) {
-          if (!dest.report.sources.some((s) => s.url === link.url))
-            dest.report.sources.push(link);
-        }
         removed.add(report);
         merged++;
       } else if (
         excerpt &&
         entry.excerpt &&
-        overlap(report.headline, entry.excerpt) >= 2 &&
+        affinity(report.headline, entry.excerpt) >= 2 &&
         entry.excerpt !== report.headline
       ) {
         report.summary = entry.name + " — " + entry.excerpt;
@@ -155,7 +141,7 @@ export async function editNews(
         historical: historical.length,
         excluded: removed.size - merged,
         excerpts,
-        neurons: Number(usage?.neurons) || undefined,
+        neurons,
       }),
     );
     return data;

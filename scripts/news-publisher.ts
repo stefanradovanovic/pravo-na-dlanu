@@ -247,7 +247,11 @@ export function words(s: string) {
   );
 }
 // A shared topic alone does not establish that two stories cover the same action.
-export function compatibleActions(first: string, second: string) {
+export function compatibleActions(
+  first: string,
+  second: string,
+  semantic = false,
+) {
   const stages = [
     /\b(predloz|predlog|zatraz|trazi|zahtev)/,
     /\b(usvoji|usvojen|izglasa|odobri|odredi|odreden)/,
@@ -261,7 +265,9 @@ export function compatibleActions(first: string, second: string) {
   ];
   const a = normalizePersonName(first),
     b = normalizePersonName(second);
-  if (stages.some((pattern) => pattern.test(a) !== pattern.test(b)))
+  // A paraphrase may omit an announcement verb, never a conflicting legal stage.
+  const guards = semantic ? stages.slice(0, -1) : stages;
+  if (guards.some((pattern) => pattern.test(a) !== pattern.test(b)))
     return false;
   const numbers = (s: string) =>
     s
