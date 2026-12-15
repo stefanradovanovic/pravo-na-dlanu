@@ -1,7 +1,12 @@
 import { newsPatch } from "../scripts/news-patch.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import worker, { dispatchNews, checkHour } from "../scripts/news-worker.mjs";
+import worker, {
+  batchFormat,
+  batchDecision,
+  dispatchNews,
+  checkHour,
+} from "../scripts/news-worker.mjs";
 import { readFileSync } from "node:fs";
 
 test("the UTC timer dispatches 16 local slots and one morning review, even on DST changes", async () => {
@@ -409,4 +414,42 @@ test("rejection memory requires authentication and accepts only bounded hashes",
   assert.equal((await call([["raw news"]])).status, 400);
   assert.equal((await call(Array(31).fill([key]))).status, 400);
   assert.deepEqual(await (await call([[key]])).json(), { decision: [key] });
+});
+
+test("editor requests one field per fresh item and only returns explicit valid decisions", () => {
+  const format = batchFormat(JSON.stringify([[0], [1], [2], [3], [-1], [-2]]));
+  assert.deepEqual(format.json_schema.required, [
+    "r0",
+    "r1",
+    "r2",
+    "r3",
+    "excerpts",
+    "historical",
+    "order",
+  ]);
+  assert.deepEqual(
+    batchDecision(
+      {
+        r0: "keep",
+        r1: "merge:-1:98",
+        r2: "drop",
+        r3: "probably",
+        order: [1, 0],
+        historical: [0],
+        excerpts: [0],
+      },
+      format,
+    ),
+    {
+      rows: [
+        [1, -1, false, 98],
+        [0, "keep", true, 0],
+        [2, "drop", false, 0],
+      ],
+      historical: [0],
+    },
+  );
+  assert.deepEqual(batchDecision('{"r0":"keep"}', format).rows, [
+    [0, "keep", false, 0],
+  ]);
 });
