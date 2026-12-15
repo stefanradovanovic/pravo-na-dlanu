@@ -297,12 +297,12 @@ test("morning rejects low confidence, unknown IDs, incompatible actions, and pro
 
 test("broader Serbian coverage needs explicit approval, even with multiple links", async () => {
   const titles = [
-    "Glavni urbanista Novog Pazara podneo ostavku",
+    "Glavni urbanista Novog Pazara predložio izmene plana",
     "Studenti iz Niša uskratili podršku lekaru VIDEO",
     "Još uvek traje vanredna provera",
     "Fudbal i studenti Novog Pazara na stadionu",
     "Parlament Finske odobrio promenu ustava",
-    "Glavni urbanista Novog Pazara podneo ostavku",
+    "Glavni urbanista Novog Pazara predložio izmene plana",
   ];
   const batch = titles.map((title, i) => ({
     date,
@@ -388,4 +388,77 @@ test("the midnight run still considers yesterday's dated listings", () => {
   assert.ok(window.acceptsDate("2026-12-15"));
   assert.ok(window.accepts(new Date("2026-12-15T22:58:00Z")));
   assert.ok(!window.acceptsDate("2026-12-14"));
+});
+
+test("explicit domestic actions survive outages while uncertain reports stay pending", async () => {
+  const titles = [
+    "Studenti u blokadi: Mandati jesu lični, ali izborna pobeda nije ničiji lični kapital",
+    "Todorić: Istragu o uzrocima eksplozije u Prvoj Iskri trebalo bi poveriti instituciji iz inostranstva (VIDEO)",
+    "Glavni urbanista Novog Pazara podneo ostavku",
+    "Studenti na neformalnom okupljanju u Nišu",
+  ];
+  const items = titles.map((title, i) => ({
+    date,
+    title,
+    name: "НИН",
+    url: "https://nin.rs/politika/" + i,
+    description: i === 0 ? "Универзитет у Београду" : "Догађаји у Баричу",
+  }));
+  const all = addNews({}, items, 10);
+  assert.deepEqual(
+    all.added.map((x) => !!x.reviewOnly),
+    [false, false, false, true],
+  );
+  for (const status of [429, 503]) {
+    const health = { editor: "idle" as const };
+    let calls = 0;
+    const result = await editNews(
+      all.data,
+      all.added,
+      "test",
+      async () => {
+        calls++;
+        return new Response(null, { status });
+      },
+      new Date(),
+      [],
+      health,
+    );
+    assert.equal(calls, status === 429 ? 1 : 2);
+    assert.equal(health.editor, "fallback");
+    assert.equal(result[date].length, 3);
+  }
+});
+test("one invalid batch retries cleanly without caching the failed decisions", async () => {
+  let calls = 0;
+  const status = { editor: "idle" as const };
+  const rejected: Candidate[] = [];
+  const result = await editNews(
+    data,
+    entries,
+    "test",
+    async () =>
+      Response.json({
+        decision: {
+          rows:
+            ++calls === 1
+              ? [
+                  [0, "drop", false],
+                  [1, 999, false],
+                ]
+              : [
+                  [0, "keep", false],
+                  [1, "keep", false],
+                  [2, "drop", false],
+                ],
+        },
+      }),
+    new Date(),
+    rejected,
+    status,
+  );
+  assert.equal(calls, 2);
+  assert.deepEqual(rejected, [entries[2]]);
+  assert.equal(result[date].length, 2);
+  assert.equal(status.editor, "reviewed");
 });

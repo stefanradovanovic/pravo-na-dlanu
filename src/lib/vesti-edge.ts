@@ -3,6 +3,9 @@ import { timelineSchema, archiveMonths, type Timeline } from "./timeline-model";
 import { timelineView, type TimelineView } from "./timeline-view";
 
 interface Storage {
+  getWithMetadata?(
+    key: string,
+  ): Promise<{ value: string | null; metadata: { commit?: string } | null }>;
   get(key: string): Promise<string | null>;
   put(
     key: string,
@@ -30,8 +33,8 @@ async function markReader(store: Storage, now: number) {
   if (!previous || now - previous >= 480000)
     await store.put("vesti-reader-v1", String(now), { expirationTtl: 960 });
 }
-async function edition(store: Storage) {
-  const value = Number(await store.get("vesti-changed-v1"));
+function validEdition(raw: string | null) {
+  const value = Number(raw);
   return Number.isSafeInteger(value) && value > 0 && value <= Date.now()
     ? value
     : undefined;
@@ -50,12 +53,19 @@ async function snapshot(ctx: Context, read = fetch) {
   let previous:
     { data: Timeline; version: number; stale?: boolean } | undefined;
   let changed: number | undefined;
+  let commit: string | undefined;
   try {
     const [saved, stamp] = await Promise.all([
       store.get("timeline-v1"),
-      edition(store).catch(() => undefined),
+      (store.getWithMetadata
+        ? store.getWithMetadata("vesti-changed-v1")
+        : store
+            .get("vesti-changed-v1")
+            .then((value) => ({ value, metadata: null }))
+      ).catch(() => undefined),
     ]);
-    changed = stamp;
+    changed = validEdition(stamp?.value ?? null);
+    commit = stamp?.metadata?.commit;
     if (saved) {
       const { checked, data, version } = JSON.parse(saved);
       previous = { data: timelineSchema.parse(data), version: version ?? 0 };
@@ -67,8 +77,16 @@ async function snapshot(ctx: Context, read = fetch) {
   }
   try {
     const now = Date.now();
+    // A moving branch can still return the previous JSON after a successful push.
+    const revision =
+      changed &&
+      now - changed < interval &&
+      commit &&
+      /^[a-f0-9]{40}$/.test(commit)
+        ? source.replace("/master/", "/" + commit + "/")
+        : source;
     const result = await read(
-      source +
+      revision +
         "?window=" +
         Math.floor(now / interval) +
         (changed ? "&edition=" + changed : ""),
@@ -215,17 +233,34 @@ export async function serve(ctx: Context) {
             console.warn("Cannot record Vesti activity"),
           ),
         );
-      const [raw, changed] = await Promise.all([
+      const [raw, changed, scan] = await Promise.all([
         store?.get("vesti-last-success-v1"),
-        store && edition(store),
+        store && store.get("vesti-changed-v1").then(validEdition),
+        store?.get("vesti-health-v1"),
       ]);
+      const info = scan ? JSON.parse(scan) : null;
+      const health =
+        info &&
+        Number.isSafeInteger(info.checked) &&
+        info.checked > 0 &&
+        info.checked <= Date.now() &&
+        ["idle", "fallback", "reviewed", "partial"].includes(info.editor) &&
+        Number.isInteger(info.unavailable) &&
+        info.unavailable >= 0
+          ? {
+              checked: info.checked,
+              editor: info.editor,
+              unavailable: info.unavailable,
+            }
+          : undefined;
+
       const completed = raw && JSON.parse(raw).completed;
       const valid =
         Number.isSafeInteger(completed) &&
         completed > 0 &&
         completed <= Date.now();
       const status = Response.json(
-        { completed: valid ? completed : null, changed },
+        { completed: valid ? completed : null, changed, health },
         { headers: { "Cache-Control": "public, max-age=90" } },
       );
       if (cache)

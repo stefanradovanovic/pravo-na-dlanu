@@ -47,11 +47,13 @@ export class NewsRoom extends DurableObject {
     super(ctx, env);
     if (!ctx.storage.kv.get("status")) {
       ctx.blockConcurrencyWhile(async () => {
-        const [last, changed] = await Promise.all([
+        const [last, changed, health] = await Promise.all([
           env.VESTI.get("vesti-last-success-v1", "json"),
           env.VESTI.get("vesti-changed-v1", "json"),
+          env.VESTI.get("vesti-health-v1", "json"),
         ]);
         ctx.storage.kv.put("status", {
+          health: health ?? undefined,
           completed: last?.completed ?? 0,
           changed: changed ?? 0,
         });
@@ -67,14 +69,17 @@ export class NewsRoom extends DurableObject {
     server.send(JSON.stringify({ type: "status", ...kv.get("status") }));
     return new Response(null, { status: 101, webSocket: client });
   }
-  pulse(completed, changed, patch) {
+  pulse(completed, changed, patch, health) {
     const kv = this.ctx.storage.kv;
     const prior = kv.get("status") ?? {};
     const status = {
+      health:
+        health?.checked > (prior.health?.checked ?? 0) ? health : prior.health,
       completed: Math.max(prior.completed ?? 0, completed ?? 0),
       changed: Math.max(prior.changed ?? 0, changed ?? 0),
     };
     if (
+      status.health !== prior.health ||
       status.completed !== prior.completed ||
       status.changed !== prior.changed
     )

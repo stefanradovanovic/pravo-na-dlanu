@@ -460,3 +460,44 @@ test("the midnight scan runs without readers and has bounded retries", async () 
     assert.equal(await tick(192 + minute / 5), "dispatched");
   for (const n of [195, 196, 203, 204]) assert.equal(await tick(n), "closed");
 });
+
+test("only authenticated publishers can update editorial health and pin editions", async () => {
+  const key = "d".repeat(64),
+    commit = "a".repeat(40);
+  const values = new Map<string, string>();
+  let metadata, signal;
+  const env = {
+    KEY_HASH: Buffer.from(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)),
+    ).toString("hex"),
+    VESTI: {
+      put: async (k: string, v: string, opts?: { metadata: unknown }) => {
+        values.set(k, v);
+        metadata = opts?.metadata;
+      },
+    },
+    NEWS_LIVE: {
+      getByName: () => ({
+        pulse: (...args: unknown[]) => {
+          signal = args[3];
+        },
+      }),
+    },
+  };
+  const call = (path: string, body: unknown, token = key) =>
+    worker.fetch(
+      new Request("https://example.test/" + path, {
+        method: "POST",
+        body: JSON.stringify(body),
+        headers: { Authorization: "Bearer " + token, "X-Vesti-Commit": commit },
+      }),
+      env,
+    );
+  const status = { editor: "fallback", unavailable: 1 };
+  assert.equal((await call("health", status, "e".repeat(64))).status, 403);
+  assert.equal((await call("health", {})).status, 400);
+  assert.equal((await call("health", status)).status, 204);
+  assert.deepEqual(signal, JSON.parse(values.get("vesti-health-v1")!));
+  assert.equal((await call("published", {})).status, 204);
+  assert.deepEqual(metadata, { commit });
+});

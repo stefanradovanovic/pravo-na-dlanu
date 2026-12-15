@@ -227,7 +227,7 @@ test("edge cache shares status across queries without masking a visible reader",
     return null;
   };
   await serve(ctx);
-  assert.equal(reads, 2);
+  assert.equal(reads, 3);
   const headers = {
     "Sec-Fetch-Site": "same-origin",
     "X-Vesti-Reader": "visible",
@@ -297,4 +297,28 @@ test("the full feed shares one edge entry and bypasses old editions without cach
   assert.equal((await serve(ctx)).headers.get("X-Vesti-Cache"), "HIT");
   assert.equal(reads, 6);
   assert.equal(responses.size, 1);
+});
+
+test("fresh page loads use the exact published commit and expose editorial fallback separately", async () => {
+  const ctx: Context = context();
+  const changed = Date.now() - 1000;
+  const sha = "a".repeat(40);
+  const health = { checked: changed, editor: "fallback", unavailable: 1 };
+  const get = ctx.env.VESTI!.get;
+  ctx.env.VESTI!.getWithMetadata = async () => ({
+    value: String(changed),
+    metadata: { commit: sha },
+  });
+  ctx.env.VESTI!.get = async (key) =>
+    key === "vesti-health-v1"
+      ? JSON.stringify({ ...health, private: "omit" })
+      : get(key);
+  await latest(ctx, async (url) => {
+    assert.ok(
+      String(url).includes("/" + sha + "/content/political-timeline.json"),
+    );
+    return Response.json(data);
+  });
+  ctx.request = new Request("https://pravonadlanu.com/vesti/status.json");
+  assert.deepEqual((await (await serve(ctx)).json()).health, health);
 });
