@@ -109,7 +109,7 @@ function ButtonExamples() {
           variant="outline"
           onClick={() =>
             setMessage(
-              "Компактно дугме: 36 px; најмање 44 px на додирном екрану.",
+              "Компактно дугме има 28 px са мишем и најмање 44 px на додирном екрану.",
             )
           }
         >
@@ -119,14 +119,20 @@ function ButtonExamples() {
           size="sm"
           variant="outline"
           onClick={() =>
-            setMessage("Мало дугме: 36 px; најмање 44 px на додирном екрану.")
+            setMessage(
+              "Мало дугме има 32 px са мишем и најмање 44 px на додирном екрану.",
+            )
           }
         >
           Мало
         </Button>
         <Button
           variant="outline"
-          onClick={() => setMessage("Основно дугме: 44 пиксела висине.")}
+          onClick={() =>
+            setMessage(
+              "Основно дугме има 36 px са мишем и најмање 44 px на додирном екрану.",
+            )
+          }
         >
           Основно
         </Button>

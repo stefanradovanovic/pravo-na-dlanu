@@ -87,6 +87,12 @@
   --motion-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+@media screen and (pointer: fine) {
+  :root {
+    --control-height: calc(var(--space-8) + var(--space-1));
+  }
+}
+
 @media screen and (max-width: 760px) {
   :root {
     --text-display: 2rem;
