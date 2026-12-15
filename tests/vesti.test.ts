@@ -125,3 +125,18 @@ test("invalid refresh keeps last good snapshot and corrections replace it", asyn
     corrected,
   );
 });
+
+test("public news status only exposes the verified completion time", async () => {
+  const ctx = context("/vesti/status.json");
+  assert.deepEqual(await (await serve(ctx)).json(), { completed: null });
+  const completed = Date.now() - 5000;
+  ctx.env.VESTI.get = async () => JSON.stringify({ slot: 7, completed });
+  assert.deepEqual(await (await serve(ctx)).json(), { completed });
+  ctx.env.VESTI.get = async () =>
+    JSON.stringify({ completed: Date.now() + 100000 });
+  assert.deepEqual(await (await serve(ctx)).json(), { completed: null });
+  ctx.env.VESTI.get = async () => {
+    throw Error("offline");
+  };
+  assert.equal((await serve(ctx)).status, 503);
+});

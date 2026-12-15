@@ -37,6 +37,7 @@ export function useArchive(requested: boolean, latest: boolean) {
   const [archive, setArchive] = useState<Timeline>();
   const [now, setNow] = useState(() => localClock(new Date()));
   const [failed, setFailed] = useState(false);
+  const [completed, setCompleted] = useState<number>();
   const loadNow = requested && !archive && !failed;
   useEffect(() => {
     const controller = new AbortController();
@@ -63,10 +64,48 @@ export function useArchive(requested: boolean, latest: boolean) {
         busy = false;
       }
     }
+    let nextStatus = 0;
+    let lastSeen = 0;
+    async function checkStatus() {
+      try {
+        const response = await fetch("/vesti/status.json", {
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(10000),
+          ]),
+        });
+        if (!response.ok) return;
+        const { completed: stamp } = await response.json();
+        if (
+          controller.signal.aborted ||
+          !Number.isSafeInteger(stamp) ||
+          stamp <= lastSeen ||
+          stamp > Date.now()
+        )
+          return;
+        setCompleted((old) => Math.max(old ?? 0, stamp));
+        if (lastSeen && !busy) {
+          next = Date.now() + 3600000;
+          void refresh();
+        }
+        lastSeen = stamp;
+      } catch {
+        // Preserve the last confirmed time when the status endpoint is unavailable.
+      }
+    }
     let next = Date.now() + (loadNow ? 0 : 3600000);
     function tick() {
       if (document.hidden) return;
-      setNow(localClock(new Date()));
+      const local = localClock(new Date());
+      setNow(local);
+      if (
+        latest &&
+        Date.now() >= nextStatus &&
+        (!nextStatus || local.time >= "08:00")
+      ) {
+        nextStatus = Date.now() + 300000;
+        void checkStatus();
+      }
       if ((loadNow || latest) && Date.now() >= next) {
         next = Date.now() + 3600000;
         void refresh();
@@ -81,7 +120,7 @@ export function useArchive(requested: boolean, latest: boolean) {
       document.removeEventListener("visibilitychange", tick);
     };
   }, [loadNow, latest]);
-  return { archive, now, failed };
+  return { archive, now, failed, completed };
 }
 
 export function useReadingMarker() {

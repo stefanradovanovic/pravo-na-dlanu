@@ -23,29 +23,92 @@ const clock = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 
+const workflow =
+  "https://api.github.com/repos/stefanradovanovic/pravo-na-dlanu/actions/workflows/hourly-news.yml";
+const statusKey = "vesti-last-success-v1";
+function headers(token) {
+  return {
+    Authorization: "Bearer " + token,
+    "User-Agent": "PravoNaDlanu-Vesti",
+    "Content-Type": "application/json",
+    Accept: "application/vnd.github+json",
+  };
+}
+
+// GitHub is authoritative for queued, running and completed publications.
+// KV also counts dispatch requests that never made it into GitHub's run list.
+export async function checkHour(scheduledTime, env, send = fetch) {
+  const hour = Number(clock.format(new Date(scheduledTime)));
+  if (hour < 8 || hour > 23) return "closed";
+  const slot = Math.floor(scheduledTime / 3600000) * 3600000;
+  const token = env.VESTI_DISPATCH_TOKEN;
+  if (!token) throw Error("Missing Vesti dispatch credential");
+  const last = await env.VESTI.get(statusKey, "json");
+  if (last?.slot >= slot) return "complete";
+  const response = await send(
+    workflow + "/runs?branch=master&event=workflow_dispatch&per_page=50",
+    {
+      headers: headers(token),
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+      cache: "no-store",
+    },
+  );
+  if (!response.ok)
+    throw Error("Vesti run lookup failed with HTTP " + response.status);
+  const { workflow_runs: runs } = await response.json();
+  if (!Array.isArray(runs)) throw Error("Invalid Vesti run list");
+  const publishers = runs.filter(
+    (r) =>
+      r.display_title === "Hourly Vesti · Cloudflare" ||
+      r.display_title === "Hourly Vesti · Publish",
+  );
+  const success = publishers
+    .filter((r) => r.status === "completed" && r.conclusion === "success")
+    .map((r) => ({
+      slot: Math.floor(Date.parse(r.created_at) / 3600000) * 3600000,
+      completed: Date.parse(r.updated_at),
+    }))
+    .filter((r) => Number.isFinite(r.completed) && Number.isFinite(r.slot))
+    .sort((a, b) => b.slot - a.slot || b.completed - a.completed)[0];
+  if (success && (!last || success.completed > last.completed)) {
+    await env.VESTI.put(statusKey, JSON.stringify(success));
+    console.log(JSON.stringify({ event: "vesti-success", ...success }));
+  }
+  if (success?.slot >= slot) return "complete";
+  if (publishers.some((r) => r.status !== "completed")) return "busy";
+  const attemptsKey = "vesti-attempts-" + slot;
+  const previous = await env.VESTI.get(attemptsKey, "json");
+  if (previous?.time >= scheduledTime) return "already checked";
+  const attempts = Math.max(
+    previous?.count ?? 0,
+    publishers.filter((r) => Date.parse(r.created_at) >= slot).length,
+  );
+  if (attempts >= 3) return "exhausted";
+  await env.VESTI.put(
+    attemptsKey,
+    JSON.stringify({ time: scheduledTime, count: attempts + 1 }),
+    { expirationTtl: 7200 },
+  );
+  await dispatchNews(scheduledTime, token, send);
+  return "dispatched";
+}
+
 export async function dispatchNews(scheduledTime, token, send = fetch) {
   const hour = Number(clock.format(new Date(scheduledTime)));
   // Cron uses UTC. Only one of the two boundary hours is active each season.
   if (hour < 8 || hour > 23) return;
   if (!token) throw Error("Missing Vesti dispatch credential");
-  const response = await send(
-    "https://api.github.com/repos/stefanradovanovic/pravo-na-dlanu/actions/workflows/hourly-news.yml/dispatches",
-    {
-      method: "POST",
-      redirect: "error",
-      signal: AbortSignal.timeout(15000),
-      headers: {
-        Authorization: "Bearer " + token,
-        "User-Agent": "PravoNaDlanu-Vesti",
-        "Content-Type": "application/json",
-        Accept: "application/vnd.github+json",
-      },
-      body: JSON.stringify({
-        ref: "master",
-        inputs: { publish: true, reconcile: hour === 8, timer: true },
-      }),
-    },
-  );
+  const response = await send(workflow + "/dispatches", {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+    headers: headers(token),
+    body: JSON.stringify({
+      ref: "master",
+      inputs: { publish: true, reconcile: hour === 8, timer: true },
+    }),
+  });
   if (!response.ok)
     throw Error("Vesti dispatch failed with HTTP " + response.status);
   console.log(
@@ -55,7 +118,8 @@ export async function dispatchNews(scheduledTime, token, send = fetch) {
 
 const worker = {
   async scheduled(controller, env) {
-    await dispatchNews(controller.scheduledTime, env.VESTI_DISPATCH_TOKEN);
+    const state = await checkHour(controller.scheduledTime, env);
+    console.log(JSON.stringify({ event: "vesti-check", state }));
   },
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
