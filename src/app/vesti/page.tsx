@@ -1,6 +1,6 @@
 import { siteMetadata } from "@/lib/social-metadata";
 import { timelineMonths } from "@/lib/political-timeline";
-import { LegacyDateLink } from "./legacy-date-link";
+
 import { TimelineArchive } from "./timeline-archive";
 
 export const metadata = {
@@ -11,10 +11,5 @@ export const metadata = {
 };
 
 export default function TimelinePage() {
-  return (
-    <>
-      <LegacyDateLink />
-      <TimelineArchive month={timelineMonths[0]} />
-    </>
-  );
+  return <TimelineArchive month={timelineMonths[0]} />;
 }

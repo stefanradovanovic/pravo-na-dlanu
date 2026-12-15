@@ -67,15 +67,16 @@ export function SiteHeader() {
             );
           }
           const { href, desktop } = item;
+          const Destination = href === "/vesti" ? "a" : Link;
           return (
-            <Link
+            <Destination
               key={href}
               href={mainSiteHref(href)}
               aria-label={desktop.accessibleLabel}
               aria-current={currentHref === href ? "page" : undefined}
             >
               {desktop.label}
-            </Link>
+            </Destination>
           );
         })}
       </nav>

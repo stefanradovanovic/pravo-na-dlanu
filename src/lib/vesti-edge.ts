@@ -1,0 +1,146 @@
+import { timelineSchema, archiveMonths, type Timeline } from "./timeline-model";
+import { timelineView, type TimelineView } from "./timeline-view";
+
+interface Storage {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string): Promise<void>;
+}
+export interface Context {
+  request: Request;
+  env: {
+    VESTI?: Storage;
+    ASSETS: { fetch(request: Request): Promise<Response> };
+  };
+  next(): Promise<Response>;
+  waitUntil(promise: Promise<unknown>): void;
+}
+
+const source =
+  "https://raw.githubusercontent.com/stefanradovanovic/pravo-na-dlanu/master/content/political-timeline.json";
+const interval = 300_000;
+
+export async function latest(
+  ctx: Context,
+  read = fetch,
+): Promise<Timeline | undefined> {
+  const store = ctx.env.VESTI;
+  if (!store) return;
+  let previous: Timeline | undefined;
+  try {
+    const saved = await store.get("timeline-v1");
+    if (saved) {
+      const { checked, data } = JSON.parse(saved);
+      previous = timelineSchema.parse(data);
+      if (checked > Date.now() - interval) return previous;
+    }
+  } catch {
+    console.warn("Cannot read Vesti snapshot");
+  }
+  try {
+    const now = Date.now();
+    const result = await read(
+      source + "?window=" + Math.floor(now / interval),
+      { redirect: "manual", signal: AbortSignal.timeout(3500) },
+    );
+    if (!result.ok) throw Error("Source status " + result.status);
+    const data = timelineSchema.parse(await result.json());
+    ctx.waitUntil(
+      store
+        .put("timeline-v1", JSON.stringify({ checked: now, data }))
+        .catch(() => console.warn("Cannot save Vesti snapshot")),
+    );
+    return data;
+  } catch (error) {
+    console.warn(
+      "Vesti refresh failed",
+      error instanceof Error
+        ? error.name + ": " + error.message.slice(0, 160)
+        : "",
+    );
+    return previous;
+  }
+}
+
+export function renderPage(shell: string, view: TimelineView) {
+  const start = shell.indexOf('<div id="hronologija">');
+  const end = shell.indexOf('<span hidden="" id="timeline-end">', start);
+  if (start < 0 || end < 0) throw Error("Missing Vesti template markers");
+  const index = encodeURIComponent(JSON.stringify(view.items));
+  const header = shell.slice(0, start);
+  const archive =
+    view.canonical.startsWith("/vesti/") && view.canonical !== "/vesti/stampa";
+  const head = archive
+    ? header
+        .replaceAll(
+          '"https://pravonadlanu.com/vesti"',
+          '"https://pravonadlanu.com' + view.canonical + '"',
+        )
+        .replaceAll(
+          "Вести | Право на длану",
+          "Вести — " + view.label + " | Право на длану",
+        )
+    : header;
+  return (
+    head +
+    `<div id="hronologija" data-live-index="${index}">${view.html}</div>` +
+    shell.slice(end)
+  );
+}
+
+export function sitemap(xml: string, data: Timeline) {
+  const links = archiveMonths(data)
+    .slice(1)
+    .map(
+      (m) => `<url><loc>https://pravonadlanu.com/vesti/${m.month}</loc></url>`,
+    )
+    .join("\n");
+  return xml
+    .replace(
+      /<url>\s*<loc>https:\/\/pravonadlanu\.com\/vesti\/\d{4}-\d{2}<\/loc>\s*<\/url>/g,
+      "",
+    )
+    .replace("</urlset>", links + "</urlset>");
+}
+
+export async function serve(ctx: Context) {
+  const url = new URL(ctx.request.url);
+  const xml = url.pathname === "/sitemap.xml";
+  const match = /^\/vesti(?:\/(stampa|\d{4}-\d{2}))?\/?$/.exec(url.pathname);
+  if (!xml && !match) return ctx.next();
+  const data = await latest(ctx);
+  if (!data) return ctx.next();
+  const selection = match?.[1] ?? "";
+  const view = xml ? undefined : timelineView(data, selection);
+  if (!xml && !view)
+    return new Response("Нема вести за овај месец.", { status: 404 });
+  if (view && selection && view.canonical === "/vesti") {
+    url.pathname = "/vesti";
+    return Response.redirect(url.href, 302);
+  }
+  url.pathname = xml
+    ? "/sitemap.xml"
+    : selection === "stampa"
+      ? "/vesti/stampa"
+      : "/vesti";
+  url.search = "";
+  const asset = await ctx.env.ASSETS.fetch(new Request(url));
+  if (!asset.ok) return ctx.next();
+  const body = await asset.text();
+  const headers = new Headers(asset.headers);
+  for (const name of [
+    "etag",
+    "content-length",
+    "content-encoding",
+    "last-modified",
+  ])
+    headers.delete(name);
+  headers.set("Cache-Control", "no-store");
+  try {
+    return new Response(view ? renderPage(body, view) : sitemap(body, data), {
+      headers,
+    });
+  } catch {
+    console.error("Invalid Vesti template");
+    return ctx.next();
+  }
+}

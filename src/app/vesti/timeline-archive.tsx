@@ -1,126 +1,26 @@
-import Link from "next/link";
 import { PageHeading } from "@/components/page-heading";
-import { PageIndex, PageIndexDrawer } from "@/components/page-index";
 import {
   timeline,
   timelineMonths,
-  timelinePath,
-  weekdayFormat,
   type TimelineMonth,
 } from "@/lib/political-timeline";
+import { timelineView } from "@/lib/timeline-view";
+import { LiveArchive } from "./live-archive";
 import "./timeline.css";
 
-function MonthReports({
-  month: { id, label, days },
-}: {
-  month: TimelineMonth;
-}) {
-  return (
-    <section
-      id={id}
-      className="timeline-month"
-      aria-labelledby={`${id}-naslov`}
-    >
-      <h2 id={`${id}-naslov`}>{label}</h2>
-      {days.map((day) => (
-        <section
-          key={day.id}
-          id={day.id}
-          className="timeline-day"
-          data-index-entry=""
-          tabIndex={-1}
-          aria-labelledby={`${day.id}-naslov`}
-        >
-          <h3 id={`${day.id}-naslov`}>
-            <time dateTime={day.date}>{day.label}</time>{" "}
-            <span>· {weekdayFormat.format(new Date(day.date))}</span>
-          </h3>
-          {timeline[day.date].map(({ headline, reportedAt, sources }) => (
-            <article key={headline} className="timeline-event">
-              {reportedAt && (
-                <time className="timeline-time" dateTime={reportedAt}>
-                  {reportedAt}
-                </time>
-              )}
-              <div>
-                <h4>{headline}</h4>
-                <ul aria-label="Извори">
-                  {sources.map(({ label, url }) => (
-                    <li key={url}>
-                      <a href={url} target="_blank" rel="noreferrer">
-                        {label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </article>
-          ))}
-        </section>
-      ))}
-    </section>
-  );
-}
-
-function MonthLinks({ month }: { month: TimelineMonth }) {
-  const position = timelineMonths.indexOf(month);
-  const neighbours = timelineMonths
-    .slice(Math.max(0, position - 1), position + 2)
-    .filter((item) => item !== month);
-  return (
-    <nav className="timeline-archive-links" aria-label="Архива вести">
-      {neighbours.map((item) => (
-        <a key={item.id} href={timelinePath(item)}>
-          {item.label}
-        </a>
-      ))}
-      <Link href="/vesti/stampa" prefetch={false}>
-        Све вести за штампу
-      </Link>
-    </nav>
-  );
-}
-
 export function TimelineArchive({ month }: { month?: TimelineMonth }) {
-  const visibleMonths = month ? [month] : timelineMonths;
-  const items = timelineMonths.map((item) =>
-    !month || item === month
-      ? {
-          id: item.id,
-          label: item.label,
-          initiallyOpen: item === visibleMonths[0],
-          children: item.days.map((day) => ({
-            id: day.id,
-            label: `${day.label} · ${timeline[day.date].length}`,
-          })),
-        }
-      : { id: item.id, label: item.label, href: timelinePath(item) },
-  );
-  const index = {
-    items,
-    contentId: "hronologija",
-    barId: "izbor-datuma",
-    title: "Изабери датум",
-    label: "Архива по датумима",
-  };
+  const { items, html } = timelineView(timeline, month?.month ?? "stampa")!;
   return (
     <main id="main" className="workspace timeline-page">
       <PageHeading
         title="Вести"
         description="Изабрани догађаји у Србији. Време објаве је приказано по српском времену."
       />
-      <div id={index.barId} className="page-index-trigger timeline-date-bar">
-        <PageIndexDrawer {...index} />
-      </div>
-      <div className="timeline-layout">
-        <PageIndex {...index} jumpOnGroupOpen />
-        <div id={index.contentId}>
-          {visibleMonths.map((item) => (
-            <MonthReports key={item.id} month={item} />
-          ))}
-          {month && <MonthLinks month={month} />}
-        </div>
-      </div>
+      <LiveArchive
+        items={items}
+        html={html}
+        root={month === timelineMonths[0]}
+      />
     </main>
   );
 }

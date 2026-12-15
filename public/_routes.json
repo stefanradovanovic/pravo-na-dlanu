@@ -1,1 +1,1 @@
-{ "version": 1, "include": ["/api/assembly-results", "/api/assembly-time", "/podeli/*"], "exclude": [] }
+{ "version": 1, "include": ["/api/assembly-results", "/api/assembly-time", "/podeli/*", "/vesti", "/vesti/*", "/sitemap.xml"], "exclude": [] }
