@@ -1,4 +1,1217 @@
 {
+  "2026-12-15": [
+    {
+      "headline": "БИРН објавио да је инспекција крајем 2025. упозорила на опасност од експлозије у „Првој искри“",
+      "reportedAt": "12:01",
+      "sources": [
+        {
+          "label": "БИРН — БИРН објавио налазе инспекције о „Првој искри“ из 2025.",
+          "url": "https://birn.rs/prva-iskra-baric-mup-upozorio-na-opasnost-od-eksplozije/"
+        },
+        {
+          "label": "021 — БИРН објавио налазе инспекције о „Првој искри“ из 2025.",
+          "url": "https://www.021.rs/info/srbija/464725/birn-mup-upozorio-na-opasnost-od-eksplozije-u-prvoj-iskri-pre-godinu-dana"
+        }
+      ]
+    },
+    {
+      "headline": "Н1 известио да директор „Прве искре“ Станоје Биочанин даје изјаву полицији",
+      "reportedAt": "15:11",
+      "sources": [
+        {
+          "label": "Н1 — Директор „Прве искре“ даје изјаву полицији",
+          "url": "https://n1info.rs/vesti/direktor-prve-iskre-daje-izjavu-u-policiji/"
+        }
+      ]
+    },
+    {
+      "headline": "Агенција указала на забрану страначке помоћи грађанима",
+      "reportedAt": "16:02",
+      "sources": [
+        {
+          "label": "021 — Агенција указала на забрану страначке помоћи грађанима",
+          "url": "https://www.021.rs/info/srbija/464757/agencija-poklopila-vucica-strankama-zabranjeno-da-daju-novac-gradjanima"
+        }
+      ]
+    },
+    {
+      "headline": "Влада препоручила плаћено одсуство за погођене у Баричу",
+      "reportedAt": "14:40",
+      "sources": [
+        {
+          "label": "Влада Србије — Влада препоручила плаћено одсуство за погођене у Баричу",
+          "url": "https://www.srbija.gov.rs/vest/1014282/preporuka-poslodavcima-da-zaposlenima-u-baricu-omoguce-placeno-odsustvo.php"
+        },
+        {
+          "label": "РТС — Влада препоручила плаћено одсуство за погођене у Баричу",
+          "url": "https://www.rts.rs/vesti/politika/6107164/macut-placeno-odsustvo-baric.html"
+        }
+      ]
+    },
+    {
+      "headline": "Новосадско ВЈТ подигло оптужницу против троје руководилаца МСК „Кикинда“ због сумње да су плаћали одласке на политичке скупове, за двоје поново предложен притвор",
+      "reportedAt": "11:35",
+      "sources": [
+        {
+          "label": "021 — ВЈТ подигло оптужницу против троје руководилаца МСК „Кикинда“",
+          "url": "https://www.021.rs/info/vojvodina/464721/placali-radnicima-da-idu-na-sns-mitinge-optuznica-protiv-rukovodilaca-preduzeca"
+        }
+      ]
+    },
+    {
+      "headline": "021 објавио да су укупне накнаде руководству ЕПС-а за три године порасле готово петнаест пута",
+      "reportedAt": "14:26",
+      "sources": [
+        {
+          "label": "021 — Објављени подаци о расту накнада руководству ЕПС-а",
+          "url": "https://www.021.rs/info/biznis-i-ekonomija/464744/eps-povecao-naknade-rukovodstvu-15-puta-za-tri-godine"
+        }
+      ]
+    },
+    {
+      "headline": "Станари Нове Детелинаре организовали помоћ Баричу",
+      "reportedAt": "13:30",
+      "sources": [
+        {
+          "label": "021 — Станари Нове Детелинаре организовали помоћ Баричу",
+          "url": "https://www.021.rs/novi-sad/vesti/464728/svi-u-zgradi-su-se-odazvali-stanari-sa-nove-detelinare-prikupili-pomoc-za-stanovnike-barica"
+        }
+      ]
+    },
+    {
+      "headline": "У Приштини условна казна Александру Спирићу због сукоба у Звечану",
+      "reportedAt": "13:05",
+      "sources": [
+        {
+          "label": "РТС — У Приштини условна казна Александру Спирићу због сукоба у Звечану",
+          "url": "https://www.rts.rs/vesti/politika/6107056/aleksandar-spiric-kfor-napad-pristina.html"
+        }
+      ]
+    }
+  ],
+  "2026-12-14": [
+    {
+      "headline": "Влада прогласила елементарну непогоду у Обреновцу и на Чукарици",
+      "reportedAt": "14:46",
+      "sources": [
+        {
+          "label": "Влада Србије — Влада прогласила елементарну непогоду у Обреновцу и на Чукарици",
+          "url": "https://www.srbija.gov.rs/vest/1014114/stvoreni-uslovi-za-primenu-zakonskih-mehanizama-pomoci-i-obnove-barica.php"
+        },
+        {
+          "label": "РТС — Влада прогласила елементарну непогоду у Обреновцу и на Чукарици",
+          "url": "https://www.rts.rs/vesti/drustvo/6106463/macut-proglasena-elementarna-nepogoda-to-je-uslov-za-dalje-procedure.html"
+        }
+      ]
+    },
+    {
+      "headline": "Влада одлучила да затражи помоћ преко механизма ЕУ",
+      "sources": [
+        {
+          "label": "Влада Србије — Влада одлучила да затражи помоћ преко механизма ЕУ",
+          "url": "https://www.srbija.gov.rs/vest/1014195/vlada-usvojila-odluku-o-trazenju-medjunarodne-pomoci-za-baric.php"
+        }
+      ]
+    },
+    {
+      "headline": "Држава отворила наменски рачун за помоћ Баричу",
+      "sources": [
+        {
+          "label": "Влада Србије — Држава отворила наменски рачун за помоћ Баричу",
+          "url": "https://www.srbija.gov.rs/vest/1014066/drzava-otvorila-namenski-racun-za-pomoc-gradjanima-barica.php"
+        }
+      ]
+    },
+    {
+      "headline": "Покрајинска влада издвојила 70 милиона динара за Барич",
+      "reportedAt": "19:34",
+      "sources": [
+        {
+          "label": "021 — Покрајинска влада издвојила 70 милиона динара за Барич",
+          "url": "https://www.021.rs/novi-sad/vesti/464674/pokrajinska-vlada-obezbedila-pomoc-za-gradjane-barica-ponudjen-i-smestaj-na-andrevlju"
+        }
+      ]
+    },
+    {
+      "headline": "Вучић најавио да ће СНС издвојити више од два милиона евра за помоћ Баричу",
+      "sources": [
+        {
+          "label": "021 — Вучић најавио страначку помоћ становницима Барича",
+          "url": "https://www.021.rs/info/srbija/464757/agencija-poklopila-vucica-strankama-zabranjeno-da-daju-novac-gradjanima"
+        }
+      ]
+    },
+    {
+      "headline": "Одбор покренуо иницијативу за укидање посебног закона о Генералштабу и затражио документацију",
+      "reportedAt": "15:33",
+      "sources": [
+        {
+          "label": "021 — Одбор покренуо иницијативу за укидање посебног закона о Генералштабу",
+          "url": "https://www.021.rs/info/srbija/464656/skustinski-odbor-za-kulturu-pokrece-inicijativu-o-ukidanju-leks-specijalisa-za-generalstab ; rewritten summary of https://www.021.rs/info/srbija/464656/skupstinski-odbor-za-kulturu-pokrece-inicijativu-za-ukidanje-leks-specijalisa-za-generalstab"
+        }
+      ]
+    },
+    {
+      "headline": "Заказано јавно слушање о Експу за 17. децембар",
+      "reportedAt": "17:47",
+      "sources": [
+        {
+          "label": "РТС — Заказано јавно слушање о Експу за 17. децембар",
+          "url": "https://www.rts.rs/vesti/politika/6106602/u-skupstini-17-decembra-javno-slusanje-o-ekspu-odbor-se-sastaje-sa-sindikatima-rts-a-i-upravom-rtv-a.html"
+        }
+      ]
+    },
+    {
+      "headline": "Одбор одлучио да разговара са синдикатима РТС-а и управом РТВ-а",
+      "reportedAt": "17:47",
+      "sources": [
+        {
+          "label": "РТС — Одбор одлучио да разговара са синдикатима РТС-а и управом РТВ-а",
+          "url": "https://www.rts.rs/vesti/politika/6106602/u-skupstini-17-decembra-javno-slusanje-o-ekspu-odbor-se-sastaje-sa-sindikatima-rts-a-i-upravom-rtv-a.html"
+        }
+      ]
+    },
+    {
+      "headline": "Одбор за правосуђе размотрио поступање у 49 помиловања",
+      "reportedAt": "17:31",
+      "sources": [
+        {
+          "label": "РТС — Одбор за правосуђе размотрио поступање у 49 помиловања",
+          "url": "https://www.rts.rs/vesti/politika/6106589/sednica-odbora-za-pravosudje-vujic-o-pomilovanjima-odluku-donosi-iskljucivo-predsednik.html"
+        }
+      ]
+    },
+    {
+      "headline": "Скупштински одбор прихватио посланичку оставку Радомира Саичића",
+      "reportedAt": "13:15",
+      "sources": [
+        {
+          "label": "РТС — Одбор прихватио посланичку оставку Радомира Саичића",
+          "url": "https://www.rts.rs/vesti/politika/6106349/skupstina-odbor-administrativna-pitanja-radomir-saicic-ostavka-novac-od-opomena-baric.html"
+        }
+      ]
+    },
+    {
+      "headline": "Новац од посланичких казни усмерен Баричу",
+      "reportedAt": "13:15",
+      "sources": [
+        {
+          "label": "РТС — Новац од посланичких казни усмерен Баричу",
+          "url": "https://www.rts.rs/vesti/politika/6106349/skupstina-odbor-administrativna-pitanja-radomir-saicic-ostavka-novac-od-opomena-baric.html"
+        }
+      ]
+    },
+    {
+      "headline": "Обновљена сарадња скупштинског одбора и Националног конвента о ЕУ",
+      "reportedAt": "16:27",
+      "sources": [
+        {
+          "label": "РТС — Обновљена сарадња скупштинског одбора и Националног конвента о ЕУ",
+          "url": "https://www.rts.rs/vesti/politika/6106535/obnovljena-saradnja-skupstinskog-odbora-i-nacionalnog-konventa-o-eu--vladavina-prava-prioritet.html"
+        }
+      ]
+    },
+    {
+      "headline": "Заведена оставка градоначелнице Смедерева, престао мандат Већа",
+      "reportedAt": "10:33",
+      "sources": [
+        {
+          "label": "РТС — Заведена оставка градоначелнице Смедерева, престао мандат Већа",
+          "url": "https://www.rts.rs/vesti/politika/6106187/smederevo-ostavka.html"
+        }
+      ]
+    },
+    {
+      "headline": "У Смедереву ухапшена директорка основне школе, одређено задржавање до 48 сати",
+      "reportedAt": "16:51",
+      "sources": [
+        {
+          "label": "РТС — У Смедереву ухапшена директорка основне школе",
+          "url": "https://www.rts.rs/vesti/hronika/6106558/smederevo-direktorka-skole-hapsenje.html"
+        }
+      ]
+    },
+    {
+      "headline": "Смедеревско ВЈТ затражило хитну проверу железничког превоза опасних материја",
+      "reportedAt": "10:56",
+      "sources": [
+        {
+          "label": "РТС — Смедеревско ВЈТ затражило хитну проверу железничког превоза опасних материја",
+          "url": "https://www.rts.rs/vesti/hronika/6106204/tuzilastvo-u-smederevu-zatrazilo-hitnu-proveru-bezbednosti-prevoza-opasnih-materija-kroz-centar-grada.html"
+        }
+      ]
+    },
+    {
+      "headline": "Виши суд осудио бившег и активног полицајца за разбојништво из 1997.",
+      "reportedAt": "13:49",
+      "sources": [
+        {
+          "label": "РТС — Виши суд осудио бившег и активног полицајца за разбојништво из 1997.",
+          "url": "https://www.rts.rs/vesti/hronika/6106403/visi-sud-beograd-.html"
+        }
+      ]
+    },
+    {
+      "headline": "Објављена редигована пресуда Тачију и још тројици бивших вођа ОВК",
+      "reportedAt": "20:15",
+      "sources": [
+        {
+          "label": "Специјализована већа — Објављена редигована пресуда Тачију и још тројици бивших вођа ОВК",
+          "url": "https://www.scp-ks.org/en/thaci-et-al-trial-judgment-public-redacted-version"
+        },
+        {
+          "label": "РТС — Објављена редигована пресуда Тачију и још тројици бивших вођа ОВК",
+          "url": "https://www.rts.rs/vesti/hronika/6106679/hag-kosovo-sudjenje-ratni-zlocini-taci-veseli-presuda-.html"
+        }
+      ]
+    }
+  ],
+  "2026-12-13": [
+    {
+      "headline": "Почело штампање председничких гласачких листића",
+      "sources": [
+        {
+          "label": "РИК — Почело штампање председничких гласачких листића",
+          "url": "https://www.rik.parlament.gov.rs/vest/853835/zapoceto-stampanje-glasackih-listica-za-izbor-predsednika-republike.php"
+        }
+      ]
+    },
+    {
+      "headline": "Републички штаб образовао тим за пријем и расподелу помоћи",
+      "sources": [
+        {
+          "label": "Влада Србије — Републички штаб образовао тим за пријем и расподелу помоћи",
+          "url": "https://www.srbija.gov.rs/vest/1013931/obrazovan-operativni-tim-za-koordinaciju-prijema-i-distribucije-pomoci-za-stanovnistvo-barica.php"
+        }
+      ]
+    },
+    {
+      "headline": "У Храму Светог Саве одржан помен страдалима у Баричу",
+      "reportedAt": "19:27",
+      "sources": [
+        {
+          "label": "РТС — У Храму Светог Саве одржан помен страдалима у Баричу",
+          "url": "https://www.rts.rs/vesti/drustvo/6105967/baric-pomen-hram-svetog-save.html"
+        }
+      ]
+    },
+    {
+      "headline": "Зрењанин најавио новчану помоћ за Барич",
+      "reportedAt": "19:31",
+      "sources": [
+        {
+          "label": "021 — Зрењанин најавио новчану помоћ за Барич",
+          "url": "https://www.021.rs/info/vojvodina/464570/zrenjanin-ce-izdvojiti-novac-za-pomoc-baricu"
+        }
+      ]
+    }
+  ],
+  "2026-12-12": [
+    {
+      "headline": "Експлозије у фабрици „Прва искра“ у Баричу код Обреновца",
+      "sources": [
+        {
+          "label": "РТС — Експлозије у „Првој искри“ у Баричу",
+          "url": "https://www.rts.rs/vesti/hronika/6105180/razorne-eksplozije-u-fabrici-namenske-industrije-u-baricu-kod-obrenovca--vise-od-600-povredjenih-evakuacija-mestana.html"
+        },
+        {
+          "label": "БИРН — Експлозије у „Првој искри“ у Баричу",
+          "url": "https://birn.rs/prva-iskra-baric-mup-upozorio-na-opasnost-od-eksplozije/"
+        }
+      ]
+    },
+    {
+      "headline": "Проглашена ванредна ситуација у Обреновцу и наређена евакуација Барича",
+      "sources": [
+        {
+          "label": "РТС — Проглашена ванредна ситуација у Обреновцу и наређена евакуација Барича",
+          "url": "https://www.rts.rs/vesti/hronika/6105180/razorne-eksplozije-u-fabrici-namenske-industrije-u-baricu-kod-obrenovca--vise-od-600-povredjenih-evakuacija-mestana.html"
+        }
+      ]
+    },
+    {
+      "headline": "Врховно тужилаштво најавило даље поступање ЈТОК-а у Баричу",
+      "sources": [
+        {
+          "label": "РТС — Врховно тужилаштво најавило даље поступање ЈТОК-а у Баричу",
+          "url": "https://www.rts.rs/vesti/hronika/6105180/razorne-eksplozije-u-fabrici-namenske-industrije-u-baricu-kod-obrenovca--vise-od-600-povredjenih-evakuacija-mestana.html"
+        },
+        {
+          "label": "БИРН — Врховно тужилаштво најавило даље поступање ЈТОК-а у Баричу",
+          "url": "https://birn.rs/prva-iskra-baric-mup-upozorio-na-opasnost-od-eksplozije/"
+        }
+      ]
+    },
+    {
+      "headline": "Два скупштинска одбора заједно заседала о Баричу",
+      "sources": [
+        {
+          "label": "РТС — Два скупштинска одбора заједно заседала о Баричу",
+          "url": "https://www.rts.rs/vesti/hronika/6105180/razorne-eksplozije-u-fabrici-namenske-industrije-u-baricu-kod-obrenovca--vise-od-600-povredjenih-evakuacija-mestana.html"
+        }
+      ]
+    },
+    {
+      "headline": "Влада прогласила 13, 14. и 15. децембар данима жалости због трагедије у Баричу",
+      "sources": [
+        {
+          "label": "Влада Србије — Влада прогласила три дана жалости",
+          "url": "https://www.srbija.gov.rs/vest/1013748/vlada-proglasila-trodnevnu-zalost-povodom-tragedije-u-baricu.php"
+        }
+      ]
+    },
+    {
+      "headline": "Студентски покрет отказао Саичићеве скупове и обиласке",
+      "reportedAt": "08:39",
+      "sources": [
+        {
+          "label": "РТС — Студентски покрет отказао Саичићеве скупове и обиласке",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6105234/studentski-pokret-otkazani-svi-predizborni-skupovi-saicica.html"
+        },
+        {
+          "label": "РТС — Студентски покрет отказао Саичићеве скупове и обиласке",
+          "url": "https://www.rts.rs/vesti/hronika/6105180/razorne-eksplozije-u-fabrici-namenske-industrije-u-baricu-kod-obrenovca--vise-od-600-povredjenih-evakuacija-mestana.html"
+        }
+      ]
+    },
+    {
+      "headline": "Отворени пунктови за помоћ евакуисанима у Обреновцу",
+      "sources": [
+        {
+          "label": "РТС — Отворени пунктови за помоћ евакуисанима у Обреновцу",
+          "url": "https://www.rts.rs/vesti/hronika/6105180/razorne-eksplozije-u-fabrici-namenske-industrije-u-baricu-kod-obrenovca--vise-od-600-povredjenih-evakuacija-mestana.html"
+        }
+      ]
+    },
+    {
+      "headline": "Суботица преусмерила новац за новогодишњи дочек Баричу",
+      "reportedAt": "21:43",
+      "sources": [
+        {
+          "label": "021 — Суботица преусмерила новац за новогодишњи дочек Баричу",
+          "url": "https://www.021.rs/info/vojvodina/464490/subotica-bez-novogodisnjeg-doceka-na-gradskom-trgu-novac-preusmeren-stanovnistvu-barica"
+        }
+      ]
+    },
+    {
+      "headline": "РИК објавио да је 11. децембра у бирачки списак било уписано 6.448.062 бирача и одредио исти број листића",
+      "sources": [
+        {
+          "label": "РИК — РИК објавио број бирача на дан 11. децембра",
+          "url": "https://www.rik.parlament.gov.rs/vest/853697/98-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    }
+  ],
+  "2026-12-11": [
+    {
+      "headline": "Владимир Мандић ухапшен у Источном Сарајеву",
+      "reportedAt": "11:45",
+      "sources": [
+        {
+          "label": "РТС — Владимир Мандић ухапшен у Источном Сарајеву",
+          "url": "https://www.rts.rs/vesti/region/6104263/vladimir-mandic-uhapsen-u-istocnom-sarajevu.html"
+        },
+        {
+          "label": "КРИК — Владимир Мандић ухапшен у Источном Сарајеву",
+          "url": "https://www.krik.rs/vladimir-mandic-uhapsen-u-istocnom-sarajevu/"
+        }
+      ]
+    },
+    {
+      "headline": "Суд БиХ одредио Мандићу до 18 дана екстрадиционог притвора",
+      "reportedAt": "16:29",
+      "sources": [
+        {
+          "label": "РТС — Суд БиХ одредио Мандићу до 18 дана екстрадиционог притвора",
+          "url": "https://www.rts.rs/vesti/region/6104892/vladimir-mandic-ekstradicioni-pritvor.html"
+        },
+        {
+          "label": "РТС — Суд БиХ одредио Мандићу до 18 дана екстрадиционог притвора",
+          "url": "https://www.rts.rs/vesti/region/6104263/vladimir-mandic-uhapsen-u-istocnom-sarajevu.html"
+        }
+      ]
+    },
+    {
+      "headline": "РСЕ објавио да су градови враћали новац ЕУ за недовршене пројекте повезане са Владимиром Мандићем",
+      "reportedAt": "16:54",
+      "sources": [
+        {
+          "label": "РТС — РСЕ објавио да су градови враћали новац ЕУ за недовршене пројекте",
+          "url": "https://www.rts.rs/vesti/drustvo/6104944/radio-slobodna-evropa-gradovi-u-srbiji-vracali-pare-eu-za-nezavrsene-poslove-vladimira-mandica-.html"
+        }
+      ]
+    },
+    {
+      "headline": "Градоначелница Смедерева Јасмина Војиновић поднела оставку из притвора",
+      "reportedAt": "17:27",
+      "sources": [
+        {
+          "label": "РТС — Градоначелница Смедерева Јасмина Војиновић поднела оставку из притвора",
+          "url": "https://www.rts.rs/vesti/hronika/6104981/mediji-gradonacelnica-smedereva-jasmina-vojinovic-podnela-ostavku-iz-pritvora.html"
+        },
+        {
+          "label": "РТС — Градоначелница Смедерева Јасмина Војиновић поднела оставку из притвора",
+          "url": "https://www.rts.rs/vesti/politika/6106187/smederevo-ostavka.html"
+        }
+      ]
+    },
+    {
+      "headline": "Бившем начелнику МУП-а Дејану Миленковићу две године затвора",
+      "reportedAt": "12:22",
+      "sources": [
+        {
+          "label": "РТС — Бившем начелнику МУП-а Дејану Миленковићу две године затвора",
+          "url": "https://www.rts.rs/vesti/hronika/6104396/dve-godine-zatvora-bivsem-nacelniku-dejanu-milenkovicu---po-nalogu-dijane-hrkalovic-kocio-istragu.html"
+        }
+      ]
+    },
+    {
+      "headline": "Ухапшени бивши в. д. директора и шеф рецепције болнице „Златибор“",
+      "reportedAt": "11:35",
+      "sources": [
+        {
+          "label": "РТС — Ухапшени бивши в. д. директора и шеф рецепције болнице „Златибор“",
+          "url": "https://www.rts.rs/vesti/hronika/6104251/hapsenje-u-specijalnoj-bolnici-zlatibor-bivsi-direktor-i-sef-recepcije-terete-se-za-korupciju.html"
+        }
+      ]
+    },
+    {
+      "headline": "Зорана Михајловић јавно повукла кандидатуру",
+      "reportedAt": "12:04",
+      "sources": [
+        {
+          "label": "РТС — Зорана Михајловић јавно повукла кандидатуру",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6104315/zorana-mihajlovic-povukla-kandidaturu-za-predsednicke-izbore.html"
+        }
+      ]
+    },
+    {
+      "headline": "РИК констатовао одустајање Зоране Михајловић",
+      "sources": [
+        {
+          "label": "РИК — РИК констатовао одустајање Зоране Михајловић",
+          "url": "https://www.rik.parlament.gov.rs/vest/853247/94-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    },
+    {
+      "headline": "РИК одбио проглашење Бранимира Несторовића",
+      "reportedAt": "14:01",
+      "sources": [
+        {
+          "label": "РИК — РИК одбио проглашење Бранимира Несторовића",
+          "url": "https://www.rik.parlament.gov.rs/vest/853247/94-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РТС — РИК одбио проглашење Бранимира Несторовића",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6104618/rik-odbio-kandidaturu-nestorovica-konstatovao-odustajanje-zorane-mihajlovic.html"
+        }
+      ]
+    },
+    {
+      "headline": "Прво ОЈТ у Београду затражило да полиција хитно прикупи доказе о потписима за Несторовића",
+      "sources": [
+        {
+          "label": "РТС — Прво ОЈТ затражило хитно прикупљање доказа о потписима за Несторовића",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6106586/branimir-nestorovic-kandidatura-tuzilastvo.html"
+        }
+      ]
+    },
+    {
+      "headline": "Жребом утврђен редослед на гласачком листићу — Богољуб Карић, Ивица Дачић, Радомир Саичић, РИК усвојио листу",
+      "sources": [
+        {
+          "label": "РИК — Жреб одредио редослед Карић, Дачић, Саичић",
+          "url": "https://www.rik.parlament.gov.rs/vest/853391/96-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РИК — РИК утврдио листу председничких кандидата",
+          "url": "https://www.rik.parlament.gov.rs/vest/853400/97-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    },
+    {
+      "headline": "РИК усвојио извештај о изборима за националне савете",
+      "sources": [
+        {
+          "label": "РИК — РИК усвојио извештај о изборима за националне савете",
+          "url": "https://www.rik.parlament.gov.rs/vest/853262/95-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    },
+    {
+      "headline": "Саичић у Старој Пазови и Суботици, скуп у Новом Саду",
+      "reportedAt": "20:00",
+      "sources": [
+        {
+          "label": "РТС — Саичић у Старој Пазови и Суботици, скуп у Новом Саду",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6105006/kampanja-za-predsednicke-izbore-11-decembar.html"
+        }
+      ]
+    },
+    {
+      "headline": "ЦИНС и БИРН објавили анализе трошкова октобарске кампање",
+      "sources": [
+        {
+          "label": "ЦИНС — ЦИНС и БИРН објавили анализе трошкова октобарске кампање",
+          "url": "https://www.cins.rs/parlamentarni-izbori-2026-sns-potrosio-rekordnih-milijardu-studentska-lista-od-gradjana-dobila-preko-255-miliona-dinara/"
+        },
+        {
+          "label": "БИРН — ЦИНС и БИРН објавили анализе трошкова октобарске кампање",
+          "url": "https://birn.rs/konacni-troskovi-predizborne-kampanje/"
+        }
+      ]
+    }
+  ],
+  "2026-12-10": [
+    {
+      "headline": "Несторовић саопштио да одустаје од председничке трке",
+      "reportedAt": "10:05",
+      "sources": [
+        {
+          "label": "РТС — Несторовић саопштио да одустаје од председничке трке",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6103182/nestorovic-odustaje-od-kandidature-nema-svrhe-nastavljati-u-ovakvoj-atmosferi-dogodila-se-ozbiljna-sabotaza.html"
+        }
+      ]
+    },
+    {
+      "headline": "Врховно тужилаштво проследило документацију о потписима Првом ОЈТ",
+      "reportedAt": "14:16",
+      "sources": [
+        {
+          "label": "РТС — Врховно тужилаштво проследило документацију о потписима Првом ОЈТ",
+          "url": "https://www.rts.rs/vesti/hronika/6103566/vrhovno-javno-tuzilastvo-dostavilo-prvom-ojt-dokumentaciju-za-pokretanje-postupka-protiv-nestorovica-.html"
+        },
+        {
+          "label": "РТС — Врховно тужилаштво проследило документацију о потписима Првом ОЈТ",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6106586/branimir-nestorovic-kandidatura-tuzilastvo.html"
+        }
+      ]
+    },
+    {
+      "headline": "РИК одбио приговор бирача из Нове Пазове",
+      "sources": [
+        {
+          "label": "РИК — РИК одбио приговор бирача из Нове Пазове",
+          "url": "https://www.rik.parlament.gov.rs/vest/852644/93-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    },
+    {
+      "headline": "Продужен притвор осморици припадника МУП-а у предмету смрти Далибора Драгијевића",
+      "reportedAt": "14:27",
+      "sources": [
+        {
+          "label": "РТС — Продужен притвор осморици припадника МУП-а у предмету смрти Далибора Драгијевића",
+          "url": "https://www.rts.rs/vesti/hronika/6103614/produzen-pritvor-osmorici-pripadnika-mup-a-osumnjicenih-da-su-nasmrt-pretukli-dalibora-dragijevica.html"
+        }
+      ]
+    },
+    {
+      "headline": "Продужен притвор градоначелници Смедерева и двоје градских руководилаца",
+      "reportedAt": "09:37",
+      "sources": [
+        {
+          "label": "РТС — Продужен притвор градоначелници Смедерева и двоје градских руководилаца",
+          "url": "https://www.rts.rs/vesti/hronika/6103163/produzen-pritvor-gradonacelnici-smedereva-nacelnici-gradske-uprave-i-direktoru-jkp-zbog-divlje-deponije.html"
+        }
+      ]
+    },
+    {
+      "headline": "Суд вратио на исправку оптужни предлог за депонију у Радинцу",
+      "reportedAt": "09:37",
+      "sources": [
+        {
+          "label": "РТС — Суд вратио на исправку оптужни предлог за депонију у Радинцу",
+          "url": "https://www.rts.rs/vesti/hronika/6103163/produzen-pritvor-gradonacelnici-smedereva-nacelnici-gradske-uprave-i-direktoru-jkp-zbog-divlje-deponije.html"
+        }
+      ]
+    },
+    {
+      "headline": "Нишки Апелациони суд отправио решење о укидању пресуде бившем директору Геронтолошког центра Милану Стевановићу",
+      "sources": [
+        {
+          "label": "РТС — Нишки Апелациони суд отправио решење о поновном суђењу Милану Стевановићу",
+          "url": "https://www.rts.rs/vesti/hronika/6104455/milan-stevanovic-gerontoloski-centar-sud-nis.html"
+        }
+      ]
+    },
+    {
+      "headline": "Влада продужила умањење акциза на гориво до 20. децембра",
+      "sources": [
+        {
+          "label": "Влада Србије — Влада продужила умањење акциза на гориво до 20. децембра",
+          "url": "https://www.srbija.gov.rs/vest/1013412/produzen-rok-privremenog-smanjenja-iznosa-akciza-na-derivate-nafte-do-20-decembra.php"
+        }
+      ]
+    }
+  ],
+  "2026-12-09": [
+    {
+      "headline": "Новосадско ВЈТ предложило притвор председнику општине Нови Бечеј и још једном осумњиченом",
+      "reportedAt": "13:30",
+      "sources": [
+        {
+          "label": "021 — Новосадско ВЈТ предложило притвор председнику општине Нови Бечеј и још једном осумњиченом",
+          "url": "https://www.021.rs/info/vojvodina/464047/tuzilastvo-predlaze-pritvor-za-predsednika-opstine-novi-becej"
+        }
+      ]
+    },
+    {
+      "headline": "Виши суд одредио притвор Саши Максимовићу и предузетнику Ж. М.",
+      "reportedAt": "18:02",
+      "sources": [
+        {
+          "label": "021 — Виши суд одредио притвор Саши Максимовићу и предузетнику Ж. М.",
+          "url": "https://www.021.rs/info/vojvodina/464084/predsedniku-opstine-novi-becej-odredjen-pritvor-do-30-dana"
+        },
+        {
+          "label": "РТС — Виши суд одредио притвор Саши Максимовићу и предузетнику Ж. М.",
+          "url": "https://www.rts.rs/vesti/hronika/6102979/predsednik-opstine-novi-becej-pritvor.html"
+        }
+      ]
+    },
+    {
+      "headline": "Притвор двојици руководилаца комуналне милиције у Крагујевцу",
+      "reportedAt": "13:15",
+      "sources": [
+        {
+          "label": "РТС — Притвор двојици руководилаца комуналне милиције у Крагујевцу",
+          "url": "https://www.rts.rs/vesti/hronika/6102581/pritvor-za-celnike-komunalne-policije-u-kragujevcu.html"
+        }
+      ]
+    },
+    {
+      "headline": "У предмету „Сењак“ ухапшена мајорка полиције Бојана Отовић Пјановић, одређено задржавање до 48 сати",
+      "reportedAt": "10:05",
+      "sources": [
+        {
+          "label": "РТС — Ухапшена мајорка полиције Бојана Отовић Пјановић",
+          "url": "https://www.rts.rs/vesti/hronika/6102320/uhapsena-majorka-policije-bojana-otovic-pjanovic-.html"
+        }
+      ]
+    },
+    {
+      "headline": "Виши суд одредио притвор Бојани Отовић Пјановић",
+      "reportedAt": "17:46",
+      "sources": [
+        {
+          "label": "РТС — Виши суд одредио притвор Бојани Отовић Пјановић",
+          "url": "https://www.rts.rs/vesti/hronika/6102961/bojana-otovic-pjanovic-saslusanje-tuzilastvo.html"
+        }
+      ]
+    },
+    {
+      "headline": "Управни суд формирао други предмет о помиловањима",
+      "reportedAt": "14:14",
+      "sources": [
+        {
+          "label": "РТС — Управни суд формирао други предмет о помиловањима",
+          "url": "https://www.rts.rs/vesti/hronika/6103193/upravni-sud-formirao-dva-predmeta-protiv-vucicevih-odluka-o-pomilovanju.html"
+        },
+        {
+          "label": "РТС — Управни суд формирао други предмет о помиловањима",
+          "url": "https://www.rts.rs/vesti/hronika/6102728/vrhovno-javno-tuzilastvo-trazi-ponistavanje-vuciceve-odluke-o-pomilovanju.html"
+        }
+      ]
+    },
+    {
+      "headline": "РИК обавестио Врховно тужилаштво о потписима за Несторовића",
+      "sources": [
+        {
+          "label": "РИК — РИК обавестио Врховно тужилаштво о потписима за Несторовића",
+          "url": "https://www.rik.parlament.gov.rs/vest/827546/rik-obavestio-vrhovno-javno-tuzilastvo-o-uocenim-nepravilnostima-u-vezi-sa-kandidaturom-branimira-nestorovica.php"
+        }
+      ]
+    },
+    {
+      "headline": "ЦРТА указала на сумње у кандидовање седам октобарских листа",
+      "sources": [
+        {
+          "label": "ЦРТА — ЦРТА указала на сумње у кандидовање седам октобарских листа",
+          "url": "https://crta.rs/overeno-u-opstini-inzenjering-izborne-ponude-kroz-falsifikovanje-kandidatura/"
+        }
+      ]
+    },
+    {
+      "headline": "После састанка студената и посланика није објављено име мандатара",
+      "reportedAt": "18:31",
+      "sources": [
+        {
+          "label": "РТС — После састанка студената и посланика није објављено име мандатара",
+          "url": "https://www.rts.rs/vesti/politika/6102983/studentska-lista-studentski-pokret-sastanak-mandatar.html"
+        }
+      ]
+    },
+    {
+      "headline": "Карић предао Скупштини предлог измена закона о медијима",
+      "reportedAt": "16:09",
+      "sources": [
+        {
+          "label": "РТС — Карић предао Скупштини предлог измена закона о медијима",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6102904/predsednicki-izbori-ivica-dacica.html"
+        }
+      ]
+    },
+    {
+      "headline": "Фуад Баћићанин поново изабран за председника Бошњачког националног већа",
+      "reportedAt": "10:57",
+      "sources": [
+        {
+          "label": "РТС — Фуад Баћићанин поново изабран за председника Бошњачког националног већа",
+          "url": "https://www.rts.rs/vesti/politika/6102401/nacionalna-veca-nacionalne-manjina-bosnjacko-novi-pazar.html"
+        }
+      ]
+    }
+  ],
+  "2026-12-08": [
+    {
+      "headline": "У Крагујевцу ухапшени в. д. начелника градске управе и координатор комуналне милиције",
+      "reportedAt": "10:29",
+      "sources": [
+        {
+          "label": "РТС — У Крагујевцу ухапшени в. д. начелника градске управе и координатор комуналне милиције",
+          "url": "https://www.rts.rs/vesti/hronika/6101633/mup-hapsenje-kragujevac.html"
+        }
+      ]
+    },
+    {
+      "headline": "Управни суд формирао први предмет по тужби против помиловања",
+      "sources": [
+        {
+          "label": "РТС — Управни суд формирао први предмет по тужби против помиловања",
+          "url": "https://www.rts.rs/vesti/hronika/6103193/upravni-sud-formirao-dva-predmeta-protiv-vucicevih-odluka-o-pomilovanju.html"
+        },
+        {
+          "label": "РТС — Управни суд формирао први предмет по тужби против помиловања",
+          "url": "https://www.rts.rs/vesti/hronika/6102728/vrhovno-javno-tuzilastvo-trazi-ponistavanje-vuciceve-odluke-o-pomilovanju.html"
+        }
+      ]
+    },
+    {
+      "headline": "Предато још 728 потписа за Зорану Михајловић",
+      "reportedAt": "17:37",
+      "sources": [
+        {
+          "label": "РТС — Предато још 728 потписа за Зорану Михајловић",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6102007/predata-dopuna-potpisa-podrske-za-kandidaturu-zorane-mihajlovic.html"
+        }
+      ]
+    },
+    {
+      "headline": "РИК прогласио Зорану Михајловић за кандидаткињу",
+      "sources": [
+        {
+          "label": "РИК — РИК прогласио Зорану Михајловић за кандидаткињу",
+          "url": "https://www.rik.parlament.gov.rs/vest/827231/92-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    },
+    {
+      "headline": "РИК затражио најмање још 5.123 потписа за Несторовића",
+      "reportedAt": "19:52",
+      "sources": [
+        {
+          "label": "РИК — РИК затражио најмање још 5.123 потписа за Несторовића",
+          "url": "https://www.rik.parlament.gov.rs/vest/827231/92-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РТС — РИК затражио најмање још 5.123 потписа за Несторовића",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6102076/rik-nestorovic-da-dostavi-jos-najmanje-5123-potpisa-obavesticemo-tuzilastvo-o-prikupljanju-podrske-u-vlasotincu.html"
+        }
+      ]
+    },
+    {
+      "headline": "РИК одлучио да о неправилностима обавести тужилаштво",
+      "sources": [
+        {
+          "label": "РИК — РИК одлучио да о неправилностима обавести тужилаштво",
+          "url": "https://www.rik.parlament.gov.rs/vest/827231/92-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    },
+    {
+      "headline": "РИК утврдио распоред места у сталном саставу бирачких одбора",
+      "sources": [
+        {
+          "label": "РИК — РИК утврдио распоред места у сталном саставу бирачких одбора",
+          "url": "https://www.rik.parlament.gov.rs/vest/827231/92-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    },
+    {
+      "headline": "Одређена бирачка места за војнике на служењу рока",
+      "sources": [
+        {
+          "label": "РИК — Одређена бирачка места за војнике на служењу рока",
+          "url": "https://www.rik.parlament.gov.rs/vest/827231/92-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    },
+    {
+      "headline": "Јасна Војнић поново на челу Хрватског националног вијећа",
+      "reportedAt": "21:50",
+      "sources": [
+        {
+          "label": "РТС — Јасна Војнић поново на челу Хрватског националног вијећа",
+          "url": "https://www.rts.rs/vesti/politika/6102143/odrzana-konstitutivna-sednica-hrvatskog-nacionalnog-vijeca-jasna-vojnic-ponovo-predsednica.html"
+        }
+      ]
+    },
+    {
+      "headline": "Зрењанин затражио државне субвенције за воду",
+      "reportedAt": "18:10",
+      "sources": [
+        {
+          "label": "021 — Зрењанин затражио државне субвенције за воду",
+          "url": "https://www.021.rs/info/vojvodina/463970/zrenjanin-trazi-od-vlade-srbije-subvencije-za-cenu-vode"
+        }
+      ]
+    },
+    {
+      "headline": "Прекинуто суђење Беливуковој групи после захтева за изузеће",
+      "reportedAt": "13:00",
+      "sources": [
+        {
+          "label": "РТС — Прекинуто суђење Беливуковој групи после захтева за изузеће",
+          "url": "https://www.rts.rs/vesti/hronika/6101786/marko-miljkovic-veljko-belivuk-marko-kricak.html"
+        }
+      ]
+    },
+    {
+      "headline": "Наложен спољни надзор после смрти девојчице у Јагодини",
+      "reportedAt": "10:16",
+      "sources": [
+        {
+          "label": "РТС — Наложен спољни надзор после смрти девојчице у Јагодини",
+          "url": "https://www.rts.rs/vesti/hronika/6101616/slucaj-smrti-devojcice-u-jagodini--izdat-nalog-za-sprovodjenje-spoljnog-strucnog-nadzora.html"
+        }
+      ]
+    }
+  ],
+  "2026-12-07": [
+    {
+      "headline": "Због сумње на злоупотребе у јавним набавкама ухапшени председник општине Нови Бечеј Саша Максимовић и предузетник, обојица задржана до 48 сати",
+      "sources": [
+        {
+          "label": "Влада Србије — Ухапшени председник општине Нови Бечеј Саша Максимовић и предузетник",
+          "url": "https://www.srbija.gov.rs/vest/1013244/uhapsen-predsednik-opstine-novi-becej-zbog-zloupotrebe-sluzbenog-polozaja.php"
+        },
+        {
+          "label": "021 — Ухапшени председник општине Нови Бечеј Саша Максимовић и предузетник",
+          "url": "https://www.021.rs/info/vojvodina/464084/predsedniku-opstine-novi-becej-odredjen-pritvor-do-30-dana"
+        }
+      ]
+    },
+    {
+      "headline": "Марко Гашић поднео оставку на место председника општине Инђија",
+      "reportedAt": "14:50",
+      "sources": [
+        {
+          "label": "021 — Марко Гашић поднео оставку на место председника општине Инђија",
+          "url": "https://www.021.rs/info/vojvodina/463845/predsednik-opstine-indjija-marko-gasic-podneo-ostavku-posle-hapsenja"
+        },
+        {
+          "label": "021 — Марко Гашић поднео оставку на место председника општине Инђија",
+          "url": "https://www.021.rs/info/vojvodina/460880/predsedniku-opstine-indjija-marku-gasicu-odredjen-pritvor"
+        }
+      ]
+    },
+    {
+      "headline": "Поднет оптужни предлог против градоначелнице Смедерева и двоје руководилаца због депоније у Радинцу",
+      "reportedAt": "17:56",
+      "sources": [
+        {
+          "label": "РТС — Поднет оптужни предлог против троје руководилаца у Смедереву",
+          "url": "https://www.rts.rs/vesti/hronika/6101423/optuzni-predlog-protiv-direktora-jkp-nacelnice-gradske-uprave-i-gradonacelnice-smedereva-zbog-divlje-deponije.html"
+        }
+      ]
+    },
+    {
+      "headline": "РИК прогласио Богољуба Карића за кандидата",
+      "sources": [
+        {
+          "label": "РИК — РИК прогласио Богољуба Карића за кандидата",
+          "url": "https://www.rik.parlament.gov.rs/vest/826955/91-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    },
+    {
+      "headline": "РИК наложио допуну кандидатуре Зоране Михајловић",
+      "reportedAt": "09:58",
+      "sources": [
+        {
+          "label": "РИК — РИК наложио допуну кандидатуре Зоране Михајловић",
+          "url": "https://www.rik.parlament.gov.rs/vest/826955/91-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РТС — РИК наложио допуну кандидатуре Зоране Михајловић",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6100598/zorana-mihajlovic-predsednik-izbori.html"
+        }
+      ]
+    },
+    {
+      "headline": "ЦИНС објавио ко је постављао ограде око Пионирског парка",
+      "sources": [
+        {
+          "label": "ЦИНС — ЦИНС објавио ко је постављао ограде око Пионирског парка",
+          "url": "https://www.cins.rs/ograde-cacilenda-postavljala-i-ucvrscivala-javna-preduzeca-cak-i-na-usmeni-zahtev/"
+        }
+      ]
+    },
+    {
+      "headline": "Суботичко ВЈТ подигло оптужницу против седморо у предмету који обухвата Кањижу",
+      "sources": [
+        {
+          "label": "БИРН — Суботичко ВЈТ подигло оптужницу против седморо у предмету који обухвата Кањижу",
+          "url": "https://birn.rs/optuznica-za-eksploziv-i-dronove-iz-rusije-obuhvata-i-slucaj-kanjiza/"
+        }
+      ]
+    }
+  ],
+  "2026-12-06": [
+    {
+      "headline": "Покрет „Ми – снага народа“ предао потписе за Несторовића пред поноћ",
+      "sources": [
+        {
+          "label": "РТС — Покрет „Ми – снага народа“ предао потписе за Несторовића пред поноћ",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6100502/branimir-nestorovic-predao-potpise-rik-u-za-predsednicku-kandidaturu.html"
+        },
+        {
+          "label": "РТС — Покрет „Ми – снага народа“ предао потписе за Несторовића пред поноћ",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6100448/u-ponoc-istekao-rok-za-prijavu-za-ucesce-na-predsednickim-izborima--do-sada-potvrdjena-dva-kandidata.html"
+        }
+      ]
+    },
+    {
+      "headline": "Покрет Снага Србије предао кандидатуру Богољуба Карића",
+      "reportedAt": "12:44",
+      "sources": [
+        {
+          "label": "РТС — Покрет Снага Србије предао кандидатуру Богољуба Карића",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6100162/pokret-snaga-srbije-predao-rik-u-kandidaturu-bogoljuba-karica.html"
+        }
+      ]
+    },
+    {
+      "headline": "РИК прогласио Ивицу Дачића за кандидата",
+      "sources": [
+        {
+          "label": "РИК — РИК прогласио Ивицу Дачића за кандидата",
+          "url": "https://www.rik.parlament.gov.rs/vest/826784/90-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    },
+    {
+      "headline": "РИК одредио 79 бирачких места у иностранству",
+      "reportedAt": "17:49",
+      "sources": [
+        {
+          "label": "РИК — РИК одредио 79 бирачких места у иностранству",
+          "url": "https://www.rik.parlament.gov.rs/vest/826784/90-sednica-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РТС — РИК одредио 79 бирачких места у иностранству",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6100274/rik-odredjeno-79-birackih-mesta-u-inostranstvu.html"
+        }
+      ]
+    },
+    {
+      "headline": "Бранко Павловић саопштио да није прикупио довољно потписа",
+      "reportedAt": "12:37",
+      "sources": [
+        {
+          "label": "РТС — Бранко Павловић саопштио да није прикупио довољно потписа",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6100158/pavlovic-nismo-prikupili-potpise-za-kandidaturu-rok-je-bio-kratak.html"
+        }
+      ]
+    },
+    {
+      "headline": "Борислав Антонијевић објавио да није достигао праг за кандидатуру",
+      "reportedAt": "23:39",
+      "sources": [
+        {
+          "label": "РТС — Борислав Антонијевић објавио да није достигао праг за кандидатуру",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6100501/antonijevic-nisam-uspeo-da-prikupim-potpise-za-predsednicku-kandidaturu.html"
+        }
+      ]
+    },
+    {
+      "headline": "Саичић у Крушевцу одговарао грађанима о лустрацији",
+      "reportedAt": "15:10",
+      "sources": [
+        {
+          "label": "РТС — Саичић у Крушевцу одговарао грађанима о лустрацији",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6100225/radomir-saicic-predsednicki-izbori-2026-kampanja.html"
+        }
+      ]
+    },
+    {
+      "headline": "Запослени „Информера“ и одбрана оспорили наводе о брисању снимака",
+      "reportedAt": "17:23",
+      "sources": [
+        {
+          "label": "РТС — Запослени „Информера“ и одбрана оспорили наводе о брисању снимака",
+          "url": "https://www.rts.rs/vesti/hronika/6100266/radnici-informera-neistina-je-da-smo-unistili-dokaze-u-postupku-protiv-vucicevica.html"
+        },
+        {
+          "label": "РТС — Запослени „Информера“ и одбрана оспорили наводе о брисању снимака",
+          "url": "https://www.rts.rs/vesti/hronika/6099904/dragan-vucicevic-dopuna-prijave.html"
+        }
+      ]
+    }
+  ],
+  "2026-12-05": [
+    {
+      "headline": "Ивица Дачић предао 17.396 потписа за председничку кандидатуру",
+      "reportedAt": "14:03",
+      "sources": [
+        {
+          "label": "РТС — Ивица Дачић предао 17.396 потписа за председничку кандидатуру",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6099834/ivica-dacic-predao-potpise-za-kandidaturu-za-predsednicke-izbore.html"
+        },
+        {
+          "label": "РТС — Ивица Дачић предао 17.396 потписа за председничку кандидатуру",
+          "url": "https://www.rts.rs/vesti/predsednicki-izbori-2026/6100448/u-ponoc-istekao-rok-za-prijavu-za-ucesce-na-predsednickim-izborima--do-sada-potvrdjena-dva-kandidata.html"
+        }
+      ]
+    },
+    {
+      "headline": "Саичић на предизборном скупу у Мајданпеку",
+      "reportedAt": "16:50",
+      "sources": [
+        {
+          "label": "РТС — Саичић на предизборном скупу у Мајданпеку",
+          "url": "https://admin.rts.rs/vesti/predsednicki-izbori-2026/6099893/saicic-parlamentarni-izbori-nisu-bili-kraj-nismo-ni-preuzeli-vlast-a-vec-nas-opstruisu.html"
+        }
+      ]
+    },
+    {
+      "headline": "РИК уредио гласање бирача са Косова и Метохије",
+      "sources": [
+        {
+          "label": "РИК — РИК уредио гласање бирача са Косова и Метохије",
+          "url": "https://www.rik.parlament.gov.rs/vest/826538/89-sednica-republicke-izborne-komisije-.php"
+        }
+      ]
+    },
+    {
+      "headline": "Одређена бирачка места у заводима за извршење кривичних санкција",
+      "sources": [
+        {
+          "label": "РИК — Одређена бирачка места у заводима за извршење кривичних санкција",
+          "url": "https://www.rik.parlament.gov.rs/vest/826538/89-sednica-republicke-izborne-komisije-.php"
+        }
+      ]
+    },
+    {
+      "headline": "Адвокат Иван Петровић допунио пријаву против Драгана Ј. Вучићевића наводима о брисању снимака",
+      "reportedAt": "17:08",
+      "sources": [
+        {
+          "label": "РТС — Адвокат допунио пријаву против Драгана Ј. Вучићевића",
+          "url": "https://www.rts.rs/vesti/hronika/6099904/dragan-vucicevic-dopuna-prijave.html"
+        },
+        {
+          "label": "РТС — Адвокат допунио пријаву против Драгана Ј. Вучићевића",
+          "url": "https://www.rts.rs/vesti/hronika/6100266/radnici-informera-neistina-je-da-smo-unistili-dokaze-u-postupku-protiv-vucicevica.html"
+        }
+      ]
+    }
+  ],
+  "2026-12-04": [
+    {
+      "headline": "Суд одбио четири жалбе одбране Драгана Ј. Вучићевића",
+      "reportedAt": "16:05",
+      "sources": [
+        {
+          "label": "РТС — Суд одбио четири жалбе одбране Драгана Ј. Вучићевића",
+          "url": "https://www.rts.rs/vesti/hronika/6099552/odbijene-zalbe-branilaca-dragan-j-vucicevic-ostaje-u-pritvoru.html"
+        }
+      ]
+    },
+    {
+      "headline": "Изузети тужиоци и сарадници Трећег ОЈТ у предмету „Миленијум тим“",
+      "reportedAt": "15:34",
+      "sources": [
+        {
+          "label": "РТС — Изузети тужиоци и сарадници Трећег ОЈТ у предмету „Миленијум тим“",
+          "url": "https://www.rts.rs/vesti/hronika/6099425/milenijum-tim-vjt-izuzece.html"
+        }
+      ]
+    },
+    {
+      "headline": "Ухапшена заступница „Проакте“ због сумње на ненаменско трошење 11,4 милиона динара буџетског новца, одређено задржавање до 48 сати",
+      "sources": [
+        {
+          "label": "Влада Србије — Ухапшена заступница новосадске „Проакте“",
+          "url": "https://www.srbija.gov.rs/vest/1012821/uhapsena-zastupnica-udruzenja-proakta-zbog-zloupotrebe-114-miliona-dinara.php"
+        }
+      ]
+    },
+    {
+      "headline": "Влада задржала ограничење цене хлеба Т-500 на три месеца",
+      "sources": [
+        {
+          "label": "Влада Србије — Влада задржала ограничење цене хлеба Т-500 на три месеца",
+          "url": "https://www.srbija.gov.rs/vest/1012830/ogranicenje-cena-hleba-i-u-naredna-tri-meseca.php"
+        }
+      ]
+    },
+    {
+      "headline": "Умањење акциза на гориво од 25 одсто продужено до 13. децембра",
+      "sources": [
+        {
+          "label": "Влада Србије — Умањење акциза на гориво од 25 одсто продужено до 13. децембра",
+          "url": "https://www.srbija.gov.rs/vest/1012830/ogranicenje-cena-hleba-i-u-naredna-tri-meseca.php"
+        }
+      ]
+    }
+  ],
+  "2026-12-03": [
+    {
+      "headline": "Главни одбор СНС-а једногласно одлучио да странка не учествује на председничким изборима",
+      "reportedAt": "17:52",
+      "sources": [
+        {
+          "label": "РТС — Главни одбор СНС-а одлучио да странка не учествује на председничким изборима",
+          "url": "https://admin.rts.rs/vesti/predsednicki-izbori-2026/6098495/glavni-odbor-sns-a-odlucio-da-stranka-ne-ucestvuje-na-predsednickim-izborima.html"
+        }
+      ]
+    },
+    {
+      "headline": "БИРН објавио налазе из судских списа о прекограничном преносу дронова",
+      "sources": [
+        {
+          "label": "БИРН — БИРН објавио налазе из судских списа о прекограничном преносу дронова",
+          "url": "https://birn.rs/eksploziv-i-dronovi-iz-rusije-vozac-promenio-iskaz-protiv-advokatice-pokrenut-postupak/"
+        }
+      ]
+    },
+    {
+      "headline": "На Косову ухапшен Насим Харадинај",
+      "sources": [
+        {
+          "label": "Специјализована већа — На Косову ухапшен Насим Харадинај",
+          "url": "https://www.scp-ks.org/en/specialist-prosecutors-office-arrests-nasim-haradinaj-0"
+        },
+        {
+          "label": "Специјализована већа — На Косову ухапшен Насим Харадинај",
+          "url": "https://www.scp-ks.org/en/nasim-haradinaj-transferred-ksc-first-appearance-tomorrow"
+        }
+      ]
+    },
+    {
+      "headline": "Насим Харадинај пребачен у притворску јединицу у Хагу",
+      "sources": [
+        {
+          "label": "Специјализована већа — Насим Харадинај пребачен у притворску јединицу у Хагу",
+          "url": "https://www.scp-ks.org/en/nasim-haradinaj-transferred-ksc-first-appearance-tomorrow"
+        }
+      ]
+    }
+  ],
   "2026-12-02": [
     {
       "headline": "Немања Шаровић одустао од председничке кандидатуре",
@@ -49,6 +1262,33 @@
         {
           "label": "РТС — преглед избора, ажуриран у 16:17",
           "url": "https://www.rts.rs/lat/vesti/politika/6097524/formirano-jos-17-skupstinskih-odbora.html"
+        }
+      ]
+    },
+    {
+      "headline": "КРИК објавио документа о сазнањима НБС о прекршајима у Мацуриним мењачницама пре куповине банке",
+      "sources": [
+        {
+          "label": "КРИК — КРИК објавио шта је НБС знала о прекршајима у Мацуриним мењачницама",
+          "url": "https://www.krik.rs/nbs-znala-da-macura-u-svojim-menjacnicama-krsi-propise-o-sprecavanju-pranja-novca-ipak-mu-odobrila-kupovinu-banke/"
+        }
+      ]
+    },
+    {
+      "headline": "БИРН објавио сведочење о притисцима у вези са фондом „Виста рика“",
+      "sources": [
+        {
+          "label": "БИРН — БИРН објавио сведочење о притисцима у вези са фондом „Виста рика“",
+          "url": "https://birn.rs/jorgovanka-tabakovic-vista-rica-milunka-savic/"
+        }
+      ]
+    },
+    {
+      "headline": "Ухапшен адвокат из Куршумлије због сумње на злоупотребу е-шалтера РГЗ-а, одређено задржавање до 48 сати",
+      "sources": [
+        {
+          "label": "Влада Србије — Ухапшен адвокат из Куршумлије због сумње на злоупотребу е-шалтера РГЗ-а",
+          "url": "https://www.srbija.gov.rs/vest/1012671/uhapsen-advokat-iz-kursumlije-zbog-zloupotrebe-polozaja-i-falsifikovanja-isprava.php"
         }
       ]
     }
