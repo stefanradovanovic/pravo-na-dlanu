@@ -6,6 +6,7 @@ const event = z
     headline: z.string().trim().min(1),
     summary: z.string().trim().min(1).optional(),
     automatic: z.literal(true).optional(),
+    historical: z.literal(true).optional(),
     reportedAt: clockTime.optional(),
     estimatedEventTime: clockTime.optional(),
     sources: z

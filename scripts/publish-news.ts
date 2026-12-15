@@ -8,6 +8,7 @@ import {
   type Source,
   type Candidate,
 } from "./news-publisher";
+import { cleanArchive } from "./news-retention";
 import { editNews } from "./news-editor";
 import { localClock } from "../src/lib/news";
 import { sources } from "./news-sources";
@@ -106,10 +107,11 @@ async function main() {
   });
   if (!batch.some((b) => b.status === "fulfilled"))
     throw Error("No available sources");
-  const { data: baseline, added } = addNews(original, entries);
+  const { data: baseline, added, attached } = addNews(original, entries);
+  console.log(attached.length + " additional sources");
   if (added.length > 30)
     throw Error("Unexpected volume. Review the sources before publishing.");
-  for (const entry of added) {
+  for (const entry of [...added, ...attached]) {
     const source = selected.find(
       (s) => s.name === entry.name && articleURL(entry.url, s),
     );
@@ -124,10 +126,18 @@ async function main() {
       ]),
     );
   }
-  const data = await editNews(baseline, added, process.env.VESTI_EDITOR_KEY);
+  const {
+    data: retained,
+    removed,
+    marked,
+    cutoff,
+  } = cleanArchive(baseline, now);
+  console.log("Retention", JSON.stringify({ removed, marked, cutoff }));
+  const data = await editNews(retained, added, process.env.VESTI_EDITOR_KEY);
   const delta =
     Object.values(data).flat().length -
-    Object.values(timelineSchema.parse(original)).flat().length;
+    Object.values(timelineSchema.parse(original)).flat().length +
+    removed;
   console.log(delta + " new stories");
   if (
     process.argv.includes("--write") &&

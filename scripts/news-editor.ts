@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Candidate, words } from "./news-publisher";
+import { type Candidate, words, compatibleActions } from "./news-publisher";
 import {
   type Timeline,
   type Report,
@@ -7,6 +7,7 @@ import {
 } from "../src/lib/timeline-model";
 
 const decisionSchema = z.strictObject({
+  historical: z.array(z.int().nonnegative()).max(30).default([]),
   rows: z
     .array(
       z.tuple([
@@ -79,12 +80,16 @@ export async function editNews(
     });
     if (!response.ok) throw Error("Editor unavailable");
     const { decision, usage } = await response.json();
-    const { rows } = decisionSchema.parse(
+    const { rows, historical } = decisionSchema.parse(
       typeof decision === "string" ? JSON.parse(decision) : decision,
     );
     const actions = new Map(rows.map(([id, target]) => [id, target]));
     if (actions.size !== rows.length || rows.some(([id]) => id >= count))
       throw Error("Invalid decisions");
+    for (const id of historical) {
+      if (id >= count) throw Error("Invalid historical ID");
+      fresh[id].historical = true;
+    }
     const removed = new Set<Report>();
     let merged = 0,
       excerpts = 0;
@@ -92,7 +97,8 @@ export async function editNews(
       const entry = added[id],
         report = fresh[id];
       if (target === "drop") {
-        if (!entry.social) removed.add(report);
+        if (!entry.social && !report.historical && report.sources.length === 1)
+          removed.add(report);
       } else if (typeof target === "number") {
         const dest =
           target < 0
@@ -108,10 +114,15 @@ export async function editNews(
         if (
           dest.date !== entry.date ||
           entry.social ||
+          !compatibleActions(dest.report.headline, report.headline) ||
           overlap(dest.report.headline, report.headline) < 2
         )
           continue;
-        dest.report.sources.push(...report.sources);
+        if (report.historical) dest.report.historical = true;
+        for (const link of report.sources) {
+          if (!dest.report.sources.some((s) => s.url === link.url))
+            dest.report.sources.push(link);
+        }
         removed.add(report);
         merged++;
       } else if (
@@ -141,6 +152,7 @@ export async function editNews(
         count,
         decisions: rows.length,
         merged,
+        historical: historical.length,
         excluded: removed.size - merged,
         excerpts,
         neurons: Number(usage?.neurons) || undefined,

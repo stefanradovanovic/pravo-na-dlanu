@@ -7,6 +7,8 @@ import {
   parseNews,
   studentStatement,
 } from "../scripts/news-publisher";
+import { cleanArchive, isMilestone } from "../scripts/news-retention";
+import { timelineSchema } from "../src/lib/timeline-model";
 import { sources } from "../scripts/news-sources";
 import { stories, age, localClock } from "../src/lib/news";
 
@@ -133,4 +135,98 @@ test("a student post needs a standalone list signature; a mention or quotation i
   const existing = addNews({}, [candidate]).data;
   assert.equal(addNews(existing, [entry]).added.length, 0);
   assert.equal(addNews({}, [post]).added.length, 1);
+});
+
+test("all matching links survive retries and source-only updates", () => {
+  const more = {
+    ...candidate,
+    name: "РТС",
+    url: "https://www.rts.rs/vesti/politika/123456/a.html",
+  };
+  const later = {
+    ...candidate,
+    name: "Бета",
+    url: "https://beta.rs/content/2211-a",
+    title: "Скупштина Београда расправља о ребалансу буџета за следећу годину",
+  };
+  const first = addNews({}, [candidate, more]);
+  assert.equal(first.added.length, 1);
+  const next = addNews(first.data, [
+    later,
+    more,
+    { ...more, url: more.url.replace("a.html", "b.html") },
+  ]);
+  assert.equal(next.added.length, 0);
+  assert.equal(next.attached.length, 1);
+  assert.deepEqual(
+    next.data[candidate.date][0].sources.map((s) => s.url),
+    [candidate.url, more.url, later.url],
+  );
+  assert.deepEqual(
+    addNews(next.data, [candidate, more, later]).data,
+    next.data,
+  );
+  assert.equal(first.data[candidate.date][0].sources.length, 2);
+});
+test("no automatic merge of different actions or amounts", () => {
+  const items = [
+    "Предложен буџет града Београда од 500 милиона динара",
+    "Усвојен буџет града Београда од 500 милиона динара",
+    "Усвојен буџет града Београда од 600 милиона динара",
+  ].map((title, i) => ({ ...candidate, title, url: candidate.url + i }));
+  assert.equal(addNews({}, items).added.length, 3);
+});
+
+const manual = {
+  headline: "Ручно унета вест",
+  sources: [{ url: candidate.url, label: candidate.name }],
+};
+const auto = {
+  ...manual,
+  automatic: true as const,
+  headline: "Скупштина Београда сутра о буџету",
+};
+test("60 local dates including today, cleanup only in the morning, durable exceptions and no empty days", () => {
+  const input = timelineSchema.parse({
+    "2025-01-01": [
+      manual,
+      { ...auto, historical: true, headline: "Преломни догађај" },
+      auto,
+    ],
+    "2026-10-15": [auto],
+    "2026-10-16": [auto],
+    "2026-10-17": [auto],
+  });
+  for (const now of ["2026-12-15T06:59Z", "2026-12-15T11:00Z"])
+    assert.equal(cleanArchive(input, new Date(now)).removed, 0);
+  const now = new Date("2026-12-15T07:00Z");
+  const result = cleanArchive(input, now);
+  assert.equal(result.cutoff, "2026-10-16");
+  assert.equal(result.removed, 3);
+  assert.deepEqual(Object.keys(result.data), ["2025-01-01", "2026-10-17"]);
+  assert.deepEqual(result.data["2025-01-01"], input["2025-01-01"].slice(0, 2));
+  assert.equal(cleanArchive(result.data, now).removed, 0);
+  assert.equal(
+    cleanArchive(input, new Date("2026-04-01T06:00Z")).cutoff,
+    "2026-01-31",
+  );
+  assert.throws(() => cleanArchive({ "2026-10-15": [auto] }, now));
+});
+test("pre-editor milestones are protected even without model access", () => {
+  for (const headline of [
+    "РИК објавио коначне резултате избора",
+    "Изабрана нова Влада Србије",
+    "Министар поднео оставку",
+    "Масовни протест студената у Београду",
+    "Ухапшен бивши министар због корупције",
+    "Скупштина усвојила закон о образовању",
+  ]) {
+    assert.ok(isMilestone({ ...auto, headline }), headline);
+    const result = cleanArchive(
+      { "2025-01-01": [{ ...auto, headline }] },
+      new Date("2026-12-15T07:30Z"),
+    );
+    assert.equal(result.data["2025-01-01"][0].historical, true);
+  }
+  assert.equal(isMilestone(auto), false);
 });
