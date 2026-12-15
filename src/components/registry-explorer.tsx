@@ -334,7 +334,7 @@ export function RegistryExplorer({
               {draft && (
                 <Button
                   variant="ghost"
-                  size="icon-xs"
+                  size="icon-sm"
                   className="catalog-search-clear"
                   aria-label="Обриши претрагу"
                   onClick={() => {
@@ -349,7 +349,7 @@ export function RegistryExplorer({
                 <Button
                   type="submit"
                   variant="ghost"
-                  size="icon-xs"
+                  size="icon-sm"
                   aria-label="Претражи законе"
                 >
                   <Search aria-hidden="true" />

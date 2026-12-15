@@ -220,7 +220,7 @@ function MapToolbar({
     >
       <Button
         variant="ghost"
-        size="icon-xs"
+        size="icon-sm"
         aria-label="Умањи мапу"
         title="Умањи мапу"
         disabled={zoom <= minZoom}
@@ -234,7 +234,7 @@ function MapToolbar({
       </span>
       <Button
         variant="ghost"
-        size="icon-xs"
+        size="icon-sm"
         aria-label="Увећај мапу"
         title="Увећај мапу"
         disabled={zoom >= maxZoom}
@@ -245,7 +245,7 @@ function MapToolbar({
       </Button>
       <Button
         variant="ghost"
-        size="icon-xs"
+        size="icon-sm"
         aria-label="Цела мрежа"
         title="Цела мрежа"
         onClick={onFit}

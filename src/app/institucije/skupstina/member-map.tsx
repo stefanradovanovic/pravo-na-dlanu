@@ -883,7 +883,7 @@ export function MemberMap({
     >
       <Button
         variant="outline"
-        size="icon-xs"
+        size="icon-sm"
         aria-label="Увећај мапу"
         disabled={zoom >= maxZoom}
         focusableWhenDisabled
@@ -893,7 +893,7 @@ export function MemberMap({
       </Button>
       <Button
         variant="outline"
-        size="icon-xs"
+        size="icon-sm"
         aria-label="Умањи мапу"
         disabled={zoom <= minZoom}
         focusableWhenDisabled
@@ -903,7 +903,7 @@ export function MemberMap({
       </Button>
       <Button
         variant="outline"
-        size="icon-xs"
+        size="icon-sm"
         aria-label="Врати почетни приказ"
         title="Врати почетни приказ"
         onClick={resetView}

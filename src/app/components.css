@@ -160,12 +160,12 @@ h1 + .heading-description:not(:last-child) {
     width: 2.75rem;
     padding: 0.5rem;
   }
-  .ui-button-icon-sm,
-  .ui-button-icon-xs {
+  .ui-button-icon-sm {
     width: 2.25rem;
     min-height: 2.25rem;
     padding: 0.375rem;
   }
+  .ui-button-icon-xs,
   .assembly-panel-action {
     inline-size: calc(var(--space-6) + var(--space-1));
     min-block-size: calc(var(--space-6) + var(--space-1));
@@ -606,6 +606,7 @@ h1 + .heading-description:not(:last-child) {
     }
   }
   @media (pointer: coarse) {
+    .ui-button-icon-xs,
     .assembly-panel-action {
       inline-size: var(--control-height);
     }
@@ -616,7 +617,6 @@ h1 + .heading-description:not(:last-child) {
     .ui-select-trigger {
       min-height: 44px;
     }
-    .ui-button-icon-xs,
     .ui-button-icon-sm {
       width: 44px;
     }
