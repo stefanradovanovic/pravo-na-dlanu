@@ -1,5 +1,11 @@
 # Reading Desk — design QA
 
+## Дељење члана · 15. децембар 2026.
+
+- Члан 51. Закона о раду служи као пример. Преглед преузете слике потврђује да је број члана изнад наслова, а QR код десно у заглављу. За члан 68, став 2, код са слике од 1080 × 1350 води на `https://pravonadlanu.com/propisi/zakon-o-radu#clan-68-stav-2`.
+- Провере у прегледачу обухватају тастатуру, додир, промену цитата, копирање без дозволе за приступ остави, преузимање и штампу. Системско дељење је симулирано без објављивања.
+- Дужи цитати имају нумерисане слике. Читалац може преузети приказану слику или све слике у ZIP архиви. Копирање чува цео цитат. За сложену структуру текста читач изоставља број става. Ако нема погодног цитата, може се поделити линк до члана.
+
 ## Речник · 25. новембар 2026.
 
 - The learning page uses the existing orientation panel and primary action to open Речник. The glossary uses the shared search field and topic selector. Practical notes are visible with definitions. Examples and source details use native disclosures.

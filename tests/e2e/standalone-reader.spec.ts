@@ -77,10 +77,8 @@ test("the article contents show a topic below the number and link to its article
   await page.goto("/propisi/zakon-o-radu");
   const navigation = page.getByRole("navigation", { name: "Садржај закона" });
   const contents = navigation.locator("details");
-  if (isMobile) {
-    await expect(contents).toHaveJSProperty("open", false);
-    await contents.locator("summary").click();
-  }
+  await expect(contents).toHaveJSProperty("open", false);
+  await contents.locator("summary").click();
   const article = navigation.getByRole("link", {
     name: "Члан 3.",
     exact: true,
@@ -96,10 +94,10 @@ test("the article contents show a topic below the number and link to its article
   else await article.press("Enter");
   await expect(page).toHaveURL(/#clan-3$/);
   await expect(page.locator("#clan-3")).toBeFocused();
-  if (isMobile) await expect(contents).toHaveJSProperty("open", false);
+  await expect(contents).toHaveJSProperty("open", false);
 });
 
-test("catalog opens a standalone reader with working examples, copy and print", async ({
+test("catalog opens a standalone reader with copy and print", async ({
   page,
   context,
 }) => {
@@ -141,14 +139,7 @@ test("catalog opens a standalone reader with working examples, copy and print", 
     ),
   ).toBe(false);
   expect(await page.locator('script[src*="/_next/"]').count()).toBe(0);
-  await page.getByRole("button", { name: /Примери из живота/ }).click();
-  const example = page.locator(".example-card").first();
-  await example.getByRole("button", { name: "Да, крши", exact: true }).click();
-  await expect(example.getByRole("status")).toBeVisible();
-  await example.getByRole("button", { name: "Покушај поново" }).click();
-  await expect(example.getByRole("status")).toHaveCount(0);
-  await example.locator(".example-source").click();
-  expect(new URL(page.url()).hash).toMatch(/^#clan-/);
+  await expect(page.locator(".law-examples")).toHaveCount(0);
   await page.getByRole("button", { name: "Копирај линк" }).click();
   await expect(page.locator(".document-actions [role=status]")).toHaveText(
     "Линк је копиран",

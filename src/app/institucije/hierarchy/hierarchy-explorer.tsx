@@ -299,7 +299,7 @@ export function HierarchyExplorer({
         className="prosecution-search-results"
         aria-label="Резултати претраге"
       >
-        <p role="status" className="prosecution-caption">
+        <p role="status" className="search-status">
           {searching
             ? results.length
               ? `Број резултата · ${results.length}`

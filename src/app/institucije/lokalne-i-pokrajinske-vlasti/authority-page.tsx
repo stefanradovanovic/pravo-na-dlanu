@@ -99,8 +99,8 @@ export function AuthorityPage({ scope }: { scope: AuthorityMap }) {
     >
       {!local && (
         <section className="mt-6">
-          <h2 className="font-semibold">Како се одлучује у покрајини?</h2>
-          <p>
+          <h2>Како се одлучује у покрајини?</h2>
+          <p className="heading-description">
             На покрајинским изборима грађани бирају посланике Скупштине АП
             Војводине. Скупштина бира Покрајинску владу и надзире њен рад. Влада
             предлаже покрајински буџет, а Скупштина га усваја.

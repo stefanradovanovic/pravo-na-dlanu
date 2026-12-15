@@ -95,13 +95,13 @@
 
 .assembly-rating-layout > .ui-dialog-title {
   color: var(--muted-foreground);
-  font: 500 var(--text-body) / 1 var(--type-ui);
+  font: 500 var(--text-body)/var(--leading-body) var(--type-ui);
   margin-block-start: calc(var(--space-1) / -2);
 }
 
 .assembly-rating-layout > .ui-dialog-description {
   color: var(--foreground);
-  font: 600 calc((var(--text-title) + var(--text-reading)) / 2) / 1
+  font: 600 var(--text-subtitle)/var(--leading-title)
     var(--type-editorial);
   margin-block-end: var(--space-1);
   overflow-wrap: anywhere;

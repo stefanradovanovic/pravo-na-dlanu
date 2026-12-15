@@ -1,3 +1,4 @@
+import { preparePreviewFonts, previewIndex } from "./share-previews";
 import {
   cacheRoot,
   codeKey,
@@ -113,6 +114,8 @@ async function resetGeneratedDirectory(name: string) {
 }
 for (const name of ["propisi", "zakoni", "reader-assets"])
   await resetGeneratedDirectory(name);
+const previewFolder = path.join(root, "reader-assets", "previews");
+await preparePreviewFonts(previewFolder);
 const assets = await build({
   entryPoints: ["src/reader/entry.tsx", "src/reader/redirect.ts"],
   bundle: true,
@@ -123,6 +126,12 @@ const assets = await build({
   minify: true,
   define: {
     "process.env.NODE_ENV": '"production"',
+    "process.env.NEXT_PUBLIC_ASSEMBLY_VIEW_ONLY": JSON.stringify(
+      process.env.NEXT_PUBLIC_ASSEMBLY_VIEW_ONLY || "",
+    ),
+    "process.env.NEXT_PUBLIC_ASSEMBLY_MODEL_URL": JSON.stringify(
+      process.env.NEXT_PUBLIC_ASSEMBLY_MODEL_URL || "",
+    ),
     "process.env.NEXT_PUBLIC_ASSEMBLY_PREVIEW_PORT": JSON.stringify(
       process.env.NEXT_PUBLIC_ASSEMBLY_PREVIEW_PORT || "",
     ),
@@ -217,6 +226,10 @@ for (const [index, record] of records.entries()) {
     );
     await writeCache(file, key, body);
   }
+  await fs.writeFile(
+    path.join(previewFolder, record.slug + ".json"),
+    JSON.stringify(previewIndex(body, record.title)),
+  );
   const href = lawPath(record);
   const html = fillLawMetadata(template, record)
     .replace("LAW_PAGE_BODY_PLACEHOLDER", () => body)

@@ -704,7 +704,7 @@ async function checkBrowser(engine, touch = false) {
     await expect(picker.locator("iframe")).toHaveCount(0);
     await expect(title).toHaveCount(1);
     await expect(title).toHaveCSS("text-align", "center");
-    await expect(title).toHaveCSS("font-size", "15px");
+    await expect(title).toHaveCSS("font-size", "16px");
     await expect(title).toHaveCSS("font-weight", "500");
     await expect(picker.locator(".assembly-rating-score")).toHaveCount(12);
     holdWrite = true;

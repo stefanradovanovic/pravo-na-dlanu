@@ -707,8 +707,8 @@ test("article search accepts agent changes and both scripts without losing nativ
   assert.equal(headings[2].id, "clan-1-2");
   assert.equal(
     view.container.querySelector("details")?.open,
-    true,
-    "Contents are present before interaction on desktop",
+    false,
+    "Contents start collapsed while the article links remain in the document",
   );
   cleanup();
 });

@@ -72,6 +72,13 @@ test("the registry map fills its width and grows to fit every card", async ({
     );
 
     expect(height).toBeGreaterThan(600);
+    const scale = await cards
+      .first()
+      .evaluate(
+        (card: HTMLElement) =>
+          card.getBoundingClientRect().width / card.offsetWidth,
+      );
+    expect(scale).toBeLessThanOrEqual(1.01);
     expect(Math.min(top, right, bottom, left)).toBeGreaterThan(0);
     expect((width - left - right) / width).toBeGreaterThan(0.75);
   }).toPass({ timeout: 15_000 });

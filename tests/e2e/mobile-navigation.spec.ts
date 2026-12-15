@@ -234,6 +234,7 @@ test("desktop keeps header navigation while the hamburger is hidden for desktop 
     await expect(navigation).toBeVisible();
     await expect(navigation.locator("a")).toHaveText([
       "Прописи",
+      "3Д модели",
       "Институције",
       "Избори",
       "Вести",
@@ -252,7 +253,7 @@ test("desktop keeps header navigation while the hamburger is hidden for desktop 
         return { top, left, right };
       });
     });
-    expect(labelBounds).toHaveLength(8);
+    expect(labelBounds).toHaveLength(9);
     const labelGap = labelBounds[1].left - labelBounds[0].right;
     for (const [index, label] of labelBounds.slice(1).entries()) {
       expect(label.left - labelBounds[index].right).toBeCloseTo(labelGap, 1);
@@ -269,6 +270,8 @@ test("desktop keeps header navigation while the hamburger is hidden for desktop 
     });
     await searchTrigger.press("Enter");
     await expect(search.getByRole("combobox")).toBeFocused();
+    const field = await search.getByRole("combobox").boundingBox();
+    expect(field!.width).toBeGreaterThanOrEqual(160);
     await search.getByRole("button", { name: "Затвори претрагу" }).click();
     await expect(searchTrigger).toBeFocused();
     const learning = navigation.getByRole("button", {

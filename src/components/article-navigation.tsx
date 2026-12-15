@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ArticleNavigationEntry } from "@/lib/article-navigation-entries";
+import { articleBlocks, articlePassages } from "@/lib/article-sharing";
 import { normalizeSearch } from "@/lib/search";
 
 export function ArticleNavigation({
@@ -12,37 +13,25 @@ export function ArticleNavigation({
   headings: ArticleNavigationEntry[];
 }) {
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [desktop, setDesktop] = useState(true);
   const list = useRef<HTMLUListElement>(null);
   const navigation = useRef<HTMLElement>(null);
   const selectedPosition = useRef<{ index: number; y: number } | null>(null);
-
-  useEffect(() => {
-    const media = window.matchMedia("(min-width: 1024px)");
-    const update = () => {
-      setDesktop(media.matches);
-      setOpen(media.matches);
-    };
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
 
   useEffect(() => {
     const container = list.current;
     const link = container?.querySelector<HTMLElement>(
       '[aria-current="location"]',
     );
-    if (!desktop || !container || !link) return;
+    if (!open || !container || !link) return;
     const bounds = container.getBoundingClientRect();
     const item = link.getBoundingClientRect();
     if (item.top < bounds.top || item.bottom > bounds.bottom) {
       container.scrollTop +=
         item.top - bounds.top - container.clientHeight / 2 + item.height / 2;
     }
-  }, [active, desktop, query]);
+  }, [active, open, query]);
 
   useEffect(() => {
     const nav = navigation.current;
@@ -54,10 +43,9 @@ export function ArticleNavigation({
     let frame = 0;
     const measure = () => {
       frame = 0;
-      const offset = desktop
-        ? 24
-        : (nav.closest<HTMLElement>(".reader-sidebar")?.offsetHeight ??
-            nav.offsetHeight) + 12;
+      const offset =
+        (nav.closest<HTMLElement>(".reader-sidebar")?.offsetHeight ??
+          nav.offsetHeight) + 12;
       reader.style.setProperty("--reader-navigation-offset", `${offset}px`);
       const headerOffset =
         Number.parseFloat(
@@ -88,12 +76,25 @@ export function ArticleNavigation({
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
     };
+    let highlighted: Element | undefined;
     const followHash = () => {
+      highlighted?.removeAttribute("data-shared-passage");
+      const hash = window.location.hash;
+      const paragraph = hash.match(/-stav-([1-9]\d*)$/);
+      const fragment = paragraph ? hash.slice(0, -paragraph[0].length) : hash;
       const index = headings.findIndex(
-        (heading) => `#${heading.id}` === window.location.hash,
+        (heading) => `#${heading.id}` === fragment,
       );
       if (index >= 0 && elements[index]) {
-        elements[index].scrollIntoView({ block: "start" });
+        const heading = elements[index];
+        const number = Number(paragraph?.[1]);
+        highlighted =
+          paragraph &&
+          articlePassages(heading)[number - 1]?.paragraph === number
+            ? articleBlocks(heading)[number - 1]
+            : undefined;
+        highlighted?.setAttribute("data-shared-passage", "");
+        (highlighted ?? heading).scrollIntoView({ block: "start" });
         selectedPosition.current = { index, y: window.scrollY };
         schedule();
       }
@@ -109,6 +110,7 @@ export function ArticleNavigation({
       followHash();
     });
     return () => {
+      highlighted?.removeAttribute("data-shared-passage");
       cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("scroll", schedule);
@@ -116,7 +118,7 @@ export function ArticleNavigation({
       window.removeEventListener("hashchange", followHash);
       reader.style.removeProperty("--reader-navigation-offset");
     };
-  }, [headings, desktop]);
+  }, [headings]);
 
   if (!headings.length) return null;
   const number = normalizeSearch(query)
@@ -130,7 +132,7 @@ export function ArticleNavigation({
         .replaceAll(" ", "") === number,
   );
   function jump(id: string) {
-    if (!desktop) setOpen(false);
+    setOpen(false);
     requestAnimationFrame(() => {
       const nav = navigation.current;
       const target = document.getElementById(id);
@@ -139,7 +141,7 @@ export function ArticleNavigation({
         .closest<HTMLElement>(".full-document")
         ?.style.setProperty(
           "--reader-navigation-offset",
-          `${desktop ? 24 : (nav.closest<HTMLElement>(".reader-sidebar")?.offsetHeight ?? nav.offsetHeight) + 12}px`,
+          `${(nav.closest<HTMLElement>(".reader-sidebar")?.offsetHeight ?? nav.offsetHeight) + 12}px`,
         );
       target.scrollIntoView({ block: "start" });
       target.focus({ preventScroll: true });
@@ -218,14 +220,13 @@ export function ArticleNavigation({
           )}
         </div>
       </div>
-      <h2 className="article-navigation-desktop">Садржај закона</h2>
       <details
         className="article-contents"
         open={open}
         onToggle={(event) => setOpen(event.currentTarget.open)}
       >
         <summary
-          className="article-navigation-mobile"
+          className="article-contents-toggle"
           role="button"
           aria-expanded={open}
         >

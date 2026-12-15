@@ -72,7 +72,6 @@ import {
   loadCardArtwork,
   traceCardShield,
 } from "@/app/institucije/skupstina/deputy-card";
-import { SupportBanner } from "@/components/support-banner";
 import { ProjectSupport } from "@/components/project-support";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent } from "@/components/ui/tooltip";
@@ -1239,7 +1238,6 @@ export function SeatView({
           className="assembly-seat-view-header"
           data-occupied={hideRoomDetails ? "" : undefined}
         >
-          <SupportBanner />
           <nav
             ref={chatNavbar}
             className="assembly-seat-nav"

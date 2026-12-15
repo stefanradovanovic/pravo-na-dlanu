@@ -124,7 +124,7 @@
   color: var(--foreground);
   padding: var(--space-2) var(--space-3);
   font-size: var(--text-body);
-  line-height: 1.4;
+  line-height: var(--leading-body);
 }
 
 .assembly-deputy-message-entry p {

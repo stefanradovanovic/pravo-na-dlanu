@@ -11,7 +11,11 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--type-ui);
   --font-mono: var(--type-code);
-  --font-heading: var(--type-ui);
+  --font-heading: var(--type-editorial);
+  --text-xs: var(--text-caption);
+  --text-sm: var(--text-caption);
+  --text-xs--line-height: var(--leading-body);
+  --text-sm--line-height: var(--leading-body);
   --font-editorial: var(--type-editorial);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);

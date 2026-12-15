@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeading } from "@/components/page-heading";
 import { PageIndex, PageIndexDrawer } from "@/components/page-index";
 import {
   timeline,
@@ -8,18 +9,6 @@ import {
   type TimelineMonth,
 } from "@/lib/political-timeline";
 import "./timeline.css";
-
-function TimelineIntro() {
-  return (
-    <header className="timeline-intro">
-      <h1>Вести</h1>
-      <p className="heading-description">
-        Изабрани догађаји у Србији. Време објаве је приказано по српском
-        времену.
-      </p>
-    </header>
-  );
-}
 
 function MonthReports({
   month: { id, label, days },
@@ -116,7 +105,10 @@ export function TimelineArchive({ month }: { month?: TimelineMonth }) {
   };
   return (
     <main id="main" className="workspace timeline-page">
-      <TimelineIntro />
+      <PageHeading
+        title="Вести"
+        description="Изабрани догађаји у Србији. Време објаве је приказано по српском времену."
+      />
       <div id={index.barId} className="page-index-trigger timeline-date-bar">
         <PageIndexDrawer {...index} />
       </div>

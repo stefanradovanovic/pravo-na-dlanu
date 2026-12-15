@@ -1,21 +1,26 @@
 import { test, expect } from "@playwright/test";
 
-test("article captions sit beside their article number at the reader font size", async ({
+test("article captions sit below the italic article number", async ({
   page,
 }) => {
   await page.goto("/propisi/ustav-republike-srbije#clan-2");
   const heading = page.locator("#clan-2");
-  await expect(heading).toContainText("Члан 2. — Носиоци суверености");
+  await expect(heading).toHaveCSS("font-style", "italic");
+  await expect(heading.locator(".article-subtitle")).toHaveCSS(
+    "display",
+    "block",
+  );
+  await expect(heading).toContainText("Члан 2. Носиоци суверености");
   await expect(heading.locator(".article-subtitle")).toHaveCSS(
     "font-size",
-    "18px",
+    await page.evaluate(() => (innerWidth <= 760 ? "18px" : "22px")),
   );
   await expect(heading.locator(".article-subtitle")).toHaveCSS(
     "font-weight",
-    "400",
+    "500",
   );
   await expect(page.locator("#clan-3")).toContainText(
-    "Члан 3. — Владавина права",
+    "Члан 3. Владавина права",
   );
   await expect(
     page

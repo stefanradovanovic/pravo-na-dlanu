@@ -125,7 +125,7 @@ export default function ElectionInstitutionsPage() {
                 услове и ради у проширеном саставу док укупан извештај о
                 резултатима не постане коначан.
               </p>
-              <ul className="elections-sources elections-guide-references">
+              <ul className="source-list elections-guide-references">
                 <li>
                   <SourceLink href={rikRoster.source}>РИК · Званични састав комисије</SourceLink>
                 </li>
@@ -153,7 +153,7 @@ export default function ElectionInstitutionsPage() {
                 Скупштина АП Војводине именује председника, 14 чланова и њихове
                 заменике, као и учеснике у раду без права одлучивања.
               </p>
-              <ul className="elections-sources elections-guide-references">
+              <ul className="source-list elections-guide-references">
                 <li>
                   <SourceLink href="https://pik.skupstinavojvodine.gov.rs/Strana/pik">
                     ПИК · Надлежности
@@ -181,7 +181,7 @@ export default function ElectionInstitutionsPage() {
                 његовог заменика, комисија има 6, 8, 10 или 12 чланова и исто
                 толико заменика, према броју уписаних бирача.
               </p>
-              <ul className="elections-sources elections-guide-references">
+              <ul className="source-list elections-guide-references">
                 <li>
                   <SourceLink href="https://www.rik.parlament.gov.rs/tekst/105783/adresar-lokalnih-izbornih-komisija.php">
                     РИК · Адресар локалних изборних комисија
@@ -214,7 +214,7 @@ export default function ElectionInstitutionsPage() {
                 санкција именује их РИК. Проглашене листе могу предложити
                 представнике за проширени састав.
               </p>
-              <ul className="elections-sources elections-guide-references">
+              <ul className="source-list elections-guide-references">
                 <li>
                   <Link href={`${electionLawPaths.assembly}#clan-34`}>
                     Закон о избору народних посланика, чл. 34–41.
@@ -236,7 +236,7 @@ export default function ElectionInstitutionsPage() {
                 подручје до закључења списка. Бирачки одбор на дан гласања
                 користи извод за своје бирачко место.
               </p>
-              <ul className="elections-sources elections-guide-references">
+              <ul className="source-list elections-guide-references">
                 <li>
                   <SourceLink href="https://upit.birackispisak.gov.rs/">
                     Провери упис у бирачки списак
@@ -259,7 +259,7 @@ export default function ElectionInstitutionsPage() {
                 жалбу против решења о приговору надлежан је виши суд према
                 седишту локалне скупштине.
               </p>
-              <ul className="elections-sources elections-guide-references">
+              <ul className="source-list elections-guide-references">
                 <li>
                   <Link href={`${electionLawPaths.assembly}#clan-156`}>
                     Закон о избору народних посланика, чл. 156–158.

@@ -1,0 +1,32 @@
+@media print {
+  #site-support {
+    display: none;
+  }
+}
+
+.ui-button-ghost .support-heart {
+  color: var(--chart-1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .support-heart {
+    animation: support-heartbeat 2s ease-in-out infinite;
+  }
+}
+
+@keyframes support-heartbeat {
+  0%,
+  30%,
+  100% {
+    transform: scale(1);
+  }
+  10% {
+    transform: scale(1.16);
+  }
+  18% {
+    transform: scale(1.04);
+  }
+  23% {
+    transform: scale(1.1);
+  }
+}

@@ -39,7 +39,7 @@ export default function CommitteesPage() {
         {data.committees.map((committee) => (
           <article key={committee.article}>
             <h2>{committee.name}</h2>
-            <p>{committee.summary}</p>
+            <p className="heading-description">{committee.summary}</p>
             <ul className="assembly-list" aria-label="Руководство одбора">
               <CommitteeMember
                 member={committee.leadership.chair}

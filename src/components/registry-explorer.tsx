@@ -255,11 +255,11 @@ export function RegistryExplorer({
         <div className="catalog-intro-copy">
           <div className="eyebrow">БИБЛИОТЕКА ПРОПИСА</div>
           <h1>Упознајте своја права.</h1>
-          {headerAction}
           <p className="heading-description">
             Претражите Устав и законе Србије, прочитајте цео текст прописа и
             проверите званичне изворе.
           </p>
+          {headerAction}
           <nav className="home-document-links" aria-label="Издвојени прописи">
             {featuredDocuments.map(({ title, label }) => {
               const law = corpus.find((record) => record.title === title);
@@ -507,7 +507,7 @@ export function RegistryExplorer({
                       <div className="empty-state">
                         <Search size={30} />
                         <h3>Нема резултата у овој збирци.</h3>
-                        <p>
+                        <p className="heading-description">
                           Пробајте другу реч, претрагу целог текста или све
                           законе.
                         </p>

@@ -134,7 +134,7 @@ export function PartyDirectory({ children }: { children: ReactNode }) {
               setLimit(pageSize);
             }}
           />
-          <p className="party-coverage" role="status">
+          <p className="search-status party-coverage" role="status">
             {query
               ? `Пронађено: ${matches.length} од ${parties.length}`
               : `Уписано у регистар: ${parties.length}`}{" "}
@@ -164,7 +164,7 @@ export function PartyDirectory({ children }: { children: ReactNode }) {
                       <small> ({party.short})</small>
                     )}
                   </h2>
-                  <p>
+                  <p className="heading-description">
                     {officials?.description ??
                       `${party.type ? party.type + ". " : ""}Датум оснивања према регистру: ${party.founded}.`}
                   </p>

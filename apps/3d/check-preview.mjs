@@ -283,16 +283,13 @@ try {
     tab.locator(".assembly-seat-view-header").evaluate((header) => {
       const title = header.querySelector(".ui-dialog-title");
       const titleStyle = getComputedStyle(title.parentElement);
-      const bannerStyle = getComputedStyle(
-        header.querySelector(".support-banner"),
-      );
       return {
         title: title.textContent,
         titlePosition: titleStyle.position,
         titleOverflow: titleStyle.overflow,
         titleWidth: titleStyle.width,
-        bannerFontSize: bannerStyle.fontSize,
-        bannerLineHeight: bannerStyle.lineHeight,
+        titleFontSize: getComputedStyle(title).fontSize,
+        titleLineHeight: getComputedStyle(title).lineHeight,
       };
     });
   for (const width of [1366, 390]) {
@@ -305,7 +302,7 @@ try {
       .toEqual(await officeHeader(originalOffice));
   }
   console.log(
-    "President’s Office title visibility and banner styles match on desktop and mobile.",
+    "President’s Office title visibility and typography match on desktop and mobile.",
   );
   assert.deepEqual(votingRequests, []);
   console.log("Preview made no requests to the voting endpoints.");
