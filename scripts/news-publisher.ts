@@ -208,7 +208,9 @@ function words(s: string) {
 }
 function similar(a: Set<string>, b: Set<string>) {
   const count = [...a].filter((w) => b.has(w)).length;
-  return count >= 3 && (count >= Math.min(a.size, b.size) * 0.5 || count >= 4);
+  return (
+    count >= 3 && (count >= Math.min(a.size, b.size) * 0.375 || count >= 4)
+  );
 }
 
 const domestic =
@@ -272,7 +274,14 @@ export function addNews(original: Timeline, entries: Candidate[]) {
     )
       continue;
     const tokens = words(headline);
-    if (data[date]?.some((x) => similar(tokens, words(x.headline)))) continue;
+    if (
+      data[date]?.some(
+        (x) =>
+          similar(tokens, words(x.headline)) ||
+          (x.summary && similar(tokens, words(x.headline + " " + x.summary))),
+      )
+    )
+      continue;
     (data[date] ??= []).push({
       headline,
       automatic: true,
