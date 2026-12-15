@@ -43,20 +43,17 @@ export async function checkHour(scheduledTime, env, send = fetch) {
   const slot = Math.floor(scheduledTime / 3600000) * 3600000;
   const token = env.VESTI_DISPATCH_TOKEN;
   if (!token) throw Error("Missing Vesti dispatch credential");
-  const attemptsKey = "vesti-attempts-" + slot;
-  const [last, reader, previous] = await Promise.all([
+  const [last, reader] = await Promise.all([
     env.VESTI.get(statusKey, "json"),
     env.VESTI.get("vesti-reader-v1", "json"),
-    env.VESTI.get(attemptsKey, "json"),
   ]);
-  const active = Number.isFinite(reader) && reader > scheduledTime - 360000;
   const tick = Math.floor(scheduledTime / 300000) * 300000;
-  const due = active ? tick : slot;
-  if (
-    (last?.started ?? last?.slot) >= due &&
-    !(previous?.time > (last?.started ?? last?.slot))
-  )
-    return "complete";
+  const active = Number.isFinite(reader) && reader > scheduledTime - 960000;
+  const previous = last?.pending?.time >= slot ? last.pending : undefined;
+  // Only begin a second scan on the half-hour. Intermediate ticks confirm or retry it.
+  const half = slot + 1800000;
+  const due = active && (tick === half || previous?.time >= half) ? half : slot;
+  if ((last?.started ?? last?.slot) >= due && !previous) return "complete";
   const response = await send(
     workflow + "/runs?branch=master&event=workflow_dispatch&per_page=50",
     {
@@ -84,28 +81,31 @@ export async function checkHour(scheduledTime, env, send = fetch) {
     }))
     .filter((r) => Number.isFinite(r.completed) && Number.isFinite(r.slot))
     .sort((a, b) => b.slot - a.slot || b.completed - a.completed)[0];
-  if (success && (!last || success.completed > last.completed)) {
-    await env.VESTI.put(statusKey, JSON.stringify(success));
-    console.log(JSON.stringify({ event: "vesti-success", ...success }));
+  const newer =
+    success && (!last?.completed || success.completed > last.completed);
+  const confirmed = newer ? success : last;
+  const started = confirmed?.started ?? confirmed?.slot ?? 0;
+  const busy = publishers.some((r) => r.status !== "completed");
+  if (started >= due || busy) {
+    if (newer) await env.VESTI.put(statusKey, JSON.stringify(success));
+    return started >= due ? "complete" : "busy";
   }
-  if (success?.started >= due) return "complete";
-  if (publishers.some((r) => r.status !== "completed")) return "busy";
-  const hourlyDone = success?.slot === slot || last?.slot === slot;
-
+  const hourlyDone = confirmed?.slot === slot;
   if (previous?.time >= tick) return "already checked";
   const attempts = Math.max(
-    previous && previous.time > (success?.started ?? 0) ? previous.count : 0,
+    previous && previous.time > started ? previous.count : 0,
     publishers.filter(
       (r) =>
-        Date.parse(r.created_at) >= slot &&
-        Date.parse(r.created_at) > (success?.started ?? 0),
+        Date.parse(r.created_at) >= slot && Date.parse(r.created_at) > started,
     ).length,
   );
   if (attempts >= 3) return "exhausted";
   await env.VESTI.put(
-    attemptsKey,
-    JSON.stringify({ time: tick, count: attempts + 1 }),
-    { expirationTtl: 7200 },
+    statusKey,
+    JSON.stringify({
+      ...confirmed,
+      pending: { time: tick, count: attempts + 1 },
+    }),
   );
   await dispatchNews(scheduledTime, token, send, !hourlyDone);
   return "dispatched";
@@ -176,13 +176,23 @@ const worker = {
       (path === "/reconcile" ? 16000 : 9000)
     )
       return new Response(null, { status: 413 });
+    const prompt = path === "/reconcile" ? reconcile : system;
+    // Allow a token per UTF-8 byte plus template overhead, and all 512 output tokens.
+    const bytes = new TextEncoder().encode(prompt + input).length;
+    const ceiling = Math.ceil((bytes + 1024) * 0.026668 + 512 * 0.204805);
+    const budget = env.NEWS_BUDGET.getByName(
+      new Date().toISOString().slice(0, 10),
+    );
+    const id = crypto.randomUUID();
+    if (!(await budget.reserve(id, ceiling)))
+      return new Response("Daily news AI budget reached", { status: 429 });
     const result = await env.AI.run(
       "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
       {
         messages: [
           {
             role: "system",
-            content: path === "/reconcile" ? reconcile : system,
+            content: prompt,
           },
           { role: "user", content: input },
         ],
@@ -191,6 +201,9 @@ const worker = {
         response_format: { type: "json_object" },
       },
     );
+    const used = result.usage?.neurons;
+    if (Number.isFinite(used) && used > 0)
+      await budget.settle(id, Math.ceil(used));
     return Response.json({ decision: result.response, usage: result.usage });
   },
 };

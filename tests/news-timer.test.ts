@@ -151,11 +151,15 @@ test("failed lookup does not dispatch blindly or change the last success", async
   );
 });
 
-test("readers share one five-minute publication and only the first morning review", async () => {
+test("continuous readership launches 32 scans per day with one morning review", async () => {
   const { runs, tick, env, reviews } = fixture();
-  for (let n = 0; n < 6; n++) {
+  for (let n = 0; n < 192; n++) {
     const now = start + n * interval;
     await env.VESTI.put("vesti-reader-v1", String(now));
+    if (n % 6 !== 0) {
+      assert.equal(await tick(n), "complete");
+      continue;
+    }
     assert.equal(await tick(n), "dispatched");
     assert.equal(await tick(n), "already checked");
     runs.unshift({
@@ -164,13 +168,28 @@ test("readers share one five-minute publication and only the first morning revie
       updated_at: new Date(now + 40000).toISOString(),
     });
   }
-  assert.deepEqual(reviews, [true, false, false, false, false, false]);
-  assert.equal(await tick(7), "complete");
-  assert.equal(
-    (await env.VESTI.get("vesti-last-success-v1")).completed,
-    start + 5 * interval + 40000,
-  );
+  assert.equal(reviews.length, 32);
+  assert.equal(reviews[0], true);
+  assert.equal(reviews.filter(Boolean).length, 1);
+  assert.equal(await tick(192), "closed");
+});
+test("expired readers skip the half hour, failures retry after five minutes", async () => {
+  const { runs, tick, env } = fixture();
+  runs.push(published);
+  await env.VESTI.put("vesti-reader-v1", String(start));
+  assert.equal(await tick(1), "complete");
+  assert.equal(await tick(6), "complete");
   assert.equal(await tick(12), "dispatched");
+  runs.unshift({
+    ...published,
+    created_at: new Date(start + 12 * interval + 1000).toISOString(),
+    updated_at: new Date(start + 12 * interval + 3000).toISOString(),
+  });
+  await env.VESTI.put("vesti-reader-v1", String(start + 18 * interval));
+  assert.equal(await tick(18), "dispatched");
+  assert.equal(await tick(19), "dispatched");
+  assert.equal(await tick(20), "dispatched");
+  assert.equal(await tick(21), "exhausted");
 });
 test("edition notifications require editor authentication", async () => {
   const { env } = fixture();
@@ -191,4 +210,59 @@ test("edition notifications require editor authentication", async () => {
   assert.equal(await env.VESTI.get("vesti-changed-v1"), null);
   assert.equal((await notify(key)).status, 204);
   assert.ok(await env.VESTI.get("vesti-changed-v1"));
+});
+
+test("both AI paths reserve before inference and keep the reservation on error", async () => {
+  const key = "a".repeat(64);
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(key),
+  );
+  const calls: string[] = [];
+  let allowed = false,
+    fail = false;
+  const env = {
+    KEY_HASH: Buffer.from(digest).toString("hex"),
+    NEWS_BUDGET: {
+      getByName: (day: string) => {
+        assert.equal(day, new Date().toISOString().slice(0, 10));
+        return {
+          reserve: (id: string, amount: number) => {
+            assert.ok(id && amount > 105);
+            calls.push("reserve");
+            return allowed;
+          },
+          settle: (_: string, n: number) => {
+            assert.equal(n, 82);
+            calls.push("settle");
+          },
+        };
+      },
+    },
+    AI: {
+      run: async () => {
+        calls.push("run");
+        if (fail) throw Error("timeout");
+        return { response: {}, usage: { neurons: 81.1 } };
+      },
+    },
+  };
+  const run = (path: string) =>
+    worker.fetch(
+      new Request("https://example.test/" + path, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + key },
+        body: "[]",
+      }),
+      env,
+    );
+  assert.equal((await run("edit")).status, 429);
+  assert.equal((await run("reconcile")).status, 429);
+  assert.deepEqual(calls, ["reserve", "reserve"]);
+  allowed = true;
+  assert.equal((await run("edit")).status, 200);
+  assert.deepEqual(calls.slice(-3), ["reserve", "run", "settle"]);
+  fail = true;
+  await assert.rejects(run("reconcile"), /timeout/);
+  assert.deepEqual(calls.slice(-2), ["reserve", "run"]);
 });

@@ -155,7 +155,7 @@ test("visible same-origin requests renew one shared expiring timestamp", async (
     get: async (k) => values.get(k) ?? null,
     put: async (k, v, options) => {
       assert.equal(k, "vesti-reader-v1");
-      assert.equal(options?.expirationTtl, 360);
+      assert.equal(options?.expirationTtl, 960);
       values.set(k, v);
       writes++;
     },
@@ -172,7 +172,7 @@ test("visible same-origin requests renew one shared expiring timestamp", async (
   await check();
   await check();
   assert.equal(writes, 1);
-  t.mock.timers.tick(240000);
+  t.mock.timers.tick(480000);
   await check();
   assert.equal(writes, 2);
 });
@@ -195,4 +195,44 @@ test("a published edition invalidates a fresh snapshot", async () => {
   await latest(ctx, read);
   await latest(ctx, read);
   assert.equal(reads, 1);
+});
+
+test("edge cache shares status across queries without masking a visible reader", async (t) => {
+  const ctx: Context = context("/vesti/status.json");
+  const responses = new Map<string, Response>();
+  const original = Object.getOwnPropertyDescriptor(globalThis, "caches");
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "caches", original);
+    else Reflect.deleteProperty(globalThis, "caches");
+  });
+  Object.defineProperty(globalThis, "caches", {
+    configurable: true,
+    value: {
+      default: {
+        match: async (k: Request) => responses.get(k.url)?.clone(),
+        put: async (k: Request, v: Response) => {
+          responses.set(k.url, v);
+        },
+      },
+    },
+  });
+  let reads = 0;
+  ctx.env.VESTI!.get = async () => {
+    reads++;
+    return null;
+  };
+  await serve(ctx);
+  assert.equal(reads, 2);
+  const headers = {
+    "Sec-Fetch-Site": "same-origin",
+    "X-Vesti-Reader": "visible",
+  };
+  ctx.request = new Request(ctx.request.url + "?a=1", { headers });
+  const response = await serve(ctx);
+  assert.equal(response.headers.get("Cache-Control"), "public, max-age=90");
+  assert.equal(responses.size, 2);
+  const initial = reads;
+  ctx.request = new Request(ctx.request.url + "2", { headers });
+  await serve(ctx);
+  assert.equal(reads, initial);
 });

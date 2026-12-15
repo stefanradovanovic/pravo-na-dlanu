@@ -1,6 +1,12 @@
 {
   "name": "pnd-vesti-editor",
-  "main": "news-worker.mjs",
+  "main": "news-service.mjs",
+  "durable_objects": {
+    "bindings": [{ "name": "NEWS_BUDGET", "class_name": "NewsBudget" }]
+  },
+  "migrations": [
+    { "tag": "news-budget-v1", "new_sqlite_classes": ["NewsBudget"] }
+  ],
   "compatibility_date": "2026-12-15",
   "workers_dev": true,
   "preview_urls": false,
