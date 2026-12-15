@@ -36,6 +36,10 @@
         {
           "label": "021 — Реакција Агенције на најаве Вучића и Карића",
           "url": "https://www.021.rs/info/srbija/464739/agencija-za-sprecavanje-korupcije-o-ponudi-vucica-i-karica-ne-moze-stranacki-novac-za-pomoc-gradjanima"
+        },
+        {
+          "label": "Данас — Вучић најавио давање партијског новца за помоћ Баричу, огласила се Агенција за спречавање корупције",
+          "url": "https://www.danas.rs/vesti/politika/agencija-za-sprecavanje-korupcije-stranke-novac-baric/"
         }
       ]
     },
@@ -50,6 +54,10 @@
         {
           "label": "РТС — Влада препоручила плаћено одсуство за погођене у Баричу",
           "url": "https://www.rts.rs/vesti/politika/6107164/macut-placeno-odsustvo-baric.html"
+        },
+        {
+          "label": "Нова — Влада Србије препоручила послодавцима да се особама с боравиштем на територији Барича одобри 30 дана плаћеног одсуства",
+          "url": "https://nova.rs/vesti/politika/vlada-srbije-preporucila-poslodavcima-da-se-osobama-s-boravistem-na-teritoriji-barica-odobri-30-dana-placenog-odsustva/"
         }
       ]
     },
@@ -60,6 +68,10 @@
         {
           "label": "021 — ВЈТ подигло оптужницу против троје руководилаца МСК „Кикинда“",
           "url": "https://www.021.rs/info/vojvodina/464721/placali-radnicima-da-idu-na-sns-mitinge-optuznica-protiv-rukovodilaca-preduzeca"
+        },
+        {
+          "label": "РТС — Подигнута оптужница против челника МСК Кикинда због организованог одласка радника на страначке скупове",
+          "url": "https://www.rts.rs/vesti/hronika/6106978/podignuta-optuznica-protiv-celnika-msk-kikinda-zbog-organizovanog-odlaska-radnika-na-stranacke-skupove.html"
         }
       ]
     },
@@ -100,8 +112,13 @@
         {
           "label": "Народна скупштина — Председнику Народне скупштине и народним посланицима представљено истраживање НДИ о очекивањима грађана",
           "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA%D1%83_%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D0%B5_%D1%81%D0%BA%D1%83%D0%BF%D1%88%D1%82%D0%B8%D0%BD%D0%B5.54380.43.html"
+        },
+        {
+          "label": "Данас — Александру Чупићу и посланицима представљено истраживање НДИ о очекивањима грађана, присуствовала и Брнабић",
+          "url": "https://www.danas.rs/vesti/politika/aleksandru-cupicu-i-poslanicima-predstavljeno-istrazivanje-ndi-o-ocekivanjima-gradjana/"
         }
-      ]
+      ],
+      "reportedAt": "15:04"
     },
     {
       "headline": "Бирачки спискови и трошење буџетских средстава у фокусу Одбора за дијаспору",
@@ -144,17 +161,6 @@
         {
           "label": "НИН — Спор око надлежности о истрази у Баричу: Више тужилаштво у Београду није добило писану одлуку",
           "url": "https://nin.rs/drustvo/vesti/132302/ko-je-nadlezan-za-istragu-eksplozije-u-baricu-vjt-u-beogradu-ceka-odluku-zagorke-dolovac"
-        }
-      ]
-    },
-    {
-      "headline": "Мацут: Сви ће имати кров над главом, трага се за трајнијим решењем",
-      "automatic": true,
-      "reportedAt": "15:18",
-      "sources": [
-        {
-          "label": "Машина — Мацут: Сви ће имати кров над главом, трага се за трајнијим решењем",
-          "url": "https://www.masina.rs/macut-svi-ce-imati-krov-nad-glavom-traga-se-za-trajnijim-resenjem/"
         }
       ]
     },
@@ -222,28 +228,6 @@
       ]
     },
     {
-      "headline": "Мацут објавио где ће трајно бити смештене породице из Барича",
-      "automatic": true,
-      "reportedAt": "16:25",
-      "sources": [
-        {
-          "label": "Нова — Мацут објавио где ће трајно бити смештене породице из Барича",
-          "url": "https://nova.rs/vesti/drustvo/macut-objavio-gde-ce-trajno-biti-smestene-porodice-iz-barica/"
-        }
-      ]
-    },
-    {
-      "headline": "Тужилаштво у Чачку тражи „лажног свештеника“ који скупља новац за Барич",
-      "automatic": true,
-      "reportedAt": "16:53",
-      "sources": [
-        {
-          "label": "Време — Тужилаштво у Чачку тражи „лажног свештеника“ који скупља новац за Барич",
-          "url": "https://vreme.com/drustvo/tuzilastvo-cacak-lazni-svestenik-prevara-baric/"
-        }
-      ]
-    },
-    {
       "headline": "Мађарски министар саобраћаја: Возови без путника пробно се саобраћају на прузи Будимпешта - Београд кроз Мађарску",
       "automatic": true,
       "reportedAt": "16:10",
@@ -281,6 +265,18 @@
         {
           "label": "Инсајдер — Мацут: Запосленима из подручја Барича 30 дана плаћеног одсуства, свако ће добити кров над главом",
           "url": "https://insajder.net/prenosimo/macut-zaposlenima-iz-podrucja-barica-30-dana-placenog-odsustva-svako-ce-dobiti-krov-nad-glavom"
+        },
+        {
+          "label": "Машина — Мацут: Сви ће имати кров над главом, трага се за трајнијим решењем",
+          "url": "https://www.masina.rs/macut-svi-ce-imati-krov-nad-glavom-traga-se-za-trajnijim-resenjem/"
+        },
+        {
+          "label": "Нова — Мацут објавио где ће трајно бити смештене породице из Барича",
+          "url": "https://nova.rs/vesti/drustvo/macut-objavio-gde-ce-trajno-biti-smestene-porodice-iz-barica/"
+        },
+        {
+          "label": "Време — Мацут: Становници Барича добиће смештај, планира се трајно решење",
+          "url": "https://vreme.com/vesti/macut-smestaj-za-stanovnike-barica-i-placeno-odsustvo/"
         }
       ],
       "summary": "НИН — На ванредној седници Владе Србије, Мацут је најавио трајни смештај за угрожене у Баричу и 30 дана плаћеног одсуства уз пуну зараду."
@@ -297,28 +293,6 @@
       ]
     },
     {
-      "headline": "Вучић најавио давање партијског новца за помоћ Баричу, огласила се Агенција за спречавање корупције",
-      "automatic": true,
-      "reportedAt": "13:22",
-      "sources": [
-        {
-          "label": "Данас — Вучић најавио давање партијског новца за помоћ Баричу, огласила се Агенција за спречавање корупције",
-          "url": "https://www.danas.rs/vesti/politika/agencija-za-sprecavanje-korupcije-stranke-novac-baric/"
-        }
-      ]
-    },
-    {
-      "headline": "Влада Србије препоручила послодавцима да се особама с боравиштем на територији Барича одобри 30 дана плаћеног одсуства",
-      "automatic": true,
-      "reportedAt": "17:21",
-      "sources": [
-        {
-          "label": "Нова — Влада Србије препоручила послодавцима да се особама с боравиштем на територији Барича одобри 30 дана плаћеног одсуства",
-          "url": "https://nova.rs/vesti/politika/vlada-srbije-preporucila-poslodavcima-da-se-osobama-s-boravistem-na-teritoriji-barica-odobri-30-dana-placenog-odsustva/"
-        }
-      ]
-    },
-    {
       "headline": "Одборница поднела кривичну пријаву због незаконитог усвајања ребаланса буџета и прикривања снимка седнице Скупштине Града Вршца",
       "automatic": true,
       "reportedAt": "15:14",
@@ -330,17 +304,6 @@
       ]
     },
     {
-      "headline": "Мацут: Становници Барича добиће смештај, планира се трајно решење",
-      "automatic": true,
-      "reportedAt": "16:17",
-      "sources": [
-        {
-          "label": "Време — Мацут: Становници Барича добиће смештај, планира се трајно решење",
-          "url": "https://vreme.com/vesti/macut-smestaj-za-stanovnike-barica-i-placeno-odsustvo/"
-        }
-      ]
-    },
-    {
       "headline": "Епархија жичка упозорила да се у Чачку појавио лажни свештеник који прикупља помоћ за Барич, ОЈТ формирало предмет",
       "automatic": true,
       "reportedAt": "13:11",
@@ -348,17 +311,10 @@
         {
           "label": "Инсајдер — Епархија жичка упозорила да се у Чачку појавио лажни свештеник који прикупља помоћ за Барич, ОЈТ формирало предмет",
           "url": "https://insajder.net/prenosimo/eparhija-zicka-upozorila-da-se-u-cacku-pojavio-lazni-svestenik-koji-prikuplja-pomoc-za-baric-ojt-formiralo-predmet"
-        }
-      ]
-    },
-    {
-      "headline": "Подигнута оптужница против челника МСК Кикинда због организованог одласка радника на страначке скупове",
-      "automatic": true,
-      "reportedAt": "12:21",
-      "sources": [
+        },
         {
-          "label": "РТС — Подигнута оптужница против челника МСК Кикинда због организованог одласка радника на страначке скупове",
-          "url": "https://www.rts.rs/vesti/hronika/6106978/podignuta-optuznica-protiv-celnika-msk-kikinda-zbog-organizovanog-odlaska-radnika-na-stranacke-skupove.html"
+          "label": "Време — Тужилаштво у Чачку тражи „лажног свештеника“ који скупља новац за Барич",
+          "url": "https://vreme.com/drustvo/tuzilastvo-cacak-lazni-svestenik-prevara-baric/"
         }
       ]
     }
