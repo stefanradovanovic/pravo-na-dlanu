@@ -9,7 +9,7 @@ import worker, {
 } from "../scripts/news-worker.mjs";
 import { readFileSync } from "node:fs";
 
-test("the UTC timer dispatches 17 local slots and one morning review, even on DST changes", async () => {
+test("the UTC timer dispatches 17 hourly slots plus 00:15 and one morning review, even on DST changes", async () => {
   const config = JSON.parse(readFileSync("scripts/wrangler.jsonc", "utf8"));
   assert.deepEqual(config.triggers.crons, ["*/5 6-23 * * *"]);
   for (const [day, first] of [
@@ -19,7 +19,10 @@ test("the UTC timer dispatches 17 local slots and one morning review, even on DS
     ["2026-10-25", 7],
   ] as const) {
     const slots: number[] = [];
-    for (let h = 6; h <= 23; h++) {
+    for (const h of [
+      ...Array.from({ length: 18 }, (_, i) => i + 6),
+      first + 16.25,
+    ]) {
       await dispatchNews(
         Date.parse(day + "T00:00Z") + h * 3600000,
         "test",
@@ -43,10 +46,10 @@ test("the UTC timer dispatches 17 local slots and one morning review, even on DS
         },
       );
     }
-    assert.deepEqual(
-      slots,
-      Array.from({ length: 17 }, (_, i) => first + i),
-    );
+    assert.deepEqual(slots, [
+      ...Array.from({ length: 17 }, (_, i) => first + i),
+      first + 16.25,
+    ]);
   }
 });
 test("dispatch failures are visible and there is no public trigger", async () => {
@@ -157,9 +160,9 @@ test("failed lookup does not dispatch blindly or change the last success", async
   );
 });
 
-test("continuous readership launches 65 scans per day with one morning review", async () => {
+test("continuous readership launches 66 scans per day with one morning review", async () => {
   const { runs, tick, env, reviews } = fixture();
-  for (let n = 0; n < 195; n++) {
+  for (let n = 0; n < 198; n++) {
     const now = start + n * interval;
     await env.VESTI.put("vesti-reader-v1", String(now));
     if (n % 3 !== 0) {
@@ -174,10 +177,10 @@ test("continuous readership launches 65 scans per day with one morning review", 
       updated_at: new Date(now + 40000).toISOString(),
     });
   }
-  assert.equal(reviews.length, 65);
+  assert.equal(reviews.length, 66);
   assert.equal(reviews[0], true);
   assert.equal(reviews.filter(Boolean).length, 1);
-  assert.equal(await tick(195), "closed");
+  assert.equal(await tick(198), "closed");
 });
 test("returning readers share a catch-up on the next tick without repeating morning review", async () => {
   const { runs, tick, env, reviews } = fixture();
@@ -457,11 +460,42 @@ test("editor requests one field per fresh item and only returns explicit valid d
   ]);
 });
 
-test("the midnight scan runs without readers and has bounded retries", async () => {
-  const { tick } = fixture();
-  for (const minute of [0, 5, 10])
-    assert.equal(await tick(192 + minute / 5), "dispatched");
-  for (const n of [195, 196, 203, 204]) assert.equal(await tick(n), "closed");
+test("both closing slots have independent retries without readers", async () => {
+  const { tick, runs } = fixture();
+  for (let n = 192; n < 198; n++) {
+    assert.equal(await tick(n), "dispatched");
+    assert.equal(await tick(n), "already checked");
+    runs.push({
+      ...published,
+      created_at: new Date(start + n * interval + 1000).toISOString(),
+      conclusion: "failure",
+    });
+  }
+  for (const n of [198, 203, 204]) assert.equal(await tick(n), "closed");
+});
+
+test("a midnight success does not suppress the 00:15 scan or duplicate a busy publisher", async () => {
+  const { tick, runs, reviews } = fixture();
+  assert.equal(await tick(192), "dispatched");
+  runs.push({
+    ...published,
+    created_at: "2026-12-15T23:00:03Z",
+    updated_at: "2026-12-15T23:00:55Z",
+  });
+  assert.equal(await tick(193), "complete");
+  assert.equal(await tick(195), "dispatched");
+  runs.unshift({
+    ...published,
+    created_at: "2026-12-15T23:15:02Z",
+    updated_at: "2026-12-15T23:21:00Z",
+    status: "in_progress",
+    conclusion: "",
+  });
+  assert.equal(await tick(196), "busy");
+  Object.assign(runs[0], { status: "completed", conclusion: "success" });
+  assert.equal(await tick(197), "complete");
+  assert.equal(await tick(198), "closed");
+  assert.deepEqual(reviews, [false, false]);
 });
 
 test("only authenticated publishers can update editorial health and pin editions", async () => {

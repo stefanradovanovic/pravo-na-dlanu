@@ -6,8 +6,7 @@ import { timelineSchema, type Timeline } from "../src/lib/timeline-model";
 export type Source = {
   name: string;
   url: string;
-  origin?: string;
-  format?: "assembly" | "official" | "odihr" | "birn" | "students";
+  format?: "assembly" | "official" | "odihr" | "birn" | "students" | "rtv";
   paths?: RegExp;
 };
 export type Candidate = {
@@ -38,7 +37,7 @@ export function cyrillic(text: string) {
 
 export function articleURL(value: string, source: Source) {
   try {
-    const home = new URL(source.origin ?? source.url);
+    const home = new URL(source.url);
     const url = new URL(value, home);
     const domain = (u: URL) => u.hostname.replace(/^www\./, "");
     if (
@@ -96,7 +95,16 @@ export function newsWindow(now: Date) {
       local.date === date || (local.date === yesterday && local.time >= "22:00")
     );
   }
-  return { acceptsDate, accepts };
+  function acceptsLocal(date: string, time: string) {
+    // Match the Serbian wall clock against CET and CEST, skipping nonexistent times.
+    return ["+01:00", "+02:00"].some((offset) => {
+      const published = new Date(date + "T" + time + ":00" + offset);
+      if (!accepts(published)) return false;
+      const local = localClock(published);
+      return local.date === date && local.time === time;
+    });
+  }
+  return { acceptsDate, accepts, acceptsLocal };
 }
 
 function context(description: string) {
@@ -131,6 +139,7 @@ export function parseNews(source: Source, body: string, now: Date) {
     assembly: ".news_ticker a:has(.ticker_date)",
     odihr: "a.card:has(.card__title)",
     birn: "article h2 a",
+    rtv: ".card-block .card-title a[href]",
     students: "main a:has(time):has(h2)",
   };
   const nodes = $(source.format ? selectors[source.format] : "channel > item");
@@ -145,7 +154,18 @@ export function parseNews(source: Source, body: string, now: Date) {
     const url = link && articleURL(link.trim(), source);
     if (!url) return;
     let date, time, title;
-    if (source.format === "odihr") {
+    if (source.format === "rtv") {
+      const stamp = item
+        .closest(".card-block")
+        .find("small.text-muted")
+        .first()
+        .text();
+      date = officialDate(stamp);
+      // The time after the arrow is an edit, not the original publication.
+      time = stamp.match(/\|\s*([01]\d:[0-5]\d|2[0-3]:[0-5]\d)\b/)?.[1];
+      if (!date || !time || !window.acceptsLocal(date, time)) return;
+      title = item.text();
+    } else if (source.format === "odihr") {
       date = item.find("time").attr("datetime")?.slice(0, 10);
       if (!date || !window.acceptsDate(date)) return;
       title = item.find(".card__title").text();

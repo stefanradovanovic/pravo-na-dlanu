@@ -75,6 +75,47 @@ test("only fresh dated feed items use Serbian time; no channel time fallback", (
   assert.equal(official[0].time, undefined);
 });
 
+test("RTV politics uses the original Serbian publication time, not the edit time", () => {
+  const source = sources[22];
+  const card = (stamp: string, url = "/sr_ci/politika/vest_123.html") =>
+    `<div class="card-block"><small class="text-muted">${stamp}</small>
+      <h2 class="card-title"><a href="${url}">Седница Владе Србије</a></h2></div>`;
+  const closing = new Date("2026-12-15T23:15:00Z");
+  const html = [
+    card("15. децембар 2026. | 20:45 → 23:20"),
+    card("15. децембар 2026. | 11:24 → 23:15"),
+    card("16. децембар 2026. | 00:16"),
+    card("16. децембар 2026. | 00:01", "/sr_ci/sport/test.html"),
+    card(
+      "16. децембар 2026. | 00:01",
+      "https://example.org/sr_ci/politika/x.html",
+    ),
+    card("16. децембар 2026. | 25:00"),
+  ].join("");
+  assert.deepEqual(parseNews(source, html, closing), [
+    {
+      name: "РТВ",
+      url: "https://www.rtv.rs/sr_ci/politika/vest_123.html",
+      title: "Седница Владе Србије",
+      date: "2026-12-15",
+      time: "20:45",
+    },
+  ]);
+  const summer = new Date("2026-07-04T22:15Z");
+  assert.equal(
+    parseNews(source, card("5. јул 2026. | 00:12"), summer)[0].time,
+    "00:12",
+  );
+  assert.equal(
+    parseNews(
+      source,
+      card("29. март 2026. | 02:15"),
+      new Date("2026-03-29T06:00Z"),
+    ).length,
+    0,
+  );
+});
+
 test("publishing keeps existing reports, filters unrelated items and deduplicates", () => {
   assert.equal(
     cyrillic("Njegoš, Ljubičica, Džak i Đorđe"),
