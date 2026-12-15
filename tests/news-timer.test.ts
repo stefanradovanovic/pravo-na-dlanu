@@ -423,6 +423,7 @@ test("editor requests one field per fresh item and only returns explicit valid d
     "r1",
     "r2",
     "r3",
+    "merges",
     "excerpts",
     "historical",
     "order",
@@ -431,7 +432,8 @@ test("editor requests one field per fresh item and only returns explicit valid d
     batchDecision(
       {
         r0: "keep",
-        r1: "merge:-1:98",
+        r1: "merge",
+        merges: [{ id: 1, target: -1, confidence: 98 }],
         r2: "drop",
         r3: "probably",
         order: [1, 0],
@@ -439,6 +441,7 @@ test("editor requests one field per fresh item and only returns explicit valid d
         excerpts: [0],
       },
       format,
+      new Set([-1, -2]),
     ),
     {
       rows: [
@@ -500,4 +503,67 @@ test("only authenticated publishers can update editorial health and pin editions
   assert.deepEqual(signal, JSON.parse(values.get("vesti-health-v1")!));
   assert.equal((await call("published", {})).status, 204);
   assert.deepEqual(metadata, { commit });
+});
+
+test("23:19 replay preserves valid decisions and ignores phantom historical IDs", async () => {
+  const input = JSON.stringify([[0], [1], [-1], [-2]]);
+  const format = batchFormat(input);
+  const decision = batchDecision(
+    { r0: ":keep", r1: "drop", excerpts: [], historical: [4], order: [4, 0] },
+    format,
+  );
+  assert.deepEqual(decision, {
+    rows: [
+      [0, "keep", false, 0],
+      [1, "drop", false, 0],
+    ],
+    historical: [],
+  });
+});
+
+test("editor limits choices and isolates untrusted decisions and metadata", () => {
+  const format = batchFormat("[[0],[1],[2],[-1]]");
+  assert.deepEqual(Reflect.get(format.json_schema.properties, "r0").enum, [
+    "keep",
+    "drop",
+    "merge",
+  ]);
+  assert.deepEqual(
+    format.json_schema.properties.historical.items.enum,
+    [0, 1, 2],
+  );
+  for (const merge of [
+    { id: 1, target: -9, confidence: 99 },
+    { id: 1, target: 0, confidence: 92 },
+    { id: 1, target: 2, confidence: 98 },
+    { id: 1, target: -1, confidence: 120 },
+  ]) {
+    const parsed = batchDecision(
+      {
+        r0: "keep",
+        r1: "merge",
+        r2: "drop",
+        merges: [merge],
+        excerpts: [-3, 2],
+        historical: [-2, 0, 1, 2, 0, 7],
+        order: [42, 0],
+      },
+      format,
+      new Set([-1]),
+    );
+    assert.deepEqual(parsed, {
+      rows: [
+        [0, "keep", false, 0],
+        [2, "drop", false, 0],
+      ],
+      historical: [0],
+    });
+  }
+  assert.deepEqual(
+    batchDecision(
+      { r0: "perhaps keep", r1: "drop this", r2: "::keep", historical: [2] },
+      format,
+    ),
+    { rows: [], historical: [] },
+  );
 });

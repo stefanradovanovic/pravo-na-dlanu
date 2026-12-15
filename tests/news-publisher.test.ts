@@ -230,3 +230,35 @@ test("pre-editor milestones are protected even without model access", () => {
   }
   assert.equal(isMilestone(auto), false);
 });
+
+test("ethnicity alone cannot qualify a foreign report, but a Serbian response can", () => {
+  const foreign = {
+    ...candidate,
+    title:
+      "Plenković najavio smenu ministra zbog izjave o porodici srpske nacionalnosti",
+    description: "Премијер Хрватске најавио је смену министра.",
+  };
+  const baseline = {
+    [candidate.date]: [
+      {
+        headline: "Ранија вест",
+        sources: [{ label: "Извор", url: "https://example.org/story" }],
+      },
+    ],
+  };
+  assert.equal(addNews(baseline, [foreign], 3).added.length, 0);
+  assert.equal(
+    addNews(
+      baseline,
+      [
+        {
+          ...foreign,
+          description:
+            "Министарство спољних послова Србије реаговало је на најаву.",
+        },
+      ],
+      3,
+    ).added[0].reviewOnly,
+    true,
+  );
+});

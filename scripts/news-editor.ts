@@ -28,6 +28,23 @@ const decisionSchema = z.strictObject({
 });
 const maxBytes = 9000;
 
+function failureReason(error: unknown) {
+  if (error instanceof EditorRefusal) return error.message;
+  if (error instanceof z.ZodError) return "schema";
+  if (error instanceof SyntaxError) return "malformed JSON";
+  if (
+    error instanceof Error &&
+    [
+      "Invalid decisions",
+      "Invalid merge",
+      "Invalid historical ID",
+      "Editor unavailable",
+    ].includes(error.message)
+  )
+    return error.message;
+  return "request failure";
+}
+
 export type EditorialHealth = {
   editor: "idle" | "reviewed" | "partial" | "fallback";
 };
@@ -109,7 +126,7 @@ export async function editNews(
       const { rows, historical } = decisionSchema.parse(decision);
       const actions = new Map(rows.map(([id, target]) => [id, target]));
       if (
-        (!rows.length && !historical.length && attempt === 0) ||
+        (!rows.length && !historical.length) ||
         actions.size !== rows.length ||
         rows.some(([id]) => id >= count)
       )
@@ -200,6 +217,11 @@ export async function editNews(
       );
       return data;
     } catch (error) {
+      const reason = failureReason(error);
+      console.warn(
+        "Editorial review failed",
+        JSON.stringify({ attempt: attempt + 1, reason }),
+      );
       if (attempt || error instanceof EditorRefusal) break;
       console.warn("Invalid or unavailable editorial response. Retrying once.");
       if (send === fetch)
