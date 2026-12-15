@@ -111,3 +111,43 @@ test("published stories retain their original title and acquire matching source 
   assert.equal(result[date][0].headline, entries[0].title);
   assert.equal(result[date][0].sources.length, 2);
 });
+
+test("history follows the surviving story, including older AI responses and missing decisions", async () => {
+  const result = await editNews(data, entries, "test", async () =>
+    Response.json({
+      decision: {
+        historical: [1, 2],
+        rows: [
+          [1, 0, false],
+          [2, "drop", false],
+        ],
+      },
+    }),
+  );
+  assert.equal(result[date].length, 2);
+  assert.ok(result[date].every((report) => report.historical));
+  assert.equal(
+    result[date].find((r) => r.headline === entries[0].title)?.sources.length,
+    2,
+  );
+  assert.equal(
+    await editNews(data, entries, "test", async () =>
+      Response.json({ decision: { historical: [55], rows: [] } }),
+    ),
+    data,
+  );
+});
+
+test("a detention request and an order cannot be merged by the editor", async () => {
+  const different = structuredClone(data);
+  different[date][0].headline =
+    "Тужилаштво затражило притвор за осумњиченог у Београду";
+  different[date][1].headline = "Суд одредио притвор за осумњиченог у Београду";
+  const result = await editNews(
+    different,
+    entries,
+    "test",
+    reply([[1, 0, false]]),
+  );
+  assert.equal(result[date].length, 3);
+});

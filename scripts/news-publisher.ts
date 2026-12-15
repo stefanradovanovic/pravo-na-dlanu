@@ -231,7 +231,7 @@ export function studentStatement(
 const relevant =
   /\b(izbor|birac|glasanj|rik\b|skupstin|poslanik|poslanic|parlament|ministar|vlada\b|vlade\b|vladi\b|predsednik|premijer|vucic|macut|cupic|tuzilas|sud\b|sudij|vjt\b|ojt\b|pritvor|presud|optuz|protest|blokad|korupc|referendum|ustavn|zakon|uredba|budzet|javnih nabav|javn[ao] preduzec|javne nabav|opstin|gradonacel|poverenik|odbornik|kandidat|posmatrack|strank|sns\b|opozic|crta\b|studentsk|mandat|sankcij|vanredn|mup\b|javn[ie] sredstv)/;
 const exclude =
-  /\b(uzivo\b|live\b|foto\b|video\b|anketa\b|horoskop|fudbal|kosark|sportsk|rijaliti|promocij|sponzor|kolumna|recept\b|u svetu|predsednik sad|predsednik rusije|americki predsednik|evropski parlament)/;
+  /\b(uzivo\b|live\b|blog\b|foto\b|video\b|anketa\b|horoskop|fudbal|kosark|sportsk|rijaliti|promocij|sponzor|kolumna|recept\b|u svetu|predsednik sad|predsednik rusije|americki predsednik|evropski parlament)/;
 export function words(s: string) {
   return new Set(
     normalizePersonName(s)
@@ -246,11 +246,39 @@ export function words(s: string) {
       .map((t) => t.slice(0, 5)),
   );
 }
-function similar(a: Set<string>, b: Set<string>) {
-  const count = [...a].filter((w) => b.has(w)).length;
-  return (
-    count >= 3 && (count >= Math.min(a.size, b.size) * 0.375 || count >= 4)
-  );
+// A shared topic alone does not establish that two stories cover the same action.
+export function compatibleActions(first: string, second: string) {
+  const stages = [
+    /\b(predloz|predlog|zatraz|trazi|zahtev)/,
+    /\b(usvoji|usvojen|izglasa|odobri|odredi|odreden)/,
+    /\b(odbi|odbac|odbije|odbija)/,
+    /\b(uhaps|hapsenj|prived)/,
+    /\b(pusten|oslobod|ukinu)/,
+    /\b(optuzi|optuznic)/,
+    /\b(osudi|osuden|presud)/,
+    /\b(demant|negira|ospor|nije|nisu|ne\b)/,
+    /\b(najav|zakaza|planira)/,
+  ];
+  const a = normalizePersonName(first),
+    b = normalizePersonName(second);
+  if (stages.some((pattern) => pattern.test(a) !== pattern.test(b)))
+    return false;
+  const numbers = (s: string) =>
+    s
+      .match(/\b\d+\b/g)
+      ?.sort()
+      .join(",");
+  return !numbers(a) || !numbers(b) || numbers(a) === numbers(b);
+}
+function matchingHeadline(a: string, b: string) {
+  if (normalizePersonName(a) === normalizePersonName(b)) return true;
+  if (!compatibleActions(a, b)) return false;
+  const terms = (s: string) =>
+    words(normalizePersonName(s).replace(/\bsledec/g, "naredn"));
+  const left = terms(a),
+    right = terms(b);
+  const common = [...left].filter((t) => right.has(t)).length;
+  return common >= 4 && common >= Math.max(left.size, right.size) * 0.75;
 }
 
 const domestic =
@@ -285,6 +313,7 @@ export function addNews(original: Timeline, entries: Candidate[]) {
       .map((s) => normalizePersonName(s.headline)),
   );
   const added: Candidate[] = [];
+  const attached: Candidate[] = [];
   for (const entry of entries) {
     const { url, date, time, name } = entry;
     const headline = cyrillic(entry.title);
@@ -297,12 +326,9 @@ export function addNews(original: Timeline, entries: Candidate[]) {
     if (name === "Студентска листа" && !entry.social) continue;
     if (
       urls.has(articleKey(url)) ||
-      titles.has(normalized) ||
       headline.length < 18 ||
       headline.length > 210 ||
       /[a-z<>\u202a-\u202e\u2066-\u2069]|\.\.\.|…/i.test(headline) ||
-      (!official && !relevant.test(normalized)) ||
-      (!local && !domestic.test(normalized)) ||
       exclude.test(normalized)
     )
       continue;
@@ -313,28 +339,50 @@ export function addNews(original: Timeline, entries: Candidate[]) {
       )
     )
       continue;
-    const tokens = words(headline);
+    const links = [
+      { label: name + " — " + headline, url },
+      ...(entry.social ?? []),
+    ];
+    const match = data[date]?.find(
+      (x) =>
+        matchingHeadline(x.headline, headline) ||
+        (x.automatic &&
+          x.sources.some((s) =>
+            matchingHeadline(
+              s.label.split(" — ").slice(1).join(" — "),
+              headline,
+            ),
+          )),
+    );
+    if (match) {
+      const known = new Set(match.sources.map((s) => articleKey(s.url)));
+      for (const link of links) {
+        const key = articleKey(link.url);
+        if (!known.has(key)) {
+          match.sources.push(link);
+          known.add(key);
+          urls.add(key);
+        }
+      }
+      attached.push(entry);
+      continue;
+    }
     if (
-      data[date]?.some(
-        (x) =>
-          similar(tokens, words(x.headline)) ||
-          (x.summary && similar(tokens, words(x.headline + " " + x.summary))),
-      )
+      titles.has(normalized) ||
+      (!official && !relevant.test(normalized)) ||
+      (!local && !domestic.test(normalized))
     )
       continue;
     (data[date] ??= []).push({
       headline,
       automatic: true,
       ...(time ? { reportedAt: time } : {}),
-      sources: [
-        { label: name + " — " + headline, url },
-        ...(entry.social ?? []),
-      ],
+      sources: links,
     });
     urls.add(articleKey(url));
     titles.add(normalized);
     added.push(entry);
   }
   timelineSchema.parse(data);
-  return { data, added };
+  return { data, added, attached };
 }

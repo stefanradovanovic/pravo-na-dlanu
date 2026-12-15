@@ -4,9 +4,10 @@ Each row is [id, date, source, headline, optional excerpt]. Negative IDs are pre
 For EACH nonnegative ID output exactly one decision in descending public importance.
 Keep concrete Serbian public decisions, elections, statements, civic actions, investigations and legal developments.
 Drop only clearly unrelated, promotional, or purely foreign stories. Keep uncertain cases.
-Merge only the very same reported action on the same date into a previous negative ID or a kept nonnegative ID. Never conflate proposals, decisions, allegations, responses, arrests or different stages.
+Collect ALL reporting of one event under one ID, preferring an already published ID. Never drop a duplicate; merge it directly into the kept ID. Merge only the very same reported action on the same date into a previous negative ID or a kept nonnegative ID. Never conflate proposals, decisions, allegations, responses, arrests or different stages.
 Set excerpt true only for a neutral factual complete sentence adding useful detail supported by the headline. Reject opinion, accusations, sensationalism and ambiguous quotations.
-Return only JSON {"rows":[[id, target, excerpt]]}. target is "keep", "drop", or integer ID for a merge. excerpt is true or false. No prose.`;
+In historical, list only nonnegative IDs of lasting national or local milestones: official election results, changes of government or resignations, major protests or student movement milestones, landmark arrests or court outcomes, enacted legislation or constitutional changes. Exclude routine reports, speculation, announcements of meetings and commentary. Use [] if none.
+Return only JSON {"rows":[[id, target, excerpt]],"historical":[]}. target is "keep", "drop", or integer ID for a merge. excerpt is true or false. No prose.`;
 
 const worker = {
   async fetch(request, env) {
