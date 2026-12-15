@@ -47,7 +47,8 @@ export async function latest(
 async function snapshot(ctx: Context, read = fetch) {
   const store = ctx.env.VESTI;
   if (!store) return;
-  let previous: { data: Timeline; version: number } | undefined;
+  let previous:
+    { data: Timeline; version: number; stale?: boolean } | undefined;
   let changed: number | undefined;
   try {
     const [saved, stamp] = await Promise.all([
@@ -83,7 +84,7 @@ async function snapshot(ctx: Context, read = fetch) {
         )
         .catch(() => console.warn("Cannot save Vesti snapshot")),
     );
-    return { data, version: changed ?? 0 };
+    return { data, version: changed ?? 0, stale: false };
   } catch (error) {
     console.warn(
       "Vesti refresh failed",
@@ -91,7 +92,7 @@ async function snapshot(ctx: Context, read = fetch) {
         ? error.name + ": " + error.message.slice(0, 160)
         : "",
     );
-    return previous;
+    return previous && { ...previous, stale: true };
   }
 }
 
@@ -148,6 +149,48 @@ export function sitemap(xml: string, data: Timeline) {
     .replace("</urlset>", links + "</urlset>");
 }
 
+function edgeCache() {
+  return (globalThis.caches as (CacheStorage & { default?: Cache }) | undefined)
+    ?.default;
+}
+
+async function serveFeed(ctx: Context, origin: string) {
+  const cache = edgeCache();
+  // One public entry per location. Reader input never creates additional cache keys.
+  const key = new Request(origin + "/vesti/feed.json");
+  const requested = Number(ctx.request.headers.get("X-Vesti-Min-Edition"));
+  const minimum =
+    Number.isSafeInteger(requested) && requested > 0 && requested <= Date.now()
+      ? requested
+      : 0;
+  const hit = await cache?.match(key).catch(() => undefined);
+  if (hit && Number(hit.headers.get("X-Vesti-Edition")) >= minimum) {
+    const response = new Response(hit.body, hit);
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("X-Vesti-Cache", "HIT");
+    return response;
+  }
+  const feed = await snapshot(ctx);
+  if (!feed) return ctx.next();
+  const response = Response.json(feed.data, {
+    headers: {
+      "Cache-Control": "private, no-store",
+      "X-Vesti-Edition": String(feed.version),
+      "X-Vesti-Cache": "MISS",
+    },
+  });
+  if (cache && feed.version >= minimum && !feed.stale) {
+    const shared = response.clone();
+    shared.headers.set("Cache-Control", "public, max-age=60");
+    ctx.waitUntil(
+      cache
+        .put(key, shared)
+        .catch(() => console.warn("Cannot cache Vesti feed")),
+    );
+  }
+  return response;
+}
+
 export async function serve(ctx: Context) {
   const url = new URL(ctx.request.url);
   const xml = url.pathname === "/sitemap.xml";
@@ -157,9 +200,7 @@ export async function serve(ctx: Context) {
       const visible =
         ctx.request.headers.get("Sec-Fetch-Site") === "same-origin" &&
         ctx.request.headers.get("X-Vesti-Reader") === "visible";
-      const cache = (
-        globalThis.caches as (CacheStorage & { default?: Cache }) | undefined
-      )?.default;
+      const cache = edgeCache();
       // Normalize query parameters and separate passive requests from reader heartbeats.
       const key = new Request(
         url.origin +
@@ -201,17 +242,7 @@ export async function serve(ctx: Context) {
       );
     }
   }
-  if (url.pathname === "/vesti/feed.json") {
-    const feed = await snapshot(ctx);
-    return feed
-      ? Response.json(feed.data, {
-          headers: {
-            "Cache-Control": "private, max-age=300",
-            "X-Vesti-Edition": String(feed.version),
-          },
-        })
-      : ctx.next();
-  }
+  if (url.pathname === "/vesti/feed.json") return serveFeed(ctx, url.origin);
   const match = /^\/vesti(?:\/(stampa|\d{4}-\d{2}))?\/?$/.exec(url.pathname);
   if (!xml && !match) return ctx.next();
   const current = await snapshot(ctx);

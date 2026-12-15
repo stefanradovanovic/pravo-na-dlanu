@@ -382,3 +382,10 @@ test("cache stores only digests and revised reports can be reviewed", async () =
     0,
   );
 });
+
+test("the midnight run still considers yesterday's dated listings", () => {
+  const window = newsWindow(new Date("2026-12-15T23:02:00Z"));
+  assert.ok(window.acceptsDate("2026-12-15"));
+  assert.ok(window.accepts(new Date("2026-12-15T22:58:00Z")));
+  assert.ok(!window.acceptsDate("2026-12-14"));
+});

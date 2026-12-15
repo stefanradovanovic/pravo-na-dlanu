@@ -97,9 +97,16 @@ async function pulse(env, completed, changed, patch) {
 
 // GitHub is authoritative for queued, running and completed publications.
 // KV also counts dispatch requests that never made it into GitHub's run list.
+function scheduledHour(time) {
+  const hour = Number(clock.format(new Date(time)));
+  // Midnight is a single closing slot. Allow two retries, never a 00:15 scan.
+  if (hour >= 8 || (hour === 0 && new Date(time).getUTCMinutes() < 15))
+    return hour;
+}
+
 export async function checkHour(scheduledTime, env, send = fetch) {
-  const hour = Number(clock.format(new Date(scheduledTime)));
-  if (hour < 8 || hour > 23) return "closed";
+  const hour = scheduledHour(scheduledTime);
+  if (hour === undefined) return "closed";
   const slot = Math.floor(scheduledTime / 3600000) * 3600000;
   const token = env.VESTI_DISPATCH_TOKEN;
   if (!token) throw Error("Missing Vesti dispatch credential");
@@ -193,9 +200,8 @@ export async function dispatchNews(
   send = fetch,
   firstOfHour = true,
 ) {
-  const hour = Number(clock.format(new Date(scheduledTime)));
-  // Cron uses UTC. Only one of the two boundary hours is active each season.
-  if (hour < 8 || hour > 23) return;
+  const hour = scheduledHour(scheduledTime);
+  if (hour === undefined) return;
   if (!token) throw Error("Missing Vesti dispatch credential");
   const response = await send(workflow + "/dispatches", {
     method: "POST",

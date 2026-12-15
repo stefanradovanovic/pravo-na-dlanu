@@ -45,7 +45,7 @@ test("news search, follows, bookmarks, deep links and read history", async ({
 
 test("hourly checks defer new stories until accepted", async ({ page }) => {
   let requests = 0;
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2026-12-15T10:00Z") });
   await page.route("**/vesti/feed.json", (route) => {
     requests++;
     return route.fulfill({
@@ -232,6 +232,7 @@ test("reconnecting readers wait for the feed to catch up to the announced editio
   let reads = 0;
   await page.route("**/vesti/feed.json", (route) => {
     reads++;
+    expect(route.request().headers()["x-vesti-min-edition"]).toBe(String(now));
     return route.fulfill({
       headers: { "X-Vesti-Edition": String(reads === 1 ? now - 1 : now) },
       json: {
@@ -260,4 +261,48 @@ test("reconnecting readers wait for the feed to catch up to the announced editio
   await offer.click();
   await expect(page.locator("article h4").first()).toHaveText("Нова објава");
   expect(reads).toBe(2);
+});
+
+test("overnight tabs pause fallback requests and resume at 08:00 Serbian time", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-15T22:58Z") });
+  let statuses = 0,
+    feeds = 0;
+  await page.route("**/vesti/status.json", (route) => {
+    statuses++;
+    return route.fulfill({ json: { completed: null } });
+  });
+  await page.route("**/vesti/feed.json", (route) => {
+    feeds++;
+    return route.fulfill({ json: data });
+  });
+  await page.goto("/vesti");
+  await expect.poll(() => statuses).toBe(1);
+  await page.clock.fastForward(3 * 60000);
+  await page.clock.fastForward(477 * 60000);
+  await expect(page.locator(".news-controls")).toBeVisible();
+  expect([statuses, feeds]).toEqual([1, 0]);
+  await page.clock.fastForward(3 * 60000);
+  await expect.poll(() => statuses).toBe(2);
+  await expect.poll(() => feeds).toBe(1);
+});
+
+test("overnight search still loads the archive on demand", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-07-15T23:00Z") });
+  let statuses = 0,
+    feeds = 0;
+  await page.route("**/vesti/status.json", (route) => {
+    statuses++;
+    return route.fulfill({ json: { completed: null } });
+  });
+  await page.route("**/vesti/feed.json", (route) => {
+    feeds++;
+    return route.fulfill({ json: data });
+  });
+  await page.goto("/vesti");
+  await page.getByRole("searchbox", { name: "Претражи вести" }).fill("Барич");
+  await expect.poll(() => feeds).toBe(1);
+  await page.clock.fastForward(61 * 60000);
+  expect([statuses, feeds]).toEqual([0, 1]);
 });

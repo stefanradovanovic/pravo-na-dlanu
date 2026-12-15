@@ -14,7 +14,7 @@
   "compatibility_date": "2026-12-15",
   "workers_dev": true,
   "preview_urls": false,
-  "triggers": { "crons": ["*/5 6-22 * * *"] },
+  "triggers": { "crons": ["*/5 6-23 * * *"] },
   "kv_namespaces": [
     { "binding": "VESTI", "id": "9d7a47e7782e4a49b4f169fb56214b3c" }
   ],
