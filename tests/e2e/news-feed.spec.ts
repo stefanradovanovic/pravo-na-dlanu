@@ -6,6 +6,28 @@ test("news controls and the archive keep touch targets on mobile", async ({
   isMobile,
 }) => {
   await page.goto("/vesti");
+  await expect(page.locator(".news-tools")).toBeVisible();
+  const headline = page.locator(".timeline-event h4").first();
+  await expect(headline).toHaveCSS("font-size", "16px");
+  await expect(headline).toHaveCSS("font-weight", "500");
+  await expect(headline).toHaveCSS("line-height", "20px");
+  const hour = page.getByRole("heading", { name: /^\d{2}ч$/ }).first();
+  await expect(hour).toHaveCSS("font-size", "14px");
+  await expect(hour).toHaveCSS("font-weight", "400");
+  await expect(hour).toHaveCSS("padding-block", "4px");
+  await expect(hour).toHaveCSS("margin-block", "2px");
+  const marker = hour.locator("span");
+  await expect(marker).toHaveCSS("font-size", "12px");
+  await expect(marker).toHaveCSS("border-radius", "50%");
+  await expect(marker).toHaveCSS("width", "32px");
+  await expect(marker).toHaveCSS("height", "32px");
+  const offset = await marker.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const day = el.closest(".timeline-day")!;
+    const rail = parseFloat(getComputedStyle(day, "::before").left);
+    return box.x + box.width / 2 - (day.getBoundingClientRect().x + rail);
+  });
+  expect(Math.abs(offset)).toBeLessThan(1);
   const search = page.getByRole("searchbox", { name: "Претражи вести" });
   const follow = page.getByRole("button", { name: "Пратим", exact: true });
   const topic = page.getByRole("button", { name: "Све", exact: true });

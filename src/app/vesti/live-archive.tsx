@@ -386,7 +386,15 @@ function Feed({
                   const hour = hourHeading(reports, i);
                   return (
                     <Fragment key={s.id}>
-                      {hour && <h3 className="timeline-hour">{hour}</h3>}
+                      {hour && (
+                        <h3 className="timeline-hour">
+                          {s.reportedAt || s.estimatedEventTime ? (
+                            <span>{hour}</span>
+                          ) : (
+                            hour
+                          )}
+                        </h3>
+                      )}
                       {!filtering && s.id === firstNew?.id && (
                         <div className="news-divider">
                           Ново од последње посете
