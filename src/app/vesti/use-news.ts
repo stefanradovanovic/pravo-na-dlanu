@@ -104,7 +104,7 @@ export function useArchive(requested: boolean, latest: boolean) {
         Date.now() >= nextStatus &&
         (!nextStatus || local.time >= "08:00")
       ) {
-        nextStatus = Date.now() + 55000;
+        nextStatus = Date.now() + 295000;
         void checkStatus();
       }
       if ((loadNow || latest) && Date.now() >= next) {

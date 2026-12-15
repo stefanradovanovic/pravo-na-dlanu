@@ -19,7 +19,7 @@ on:
     paths:
       - ".github/workflows/hourly-news.yml"
       - "scripts/news-*.ts"
-      - "scripts/news-worker.mjs"
+      - "scripts/news-*.mjs"
       - "scripts/wrangler.jsonc"
       - "scripts/publish-news.ts"
 permissions:

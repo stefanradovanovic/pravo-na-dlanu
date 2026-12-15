@@ -98,7 +98,7 @@ test("last successful check updates independently of publication times and survi
   await expect(stamp).toHaveText("Последња провера · 11:09");
 });
 
-test("one minute status checks offer changed editions without moving headlines", async ({
+test("five minute status checks offer changed editions without moving headlines", async ({
   page,
 }) => {
   const now = Date.parse("2026-12-15T10:00Z");
@@ -129,6 +129,8 @@ test("one minute status checks offer changed editions without moving headlines",
   const first = page.locator("article").first().locator("h4");
   const original = await first.textContent();
   changed = now + 15000;
+  await page.clock.fastForward(4 * 60000);
+  expect(requests).toBe(0);
   await page.clock.fastForward(60000);
   const offer = page.getByRole("button", { name: "1 нова вест" });
   await expect(offer).toBeVisible();
