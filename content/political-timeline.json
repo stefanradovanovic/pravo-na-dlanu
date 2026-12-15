@@ -172,6 +172,10 @@
         {
           "label": "Н1 — Тужилаштво предложило притвор осумњиченом за напад на посматраче Студентске листе",
           "url": "https://n1info.rs/vesti/tuzilastvo-predlozilo-pritvor-osumnjicenom-za-napad-na-posmatrace-studentske-liste/"
+        },
+        {
+          "label": "Инсајдер — Тужилаштво тражи притвор за осумњиченог за напад на посматраче Студентске листе на Звездари",
+          "url": "https://insajder.net/prenosimo/tuzilastvo-trazi-pritvor-za-osumnjicenog-za-napad-na-posmatrace-studentske-liste-na-zvezdari"
         }
       ]
     },
@@ -315,6 +319,90 @@
         {
           "label": "Време — Тужилаштво у Чачку тражи „лажног свештеника“ који скупља новац за Барич",
           "url": "https://vreme.com/drustvo/tuzilastvo-cacak-lazni-svestenik-prevara-baric/"
+        }
+      ]
+    },
+    {
+      "headline": "Председник Одбора за европске интеграције разговарао са амбасадором Кипра у Србији",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Народна скупштина — Председник Одбора за европске интеграције разговарао са амбасадором Кипра у Србији",
+          "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9E%D0%B4%D0%B1%D0%BE%D1%80%D0%B0_%D0%B7%D0%B0_%D0%B5%D0%B2%D1%80%D0%BE%D0%BF%D1%81%D0%BA%D0%B5.54395.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Саслушан осумњичени за напад на посматраче \"Студентске листе\" на Звездари, тужилаштво тражи притвор",
+      "automatic": true,
+      "reportedAt": "17:59",
+      "sources": [
+        {
+          "label": "РТС — Саслушан осумњичени за напад на посматраче \"Студентске листе\" на Звездари, тужилаштво тражи притвор",
+          "url": "https://www.rts.rs/vesti/hronika/6107320/napad-posmatraci-studenti-lista-tuzilastvo-pritvor-.html"
+        }
+      ],
+      "summary": "РТС — Прво основно јавно тужилаштво у Београду саслушало је С."
+    },
+    {
+      "headline": "Милан Раденковић нови председник Војног синдиката Србије",
+      "automatic": true,
+      "reportedAt": "19:17",
+      "sources": [
+        {
+          "label": "021 — Милан Раденковић нови председник Војног синдиката Србије",
+          "url": "https://www.021.rs/info/srbija/464777/milan-radenkovic-novi-predsednik-vojnog-sindikata-srbije"
+        }
+      ]
+    },
+    {
+      "headline": "Станаревић: Несхватљиво да Министарство одбране није одговорило на захтев за измештање експлозива из Барича",
+      "automatic": true,
+      "reportedAt": "19:04",
+      "sources": [
+        {
+          "label": "021 — Станаревић: Несхватљиво да Министарство одбране није одговорило на захтев за измештање експлозива из Барича",
+          "url": "https://www.021.rs/info/srbija/464773/stanarevic-neshvatljivo-da-ministarstvo-odbrane-nije-odgovorilo-na-zahtev-za-izmestanje-eksploziva-iz-barica"
+        },
+        {
+          "label": "Н1 — Станаревић: Несхватљиво да Министарство није одговарало на захтев за измештање експлозива",
+          "url": "https://n1info.rs/vesti/stanarevic-neshvatljivo-da-ministarstvo-nije-odgovaralo-na-zahtev-za-izmestanje-eksploziva/"
+        },
+        {
+          "label": "Нова — Председница Одбора: Несхватљиво да Министарство није одговарало на захтев за измештање експлозива",
+          "url": "https://nova.rs/vesti/politika/predsednica-odbora-neshvatljivo-da-ministarstvo-nije-odgovaralo-na-zahtev-za-izmestanje-eksploziva/"
+        }
+      ]
+    },
+    {
+      "headline": "Тужилаштво за организовани криминал за Инсајдер о истрази експлозије у Баричу: Обавља се разговор са директором фабрике „Прва искра“, увиђај чим се стекну услови",
+      "automatic": true,
+      "reportedAt": "18:47",
+      "sources": [
+        {
+          "label": "Инсајдер — Тужилаштво за организовани криминал за Инсајдер о истрази експлозије у Баричу: Обавља се разговор са директором фабрике „Прва искра“, увиђај чим се стекну услови",
+          "url": "https://insajder.net/teme/tuzilastvo-za-organizovani-kriminal-za-insajder-o-istrazi-eksplozije-u-baricu-obavlja-se-razgovor-sa-direktorom-fabrike-prva-iskra-uvidaj-cim-se-steknu-uslovi"
+        }
+      ]
+    },
+    {
+      "headline": "АНЕМ осудио непримерен однос градоначелника Београда Александра Шапића према новинарима Н1 и Инсајдера",
+      "automatic": true,
+      "reportedAt": "18:29",
+      "sources": [
+        {
+          "label": "Инсајдер — АНЕМ осудио непримерен однос градоначелника Београда Александра Шапића према новинарима Н1 и Инсајдера",
+          "url": "https://insajder.net/prenosimo/anem-osudio-neprimeren-odnos-gradonacelnika-beograda-aleksandra-sapica-prema-novinarima-n1-i-insajdera"
+        }
+      ]
+    },
+    {
+      "headline": "Председник Народне скупштине примио амбасадора Краљевине Холандије у Србији",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Народна скупштина — Председник Народне скупштине примио амбасадора Краљевине Холандије у Србији",
+          "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D0%B5_%D1%81%D0%BA%D1%83%D0%BF%D1%88%D1%82%D0%B8%D0%BD%D0%B5.54393.43.html"
         }
       ]
     }
