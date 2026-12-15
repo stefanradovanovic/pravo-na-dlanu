@@ -1179,6 +1179,76 @@
           "reportedDate": "2026-12-15"
         }
       ]
+    },
+    {
+      "headline": "Сутра хуманитарни базар у кампусу Универзитета у Новом Саду",
+      "automatic": true,
+      "reportedAt": "19:37",
+      "sources": [
+        {
+          "label": "Нова — Сутра хуманитарни базар у кампусу Универзитета у Новом Саду",
+          "url": "https://nova.rs/vesti/drustvo/sutra-humanitarni-bazar-u-kampusu-univerziteta-u-novom-sadu/"
+        }
+      ],
+      "summary": "Нова — Студентска удружења Универзитета у Новом Саду сутра ће у кампусу приредити хуманитарни базар за становништво Барича."
+    },
+    {
+      "headline": "Фото савез Србије покреће акцију подршке становницима Барича: Позив фотографима и уметницима",
+      "automatic": true,
+      "reportedAt": "19:21",
+      "sources": [
+        {
+          "label": "Нова — Фото савез Србије покреће акцију подршке становницима Барича: Позив фотографима и уметницима",
+          "url": "https://nova.rs/vesti/drustvo/foto-savez-srbije-pokrece-akciju-podrske-stanovnicima-barica-poziv-fotografima-i-umetnicima/"
+        }
+      ]
+    },
+    {
+      "headline": "Гашић, Вулин, Стефановић, Вучевић и Ђорђевић игнорисали захтеве фабрике за додатним магацинским простором: О проблемима који су претходили експлозији знао и Надзорни одбор \"Прве Искре\" Барич",
+      "automatic": true,
+      "reportedAt": "19:01",
+      "sources": [
+        {
+          "label": "Нова — Гашић, Вулин, Стефановић, Вучевић и Ђорђевић игнорисали захтеве фабрике за додатним магацинским простором: О проблемима који су претходили експлозији знао и Надзорни одбор \"Прве Искре\" Барич",
+          "url": "https://nova.rs/vesti/politika/gasic-vulin-stefanovic-vucevic-i-djordjevic-ignorisali-zahteve-fabrike-za-dodatnim-magacinskim-prostorom-o-problemima-koji-su-prethodili-eksploziji-znao-i-nadzorni-odbor-prve-iskre-baric/"
+        }
+      ]
+    },
+    {
+      "headline": "Стојановић: Трагедија у Баричу није гром из ведра неба, дозволе касниле, количине експлозива се гомилале",
+      "automatic": true,
+      "reportedAt": "18:33",
+      "sources": [
+        {
+          "label": "Н1 — Стојановић: Трагедија у Баричу није гром из ведра неба, дозволе касниле, количине експлозива се гомилале",
+          "url": "https://n1info.rs/vesti/stojanovic-tragedija-u-baricu-nije-grom-iz-vedra-neba-dozvole-kasnile-kolicine-eksploziva-se-gomilale/"
+        }
+      ],
+      "historical": true
+    },
+    {
+      "headline": "Неодговорност, немар, запуштеност: Ко брине о безбедности у фабрикама наменске индустрије?",
+      "automatic": true,
+      "reportedAt": "17:50",
+      "sources": [
+        {
+          "label": "Машина — Неодговорност, немар, запуштеност: Ко брине о безбедности у фабрикама наменске индустрије?",
+          "url": "https://www.masina.rs/neodgovornost-nemar-zapustenost-ko-brine-o-bezbednosti-u-fabrikama-namenske-industrije/"
+        }
+      ],
+      "historical": true,
+      "summary": "Машина — Случај фабрике „Прва искра” у Баричу отворио је питање не само одговорности за трагедију, већ и функционисања система надзора над наменском индустријом."
+    },
+    {
+      "headline": "Декан Факултета безбедности: Најважније је да коначно почнемо да учимо лекције, неопходна промена односа према људској и националној безбедности",
+      "automatic": true,
+      "reportedAt": "18:35",
+      "sources": [
+        {
+          "label": "Инсајдер — Декан Факултета безбедности: Најважније је да коначно почнемо да учимо лекције, неопходна промена односа према људској и националној безбедности",
+          "url": "https://insajder.net/teme/dekan-fakulteta-bezbednosti-najvaznije-je-da-konacno-pocnemo-da-ucimo-lekcije-neophodna-promena-odnosa-prema-ljudskoj-i-nacionalnoj-bezbednosti-video"
+        }
+      ]
     }
   ],
   "2026-12-14": [
