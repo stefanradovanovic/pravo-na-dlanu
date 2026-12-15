@@ -8,6 +8,8 @@ import {
   type Source,
   type Candidate,
 } from "./news-publisher";
+import { editNews } from "./news-editor";
+import { localClock } from "../src/lib/news";
 import { sources } from "./news-sources";
 import { timelineSchema } from "../src/lib/timeline-model";
 import { normalizePersonName } from "../src/lib/search";
@@ -80,6 +82,13 @@ async function collect(source: Source) {
 }
 
 async function main() {
+  if (
+    process.env.GITHUB_EVENT_NAME === "schedule" &&
+    localClock(now).time < "08:00"
+  ) {
+    console.log("Outside publishing hours");
+    return;
+  }
   const original = JSON.parse(await readFile(file, "utf8"));
   timelineSchema.parse(original);
   const selected = Object.values(sources);
@@ -97,7 +106,7 @@ async function main() {
   });
   if (!batch.some((b) => b.status === "fulfilled"))
     throw Error("No available sources");
-  const { data, added } = addNews(original, entries);
+  const { data: baseline, added } = addNews(original, entries);
   if (added.length > 30)
     throw Error("Unexpected volume. Review the sources before publishing.");
   for (const entry of added) {
@@ -115,8 +124,15 @@ async function main() {
       ]),
     );
   }
-  console.log(added.length + " new stories");
-  if (process.argv.includes("--write") && added.length) {
+  const data = await editNews(baseline, added, process.env.VESTI_EDITOR_KEY);
+  const delta =
+    Object.values(data).flat().length -
+    Object.values(timelineSchema.parse(original)).flat().length;
+  console.log(delta + " new stories");
+  if (
+    process.argv.includes("--write") &&
+    JSON.stringify(data) !== JSON.stringify(original)
+  ) {
     const sorted = Object.fromEntries(
       Object.keys(data)
         .sort()

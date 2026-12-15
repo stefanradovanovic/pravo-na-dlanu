@@ -16,6 +16,7 @@ export type Candidate = {
   time?: string;
   url: string;
   name: string;
+  excerpt?: string;
   social?: { label: string; url: string }[];
 };
 
@@ -75,6 +76,48 @@ function officialDate(label: string) {
   );
 }
 
+export function newsWindow(now: Date) {
+  const { date, time } = localClock(now);
+  // Recheck until noon in case an early scheduled job is delayed or skipped.
+  const morning = time >= "08:00" && time < "12:00";
+  const yesterday = new Date(Date.parse(date) - 86400000)
+    .toISOString()
+    .slice(0, 10);
+  const acceptsDate = (day?: string) =>
+    day === date || (morning && day === yesterday);
+  function accepts(stamp: Date) {
+    if (!Number.isFinite(+stamp) || stamp > now) return false;
+    if (+now - +stamp <= 6 * 3600000) return true;
+    if (!morning) return false;
+    const local = localClock(stamp);
+    return (
+      local.date === date || (local.date === yesterday && local.time >= "22:00")
+    );
+  }
+  return { acceptsDate, accepts };
+}
+
+function lead(description: string) {
+  if (!description || description.length > 10000) return;
+  const $ = load(description);
+  $("script,style,aside").remove();
+  const text = cyrillic($("body").text().replace(/\s+/g, " ").trim());
+  const sentence = new Intl.Segmenter("sr", { granularity: "sentence" })
+    .segment(text)
+    .containing(0)
+    ?.segment.trim();
+  if (
+    !sentence ||
+    sentence.length < 50 ||
+    sentence.length > 200 ||
+    sentence.split(" ").length > 25 ||
+    !/^[А-ЯЉЊЂЋЏЈ][^<>a-zA-Z]*\.$/u.test(sentence) ||
+    /https|www|…|\.\.|[\u202a-\u202e\u2066-\u2069]/i.test(sentence)
+  )
+    return;
+  return sentence;
+}
+
 export function parseNews(source: Source, body: string, now: Date) {
   const $ = load(body, { xml: !source.format });
   const selectors = {
@@ -87,7 +130,7 @@ export function parseNews(source: Source, body: string, now: Date) {
   const nodes = $(source.format ? selectors[source.format] : "channel > item");
   if (!nodes.length) throw Error("No news entries");
   const result: Candidate[] = [];
-  const today = localClock(now).date;
+  const window = newsWindow(now);
   nodes.each((_, node) => {
     const item = $(node);
     const link = source.format
@@ -98,7 +141,7 @@ export function parseNews(source: Source, body: string, now: Date) {
     let date, time, title;
     if (source.format === "odihr") {
       date = item.find("time").attr("datetime")?.slice(0, 10);
-      if (date !== today) return;
+      if (!date || !window.acceptsDate(date)) return;
       title = item.find(".card__title").text();
     } else if (source.format === "birn") {
       date = item
@@ -109,18 +152,12 @@ export function parseNews(source: Source, body: string, now: Date) {
         .split("/")
         .reverse()
         .join("-");
-      if (date !== today) return;
+      if (!window.acceptsDate(date)) return;
       title = item.text();
     } else if (source.format === "students") {
       const stamp = item.find("time").attr("datetime") ?? "";
       const published = new Date(stamp);
-      if (
-        !stamp.endsWith("Z") ||
-        !Number.isFinite(+published) ||
-        published > now ||
-        +now - +published > 6 * 3600000
-      )
-        return;
+      if (!stamp.endsWith("Z") || !window.accepts(published)) return;
       ({ date, time } = localClock(published));
       title = item.find("h2").first().text();
     } else if (source.format) {
@@ -129,18 +166,21 @@ export function parseNews(source: Source, body: string, now: Date) {
           ? item.find(".ticker_date")
           : item.closest(".content-items").find(".item-date");
       date = officialDate(label.text());
-      if (!date || date !== today) return;
+      if (!date || !window.acceptsDate(date)) return;
       title = item.clone().children(".ticker_date").remove().end().text();
     } else {
       const raw = item.children("pubDate").first().text().trim();
       if (!/(?:GMT|UTC|Z|[+-]\d{2}:?\d{2})$/i.test(raw)) return;
       const published = new Date(raw);
-      const delta = now.getTime() - published.getTime();
-      if (!Number.isFinite(delta) || delta < 0 || delta > 6 * 3600000) return;
+      if (!window.accepts(published)) return;
       ({ date, time } = localClock(published));
       title = item.children("title").first().text();
     }
+    const excerpt = source.format
+      ? undefined
+      : lead(item.children("description").first().text());
     result.push({
+      ...(excerpt ? { excerpt } : {}),
       name: source.name,
       url,
       date,
@@ -192,7 +232,7 @@ const relevant =
   /\b(izbor|birac|glasanj|rik\b|skupstin|poslanik|poslanic|parlament|ministar|vlada\b|vlade\b|vladi\b|predsednik|premijer|vucic|macut|cupic|tuzilas|sud\b|sudij|vjt\b|ojt\b|pritvor|presud|optuz|protest|blokad|korupc|referendum|ustavn|zakon|uredba|budzet|javnih nabav|javn[ao] preduzec|javne nabav|opstin|gradonacel|poverenik|odbornik|kandidat|posmatrack|strank|sns\b|opozic|crta\b|studentsk|mandat|sankcij|vanredn|mup\b|javn[ie] sredstv)/;
 const exclude =
   /\b(uzivo\b|live\b|foto\b|video\b|anketa\b|horoskop|fudbal|kosark|sportsk|rijaliti|promocij|sponzor|kolumna|recept\b|u svetu|predsednik sad|predsednik rusije|americki predsednik|evropski parlament)/;
-function words(s: string) {
+export function words(s: string) {
   return new Set(
     normalizePersonName(s)
       .split(" ")
