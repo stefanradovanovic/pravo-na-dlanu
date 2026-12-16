@@ -26,7 +26,7 @@ import {
   reportCount,
   type TimelineView,
 } from "@/lib/timeline-view";
-import { age, localClock, stories, type Story } from "@/lib/news";
+import { age, stories, type Story } from "@/lib/news";
 import { normalizePersonName } from "@/lib/search";
 import { LegacyDateLink } from "./legacy-date-link";
 import { NewsControls, type Filter } from "./news-controls";
@@ -142,7 +142,7 @@ function Feed({
     },
     [initial],
   );
-  const { archive, full, now, failed, completed, health } = useArchive(
+  const { archive, full, now, failed } = useArchive(
     filtering,
     initial.latest,
     initial.data,
@@ -231,7 +231,6 @@ function Feed({
   const currentIndex = index.findIndex(
     (group) => group.id === "mesec-" + edition.month,
   );
-  const checked = completed ? localClock(new Date(completed)) : undefined;
   const updated = visible.find((s) => s.reportedAt);
   const elapsed = updated && age(updated, now);
   const live =
@@ -269,40 +268,6 @@ function Feed({
     history.replaceState(history.state, "", location.pathname);
     window.scrollTo({ top: 0 });
   }
-  const status = (
-    <div className="news-head">
-      {edition.latest && checked && completed && (
-        <time
-          dateTime={new Date(completed).toISOString()}
-          title="Последња провера извора · српско време"
-        >
-          Последња провера ·{" "}
-          {checked.date !== now.date &&
-            checked.date.split("-").reverse().join(".") + ". у "}
-          {checked.time}
-        </time>
-      )}
-      {edition.latest && health && (
-        <>
-          {health.unavailable > 0 && (
-            <span>Недоступни извори · {health.unavailable}</span>
-          )}
-          <span role="status">
-            Обрада вести ·{" "}
-            {
-              {
-                reviewed: "завршена",
-                partial: "делимична",
-                fallback: "само основна провера",
-                idle: "нема нових наслова за обраду",
-              }[health.editor]
-            }
-          </span>
-        </>
-      )}
-      {failed && <span>Провера нових вести тренутно није доступна.</span>}
-    </div>
-  );
   return (
     <>
       {edition.latest && <LegacyDateLink />}
@@ -315,6 +280,11 @@ function Feed({
       {(read.temporary || bookmarks.temporary || following.temporary) && (
         <p>
           Чување у прегледачу није доступно. Измене важе до затварања странице.
+        </p>
+      )}
+      {failed && (
+        <p className="news-results" role="status">
+          Провера нових вести тренутно није доступна.
         </p>
       )}
       {filtering && (
@@ -357,7 +327,6 @@ function Feed({
             className="timeline-month"
             aria-label={m.label}
           >
-            {m === months[0] && status}
             {m.days.map((day) => (
               <section
                 key={day.id}

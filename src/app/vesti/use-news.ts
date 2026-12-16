@@ -44,14 +44,7 @@ const patchSchema = z.object({
   days: timelineSchema.or(z.strictObject({})),
   removed: z.array(z.iso.date()),
 });
-const healthSchema = z.object({
-  checked: z.number().int().positive(),
-  editor: z.enum(["reviewed", "partial", "fallback", "idle"]),
-  unavailable: z.number().int().nonnegative(),
-});
 const packetSchema = z.object({
-  health: healthSchema.optional(),
-  completed: z.number().int().nonnegative().nullish(),
   changed: z.number().int().nonnegative().optional(),
   patch: patchSchema.optional(),
   base: z.number().int().nonnegative().optional(),
@@ -68,8 +61,6 @@ export function useArchive(
   const [archive, setArchive] = useState<Timeline>();
   const [now, setNow] = useState(() => localClock(new Date()));
   const [failed, setFailed] = useState(false);
-  const [completed, setCompleted] = useState<number>();
-  const [health, setHealth] = useState<z.infer<typeof healthSchema>>();
   const firstPacket = useRef(true);
   const edition = useRef(initialVersion ?? 0);
   const loadNow = requested && !full && !failed;
@@ -143,19 +134,7 @@ export function useArchive(
 
     function receive(packet: unknown) {
       if (controller.signal.aborted) return;
-      const {
-        completed: stamp,
-        health: report,
-        changed,
-        patch,
-        base,
-      } = packetSchema.parse(packet);
-      if (report && report.checked <= Date.now() + 60000)
-        setHealth((old) =>
-          old && old.checked > report.checked ? old : report,
-        );
-      if (stamp && stamp <= Date.now())
-        setCompleted((old) => Math.max(old ?? 0, stamp));
+      const { changed, patch, base } = packetSchema.parse(packet);
       const arriving = firstPacket.current;
       firstPacket.current = false;
       if (!changed || changed <= edition.current) return;
@@ -197,7 +176,7 @@ export function useArchive(
         });
         if (response.ok) receive(await response.json());
       } catch {
-        // Keep the last confirmed time until the next successful check.
+        // Keep the current edition until the next successful check.
       }
     }
     const connection = newsConnection(receive, () => void checkStatus());
@@ -235,8 +214,6 @@ export function useArchive(
     full,
     now,
     failed,
-    completed: health?.checked ?? completed,
-    health,
   };
 }
 

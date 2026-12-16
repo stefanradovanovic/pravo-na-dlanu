@@ -239,39 +239,6 @@ test("hourly checks defer new stories until accepted", async ({ page }) => {
   expect(requests).toBe(1);
 });
 
-test("last successful check updates independently of publication times and survives failures", async ({
-  page,
-}) => {
-  await page.clock.install({ time: new Date("2026-12-15T10:05:00Z") });
-  let completed = Date.parse("2026-12-15T10:02:00Z");
-  await page.route("**/vesti/status.json", (route) =>
-    completed
-      ? route.fulfill({
-          json: {
-            completed,
-            health: { checked: completed, editor: "fallback", unavailable: 1 },
-          },
-        })
-      : route.fulfill({ status: 503 }),
-  );
-  await page.goto("/vesti");
-  const stamp = page.locator(".news-head time");
-  await expect(page.locator(".news-head")).not.toContainText("Последња објава");
-  await expect(stamp).toHaveText("Последња провера · 11:02");
-  await expect(page.locator(".news-head")).toContainText(
-    "Обрада вести · само основна провера",
-  );
-  await expect(page.locator(".news-head")).toContainText(
-    "Недоступни извори · 1",
-  );
-  completed = Date.parse("2026-12-15T10:09:00Z");
-  await page.clock.fastForward(6 * 60000);
-  await expect(stamp).toHaveText("Последња провера · 11:09");
-  completed = 0;
-  await page.clock.fastForward(6 * 60000);
-  await expect(stamp).toHaveText("Последња провера · 11:09");
-});
-
 test("five minute status checks offer changed editions without moving headlines", async ({
   page,
 }) => {
@@ -280,8 +247,14 @@ test("five minute status checks offer changed editions without moving headlines"
   let changed = 0;
   let requests = 0;
   await page.route("**/vesti/status.json", (route) => {
-    expect(route.request().headers()["x-vesti-reader"]).toBe("visible");
-    return route.fulfill({ json: { completed: now, changed } });
+    expect(route.request().headers()["x-vesti-reader"]).toBeUndefined();
+    return route.fulfill({
+      json: {
+        completed: now,
+        changed,
+        health: { checked: now, editor: "partial", unavailable: 1 },
+      },
+    });
   });
   await page.route("**/vesti/feed.json", (route) => {
     requests++;
@@ -298,8 +271,10 @@ test("five minute status checks offer changed editions without moving headlines"
       },
     });
   });
+  const status = page.waitForResponse("**/vesti/status.json");
   await page.goto("/vesti");
-  await expect(page.locator(".news-head time")).toBeVisible();
+  await status;
+  await expect(page.locator(".news-head")).toHaveCount(0);
   const first = page.locator("article").first().locator("h4");
   const original = await first.textContent();
   changed = now + 15000;
@@ -348,9 +323,7 @@ test("live updates avoid polling, preserve position and recover after a dropped 
     },
   );
   await page.goto("https://pravonadlanu.com/vesti");
-  await expect(page.locator(".news-head time")).toHaveText(
-    "Последња провера · 11:00",
-  );
+  await expect.poll(() => sockets.length).toBe(1);
   const first = page.locator("article").first().locator("h4");
   const original = await first.textContent();
   await page.clock.fastForward(5 * 60000);

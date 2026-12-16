@@ -5,7 +5,6 @@
 .timeline-page {
   padding-block: var(--space-8) var(--space-16);
 }
-.news-head,
 .news-tools,
 .news-topics,
 .news-controls,
@@ -16,19 +15,9 @@
   align-items: center;
   gap: var(--space-2);
 }
-.news-head,
 .news-results {
   font: 400 var(--text-caption)/var(--leading-body) var(--type-ui);
   color: var(--muted-foreground);
-}
-.news-head:not(:empty) {
-  padding-block-end: var(--space-2);
-  border-block-end: 1px solid var(--border);
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
-}
-.news-head > time {
-  margin-inline-start: auto;
 }
 .news-live {
   margin-inline-end: var(--space-2);
@@ -305,7 +294,7 @@
   --rail-offset: var(--space-4);
   padding-inline-start: calc(var(--rail-offset) + var(--space-1));
 }
-.timeline-month:not(:has(> .news-head:not(:empty))) > .timeline-day:first-of-type {
+.timeline-month > .timeline-day:first-of-type {
   padding-block-start: 0;
 }
 .timeline-month + .timeline-month {
@@ -440,6 +429,9 @@
   padding-block: var(--space-2);
 }
 @media (width > 900px) {
+  .news-tools > :first-child {
+    max-inline-size: var(--reader-sidebar-width);
+  }
   .news-detail-bar:has(~ :not(small:empty)) {
     margin-block-start: calc(-1 * var(--space-1));
     margin-inline: calc(-1 * var(--space-3));
@@ -474,7 +466,6 @@
 }
 @media print {
   .news-controls,
-  .news-head,
   .news-live,
   .news-results,
   .news-bookmark,
@@ -639,14 +630,9 @@
     /* Match the text gap, allowing for the radius of the dot. */
     --rail-offset: calc(var(--space-2) + var(--space-1) / 2);
     padding-inline-start: calc(var(--space-2) + var(--rail-offset));
-  }
-  .timeline-month:not(:has(> .news-head:not(:empty))) {
     padding-block-start: calc(
       var(--space-4) - var(--text-caption) * var(--leading-body) / 2
     );
-  }
-  .news-head {
-    margin-inline-start: calc(-1 * var(--rail-offset) - var(--space-1));
   }
   .timeline-day {
     scroll-margin-block-start: var(--space-16);
@@ -658,9 +644,6 @@
   }
   .timeline-page {
     padding-block-start: var(--space-4);
-  }
-  .news-head > time {
-    margin-inline-start: 0;
   }
   .news-tool-text {
     display: none;
