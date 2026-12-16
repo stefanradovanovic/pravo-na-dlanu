@@ -311,6 +311,10 @@
         {
           "label": "Нова — \"Буџетом Београда за 2027. није предвиђено повећање плата радницима у комуналном систему, нити ће бити солидарне помоћи\"",
           "url": "https://nova.rs/vesti/drustvo/budzetom-beograda-za-2027-nije-predvidjeno-povecanje-plata-radnicima-u-komunalnom-sistemu-niti-ce-biti-solidarne-pomoci/"
+        },
+        {
+          "label": "Нова — Синдикат миграната: Радници на Сајму без приватности, организације не могу да их посете",
+          "url": "https://nova.rs/vesti/drustvo/sindikat-migranata-radnici-na-sajmu-bez-privatnosti-organizacije-ne-mogu-da-ih-posete/"
         }
       ]
     },
@@ -360,6 +364,105 @@
         {
           "label": "Инсајдер — Јавно слушање поводом Експа сутра у Скупштини",
           "url": "https://insajder.net/prenosimo/javno-slusanje-povodom-ekspa-sutra-u-skupstini"
+        }
+      ]
+    },
+    {
+      "headline": "Помоћ за Барич: Општина Звездара уплаћује 24,95 милиона динара за санацију штете",
+      "automatic": true,
+      "reportedAt": "11:31",
+      "sources": [
+        {
+          "label": "НИН — Помоћ за Барич: Општина Звездара уплаћује 24,95 милиона динара за санацију штете",
+          "url": "https://nin.rs/drustvo/vesti/132420/opstina-zvezdara-upucuje-2495-miliona-dinara-pomoci-za-ugrozene-u-baricu"
+        }
+      ]
+    },
+    {
+      "headline": "Банковић: Буџетом Београда за 2027. није предвиђено повећање плата радницима у комуналном систему",
+      "automatic": true,
+      "reportedAt": "10:37",
+      "sources": [
+        {
+          "label": "Инсајдер — Банковић: Буџетом Београда за 2027. није предвиђено повећање плата радницима у комуналном систему",
+          "url": "https://insajder.net/prenosimo/bankovic-budzetom-beograda-za-2027-nije-predvideno-povecanje-plata-radnicima-u-komunalnom-sistemu"
+        }
+      ]
+    },
+    {
+      "headline": "МУП апелује на грађане: Не користите петарде и ватромет због трагедије у Баричу",
+      "automatic": true,
+      "reportedAt": "11:31",
+      "sources": [
+        {
+          "label": "НИН — МУП апелује на грађане: Не користите петарде и ватромет због трагедије у Баричу",
+          "url": "https://nin.rs/drustvo/vesti/132406/mup-upozorava-petarde-i-vatromet-mogu-dodatno-uznemiriti-gradane-nakon-tragedije-u-baricu"
+        }
+      ]
+    },
+    {
+      "headline": "Откривено до ког датума би требало да добијемо кандидата за мандатара Студентске листе",
+      "automatic": true,
+      "reportedAt": "11:34",
+      "sources": [
+        {
+          "label": "Нова — Откривено до ког датума би требало да добијемо кандидата за мандатара Студентске листе",
+          "url": "https://nova.rs/vesti/politika/otkriveno-do-kog-datuma-bi-trebalo-da-dobijemo-kandidata-za-mandatara-studentske-liste/"
+        }
+      ]
+    },
+    {
+      "headline": "Студентски покрет усвојио нови модел за избор кандидата за мандатара: Пленуми и сви са Студентске листе бираће заједно новог премијера",
+      "automatic": true,
+      "reportedAt": "11:16",
+      "sources": [
+        {
+          "label": "Нова — Студентски покрет усвојио нови модел за избор кандидата за мандатара: Пленуми и сви са Студентске листе бираће заједно новог премијера",
+          "url": "https://nova.rs/vesti/politika/studentski-pokret-usvojio-novi-model-za-kandidata-za-premijera-odredili-i-rok-do-kada-ce-se-znati-ime/"
+        }
+      ]
+    },
+    {
+      "headline": "Србијавоз: Не тражимо додатна средства која већ нису предвиђена републичким буџетом",
+      "automatic": true,
+      "reportedAt": "11:18",
+      "sources": [
+        {
+          "label": "Инсајдер — Србијавоз: Не тражимо додатна средства која већ нису предвиђена републичким буџетом",
+          "url": "https://insajder.net/prenosimo/srbijavoz-ne-trazimo-dodatna-sredstva-koja-vec-nisu-predvidena-republickim-budzetom"
+        }
+      ]
+    },
+    {
+      "headline": "Застој у раду ауто-школа: Нема уписа, часова ни испита због проблема у еУправи",
+      "automatic": true,
+      "reportedAt": "11:52",
+      "sources": [
+        {
+          "label": "Време — Застој у раду ауто-школа: Нема уписа, часова ни испита због проблема у еУправи",
+          "url": "https://vreme.com/drustvo/auto-skola-casovi-otkazivanje-euprava/"
+        }
+      ]
+    },
+    {
+      "headline": "На наменски рачун Владе Србије за помоћ становницима Барича за два дана уплаћено 352,3 милиона динара",
+      "automatic": true,
+      "reportedAt": "11:23",
+      "sources": [
+        {
+          "label": "021 — На наменски рачун Владе Србије за помоћ становницима Барича за два дана уплаћено 352,3 милиона динара",
+          "url": "https://www.021.rs/info/srbija/464829/na-namenski-racun-vlade-srbije-za-pomoc-stanovnicima-barica-za-dva-dana-uplaceno-3523-miliona-dinara"
+        }
+      ]
+    },
+    {
+      "headline": "Влада: На наменски рачун за помоћ Баричу за два дана уплаћено 352 милиона динара",
+      "automatic": true,
+      "reportedAt": "11:01",
+      "sources": [
+        {
+          "label": "Инсајдер — Влада: На наменски рачун за помоћ Баричу за два дана уплаћено 352 милиона динара",
+          "url": "https://insajder.net/prenosimo/vlada-na-namenski-racun-za-pomoc-baricu-za-dva-dana-uplaceno-352-miliona-dinara"
         }
       ]
     }
