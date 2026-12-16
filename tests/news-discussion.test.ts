@@ -237,3 +237,41 @@ test("invalid and throttled posts never reach storage", async () => {
     assert.equal(response.status, status);
   }
 });
+
+test("merged discussions retain comments with colliding IDs, votes, ownership and every reaction", async () => {
+  const { readThreads } = await import("../src/lib/news-threads");
+  const first = room(),
+    second = room();
+  const ids = ["a", "b"];
+  first("author", "comment", "Први");
+  second("reader", "comment", "Други");
+  first("reader", "vote", { id: 1, direction: 1 });
+  second("author", "vote", { id: 1, direction: -1 });
+  first("other", "react", "support");
+  second("reader", "react", "support");
+  second("other", "react", "important");
+  const read = async (id: string) =>
+    (id === "a" ? first : second)("reader", "read");
+  const result = await readThreads(ids, read);
+  assert.equal(result.total, 2);
+  assert.equal(result.mine, "support");
+  assert.equal(result.counts.support, 2);
+  assert.equal(result.counts.important, 1);
+  const a = result.comments!.find((c) => c.room === "a")!;
+  const b = result.comments!.find((c) => c.room === "b")!;
+  assert.deepEqual([a.id, a.vote, a.score, a.own], [1, 1, 1, 0]);
+  assert.deepEqual([b.id, b.score, b.own], [1, -1, 1]);
+  await readThreads(ids, read, {
+    room: "a",
+    react: true,
+    send: async () => assert.fail("Already reacted in another room"),
+  });
+  const after = await readThreads(ids, read, {
+    room: b.room!,
+    react: false,
+    send: async () => second("reader", "delete", b.id),
+  });
+  assert.equal(after.total, 1);
+  assert.equal(after.comments![0].body, "Први");
+  assert.equal(after.counts.support, 2);
+});

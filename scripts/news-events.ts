@@ -1,11 +1,17 @@
 import { z } from "zod";
-import { localClock } from "../src/lib/news";
+import { localClock, storyId } from "../src/lib/news";
 import {
   timelineSchema,
   type Timeline,
   type Report,
 } from "../src/lib/timeline-model";
-import { compatibleActions, words } from "./news-publisher";
+import {
+  compatibleActions,
+  conflictingClaims,
+  matchingHeadline,
+  speakerIndex,
+  words,
+} from "./news-publisher";
 
 export type EventRow = { date: string; report: Report };
 export const confidence = z.int().min(0).max(100);
@@ -55,17 +61,35 @@ export function affinity(a: string, b: string) {
   return [...words(b)].filter((t) => tokens.has(t)).length;
 }
 
-export function combine(from: EventRow, to: EventRow, score: number) {
+export function combine(
+  from: EventRow,
+  to: EventRow,
+  score: number,
+  published = false,
+  resolve = speakerIndex([from.report.headline, to.report.headline]),
+) {
   const a = from.report,
     b = to.report;
   if (
     score < minimum ||
     a === b ||
     protectedStory(a) ||
-    !compatibleActions(a.headline, b.headline, true)
+    affinity(a.headline, b.headline) === 0 ||
+    conflictingClaims(a.headline, b.headline, resolve) ||
+    (!compatibleActions(a.headline, b.headline, true) &&
+      !matchingHeadline(a.headline, b.headline, resolve, true))
   )
     return false;
   if (a.historical) b.historical = true;
+  if (published) {
+    const ids = new Set([
+      ...(b.mergedIds ?? []),
+      storyId(from.date, a.headline),
+      ...(a.mergedIds ?? []),
+    ]);
+    ids.delete(storyId(to.date, b.headline));
+    if (ids.size) b.mergedIds = [...ids];
+  }
   for (const [index, s] of a.sources.entries()) {
     if (b.sources.some((other) => other.url === s.url)) continue;
     // The first source owns the time shown on an automatic story.
@@ -121,34 +145,88 @@ const pairs = z.strictObject({
     .max(60),
 });
 
+// Run before the optional model pass so a refusal cannot undo exact matches.
+function collapseClaims(input: Timeline, now: Date) {
+  const data = structuredClone(input);
+  const recent = recentEvents(data, now);
+  const resolve = speakerIndex(recent.map((e) => e.report.headline));
+  let changed = false;
+  const kept: EventRow[] = [];
+  for (const row of recent) {
+    const { report, date } = row;
+    if (protectedStory(report)) continue;
+    const match = kept.find((e) =>
+      matchingHeadline(e.report.headline, report.headline, resolve, true),
+    );
+    if (match && combine(row, match, 100, true, resolve)) {
+      changed = true;
+      data[date] = data[date].filter((r) => r !== report);
+      if (!data[date].length) delete data[date];
+    } else kept.push(row);
+  }
+  return changed ? data : input;
+}
+
 export async function reconcileNews(
   baseline: Timeline,
   now: Date,
   key?: string,
   send = fetch,
+  freshUrls?: Set<string>,
 ) {
+  baseline = collapseClaims(baseline, now);
   if (!key) return baseline;
   try {
     const data = structuredClone(baseline);
     const recent = recentEvents(data, now);
     if (recent.length < 2 || recent.every((e) => protectedStory(e.report)))
       return baseline;
-    // Prefer likely pairs in busy windows, but allow unrelated vocabulary.
+    // The regular scan only sends likely pairs involving a new source. The
+    // morning pass may compare all recent rows, including dissimilar wording.
     const tokens = recent.map((e) => words(e.report.headline));
+    const resolve = speakerIndex(recent.map((e) => e.report.headline));
+    const eligible = new Map<EventRow, Set<EventRow>>();
+    const scores = new Map<EventRow, number>();
+    for (const [i, left] of recent.entries()) {
+      if (freshUrls && !left.report.sources.some((s) => freshUrls.has(s.url)))
+        continue;
+      for (const [j, right] of recent.entries()) {
+        if (i === j || (!freshUrls && j < i)) continue;
+        const common = [...tokens[i]].filter((t) => tokens[j].has(t)).length;
+        if (
+          freshUrls &&
+          (common < 3 ||
+            common < Math.min(tokens[i].size, tokens[j].size) * 0.5 ||
+            conflictingClaims(
+              left.report.headline,
+              right.report.headline,
+              resolve,
+            ) ||
+            !compatibleActions(
+              left.report.headline,
+              right.report.headline,
+              true,
+            ))
+        )
+          continue;
+        for (const [a, b] of [
+          [left, right],
+          [right, left],
+        ]) {
+          scores.set(a, Math.max(scores.get(a) ?? 0, common));
+          if (freshUrls) {
+            if (!eligible.has(a)) eligible.set(a, new Set());
+            eligible.get(a)!.add(b);
+          }
+        }
+      }
+    }
     const ranked = recent
-      .map((row, i) => ({
-        row,
-        score: Math.max(
-          0,
-          ...tokens.map((set, j) =>
-            i === j ? 0 : [...set].filter((t) => tokens[i].has(t)).length,
-          ),
-        ),
-      }))
-      .sort((a, b) => b.score - a.score);
+      .filter((row) => scores.has(row))
+      .sort((a, b) => scores.get(b)! - scores.get(a)!);
     const batch: EventRow[] = [];
     const input: unknown[][] = [];
-    for (const { row } of ranked) {
+    for (const row of ranked) {
       const item = contextRow(row, batch.length);
       if (Buffer.byteLength(JSON.stringify([...input, item])) > 16000) break;
       batch.push(row);
@@ -183,7 +261,8 @@ export async function reconcileNews(
         targets.has(from.report)
       )
         continue;
-      if (combine(from, to, score)) {
+      if (freshUrls && !eligible.get(from)?.has(to)) continue;
+      if (combine(from, to, score, true, resolve)) {
         removed.add(from.report);
         targets.add(to.report);
       }
@@ -194,7 +273,7 @@ export async function reconcileNews(
     }
     timelineSchema.parse(data);
     console.log(
-      "Morning reconciliation",
+      "News reconciliation",
       JSON.stringify({
         reviewed: batch.length,
         available: recent.length,

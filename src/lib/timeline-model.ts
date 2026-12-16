@@ -5,6 +5,9 @@ const event = z
   .object({
     headline: z.string().trim().min(1),
     summary: z.string().trim().min(1).optional(),
+    mergedIds: z
+      .array(z.string().regex(/^vest-\d{4}-\d{2}-\d{2}-[a-z0-9]{1,7}$/))
+      .optional(),
     automatic: z.literal(true).optional(),
     historical: z.literal(true).optional(),
     reportedAt: clockTime.optional(),

@@ -38,9 +38,10 @@ export function useList(key: string) {
     window.addEventListener("storage", update);
     return () => window.removeEventListener("storage", update);
   }, [key]);
-  function toggle(value: string) {
-    const next = values.includes(value)
-      ? values.filter((v) => v !== value)
+  function toggle(value: string, aliases: string[] = []) {
+    const ids = new Set([value, ...aliases]);
+    const next = values.some((v) => ids.has(v))
+      ? values.filter((v) => !ids.has(v))
       : [...values, value];
     set(next);
     setTemporary(!storeList(key, next));

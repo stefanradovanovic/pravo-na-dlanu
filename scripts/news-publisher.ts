@@ -323,7 +323,7 @@ function attributedClaim(headline: string) {
   const match = /^([^:]{2,60}):\s+(.+)$/.exec(headline);
   if (!match) return;
   const speaker = normalizePersonName(match[1]);
-  const [lead, ...rest] = match[2].split(/[,;]|\s[–—]\s/);
+  const [lead, ...rest] = match[2].split(/,(?!\d)|;|\s[–—]\s/);
   const clause = normalizePersonName(lead);
   if (!speaker || !clause) return;
 
@@ -366,6 +366,9 @@ export function compatibleActions(
   const guards = semantic ? stages.slice(0, -1) : stages;
   if (guards.some((pattern) => pattern.test(a) !== pattern.test(b)))
     return false;
+  const datesA = a.match(calendarDate),
+    datesB = b.match(calendarDate);
+  if (datesA && datesB && datesA.join() !== datesB.join()) return false;
   const numbers = (s: string) =>
     s
       .match(/\b\d+\b/g)
@@ -373,12 +376,90 @@ export function compatibleActions(
       .join(",");
   return !numbers(a) || !numbers(b) || numbers(a) === numbers(b);
 }
-function matchingHeadline(a: string, b: string) {
+// Resolve a shortened attribution only when the same edition identifies one person.
+export function speakerIndex(headlines: string[]) {
+  const aliases = new Map<string, string>();
+  for (const title of headlines) {
+    const speaker = attributedClaim(title)?.speaker;
+    if (!speaker) continue;
+    const match =
+      /^(?:(predsednik narodne skupstine|predsednica narodne skupstine|predsednik skupstine|predsednica skupstine|premijer|premijerka|predsednik srbije|gradonacelnik \w+) )?([a-z]+ ([a-z]+(?:ic|in|ov|ski|ska)))$/.exec(
+        speaker,
+      );
+    if (!match) continue;
+    const [, role, name, last] = match;
+    for (const alias of [role, last, speaker].filter(Boolean)) {
+      aliases.set(
+        alias,
+        aliases.has(alias) && aliases.get(alias) !== name ? "" : name,
+      );
+    }
+  }
+  return (speaker: string) => aliases.get(speaker) || speaker;
+}
+
+const calendarDate =
+  /\b\d{1,2} (?:januara|februara|marta|aprila|maja|juna|jula|avgusta|septembra|oktobra|novembra|decembra)\b/g;
+function expectation(clause: string) {
+  const dates = clause.match(calendarDate);
+  if (dates?.length !== 1 || !/\b(ocekujem|nadam se da cu)\b/.test(clause))
+    return;
+  // Move only the date and the expectation verb. Keep the object and its word order.
+  const subject = clause
+    .replace(calendarDate, " ")
+    .replace(/\bujutru\b/g, "ujutro")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^nadam se da cu (ujutro )?imati /, "")
+    .replace(/\bocekujem\b/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(
+      /^ime na (?:svom )?stolu i da cu moci da predlozim ([a-z]+)$/,
+      "ime $1 na stolu",
+    )
+    .replace("na svom stolu", "na stolu");
+  if (subject.split(" ").length >= 3) return dates[0] + " " + subject;
+}
+
+export function conflictingClaims(
+  a: string,
+  b: string,
+  resolve = (s: string) => s,
+) {
+  const left = attributedClaim(a),
+    right = attributedClaim(b);
+  if (!left || !right) return false;
+  const l = resolve(left.speaker),
+    r = resolve(right.speaker);
+  if (
+    l !== r &&
+    (left.clause === right.clause ||
+      (/(ic|in|ov|ski|ska)$/.test(l) && /(ic|in|ov|ski|ska)$/.test(r)))
+  )
+    return true;
+  const x = expectation(left.clause),
+    y = expectation(right.clause);
+  return !!(x || y) && x !== y;
+}
+
+export function matchingHeadline(
+  a: string,
+  b: string,
+  resolve = speakerIndex([a, b]),
+  exactOnly = false,
+) {
   if (normalizePersonName(a) === normalizePersonName(b)) return true;
   const leftClaim = attributedClaim(a);
   const rightClaim = attributedClaim(b);
   if (leftClaim && rightClaim) {
-    if (leftClaim.speaker !== rightClaim.speaker) return false;
+    if (resolve(leftClaim.speaker) !== resolve(rightClaim.speaker))
+      return false;
+    const x = expectation(leftClaim.clause),
+      y = expectation(rightClaim.clause);
+    if (x || y)
+      return x === y && compatibleActions(leftClaim.tail, rightClaim.tail);
+
     if (
       leftClaim.clause === rightClaim.clause &&
       (!leftClaim.tail || !rightClaim.tail) &&
@@ -389,6 +470,7 @@ function matchingHeadline(a: string, b: string) {
   if (!compatibleActions(a, b)) return false;
   const decision = sameBan(normalizePersonName(a), normalizePersonName(b));
   if (decision !== undefined) return decision;
+  if (exactOnly) return false;
   const terms = (s: string) =>
     words(normalizePersonName(s).replace(/\bsledec/g, "naredn"));
   const left = terms(a),
@@ -440,6 +522,12 @@ export function addNews(
       .flat()
       .map((s) => normalizePersonName(s.headline)),
   );
+  const resolve = speakerIndex([
+    ...entries.map((e) => e.title),
+    ...Array.from(new Set(entries.map((e) => e.date))).flatMap((date) =>
+      (data[date] ?? []).map((r) => r.headline),
+    ),
+  ]);
   const added: Candidate[] = [];
   const attached: Candidate[] = [];
   for (const entry of entries) {
@@ -475,12 +563,13 @@ export function addNews(
     ];
     const match = data[date]?.find(
       (x) =>
-        matchingHeadline(x.headline, headline) ||
+        matchingHeadline(x.headline, headline, resolve) ||
         (x.automatic &&
           x.sources.some((s) =>
             matchingHeadline(
               s.label.split(" — ").slice(1).join(" — "),
               headline,
+              resolve,
             ),
           )),
     );

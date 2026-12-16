@@ -73,17 +73,15 @@ export function NewsStory({
   fresh: boolean;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
-  const { row, controls, expanded, discussionOpen, onToggle } = useNewsDiscussion(
-    story.id,
-    (open) => {
+  const { row, controls, expanded, discussionOpen, onToggle } =
+    useNewsDiscussion(story.id, story.mergedIds, (open) => {
       if (details.current && details.current.open !== open) {
         details.current.open = open;
         details.current
           .querySelector("summary")
           ?.focus({ preventScroll: true });
       }
-    },
-  );
+    });
   const [notice, setNotice] = useState("");
   const [fallback, setFallback] = useState("");
   useEffect(() => {
@@ -209,13 +207,15 @@ export function NewsRows({
   read: string[];
   saved: string[];
   isNew?: (story: Story) => boolean;
-  save: (id: string) => void;
+  save: (id: string, aliases?: string[]) => void;
   markRead: (id: string) => void;
 }) {
   return (
     <>
       {reports.map((s, i, reports) => {
         const hour = hourHeading(reports, i);
+        const ids = [s.id, ...(s.mergedIds ?? [])];
+        const wasRead = ids.some((id) => read.includes(id));
         return (
           <Fragment key={s.id}>
             {hour && (
@@ -228,14 +228,15 @@ export function NewsRows({
               </h3>
             )}
             <NewsStory
+              key={s.mergedIds?.join(",")}
               story={s}
               others={related.get(s.id) ?? []}
-              read={read.includes(s.id)}
-              saved={saved.includes(s.id)}
+              read={wasRead}
+              saved={ids.some((id) => saved.includes(id))}
               fresh={isNew?.(s) ?? false}
-              save={() => save(s.id)}
+              save={() => save(s.id, s.mergedIds)}
               opened={() => {
-                if (!read.includes(s.id)) markRead(s.id);
+                if (!wasRead) markRead(s.id);
               }}
             />
           </Fragment>

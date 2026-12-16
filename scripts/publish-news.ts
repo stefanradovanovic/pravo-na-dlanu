@@ -191,9 +191,18 @@ async function main() {
     process.env.VESTI_CAN_PUBLISH === "true"
   )
     await rejectionCache(key, rejected);
+  const morning = process.env.VESTI_RECONCILE === "true";
   const data =
-    process.env.VESTI_RECONCILE === "true"
-      ? await reconcileNews(hourly, now, key)
+    morning || added.length || attached.length
+      ? await reconcileNews(
+          hourly,
+          now,
+          key,
+          fetch,
+          morning
+            ? undefined
+            : new Set([...added, ...attached].map((e) => e.url)),
+        )
       : hourly;
   if (
     key &&

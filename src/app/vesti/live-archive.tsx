@@ -171,9 +171,11 @@ function Feed({
   const [notice, notify] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  function save(id: string) {
-    const removing = bookmarks.values.includes(id);
-    bookmarks.toggle(id);
+  function save(id: string, aliases: string[] = []) {
+    const removing = [id, ...aliases].some((key) =>
+      bookmarks.values.includes(key),
+    );
+    bookmarks.toggle(id, aliases);
     notify(removing ? "Вест је уклоњена из сачуваних." : "Вест је сачувана.");
     clearTimeout(timer.current);
     timer.current = setTimeout(() => notify(""), 3000);
@@ -200,7 +202,10 @@ function Feed({
     if (!filtering) return current;
     return all.filter((s) => {
       if (!terms.split(" ").every((t) => s.search.includes(t))) return false;
-      if (filter === "Сачувано") return bookmarks.values.includes(s.id);
+      if (filter === "Сачувано")
+        return [s.id, ...(s.mergedIds ?? [])].some((id) =>
+          bookmarks.values.includes(id),
+        );
       if (filter === "Пратим")
         return s.topics.some((t) => following.values.includes(t));
       return filter === "Све" || s.topics.includes(filter);
@@ -257,7 +262,8 @@ function Feed({
   useEffect(() => {
     function open() {
       const id = location.hash.slice(1);
-      const row = document.getElementById(id);
+      const survivor = current.find((s) => s.mergedIds?.includes(id));
+      const row = document.getElementById(survivor?.id ?? id);
       resolvedHash.current = row ? id : "";
       if (!row) return;
       if (id.startsWith("vest-")) {
@@ -269,7 +275,7 @@ function Feed({
     if (resolvedHash.current !== location.hash.slice(1)) open();
     window.addEventListener("hashchange", open);
     return () => window.removeEventListener("hashchange", open);
-  }, [edition]);
+  }, [edition, current]);
   function reset() {
     select("Све");
     search("");

@@ -52,7 +52,7 @@ jobs:
           VESTI_CAN_PUBLISH: ${{ inputs.publish || false }}
           VESTI_RECONCILE: ${{ inputs.reconcile || false }}
           VESTI_EDITOR_KEY: ${{ github.ref == 'refs/heads/master' && github.event_name != 'pull_request' && secrets.VESTI_EDITOR_KEY || '' }}
-      - run: npx tsx --test tests/vesti.test.ts tests/news-publisher.test.ts tests/news-editor.test.ts tests/news-timer.test.ts tests/news-push.test.ts
+      - run: npx tsx --test tests/vesti.test.ts tests/news-publisher.test.ts tests/news-editor.test.ts tests/news-duplicates.test.ts tests/news-timer.test.ts tests/news-push.test.ts
       - name: Report validated source and editorial checks
         if: inputs.publish && github.ref == 'refs/heads/master'
         continue-on-error: true

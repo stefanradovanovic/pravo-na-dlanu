@@ -38,16 +38,19 @@ function latestReports(data: Timeline, count: number): Timeline {
   return latest;
 }
 
+export function storyId(date: string, headline: string) {
+  let hash = 2166136261;
+  for (const c of headline) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
+  return "vest-" + date + "-" + (hash >>> 0).toString(36);
+}
+
 export function stories(data: Timeline): Story[] {
   return Object.keys(data)
     .sort()
     .reverse()
     .flatMap((date) =>
       data[date].map((report) => {
-        let hash = 2166136261;
-        for (const c of report.headline)
-          hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
-        const id = "vest-" + date + "-" + (hash >>> 0).toString(36);
+        const id = storyId(date, report.headline);
         const search = normalizePersonName(
           [
             report.headline,
