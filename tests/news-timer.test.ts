@@ -9,47 +9,63 @@ import worker, {
 } from "../scripts/news-worker.mjs";
 import { readFileSync } from "node:fs";
 
-test("the UTC timer dispatches 17 hourly slots plus 00:15 and one morning review, even on DST changes", async () => {
+import { releaseDelay } from "../scripts/news-release.mjs";
+
+test("only early editions wait and invalid targets fail closed", () => {
+  const target = Date.parse("2026-12-15T07:30Z");
+  assert.equal(releaseDelay(String(target), target - 300000), 300000);
+  assert.equal(releaseDelay(String(target), target - 10500), 10500);
+  assert.equal(releaseDelay(String(target), target), 0);
+  assert.equal(releaseDelay(String(target), target + 60000), 0);
+  for (const bad of [
+    "",
+    "invalid",
+    String(target + 1),
+    String(target + 1800000),
+  ])
+    assert.throws(() => releaseDelay(bad, target));
+});
+
+test("the UTC timer covers all 33 editions across DST changes", async () => {
   const config = JSON.parse(readFileSync("scripts/wrangler.jsonc", "utf8"));
-  assert.deepEqual(config.triggers.crons, ["*/5 6-23 * * *"]);
+  assert.deepEqual(config.triggers.crons, ["55 5 * * *", "*/5 6-23 * * *"]);
   for (const [day, first] of [
     ["2026-01-07", 7],
     ["2026-07-04", 6],
     ["2026-03-29", 6],
     ["2026-10-25", 7],
   ] as const) {
+    const midnight = Date.parse(day + "T00:00Z");
+    const opening = midnight + first * 3600000;
     const slots: number[] = [];
-    for (const h of [
-      ...Array.from({ length: 18 }, (_, i) => i + 6),
-      first + 16.25,
-    ]) {
-      await dispatchNews(
-        Date.parse(day + "T00:00Z") + h * 3600000,
-        "test",
-        async (url, init) => {
-          assert.equal(
-            String(url),
-            "https://api.github.com/repos/stefanradovanovic/pravo-na-dlanu/actions/workflows/hourly-news.yml/dispatches",
-          );
-          assert.equal(init?.method, "POST");
-          assert.equal(init?.redirect, "manual");
-          assert.equal(
-            new Headers(init?.headers).get("authorization"),
-            "Bearer test",
-          );
-          assert.deepEqual(JSON.parse(String(init?.body)), {
-            ref: "master",
-            inputs: { publish: true, timer: true, reconcile: h === first },
-          });
-          slots.push(h);
-          return new Response(null, { status: 204 });
-        },
-      );
+    for (let m = 355; m < 1440; m += 30) {
+      const time = midnight + m * 60000;
+      await dispatchNews(time, "test", async (url, init) => {
+        assert.match(String(url), /hourly-news.yml\/dispatches$/);
+        assert.equal(init?.method, "POST");
+        assert.equal(init?.redirect, "manual");
+        assert.equal(
+          new Headers(init?.headers).get("authorization"),
+          "Bearer test",
+        );
+        const target = time + 300000;
+        assert.deepEqual(JSON.parse(String(init?.body)), {
+          ref: "master",
+          inputs: {
+            publish: true,
+            timer: true,
+            reconcile: target === opening,
+            publish_at: String(target),
+          },
+        });
+        slots.push(target);
+        return new Response(null, { status: 204 });
+      });
     }
-    assert.deepEqual(slots, [
-      ...Array.from({ length: 17 }, (_, i) => first + i),
-      first + 16.25,
-    ]);
+    assert.deepEqual(
+      slots,
+      Array.from({ length: 33 }, (_, i) => opening + i * 1800000),
+    );
   }
 });
 test("dispatch failures are visible and there is no public trigger", async () => {
@@ -70,7 +86,7 @@ test("dispatch failures are visible and there is no public trigger", async () =>
   assert.equal(result.status, 404);
 });
 
-const start = Date.parse("2026-12-15T07:00:00Z");
+const start = Date.parse("2026-12-15T06:55:00Z");
 const interval = 300000;
 const published = {
   display_title: "Hourly Vesti · Cloudflare",
@@ -93,6 +109,7 @@ function fixture() {
   const runs: (typeof published)[] = [];
   const calls: string[] = [];
   const reviews: boolean[] = [];
+  const targets: number[] = [];
   const send: typeof fetch = async (url, init) => {
     assert.equal(
       new Headers(init?.headers).get("Authorization"),
@@ -100,7 +117,9 @@ function fixture() {
     );
     if (init?.method === "POST") {
       calls.push("post");
-      reviews.push(JSON.parse(String(init.body)).inputs.reconcile);
+      const { reconcile, publish_at } = JSON.parse(String(init.body)).inputs;
+      reviews.push(reconcile);
+      targets.push(Number(publish_at));
       return new Response(null, { status: 204 });
     }
     assert.match(String(url), /\/runs\?branch=master&event=workflow_dispatch/);
@@ -108,7 +127,7 @@ function fixture() {
     return Response.json({ workflow_runs: runs });
   };
   const tick = (n: number) => checkHour(start + n * interval, env, send);
-  return { runs, tick, calls, env, reviews };
+  return { runs, tick, calls, env, reviews, targets };
 }
 test("the first successful publisher ends retries, even if no headline changed", async () => {
   const { runs, tick, calls, env } = fixture();
@@ -121,26 +140,27 @@ test("the first successful publisher ends retries, even if no headline changed",
   assert.equal(await tick(2), "busy");
   runs[1] = published;
   assert.equal(await tick(3), "complete");
-  for (let i = 4; i < 12; i++) assert.equal(await tick(i), "complete");
+  for (let i = 4; i < 6; i++) assert.equal(await tick(i), "complete");
   assert.equal(calls.filter((c) => c === "post").length, 1);
   assert.equal(calls.filter((c) => c === "get").length, 4);
   assert.equal(
     (await env.VESTI.get("vesti-last-success-v1")).completed,
     Date.parse(published.updated_at),
   );
-  assert.equal(await tick(12), "dispatched");
+  assert.equal(await tick(6), "dispatched");
 });
-test("missed and failed attempts retry at five-minute intervals, at most three times per hour", async () => {
-  const { runs, tick, calls } = fixture();
+test("missed and failed attempts retry at five-minute intervals, at most three times per edition", async () => {
+  const { runs, tick, calls, targets } = fixture();
   assert.equal(await tick(0), "dispatched");
   assert.equal(await tick(0), "already checked");
   assert.equal(await tick(1), "dispatched");
   runs.push({ ...published, conclusion: "failure" });
   assert.equal(await tick(2), "dispatched");
   assert.equal(await tick(3), "exhausted");
-  assert.equal(await tick(11), "exhausted");
+  assert.equal(await tick(5), "exhausted");
   assert.equal(calls.filter((c) => c === "post").length, 3);
-  assert.equal(await tick(12), "dispatched");
+  assert.deepEqual(targets, Array(3).fill(start + interval));
+  assert.equal(await tick(6), "dispatched");
 });
 test("failed lookup does not dispatch blindly or change the last success", async () => {
   const { env, runs, tick } = fixture();
@@ -160,12 +180,11 @@ test("failed lookup does not dispatch blindly or change the last success", async
   );
 });
 
-test("continuous readership launches 66 scans per day with one morning review", async () => {
-  const { runs, tick, env, reviews } = fixture();
+test("33 scans and one morning review run even without readers", async () => {
+  const { runs, tick, reviews } = fixture();
   for (let n = 0; n < 198; n++) {
     const now = start + n * interval;
-    await env.VESTI.put("vesti-reader-v1", String(now));
-    if (n % 3 !== 0) {
+    if (n % 6 !== 0) {
       assert.equal(await tick(n), "complete");
       continue;
     }
@@ -177,94 +196,10 @@ test("continuous readership launches 66 scans per day with one morning review", 
       updated_at: new Date(now + 40000).toISOString(),
     });
   }
-  assert.equal(reviews.length, 66);
+  assert.equal(reviews.length, 33);
   assert.equal(reviews[0], true);
   assert.equal(reviews.filter(Boolean).length, 1);
   assert.equal(await tick(198), "closed");
-});
-test("returning readers share a catch-up on the next tick without repeating morning review", async () => {
-  const { runs, tick, env, reviews } = fixture();
-  runs.push(published);
-  assert.equal(await tick(3), "complete");
-  await env.VESTI.put("vesti-reader-v1", String(start + 19 * 60000));
-  assert.equal(await tick(4), "dispatched");
-  assert.equal(await tick(4), "already checked");
-  runs.unshift({
-    ...published,
-    created_at: new Date(start + 4 * interval + 1000).toISOString(),
-    updated_at: new Date(start + 4 * interval + 3000).toISOString(),
-  });
-  assert.equal(await tick(5), "complete");
-  assert.equal(await tick(6), "dispatched");
-  assert.deepEqual(reviews, [false, false]);
-});
-test("catch-up uses completion time and requires strictly more than fifteen minutes", async () => {
-  for (const offset of [-1, 0, 1]) {
-    const { runs, tick, env } = fixture();
-    runs.push({
-      ...published,
-      updated_at: new Date(start + interval + offset).toISOString(),
-    });
-    assert.equal(await tick(3), "complete");
-    await env.VESTI.put("vesti-reader-v1", String(start + 4 * interval));
-    assert.equal(await tick(4), offset < 0 ? "dispatched" : "complete");
-  }
-});
-test("a fresh GitHub completion or a running publisher prevents catch-up with stale KV", async () => {
-  const { runs, tick, env, reviews } = fixture();
-  runs.push(published);
-  assert.equal(await tick(3), "complete");
-  await env.VESTI.put("vesti-reader-v1", String(start + 4 * interval));
-  runs.unshift({
-    ...published,
-    status: "in_progress",
-    conclusion: "",
-    created_at: new Date(start + 3 * interval + 1000).toISOString(),
-    updated_at: new Date(start + 4 * interval + 3000).toISOString(),
-  });
-  assert.equal(await tick(4), "busy");
-  runs[0].status = "completed";
-  runs[0].conclusion = "success";
-  assert.equal(await tick(5), "complete");
-  assert.deepEqual(reviews, []);
-});
-test("a reader arriving after a recent completion waits for the next quarter-hour", async () => {
-  const { runs, tick, env } = fixture();
-  runs.push({
-    ...published,
-    updated_at: new Date(start + 2 * interval).toISOString(),
-  });
-  assert.equal(await tick(3), "complete");
-  await env.VESTI.put("vesti-reader-v1", String(start + 4 * interval));
-  assert.equal(await tick(4), "complete");
-  assert.equal(await tick(5), "complete");
-  assert.equal(await tick(6), "dispatched");
-  runs.unshift({
-    ...published,
-    created_at: new Date(start + 6 * interval + 1000).toISOString(),
-    updated_at: new Date(start + 6 * interval + 3000).toISOString(),
-  });
-  assert.equal(await tick(7), "complete");
-  assert.equal(await tick(9), "complete");
-});
-test("expired readers skip quarter-hours, failures retry after five minutes", async () => {
-  const { runs, tick, env } = fixture();
-  runs.push(published);
-  await env.VESTI.put("vesti-reader-v1", String(start));
-  assert.equal(await tick(1), "complete");
-  assert.equal(await tick(6), "complete");
-  assert.equal(await tick(9), "complete");
-  assert.equal(await tick(12), "dispatched");
-  runs.unshift({
-    ...published,
-    created_at: new Date(start + 12 * interval + 1000).toISOString(),
-    updated_at: new Date(start + 12 * interval + 3000).toISOString(),
-  });
-  await env.VESTI.put("vesti-reader-v1", String(start + 18 * interval));
-  assert.equal(await tick(18), "dispatched");
-  assert.equal(await tick(19), "dispatched");
-  assert.equal(await tick(20), "dispatched");
-  assert.equal(await tick(21), "exhausted");
 });
 test("edition notifications require editor authentication", async () => {
   const { env } = fixture();
@@ -366,7 +301,7 @@ test("the live endpoint only upgrades first-party readers", async () => {
   assert.equal((await open("https://pravonadlanu.com")).status, 200);
   assert.equal(connections, 1);
 });
-test("a connected room drives catch-up without an HTTP reader marker", async () => {
+test("a connected room receives heartbeats without extra scans", async () => {
   const { env, runs, tick, claims } = { ...fixture(), claims: [] as number[] };
   runs.push(published);
   Object.assign(env, {
@@ -381,7 +316,7 @@ test("a connected room drives catch-up without an HTTP reader marker", async () 
   });
   assert.equal(await tick(1), "complete");
   assert.ok(claims.includes(Date.parse(published.updated_at)));
-  assert.equal(await tick(4), "dispatched");
+  assert.equal(await tick(4), "complete");
   assert.equal(await env.VESTI.get("vesti-reader-v1"), null);
 });
 test("edition patches contain only changed days and removals", () => {
@@ -460,9 +395,9 @@ test("editor requests one field per fresh item and only returns explicit valid d
   ]);
 });
 
-test("both closing slots have independent retries without readers", async () => {
+test("the midnight edition has two retries without readers", async () => {
   const { tick, runs } = fixture();
-  for (let n = 192; n < 198; n++) {
+  for (let n = 192; n < 195; n++) {
     assert.equal(await tick(n), "dispatched");
     assert.equal(await tick(n), "already checked");
     runs.push({
@@ -474,28 +409,21 @@ test("both closing slots have independent retries without readers", async () => 
   for (const n of [198, 203, 204]) assert.equal(await tick(n), "closed");
 });
 
-test("a midnight success does not suppress the 00:15 scan or duplicate a busy publisher", async () => {
+test("a delayed midnight scan blocks duplicate launches and closes without a 00:15 edition", async () => {
   const { tick, runs, reviews } = fixture();
   assert.equal(await tick(192), "dispatched");
   runs.push({
     ...published,
-    created_at: "2026-12-15T23:00:03Z",
-    updated_at: "2026-12-15T23:00:55Z",
-  });
-  assert.equal(await tick(193), "complete");
-  assert.equal(await tick(195), "dispatched");
-  runs.unshift({
-    ...published,
-    created_at: "2026-12-15T23:15:02Z",
-    updated_at: "2026-12-15T23:21:00Z",
+    created_at: "2026-12-15T22:55:03Z",
+    updated_at: "2026-12-15T23:01:00Z",
     status: "in_progress",
     conclusion: "",
   });
-  assert.equal(await tick(196), "busy");
+  assert.equal(await tick(193), "busy");
   Object.assign(runs[0], { status: "completed", conclusion: "success" });
-  assert.equal(await tick(197), "complete");
+  for (let n = 194; n < 198; n++) assert.equal(await tick(n), "complete");
   assert.equal(await tick(198), "closed");
-  assert.deepEqual(reviews, [false, false]);
+  assert.deepEqual(reviews, [false]);
 });
 
 test("only authenticated publishers can update editorial health and pin editions", async () => {

@@ -4,6 +4,11 @@ import { newsConnection } from "./news-connection";
 import { z } from "zod";
 import { localClock } from "@/lib/news";
 
+// Keep live delivery open for the midnight edition and its retries.
+function publicationOpen(time: string) {
+  return time >= "08:00" || time < "00:30";
+}
+
 export function loadList(key: string) {
   try {
     const value: unknown = JSON.parse(
@@ -171,21 +176,20 @@ export function useArchive(
       } else {
         missing = Math.max(missing, changed);
         next = Date.now() + 55000;
-        if (localClock(new Date()).time >= "08:00") void refresh();
+        if (publicationOpen(localClock(new Date()).time)) void refresh();
       }
     }
     async function checkStatus() {
       if (
         document.hidden ||
         controller.signal.aborted ||
-        localClock(new Date()).time < "08:00" ||
+        !publicationOpen(localClock(new Date()).time) ||
         Date.now() < nextStatus
       )
         return;
       nextStatus = Date.now() + 295000;
       try {
         const response = await fetch("/vesti/status.json", {
-          headers: { "X-Vesti-Reader": "visible" },
           signal: AbortSignal.any([
             controller.signal,
             AbortSignal.timeout(10000),
@@ -205,7 +209,7 @@ export function useArchive(
       }
       const local = localClock(new Date());
       setNow(local);
-      const open = local.time >= "08:00";
+      const open = publicationOpen(local.time);
       connection.setActive(latest && open);
       if (latest && open && connection.polling) void checkStatus();
       if (

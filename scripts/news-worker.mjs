@@ -152,42 +152,33 @@ async function pulse(env, completed, changed, patch, health) {
 
 // GitHub is authoritative for queued, running and completed publications.
 // KV also counts dispatch requests that never made it into GitHub's run list.
-function scheduledHour(time) {
-  const hour = Number(clock.format(new Date(time)));
-  // Each closing scan (00:00 and 00:15) has two five-minute retries.
-  if (hour >= 8 || (hour === 0 && new Date(time).getUTCMinutes() < 30))
-    return hour;
+const lead = 5 * 60_000;
+const period = 30 * 60_000;
+
+// Retries belong to the original edition, including those after midnight.
+function publication(time) {
+  if (!Number.isFinite(time)) return;
+  const target = Math.floor((time + lead) / period) * period;
+  const hour = Number(clock.format(target));
+  const onHour = target % 3600000 === 0;
+  if (hour >= 8 || (hour === 0 && onHour))
+    return { target, reconcile: hour === 8 && onHour };
 }
 
 export async function checkHour(scheduledTime, env, send = fetch) {
-  const hour = scheduledHour(scheduledTime);
-  if (hour === undefined) return "closed";
-  const scanInterval = 15 * 60_000;
-  const quarter = Math.floor(scheduledTime / scanInterval) * scanInterval;
-  const slot =
-    hour === 0 ? quarter : Math.floor(scheduledTime / 3600000) * 3600000;
+  const edition = publication(scheduledTime);
+  if (!edition) return "closed";
+  const slot = edition.target - lead;
   const token = env.VESTI_DISPATCH_TOKEN;
   if (!token) throw Error("Missing Vesti dispatch credential");
-  const [last, reader, changed] = await Promise.all([
+  const [last, changed] = await Promise.all([
     env.VESTI.get(statusKey, "json"),
-    env.VESTI.get("vesti-reader-v1", "json"),
     env.VESTI.get("vesti-changed-v1", "json"),
   ]);
   const tick = Math.floor(scheduledTime / 300000) * 300000;
-  const connected = await pulse(env, last?.completed, changed);
-  const active =
-    connected || (Number.isFinite(reader) && reader > scheduledTime - 960000);
+  await pulse(env, last?.completed, changed);
   const previous = last?.pending?.time >= slot ? last.pending : undefined;
-  const due =
-    active && (tick === quarter || previous?.time >= quarter) ? quarter : slot;
-  // A returning reader can catch up between slots. Recheck GitHub before dispatch
-  // because KV may still be missing the most recent successful completion.
-  function upToDate(run) {
-    return (
-      (run?.started ?? run?.slot) >= due &&
-      (!active || run.completed >= scheduledTime - scanInterval)
-    );
-  }
+  const upToDate = (run) => (run?.started ?? run?.slot) >= slot;
   if (!previous && upToDate(last)) return "complete";
   const response = await send(
     workflow + "/runs?branch=master&event=workflow_dispatch&per_page=50",
@@ -211,7 +202,7 @@ export async function checkHour(scheduledTime, env, send = fetch) {
     .filter((r) => r.status === "completed" && r.conclusion === "success")
     .map((r) => ({
       started: Date.parse(r.created_at),
-      slot: Math.floor(Date.parse(r.created_at) / 3600000) * 3600000,
+      slot: publication(Date.parse(r.created_at))?.target - lead,
       completed: Date.parse(r.updated_at),
     }))
     .filter((r) => Number.isFinite(r.completed) && Number.isFinite(r.slot))
@@ -229,7 +220,6 @@ export async function checkHour(scheduledTime, env, send = fetch) {
     }
     return complete ? "complete" : "busy";
   }
-  const hourlyDone = confirmed?.slot === slot;
   if (previous?.time >= tick) return "already checked";
   const attempts = Math.max(
     previous && previous.time > started ? previous.count : 0,
@@ -246,18 +236,13 @@ export async function checkHour(scheduledTime, env, send = fetch) {
       pending: { time: tick, count: attempts + 1 },
     }),
   );
-  await dispatchNews(scheduledTime, token, send, !hourlyDone);
+  await dispatchNews(scheduledTime, token, send);
   return "dispatched";
 }
 
-export async function dispatchNews(
-  scheduledTime,
-  token,
-  send = fetch,
-  firstOfHour = true,
-) {
-  const hour = scheduledHour(scheduledTime);
-  if (hour === undefined) return;
+export async function dispatchNews(scheduledTime, token, send = fetch) {
+  const edition = publication(scheduledTime);
+  if (!edition) return;
   if (!token) throw Error("Missing Vesti dispatch credential");
   const response = await send(workflow + "/dispatches", {
     method: "POST",
@@ -268,7 +253,8 @@ export async function dispatchNews(
       ref: "master",
       inputs: {
         publish: true,
-        reconcile: hour === 8 && firstOfHour,
+        reconcile: edition.reconcile,
+        publish_at: String(edition.target),
         timer: true,
       },
     }),
@@ -276,7 +262,11 @@ export async function dispatchNews(
   if (!response.ok)
     throw Error("Vesti dispatch failed with HTTP " + response.status);
   console.log(
-    JSON.stringify({ event: "vesti-dispatch", hour, status: response.status }),
+    JSON.stringify({
+      event: "vesti-dispatch",
+      target: edition.target,
+      status: response.status,
+    }),
   );
 }
 

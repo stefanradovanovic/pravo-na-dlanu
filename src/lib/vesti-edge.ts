@@ -1,4 +1,3 @@
-import { localClock } from "./news";
 import { timelineSchema, archiveMonths, type Timeline } from "./timeline-model";
 import { timelineView, type TimelineView } from "./timeline-view";
 
@@ -27,12 +26,6 @@ const source =
   "https://raw.githubusercontent.com/stefanradovanovic/pravo-na-dlanu/master/content/political-timeline.json";
 const interval = 900_000;
 
-async function markReader(store: Storage, now: number) {
-  if (localClock(new Date(now)).time < "08:00") return;
-  const previous = Number(await store.get("vesti-reader-v1"));
-  if (!previous || now - previous >= 480000)
-    await store.put("vesti-reader-v1", String(now), { expirationTtl: 960 });
-}
 function validEdition(raw: string | null) {
   const value = Number(raw);
   return Number.isSafeInteger(value) && value > 0 && value <= Date.now()
@@ -215,24 +208,10 @@ export async function serve(ctx: Context) {
   if (url.pathname === "/vesti/status.json") {
     try {
       const store = ctx.env.VESTI;
-      const visible =
-        ctx.request.headers.get("Sec-Fetch-Site") === "same-origin" &&
-        ctx.request.headers.get("X-Vesti-Reader") === "visible";
       const cache = edgeCache();
-      // Normalize query parameters and separate passive requests from reader heartbeats.
-      const key = new Request(
-        url.origin +
-          "/vesti/status.json?audience=" +
-          (visible ? "reader" : "public"),
-      );
+      const key = new Request(url.origin + "/vesti/status.json");
       const cached = await cache?.match(key).catch(() => undefined);
       if (cached) return cached;
-      if (store && visible)
-        ctx.waitUntil(
-          markReader(store, Date.now()).catch(() =>
-            console.warn("Cannot record Vesti activity"),
-          ),
-        );
       const [raw, changed, scan] = await Promise.all([
         store?.get("vesti-last-success-v1"),
         store && store.get("vesti-changed-v1").then(validEdition),

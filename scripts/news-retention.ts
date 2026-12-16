@@ -40,7 +40,7 @@ export function cleanArchive(data: Timeline, now: Date) {
       } else if (isMilestone(report)) {
         keep.push({ ...report, historical: true });
         marked++;
-      } else if (time >= "08:00" && time < "12:00" && day <= cutoff) {
+      } else if (time >= "07:55" && time < "12:00" && day <= cutoff) {
         removed++;
       } else keep.push(report);
     }

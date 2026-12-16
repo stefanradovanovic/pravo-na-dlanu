@@ -453,11 +453,13 @@ test("overnight tabs pause fallback requests and resume at 08:00 Serbian time", 
   await page.goto("/vesti");
   await expect.poll(() => statuses).toBe(1);
   await page.clock.fastForward(3 * 60000);
-  await page.clock.fastForward(477 * 60000);
-  await expect(page.locator(".news-controls")).toBeVisible();
-  expect([statuses, feeds]).toEqual([1, 0]);
   await page.clock.fastForward(3 * 60000);
   await expect.poll(() => statuses).toBe(2);
+  await page.clock.fastForward(474 * 60000);
+  await expect(page.locator(".news-controls")).toBeVisible();
+  expect([statuses, feeds]).toEqual([2, 0]);
+  await page.clock.fastForward(3 * 60000);
+  await expect.poll(() => statuses).toBe(3);
   await expect.poll(() => feeds).toBe(1);
 });
 

@@ -186,41 +186,6 @@ test("public news status only exposes the verified completion time", async () =>
   assert.equal((await serve(ctx)).status, 503);
 });
 
-test("visible same-origin requests renew one shared expiring timestamp", async (t) => {
-  t.mock.timers.enable({
-    apis: ["Date"],
-    now: Date.parse("2026-12-15T10:00Z"),
-  });
-  const ctx: Context = context("/vesti/status.json");
-  const pending: Promise<unknown>[] = [];
-  ctx.waitUntil = (p) => pending.push(p);
-  const values = new Map<string, string>();
-  let writes = 0;
-  ctx.env.VESTI = {
-    get: async (k) => values.get(k) ?? null,
-    put: async (k, v, options) => {
-      assert.equal(k, "vesti-reader-v1");
-      assert.equal(options?.expirationTtl, 960);
-      values.set(k, v);
-      writes++;
-    },
-  };
-  async function check() {
-    await serve(ctx);
-    await Promise.all(pending);
-  }
-  await check();
-  ctx.request.headers.set("X-Vesti-Reader", "visible");
-  await check();
-  assert.equal(writes, 0);
-  ctx.request.headers.set("Sec-Fetch-Site", "same-origin");
-  await check();
-  await check();
-  assert.equal(writes, 1);
-  t.mock.timers.tick(480000);
-  await check();
-  assert.equal(writes, 2);
-});
 test("a published edition invalidates a fresh snapshot", async () => {
   const ctx: Context = context("/vesti/status.json");
   const changed = Date.now() - 1000;
@@ -263,7 +228,7 @@ function testCache(t: import("node:test").TestContext) {
   return responses;
 }
 
-test("edge cache shares status across queries without masking a visible reader", async (t) => {
+test("edge cache shares status across queries and reader headers", async (t) => {
   const ctx: Context = context("/vesti/status.json");
   const responses = testCache(t);
   let reads = 0;
@@ -280,7 +245,8 @@ test("edge cache shares status across queries without masking a visible reader",
   ctx.request = new Request(ctx.request.url + "?a=1", { headers });
   const response = await serve(ctx);
   assert.equal(response.headers.get("Cache-Control"), "public, max-age=90");
-  assert.equal(responses.size, 2);
+  assert.equal(responses.size, 1);
+  assert.equal(reads, 3);
   const initial = reads;
   ctx.request = new Request(ctx.request.url + "2", { headers });
   await serve(ctx);

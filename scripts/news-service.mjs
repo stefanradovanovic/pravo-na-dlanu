@@ -64,8 +64,6 @@ export class NewsRoom extends DurableObject {
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     const kv = this.ctx.storage.kv;
-    const now = Date.now();
-    if (now - (kv.get("arrival") ?? 0) > 60000) kv.put("arrival", now);
     server.send(JSON.stringify({ type: "status", ...kv.get("status") }));
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -103,7 +101,6 @@ export class NewsRoom extends DurableObject {
         }
       }
     }
-    return sockets.length > 0 || Date.now() - (kv.get("arrival") ?? 0) < 360000;
   }
   webSocketMessage(socket) {
     socket.close(1008, "Read only");
