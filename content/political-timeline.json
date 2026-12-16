@@ -1409,6 +1409,109 @@
           "url": "https://www.rts.rs/vesti/drustvo/6108090/ministarstvo-odbrane-rukovodstvo-prve-iskre-iskoristilo-59-odsto-obezbedjenih-skladisnih-kapaciteta.html"
         }
       ]
+    },
+    {
+      "headline": "У потпуности угашен пожар у фабрици \"Прва искра\", ватрогасци остају на терену; мештани могу да уђу у евакуисану зону, осим у део уз Обреновачки пут",
+      "automatic": true,
+      "reportedAt": "17:08",
+      "sources": [
+        {
+          "label": "РТС — У потпуности угашен пожар у фабрици \"Прва искра\", ватрогасци остају на терену; мештани могу да уђу у евакуисану зону, осим у део уз Обреновачки пут",
+          "url": "https://www.rts.rs/vesti/drustvo/6107449/baric-eksplozija-prva-iskra.html"
+        }
+      ]
+    },
+    {
+      "headline": "МУП: Угашен пожар у фабрици Прва искра у Баричу",
+      "automatic": true,
+      "reportedAt": "17:00",
+      "sources": [
+        {
+          "label": "Бета — МУП: Угашен пожар у фабрици Прва искра у Баричу",
+          "url": "https://beta.rs/content/257817-mup-ugasen-pozar-u-fabrici-prva-iskra-u-baricu"
+        },
+        {
+          "label": "Влада Србије — Угашен пожар у фабрици „Прва искра“ у Баричу",
+          "url": "https://www.srbija.gov.rs/vest/1014450/ugasen-pozar-u-fabrici-prva-iskra-u-baricu.php"
+        }
+      ]
+    },
+    {
+      "headline": "Вучић: Свако ко изађе на председничке изборе гласа за зацрњен екран Информера",
+      "automatic": true,
+      "reportedAt": "17:14",
+      "sources": [
+        {
+          "label": "Н1 — Вучић: Свако ко изађе на председничке изборе гласа за зацрњен екран Информера",
+          "url": "https://n1info.rs/vesti/vucic-svako-ko-izadje-na-predsednicke-izbore-glasa-za-zacrnjen-ekran-informera/"
+        }
+      ]
+    },
+    {
+      "headline": "Министарство пољопривреде: Ситуација у Баричу стабилна и под контролом, допремљена хране за животиње у Малој Моштаници",
+      "automatic": true,
+      "reportedAt": "17:07",
+      "sources": [
+        {
+          "label": "Н1 — Министарство пољопривреде: Ситуација у Баричу стабилна и под контролом, допремљена хране за животиње у Малој Моштаници",
+          "url": "https://n1info.rs/vesti/ministarstvo-poljoprivrede-situacija-u-baricu-stabilna-i-pod-kontrolom-dopremljena-hrane-za-zivotinje-u-maloj-mostanici/"
+        }
+      ]
+    },
+    {
+      "headline": "Изборна скупштина СНС сутра у Београду",
+      "automatic": true,
+      "reportedAt": "17:21",
+      "sources": [
+        {
+          "label": "Данас — Изборна скупштина СНС сутра у Београду",
+          "url": "https://www.danas.rs/vesti/politika/izborna-skupstina-sns-sutra-u-beogradu/"
+        }
+      ]
+    },
+    {
+      "headline": "Студенти Медицинског факултета у Нишу оградили се од др Милића: Назвали га политичарем у покушају, он потпредседницу Скупштине оптужио за сарадњу са СНС",
+      "automatic": true,
+      "reportedAt": "17:22",
+      "sources": [
+        {
+          "label": "Нова — Студенти Медицинског факултета у Нишу оградили се од др Милића: Назвали га политичарем у покушају, он потпредседницу Скупштине оптужио за сарадњу са СНС",
+          "url": "https://nova.rs/vesti/politika/studenti-medicinskog-fakulteta-u-nisu-ogradili-se-od-dr-milica-nazvali-ga-politicarem-u-pokusaju-on-potpredsednicu-skupstine-optuzio-za-saradnju-sa-sns/"
+        }
+      ]
+    },
+    {
+      "headline": "Председнички избори: Кампања у сенци трагедије у Баричу",
+      "automatic": true,
+      "reportedAt": "17:11",
+      "sources": [
+        {
+          "label": "Време — Председнички избори: Кампања у сенци трагедије у Баричу",
+          "url": "https://vreme.com/vesti/rem-predsednicki-izbori-kampanja-televizije-mediji-srbija/"
+        }
+      ]
+    },
+    {
+      "headline": "Вучић: Фабрика \"Прва искра\" у Баричу била базна за наменску индустрију",
+      "automatic": true,
+      "reportedAt": "16:56",
+      "sources": [
+        {
+          "label": "Инсајдер — Вучић: Фабрика \"Прва искра\" у Баричу била базна за наменску индустрију",
+          "url": "https://insajder.net/prenosimo/vucic-fabrika-prva-iskra-u-baricu-bila-bazna-za-namensku-industriju"
+        }
+      ]
+    },
+    {
+      "headline": "Информер ТВ добио решење РЕМ-а о забрани емитовања програма на седам дана",
+      "automatic": true,
+      "reportedAt": "16:54",
+      "sources": [
+        {
+          "label": "Инсајдер — Информер ТВ добио решење РЕМ-а о забрани емитовања програма на седам дана",
+          "url": "https://insajder.net/prenosimo/informer-tv-dobio-resenje-rem-a-o-zabrani-emitovanja-programa-na-sedam-dana"
+        }
+      ]
     }
   ],
   "2026-12-15": [
