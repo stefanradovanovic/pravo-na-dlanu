@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { themeStorageKey } from "../../src/lib/theme";
 
 const lawPath = "/propisi/ustav-republike-srbije";
-const lightPaper = "rgb(250, 249, 246)";
+const lightPaper = "rgb(255, 255, 255)";
 const darkPaper = "rgb(13, 13, 13)";
 
 test("the saved theme overrides the device setting in the catalog and standalone reader", async ({
@@ -16,6 +16,9 @@ test("the saved theme overrides the device setting in the catalog and standalone
   const body = page.locator("body");
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await expect(body).toHaveCSS("background-color", lightPaper);
+  const header = page.locator(".site-header");
+  await expect(header).toHaveCSS("background-color", lightPaper);
+  await expect(header).toHaveCSS("border-bottom-width", "1px");
 
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(toggle).toHaveAttribute("aria-pressed", "true");

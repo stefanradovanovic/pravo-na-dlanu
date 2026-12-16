@@ -2,9 +2,9 @@
    Source of truth for the living system at /dizajn-sistem. */
 :root,
 [data-theme] {
-  --background: light-dark(#faf9f6, #0d0d0d);
+  --background: light-dark(#fff, #0d0d0d);
   --foreground: light-dark(#282824, #f2f2f2);
-  --card: light-dark(#fffefa, #171717);
+  --card: light-dark(#fff, #171717);
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);

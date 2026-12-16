@@ -35,7 +35,6 @@ html:has(.header-search .ui-input:focus) {
   gap: var(--space-4);
   background: var(--chrome);
   color: var(--chrome-foreground);
-  border: 0;
 }
 .site-header .brand {
   font-size: var(--text-subtitle);

@@ -180,7 +180,7 @@ test("a personal board shows confirmed grades, survives reload, and resets with 
     .press("Enter");
   const seat = page.getByRole("dialog", { name: "Поглед са седишта" });
   const nav = seat.getByRole("navigation", { name: "Навигација у сали" });
-  await expect(nav).toHaveCSS("background-color", "rgb(255, 254, 250)");
+  await expect(nav).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(nav).toHaveCSS("outline-style", hasTouch ? "none" : "solid");
   await expect(nav).toHaveCSS(
     "border-top-left-radius",

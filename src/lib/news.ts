@@ -48,37 +48,45 @@ export function stories(data: Timeline): Story[] {
     );
 }
 
-export function related(story: Story, all: Story[]) {
-  const words = new Set(
-    normalizePersonName(story.headline)
+function headlineTerms(headline: string) {
+  return new Set(
+    normalizePersonName(headline)
       .split(" ")
       .filter(
         (w) =>
           w.length >= 5 &&
-          !/^(objav|nakon|protiv|zbog|srbij|gradan|tokom|izvest|predsednik|prijav|tuzil|skupst|minist|vlada|odluk|izbor|student|ispitu|glasaj|uticaj|vucic\b|vucic[au]\b)/.test(
+          !/^(objav|nakon|protiv|zbog|srbij|gradan|tokom|izvest|predsednik|prijav|tuzil|skupst|minist|vlada|odluk|izbor|student|ispitu|glasaj|uticaj|vucic\b|vucic[au]\b|problem|danas|sutra|velik|gradonacelnik)/.test(
             w,
           ),
       )
-      .map((w) => w.replace(/(ama|ima|om|[aeiu])$/, "").slice(0, 8)),
+      .map((w) => w.replace(/(ama|ima|om|[aeiu])$/, "")),
   );
+}
+
+export function related(story: Story, all: Story[]) {
+  const words = headlineTerms(story.headline);
+  if (words.size < 2) return [];
   return all
     .filter((s) => s.id !== story.id)
-    .map((s) => {
-      const matches = new Set(
-        normalizePersonName(s.headline)
-          .split(" ")
-          .map((w) => w.replace(/(ama|ima|om|[aeiu])$/, "").slice(0, 8))
-          .filter((w) => words.has(w)),
-      );
-      return {
-        story: s,
-        score:
-          matches.size * 4 +
-          s.topics.filter((t) => story.topics.includes(t)).length,
-      };
+    .flatMap((s) => {
+      const candidate = headlineTerms(s.headline);
+      let matches = 0;
+      for (const word of candidate) {
+        if (words.has(word)) matches++;
+      }
+      if (matches < 2) return [];
+      // Require at least a fifth of the distinct terms across both headlines.
+      const overlap = matches / (words.size + candidate.size - matches);
+      if (overlap < 0.2) return [];
+      return [
+        {
+          story: s,
+          overlap,
+          sharedTopics: s.topics.filter((t) => story.topics.includes(t)).length,
+        },
+      ];
     })
-    .filter((x) => x.score >= 4)
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.overlap - a.overlap || b.sharedTopics - a.sharedTopics)
     .slice(0, 2)
     .map((x) => x.story);
 }
