@@ -228,6 +228,67 @@ test("all matching links survive retries and source-only updates", () => {
   );
   assert.equal(first.data[candidate.date][0].sources.length, 2);
 });
+test("same-day quoted statements merge across scans and keep each source time", () => {
+  const items = [
+    "Вучић: Никада ме неће убедити да се у Баричу није догодило ништа чудно",
+    'Vučić: Nešto čudno se dogodilo u fabrici "Prva iskra", posledice će osetiti i druge fabrike namenske industrije',
+    "Вучић: Шта год показале истраге никада ме неће убедити да се у Баричу није догодило нешто чудно",
+  ].map((title, i) => ({
+    ...candidate,
+    title,
+    time: ["16:21", "16:37", "16:52"][i],
+    url: candidate.url + i,
+  }));
+  for (const order of [items, items.toReversed()]) {
+    const first = addNews({}, [order[0]]);
+    const next = addNews(first.data, order);
+    assert.equal(next.attached.length, 2);
+    const rows = next.data[candidate.date];
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].reportedAt, order[0].time);
+    assert.deepEqual(
+      rows[0].sources.map((s) => s.url),
+      order.map((s) => s.url),
+    );
+    assert.deepEqual(
+      rows[0].sources.slice(1).map((s) => s.reportedAt),
+      order.slice(1).map((s) => s.time),
+    );
+    assert.deepEqual(addNews(next.data, items).data, next.data);
+  }
+});
+
+test("a longer attribution with the same leading statement joins the shorter version", () => {
+  const title = "Вучић: Завршена обнова железничке станице у Београду";
+  const result = addNews({}, [
+    { ...candidate, title },
+    {
+      ...candidate,
+      title: title + ", први путници већ су стигли на пероне из целе земље",
+      url: candidate.url + "2",
+    },
+  ]);
+  assert.equal(result.attached.length, 1);
+  assert.equal(result.data[candidate.date].length, 1);
+});
+
+test("quoted statements keep different speakers, denials and separate developments apart", () => {
+  const quote = "Вучић: У Баричу се догодило нешто чудно";
+  const original = addNews({}, [{ ...candidate, title: quote }]);
+  assert.equal(original.added.length, 1);
+  for (const title of [
+    quote.replace("Вучић", "Министарство одбране"),
+    "Вучић: У Баричу се није догодило ништа чудно",
+    "Вучић: У Баричу је почела истрага о несрећи",
+    quote + ", ухапшена су два радника",
+  ]) {
+    const result = addNews(original.data, [
+      { ...candidate, url: candidate.url + "2", title },
+    ]);
+    assert.equal(result.attached.length, 0, title);
+  }
+});
+
 test("no automatic merge of different actions or amounts", () => {
   const items = [
     "Предложен буџет града Београда од 500 милиона динара",

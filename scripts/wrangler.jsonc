@@ -1,8 +1,12 @@
 {
   "name": "pnd-vesti-editor",
   "main": "news-service.mjs",
+  "ratelimits": [
+    { "name": "DISCUSSION_LIMIT", "namespace_id": "3107", "simple": { "limit": 12, "period": 60 } }
+  ],
   "durable_objects": {
     "bindings": [
+      { "name": "DISCUSSIONS", "class_name": "NewsDiscussion" },
       { "name": "DASHBOARD", "class_name": "Presence", "script_name": "pravo-live" },
       { "name": "NEWS_BUDGET", "class_name": "NewsBudget" },
       { "name": "NEWS_LIVE", "class_name": "NewsRoom" }
@@ -10,7 +14,8 @@
   },
   "migrations": [
     { "tag": "news-budget-v1", "new_sqlite_classes": ["NewsBudget"] },
-    { "tag": "news-live-v1", "new_sqlite_classes": ["NewsRoom"] }
+    { "tag": "news-live-v1", "new_sqlite_classes": ["NewsRoom"] },
+    { "tag": "news-discussion-v1", "new_sqlite_classes": ["NewsDiscussion"] }
   ],
   "compatibility_date": "2026-12-15",
   "workers_dev": true,

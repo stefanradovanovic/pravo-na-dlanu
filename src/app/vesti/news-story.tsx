@@ -1,5 +1,6 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowRight, Bookmark, ChevronDown, Share2 } from "lucide-react";
+import { useNewsDiscussion } from "./news-discussion";
 import { Button } from "@/components/ui/button";
 import type { Story } from "@/lib/news";
 import { hourHeading, readingLinks, reportTime } from "@/lib/timeline-view";
@@ -29,12 +30,18 @@ function Sources({ story }: { story: Story }) {
   );
 }
 
-function StoryDetails({ story, others }: { story: Story; others: Story[] }) {
+function StoryDetails({
+  story,
+  others,
+  children,
+}: {
+  story: Story;
+  others: Story[];
+  children: React.ReactNode;
+}) {
   return (
     <div className="news-details">
-      <div className="news-detail-bar">
-        <Sources story={story} />
-      </div>
+      {children}
       {story.summary && <p>{story.summary}</p>}
       {others.length > 0 && (
         <div className="news-related">
@@ -68,9 +75,40 @@ export function NewsStory({
   opened: () => void;
   fresh: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const details = useRef<HTMLDetailsElement>(null);
+  const { row, controls, expanded, onToggle } = useNewsDiscussion(
+    story.id,
+    () => {
+      if (details.current) {
+        details.current.open = !details.current.open;
+        details.current
+          .querySelector("summary")
+          ?.focus({ preventScroll: true });
+      }
+    },
+  );
   const [notice, setNotice] = useState("");
   const [fallback, setFallback] = useState("");
+  useEffect(() => {
+    if (!expanded) return;
+    function closeOutside(event: MouseEvent) {
+      const path = event.composedPath();
+      if (row.current && path.includes(row.current)) return;
+      // The picker can render outside the article in a portal.
+      if (
+        path.some(
+          (node) =>
+            node instanceof HTMLElement &&
+            node.dataset.reactionStory === story.id,
+        )
+      )
+        return;
+      if (details.current) details.current.open = false;
+    }
+    document.addEventListener("click", closeOutside, true);
+    return () => document.removeEventListener("click", closeOutside, true);
+  }, [expanded, row, story.id]);
+
   async function share() {
     const url = new URL("/vesti#" + story.id, location.origin).href;
     setNotice("");
@@ -93,6 +131,7 @@ export function NewsStory({
   }
   return (
     <article
+      ref={row}
       id={story.id}
       className="timeline-event"
       data-read={read || undefined}
@@ -105,31 +144,36 @@ export function NewsStory({
         }}
       />
       <div className="news-body">
-        {others.length || story.summary ? (
-          <details
-            onToggle={(e) => {
-              const open = e.currentTarget.open;
-              setExpanded(open);
-              if (open) opened();
-            }}
-          >
-            <summary>
-              <h4>
-                {story.headline.slice(0, story.headline.lastIndexOf(" ") + 1)}
-                <span className="news-last-word">
-                  {story.headline.slice(story.headline.lastIndexOf(" ") + 1)}
-                  {others.length > 0 && (
-                    <ChevronDown size={15} aria-hidden="true" />
-                  )}
-                </span>
-              </h4>
-            </summary>
-            {expanded && <StoryDetails story={story} others={others} />}
-          </details>
-        ) : (
-          <h4>{story.headline}</h4>
+        <details
+          ref={details}
+          onToggle={(e) => {
+            const open = e.currentTarget.open;
+            onToggle(open);
+            if (open) opened();
+          }}
+        >
+          <summary>
+            <h4>
+              {story.headline.slice(0, story.headline.lastIndexOf(" ") + 1)}
+              <span className="news-last-word">
+                {story.headline.slice(story.headline.lastIndexOf(" ") + 1)}
+                <ChevronDown size={15} aria-hidden="true" />
+              </span>
+            </h4>
+          </summary>
+
+          {expanded && (
+            <StoryDetails story={story} others={others}>
+              {controls}
+            </StoryDetails>
+          )}
+        </details>
+        {!expanded && (
+          <>
+            <Sources story={story} />
+            {controls}
+          </>
         )}
-        {!expanded && <Sources story={story} />}
         <small role="status">{notice}</small>
         {fallback && <a href={fallback}>{fallback}</a>}
       </div>
