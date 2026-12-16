@@ -1,3 +1,4 @@
+import { reserve, settle } from "./news-budget.mjs";
 import { DurableObject } from "cloudflare:workers";
 import {
   discussionSummary,
@@ -28,23 +29,12 @@ export class NewsBudget extends DurableObject {
     return Object.keys(next);
   }
 
-  reserve(id, ceiling) {
-    const kv = this.ctx.storage.kv;
-    const state = kv.get("budget") ?? { spent: 0, open: {} };
-    if (state.spent + ceiling > 8000 || state.open[id]) return false;
-    state.open[id] = ceiling;
-    state.spent += ceiling;
-    kv.put("budget", state);
-    return true;
+  reserve(id, ceiling, summary = false) {
+    return reserve(this.ctx.storage.kv, id, ceiling, summary);
   }
 
   settle(id, actual) {
-    const kv = this.ctx.storage.kv;
-    const state = kv.get("budget");
-    if (!state?.open[id]) return;
-    state.spent += actual - state.open[id];
-    delete state.open[id];
-    kv.put("budget", state);
+    settle(this.ctx.storage.kv, id, actual);
   }
 }
 

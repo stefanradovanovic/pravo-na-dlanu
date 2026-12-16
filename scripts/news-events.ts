@@ -85,7 +85,7 @@ export function combine(from: EventRow, to: EventRow, score: number) {
 export class EditorRefusal extends Error {}
 
 export async function askEditor(
-  path: "edit" | "reconcile" | "rejections" | "topics",
+  path: "summary" | "edit" | "reconcile" | "rejections" | "topics",
   input: unknown[][],
   key: string,
   send: typeof fetch,
@@ -100,7 +100,9 @@ export async function askEditor(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(input),
-      signal: AbortSignal.timeout(path === "rejections" ? 5000 : 45000),
+      signal: AbortSignal.timeout(
+        path === "rejections" ? 5000 : path === "summary" ? 10000 : 45000,
+      ),
     },
   );
   if ([400, 401, 403, 413, 429].includes(response.status))

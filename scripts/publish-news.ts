@@ -9,6 +9,7 @@ import {
   type Candidate,
 } from "./news-publisher";
 import { cleanArchive } from "./news-retention";
+import { summarizeNews } from "./news-summaries";
 import { askEditor, reconcileNews } from "./news-events";
 import { compileTopics, matchTopic } from "./news-topics";
 import {
@@ -194,6 +195,12 @@ async function main() {
     process.env.VESTI_RECONCILE === "true"
       ? await reconcileNews(hourly, now, key)
       : hourly;
+  if (
+    key &&
+    process.argv.includes("--write") &&
+    process.env.VESTI_CAN_PUBLISH === "true"
+  )
+    await summarizeNews(data, added, key);
   const delta =
     Object.values(hourly).flat().length -
     Object.values(timelineSchema.parse(original)).flat().length +
