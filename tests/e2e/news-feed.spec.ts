@@ -34,10 +34,20 @@ test("an empty discussion opens the composer directly and publishes once", async
   await expect(submit).toBeDisabled();
   await field.fill("Пробни коментар");
   await submit.click();
-  await expect(dialog.locator(".news-comment p")).toHaveText("Пробни коментар");
-  await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(row.locator(".news-comment-link")).toBeFocused();
+  const posted = row.locator("details[open] .news-comment[data-own] p");
+  await expect(posted).toHaveText("Пробни коментар");
+  await expect(posted).toBeInViewport();
+  await expect(posted).toHaveCSS("padding-top", "0px");
+  const commentIcon = await row.locator(".news-comment-link svg").boundingBox();
+  const voteIcon = await row.locator(".news-votes svg").first().boundingBox();
+  expect(commentIcon!.x).toBeCloseTo(voteIcon!.x, 1);
+  const related = row.locator(".news-related strong");
+  if (await related.count()) {
+    const heading = await related.boundingBox();
+    expect(commentIcon!.x).toBeCloseTo(heading!.x, 1);
+  }
+  await expect(row.locator(".news-comment-link")).toHaveAccessibleName("Коментари 1");
   expect(posts).toEqual(["Пробни коментар"]);
 });
 
@@ -268,6 +278,17 @@ test("opening a story preserves the position of each headline line", async ({ pa
       titleHeight: parseFloat(getComputedStyle(title).lineHeight),
     };
   });
+  const gaps = await headline.evaluate(title => {
+    const body = title.closest(".news-body")!;
+    const sources = body.querySelector(".news-sources")!.getBoundingClientRect();
+    const actions = body.querySelector(".news-discussion")!.getBoundingClientRect();
+    return {
+      above: sources.top - title.getBoundingClientRect().bottom,
+      below: actions.top - sources.bottom,
+    };
+  });
+  expect(gaps.above).toBeGreaterThanOrEqual(8);
+  expect(gaps.below).toBeGreaterThanOrEqual(4);
   const closed = await linePositions();
   expect(closed.clockOffset).toBe(0);
   expect(closed.clockHeight).toBe(closed.titleHeight);
