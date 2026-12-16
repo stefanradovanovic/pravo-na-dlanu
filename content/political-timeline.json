@@ -307,6 +307,59 @@
           "url": "https://n1info.rs/vesti/sindikat-migranata-radnici-na-sajmu-bez-privatnosti-organizacije-ne-mogu-da-ih-posete/",
           "reportedDate": "2026-12-16",
           "reportedAt": "10:32"
+        },
+        {
+          "label": "Нова — \"Буџетом Београда за 2027. није предвиђено повећање плата радницима у комуналном систему, нити ће бити солидарне помоћи\"",
+          "url": "https://nova.rs/vesti/drustvo/budzetom-beograda-za-2027-nije-predvidjeno-povecanje-plata-radnicima-u-komunalnom-sistemu-niti-ce-biti-solidarne-pomoci/"
+        }
+      ]
+    },
+    {
+      "headline": "Велики одзив грађана: На наменски рачун за помоћ Баричу више од 352 милиона динара",
+      "automatic": true,
+      "reportedAt": "10:59",
+      "sources": [
+        {
+          "label": "НИН — Велики одзив грађана: На наменски рачун за помоћ Баричу више од 352 милиона динара",
+          "url": "https://nin.rs/drustvo/vesti/132412/za-pomoc-gradanima-barica-prikupljeno-vise-od-352-miliona-dinara-za-dva-dana"
+        },
+        {
+          "label": "Влада Србије — За два дана уплаћено више од 352 милиона динара за помоћ грађанима Барича",
+          "url": "https://www.srbija.gov.rs/vest/1014345/za-dva-dana-uplaceno-vise-od-352-miliona-dinara-za-pomoc-gradjanima-barica.php",
+          "reportedDate": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "headline": "Јовановић (ЦЛС): Ограничен прелазак преко Панчевачког моста отежава снабдевање",
+      "automatic": true,
+      "reportedAt": "10:48",
+      "sources": [
+        {
+          "label": "Н1 — Јовановић (ЦЛС): Ограничен прелазак преко Панчевачког моста отежава снабдевање",
+          "url": "https://n1info.rs/vesti/jovanovic-cls-ogranicen-prelazak-preko-pancevackog-mosta-otezava-snabdevanje/"
+        }
+      ]
+    },
+    {
+      "headline": "РЕРИ пријавио општинско руководство Рашке због кршења закона у корист инвеститора МХЕ",
+      "automatic": true,
+      "reportedAt": "10:40",
+      "sources": [
+        {
+          "label": "Бета — РЕРИ пријавио општинско руководство Рашке због кршења закона у корист инвеститора МХЕ",
+          "url": "https://beta.rs/content/257789-reri-prijavio-opstinsko-rukovodstvo-raske-zbog-krsenja-zakona-u-korist-investitora-mhe"
+        }
+      ]
+    },
+    {
+      "headline": "Јавно слушање поводом Експа сутра у Скупштини",
+      "automatic": true,
+      "reportedAt": "10:00",
+      "sources": [
+        {
+          "label": "Инсајдер — Јавно слушање поводом Експа сутра у Скупштини",
+          "url": "https://insajder.net/prenosimo/javno-slusanje-povodom-ekspa-sutra-u-skupstini"
         }
       ]
     }
