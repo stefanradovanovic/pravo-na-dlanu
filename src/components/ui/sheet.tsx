@@ -35,7 +35,7 @@ function SheetContent({
         {showCloseButton && (
           <SheetClose
             className={cn(
-              buttonVariants({ variant: "ghost", size: "icon" }),
+              buttonVariants({ variant: "ghost", size: "icon-xs" }),
               "ui-dialog-close",
             )}
             aria-label="Затвори"

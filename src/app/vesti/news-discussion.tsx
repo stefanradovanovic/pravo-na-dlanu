@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import {
   ArrowDown,
@@ -14,6 +15,7 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 
@@ -214,43 +216,36 @@ export function useNewsDiscussion(
     };
   }, []);
   const [draft, onDraft] = useState("");
-  const [writing, setWriting] = useState(false);
-  const composer = useRef<HTMLFormElement>(null);
+  const [discussionOpen, setDiscussionOpen] = useState<boolean>();
+  const thread = useRef<HTMLDivElement>(null);
   const writeButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!writing) return;
-    function dismiss(event: MouseEvent) {
-      if (
-        writeButton.current &&
-        event.composedPath().includes(writeButton.current)
-      )
-        return;
-      if (composer.current && !event.composedPath().includes(composer.current))
-        setWriting(false);
-    }
-    document.addEventListener("click", dismiss, true);
-    return () => document.removeEventListener("click", dismiss, true);
-  }, [writing]);
   const [nickname, setNickname] = useState<string>();
-  const wait = useCommentWait(expanded);
+  const wait = useCommentWait(!!discussionOpen);
   const [busy, setBusy] = useState(false);
   const updating = useRef(false);
   const [error, setError] = useState("");
-  function onToggle(open: boolean) {
-    setExpanded(open);
-    if (!open) setWriting(false);
-    if (!open || updating.current) return;
+  function openDiscussion() {
+    setDiscussionOpen(true);
+    if (updating.current) return;
     try {
       const saved = localStorage.getItem("vesti-nickname") ?? "";
       setNickname((current) => current ?? saved);
     } catch {
       setNickname("");
     }
+    if (!expanded) beginRead();
+  }
+  function beginRead() {
     setBusy(true);
     setError("");
   }
+  function onToggle(open: boolean) {
+    setExpanded(open);
+    if (open && !discussionOpen && !updating.current) beginRead();
+  }
+  const showComments = expanded || !!discussionOpen;
   useEffect(() => {
-    if (!expanded || updating.current) return;
+    if (!showComments || updating.current) return;
     let active = true;
     request(story, "read")
       .then((result) => {
@@ -268,7 +263,7 @@ export function useNewsDiscussion(
       active = false;
       if (!updating.current) setBusy(false);
     };
-  }, [story, expanded]);
+  }, [story, showComments]);
 
   async function update(
     action: "comment" | "react" | "delete" | "vote",
@@ -290,9 +285,13 @@ export function useNewsDiscussion(
 
       if (action === "comment") {
         onDraft("");
-        setWriting(false);
+        thread.current?.scrollTo({ top: 0 });
         startCooldown(60);
-        localStorage.setItem("vesti-nickname", nickname?.trim() ?? "");
+        try {
+          localStorage.setItem("vesti-nickname", nickname?.trim() ?? "");
+        } catch {
+          // Saving a preference is optional after a successful post.
+        }
       }
     } catch (e) {
       if (e instanceof Error && e.message === "cooldown") return;
@@ -306,16 +305,125 @@ export function useNewsDiscussion(
       setBusy(false);
     }
   }
-  const writeAction = expanded && (
-    <Button
-      variant="outline"
-      size="xs"
-      ref={writeButton}
-      aria-expanded={writing}
-      disabled={!data?.comments}
-      onClick={() => setWriting(!writing)}
+  const comments = data?.comments?.map((comment) => (
+    <div
+      className="news-comment"
+      key={comment.id}
+      data-own={!!comment.own || undefined}
     >
-      {draft && !writing ? "Настави коментар" : "Коментариши"}
+      <div
+        className="news-votes"
+        role="group"
+        aria-label={`Гласови за коментар · ${comment.nickname || "Читалац"} · ${comment.body.slice(0, 60)}`}
+      >
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label="Глас за"
+          title={
+            comment.own
+              ? "Не можете гласати за свој коментар"
+              : comment.vote === 1
+                ? "Уклони глас"
+                : "Глас за"
+          }
+          aria-pressed={comment.vote === 1}
+          disabled={busy || !!comment.own}
+          onClick={() =>
+            update("vote", {
+              id: comment.id,
+              direction: comment.vote === 1 ? 0 : 1,
+            })
+          }
+        >
+          <ArrowUp strokeWidth={comment.vote === 1 ? 3 : 2} />
+        </Button>
+        <span aria-live="polite">{comment.score ?? 0}</span>
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label="Глас против"
+          title={
+            comment.own
+              ? "Не можете гласати за свој коментар"
+              : comment.vote === -1
+                ? "Уклони глас"
+                : "Глас против"
+          }
+          aria-pressed={comment.vote === -1}
+          disabled={busy || !!comment.own}
+          onClick={() =>
+            update("vote", {
+              id: comment.id,
+              direction: comment.vote === -1 ? 0 : -1,
+            })
+          }
+        >
+          <ArrowDown strokeWidth={comment.vote === -1 ? 3 : 2} />
+        </Button>
+      </div>
+      <div className="news-bubble">
+        <div className="news-discussion-row">
+          <strong>
+            <bdi>{comment.nickname || "Читалац"}</bdi>
+            {!!comment.own && " · Ви"}
+          </strong>
+          <time
+            dateTime={new Date(comment.created).toISOString()}
+            title="српско време"
+          >
+            {timestamp.format(comment.created)}
+          </time>
+          {!!comment.own && (
+            <Button
+              size="icon-xs"
+              title="Обриши коментар"
+              aria-label="Обриши коментар"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => update("delete", comment.id)}
+            >
+              <Trash2 />
+            </Button>
+          )}
+        </div>
+        <p>{comment.body}</p>
+      </div>
+    </div>
+  ));
+  function commentList(inDialog = false) {
+    if (!comments?.length) return null;
+    return (
+      <div
+        className="news-thread"
+        ref={inDialog ? thread : undefined}
+        tabIndex={0}
+        role="region"
+        aria-label="Коментари"
+      >
+        <div className="news-thread-start">
+          {data && data.total > 50 && <small>Последњих 50 коментара</small>}
+          {comments.slice(0, 5)}
+          {comments.length > 5 && (
+            <div className="news-thread-rest">{comments.slice(5)}</div>
+          )}
+        </div>
+      </div>
+    );
+  }
+  const commentButton = (
+    <Button
+      variant="ghost"
+      size="xs"
+      className="news-discussion-action news-comment-link"
+      title="Коментари"
+      aria-label={`Коментари ${data?.total ?? ""}`.trim()}
+      ref={writeButton}
+      aria-haspopup="dialog"
+      onClick={openDiscussion}
+    >
+      <MessageCircle aria-hidden="true" />
+      <span className="news-comment-total">{data?.total}</span>
     </Button>
   );
   const picker = (
@@ -336,23 +444,12 @@ export function useNewsDiscussion(
     >
       {expanded ? (
         <div className="news-discussion-row news-detail-bar">
-          {writeAction}
+          {commentButton}
           {picker}
         </div>
       ) : (
         <div className="news-discussion-row" role="group" aria-label="Реакције">
-          <Button
-            variant="ghost"
-            size="xs"
-            className="news-discussion-action news-comment-link"
-            title="Коментари"
-            aria-label={`Коментари ${data?.total ?? ""}`.trim()}
-            aria-expanded={false}
-            onClick={() => setStoryOpen(true)}
-          >
-            <MessageCircle aria-hidden="true" />
-            <span className="news-comment-total">{data?.total}</span>
-          </Button>
+          {commentButton}
           {picker}
           {posted.map((kind) => {
             const [icon, label] = newsReactions[kind];
@@ -381,150 +478,60 @@ export function useNewsDiscussion(
           })}
         </div>
       )}
-      {error && <small role="alert">{error}</small>}
-      {expanded && data?.comments && (
-        <>
-          {writing && (
+      {expanded && commentList()}
+      {error && !discussionOpen && <small role="alert">{error}</small>}
+      {discussionOpen !== undefined && createPortal(
+        <Dialog open={discussionOpen} onOpenChange={setDiscussionOpen}>
+          <DialogContent
+            className="news-composer"
+            initialFocus={data?.total === 0 ? "textarea" : "content"}
+            finalFocus={() => writeButton.current}
+          >
+            <DialogTitle>Коментар</DialogTitle>
+            {commentList(true)}
+            {busy && !data?.comments ? (
+              <small role="status">Учитавање коментара…</small>
+            ) : null}
             <form
-              ref={composer}
-              onSubmit={(e) => {
-                e.preventDefault();
+              onSubmit={(event) => {
+                event.preventDefault();
                 if (!wait && draft.trim()) void update("comment", draft.trim());
               }}
             >
-              <Input
-                aria-label="Надимак"
-                placeholder="Надимак (опционо)"
-                autoComplete="nickname"
-                maxLength={30}
-                value={nickname ?? ""}
-                readOnly={busy}
-                onChange={(e) => setNickname(e.currentTarget.value)}
-              />
               <Textarea
                 aria-label="Ваш коментар"
-                placeholder="Напишите коментар…"
-                rows={3}
-                autoResize
+                placeholder="Ваш коментар…"
+                rows={2}
                 maxLength={500}
                 value={draft}
-                readOnly={busy}
-                onChange={(e) => onDraft(e.currentTarget.value)}
+                readOnly={busy && !!data?.comments}
+                onChange={(event) => onDraft(event.currentTarget.value)}
               />
-              <div className="news-discussion-row">
-                <Button
-                  variant="ghost"
-                  type="button"
-                  size="xs"
-                  onClick={() => setWriting(false)}
-                >
-                  Сакриј
-                </Button>
+              {error && <small role="alert">{error}</small>}
+              {wait > 0 && <small>Следећи коментар за {wait} с.</small>}
+              <div className="news-composer-actions">
+                <Input
+                  aria-label="Надимак (опционо)"
+                  placeholder="Гост 247"
+                  autoComplete="nickname"
+                  maxLength={30}
+                  value={nickname ?? ""}
+                  readOnly={busy && !!data?.comments}
+                  onChange={(event) => setNickname(event.currentTarget.value)}
+                />
                 <span>{draft.length}/500</span>
-                <Button
-                  size="xs"
-                  type="submit"
-                  disabled={busy || !!wait || !draft.trim()}
-                >
+                <Button type="submit" disabled={busy || !!wait || !draft.trim()}>
                   Објави
                 </Button>
               </div>
             </form>
-          )}
-          {wait > 0 && <small>Следећи коментар за {wait} с.</small>}
-
-          {data.total > 50 && <small>Последњих 50 коментара</small>}
-          {data.comments.map((comment) => (
-            <div
-              className="news-comment"
-              key={comment.id}
-              data-own={!!comment.own || undefined}
-            >
-              <div
-                className="news-votes"
-                role="group"
-                aria-label={`Гласови за коментар · ${comment.nickname || "Читалац"} · ${comment.body.slice(0, 60)}`}
-              >
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label="Глас за"
-                  title={
-                    comment.own
-                      ? "Не можете гласати за свој коментар"
-                      : comment.vote === 1
-                        ? "Уклони глас"
-                        : "Глас за"
-                  }
-                  aria-pressed={comment.vote === 1}
-                  disabled={busy || !!comment.own}
-                  onClick={() =>
-                    update("vote", {
-                      id: comment.id,
-                      direction: comment.vote === 1 ? 0 : 1,
-                    })
-                  }
-                >
-                  <ArrowUp strokeWidth={comment.vote === 1 ? 3 : 2} />
-                </Button>
-                <span aria-live="polite">{comment.score ?? 0}</span>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label="Глас против"
-                  title={
-                    comment.own
-                      ? "Не можете гласати за свој коментар"
-                      : comment.vote === -1
-                        ? "Уклони глас"
-                        : "Глас против"
-                  }
-                  aria-pressed={comment.vote === -1}
-                  disabled={busy || !!comment.own}
-                  onClick={() =>
-                    update("vote", {
-                      id: comment.id,
-                      direction: comment.vote === -1 ? 0 : -1,
-                    })
-                  }
-                >
-                  <ArrowDown strokeWidth={comment.vote === -1 ? 3 : 2} />
-                </Button>
-              </div>
-              <div className="news-bubble">
-                <div className="news-discussion-row">
-                  <strong>
-                    <bdi>{comment.nickname || "Читалац"}</bdi>
-                    {!!comment.own && " · Ви"}
-                  </strong>
-                  <time
-                    dateTime={new Date(comment.created).toISOString()}
-                    title="српско време"
-                  >
-                    {timestamp.format(comment.created)}
-                  </time>
-                  {!!comment.own && (
-                    <Button
-                      size="icon-xs"
-                      title="Обриши коментар"
-                      aria-label="Обриши коментар"
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() => update("delete", comment.id)}
-                    >
-                      <Trash2 />
-                    </Button>
-                  )}
-                </div>
-                <p>{comment.body}</p>
-              </div>
-            </div>
-          ))}
-        </>
+          </DialogContent>
+        </Dialog>,
+        document.body,
       )}
     </section>
   );
-  return { row, controls, expanded, onToggle };
+  return { row, controls, expanded, discussionOpen, onToggle };
 }
 
 async function request(

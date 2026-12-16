@@ -385,7 +385,9 @@ h1 + .heading-description:not(:last-child) {
     opacity: 0;
     scale: 0.97;
   }
-  .ui-dialog-close {
+  .ui-button.ui-dialog-close {
+    inline-size: var(--control-compact-height);
+    min-block-size: var(--control-compact-height);
     position: absolute;
     right: 0.5rem;
     top: 0.5rem;

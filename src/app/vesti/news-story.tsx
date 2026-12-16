@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ArrowRight, Bookmark, ChevronDown, Share2 } from "lucide-react";
+import { ArrowRight, Bookmark, Share2 } from "lucide-react";
 import { useNewsDiscussion } from "./news-discussion";
 import { Button } from "@/components/ui/button";
 import type { Story } from "@/lib/news";
@@ -76,7 +76,7 @@ export function NewsStory({
   fresh: boolean;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
-  const { row, controls, expanded, onToggle } = useNewsDiscussion(
+  const { row, controls, expanded, discussionOpen, onToggle } = useNewsDiscussion(
     story.id,
     (open) => {
       if (details.current && details.current.open !== open) {
@@ -90,7 +90,7 @@ export function NewsStory({
   const [notice, setNotice] = useState("");
   const [fallback, setFallback] = useState("");
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded || discussionOpen) return;
     function closeOutside(event: MouseEvent) {
       const path = event.composedPath();
       if (row.current && path.includes(row.current)) return;
@@ -107,7 +107,7 @@ export function NewsStory({
     }
     document.addEventListener("click", closeOutside, true);
     return () => document.removeEventListener("click", closeOutside, true);
-  }, [expanded, row, story.id]);
+  }, [expanded, discussionOpen, row, story.id]);
 
   async function share() {
     const url = new URL("/vesti#" + story.id, location.origin).href;
@@ -153,13 +153,7 @@ export function NewsStory({
           }}
         >
           <summary>
-            <h4>
-              {story.headline.slice(0, story.headline.lastIndexOf(" ") + 1)}
-              <span className="news-last-word">
-                {story.headline.slice(story.headline.lastIndexOf(" ") + 1)}
-                <ChevronDown size={15} aria-hidden="true" />
-              </span>
-            </h4>
+            <h4>{story.headline}</h4>
           </summary>
 
           {expanded && (

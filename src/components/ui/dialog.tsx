@@ -31,7 +31,7 @@ function DialogContent({
         {showCloseButton && (
           <Primitive.DialogClose
             className={cn(
-              buttonVariants({ variant: "ghost", size: "icon" }),
+              buttonVariants({ variant: "ghost", size: "icon-xs" }),
               "ui-dialog-close",
             )}
             aria-label={closeLabel}
