@@ -236,6 +236,10 @@
         {
           "label": "Нова — Скупштински одбор позвао стручњаке и грађевинске компаније да помогну Баричу",
           "url": "https://nova.rs/vesti/drustvo/skupstinski-odbor-pozvao-strucnjake-i-gradjevinske-kompanije-da-pomognu-baricu/"
+        },
+        {
+          "label": "Н1 — Скупштински одбор позвао стручњаке и грађевинске компаније да помогну Баричу",
+          "url": "https://n1info.rs/vesti/skupstinski-odbor-pozvao-strucnjake-i-gradjevinske-kompanije-da-pomognu-baricu/"
         }
       ]
     },
@@ -286,6 +290,23 @@
         {
           "label": "Нова — Почело гласање за лаж године: У конкуренцији шест Вучићевих изјава, ту је и Ана Брнабић",
           "url": "https://nova.rs/vesti/politika/pocelo-glasanje-za-laz-godine-u-konkurenciji-sest-vucicevih-izjava-tu-je-i-ana-brnabic/"
+        }
+      ]
+    },
+    {
+      "headline": "Банковић: Буџетом Београда за 2027. није предвиђено повећање плата радницима у комуналном систему, нити ће бити солидарне помоћи",
+      "automatic": true,
+      "reportedAt": "10:34",
+      "sources": [
+        {
+          "label": "Н1 — Банковић: Буџетом Београда за 2027. није предвиђено повећање плата радницима у комуналном систему, нити ће бити солидарне помоћи",
+          "url": "https://n1info.rs/vesti/bankovic-budzetom-beograda-za-2027-nije-predvidjeno-povecanje-plata-radnicima-u-komunalnom-sistemu-niti-ce-biti-solidarne-pomoci/"
+        },
+        {
+          "label": "Н1 — Синдикат миграната: Радници на Сајму без приватности, организације не могу да их посете",
+          "url": "https://n1info.rs/vesti/sindikat-migranata-radnici-na-sajmu-bez-privatnosti-organizacije-ne-mogu-da-ih-posete/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "10:32"
         }
       ]
     }
@@ -1640,6 +1661,16 @@
         {
           "label": "Народна скупштина — Председник Народне скупштине се састао са амбасадором Јерменије",
           "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D0%B5_%D1%81%D0%BA%D1%83%D0%BF%D1%88%D1%82%D0%B8%D0%BD%D0%B5.54397.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Полиција обезбеђује имовину грађана евакуисаних из угроженог подручја",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Влада Србије — Полиција обезбеђује имовину грађана евакуисаних из угроженог подручја",
+          "url": "https://www.srbija.gov.rs/vest/1014333/policija-obezbedjuje-imovinu-gradjana-evakuisanih-iz-ugrozenog-podrucja.php"
         }
       ]
     }
