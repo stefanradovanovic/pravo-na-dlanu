@@ -134,7 +134,7 @@ function useSiteViewers(enabled) {
     function connect() {
       if (document.hidden || socket || retry !== undefined) return;
       const connection = new WebSocket(
-        location.origin.replace(/^http/, "ws") + "/admin/analitika/live",
+        location.origin.replace(/^http/, "ws") + "/admin/live",
       );
       socket = connection;
       connection.onmessage = ({ data }) => {
@@ -216,7 +216,7 @@ function Dashboard() {
       if (document.hidden || busy) return;
       busy = true;
       try {
-        const response = await fetch("/admin/analitika/data", {
+        const response = await fetch("/admin/data", {
           cache: "no-store",
           signal: AbortSignal.timeout(10000),
         });

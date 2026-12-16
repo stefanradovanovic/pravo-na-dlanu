@@ -10,7 +10,7 @@ import {
   topicSettings,
 } from "../scripts/news-topics";
 
-const url = "/admin/analitika/news-topics";
+const url = "/admin/news-topics";
 const modes = { include: "Прати", exclude: "Прескочи" };
 
 export function NewsTopics() {

@@ -34,7 +34,7 @@ export async function chatRoute(request, env, authorize) {
   const origin = request.headers.get("Origin");
   const deny = () => new Response(null, { status: 403 });
   const room = env.CHAT.getByName("assembly");
-  if (url.pathname === "/admin/analitika/chat/status") {
+  if (url.pathname === "/admin/chat/status") {
     if (!(await authorize(request, env))) return deny();
     const headers = { "Cache-Control": "private, no-store" };
     if (request.method === "GET")

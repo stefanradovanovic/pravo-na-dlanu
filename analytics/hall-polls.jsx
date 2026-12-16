@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from "../src/components/ui/select";
 
-const endpoint = "/admin/analitika/hall-polls";
+const endpoint = "/admin/hall-polls";
 const statusLabel = {
   draft: "Нацрт",
   open: "Отворена",

@@ -63,7 +63,7 @@ try {
   await moderator.getByText("Уживо", { exact: true }).waitFor();
   assert.equal(await moderator.getByLabel("Подешавања разговора").count(), 0);
   const dashboard = await moderatorContext.newPage();
-  await dashboard.goto("http://127.0.0.1:8787/admin/analitika#chat", {
+  await dashboard.goto("http://127.0.0.1:8787/admin#chat", {
     waitUntil: "domcontentloaded",
   });
   const stopChat = dashboard.getByRole("button", { name: "Заустави разговор" });
@@ -83,7 +83,7 @@ try {
   assert.equal(await guest.getByLabel("Подешавања разговора").count(), 0);
   assert.equal(
     (
-      await guest.request.get("http://127.0.0.1:8787/admin/analitika/chat")
+      await guest.request.get("http://127.0.0.1:8787/admin/chat")
     ).status(),
     403,
   );

@@ -1,7 +1,7 @@
 // Run only against an isolated local Convex and Worker preview.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-const base = "http://127.0.0.1:8788/admin/analitika",
+const base = "http://127.0.0.1:8788/admin",
   url = base + "/hall-polls";
 async function post(data, status = 200) {
   const r = await fetch(url, {

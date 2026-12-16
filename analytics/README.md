@@ -1,13 +1,16 @@
 # Private Assembly voting dashboard
 
-Cloudflare Access protects `pravonadlanu.com/admin/analitika` and its descendants.
+Open the dashboard at `pravonadlanu.com/admin`. Before deploying the new routes,
+set the existing production Cloudflare Access application's path to `/admin`
+so its owner policy covers both URLs and all descendants. Retain the existing
+application audience. Verify signed-out and owner access. The previous dashboard URL is retired.
 The Worker also verifies the signed Access assertion, team, application audience,
 expiry and exact owner email on every private request. Keep the Access allow
 policy and the Worker OWNER_EMAIL variable in sync. There is no public dashboard
 asset or Pages fallback. Visible public tabs, including standalone law readers,
 use one connection at `/api/assembly-live`. Assembly pages also use that
 connection for voting updates. The authenticated dashboard
-receives the site total at `/admin/analitika/live`. The total represents active
+receives the site total at `/admin/live`. The total represents active
 public tabs. Opening the dashboard sets a browser-level exclusion for the
 remainder of the Access session. The cookie is scoped to `/api/assembly-live`.
 Public tabs in that browser keep receiving voting updates.
@@ -15,7 +18,7 @@ Public tabs in that browser keep receiving voting updates.
 ## Local checks
 
 Install the root dependencies and run `npm ci` here. Run
-`npm run dev -- --port 8788`. Open http://127.0.0.1:8788/admin/analitika.
+`npm run dev -- --port 8788`. Open http://127.0.0.1:8788/admin.
 The local entry bypasses Access on loopback only. Never deploy local.json.
 Run `node browser-check.mjs` against a fresh local preview. It changes and
 clears local settings. The Next development site on 127.0.0.1 connects to
@@ -168,7 +171,7 @@ The loopback Worker bypasses Access for testing. Never publish local.mjs.
 
 ## News collection
 
-Open /admin/analitika#news to manage headline rules. The standard and review
+Open /admin#news to manage headline rules. The standard and review
 groups come from scripts/news-topics.ts. Custom phrases match whole words
 after Serbian transliteration. An exclusion wins across groups. The controls
 do not change the source list, existing stories, or reader subscriptions.

@@ -42,7 +42,7 @@ import {
 
 import { topicSettings } from "../scripts/news-topics.ts";
 import defaults from "../scripts/news-topics.json";
-const base = "/admin/analitika";
+const base = "/admin";
 const publicStream = "/api/assembly-live";
 const presenceCookie = "pnd_dashboard_presence=off";
 let keys;

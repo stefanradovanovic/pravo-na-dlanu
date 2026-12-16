@@ -44,7 +44,7 @@ function SavedMessages({ memberId }) {
     async function load() {
       try {
         const response = await fetch(
-          `/admin/analitika/deputy-messages${params.size ? "?" + params : ""}`,
+          `/admin/deputy-messages${params.size ? "?" + params : ""}`,
           {
             signal: AbortSignal.any([
               controller.signal,
