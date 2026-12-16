@@ -1040,7 +1040,8 @@ test("the homepage hero links directly to the 3D Assembly", async ({
   expect(button.x).toBeCloseTo(heading.x, 0);
   expect(button.y).toBeGreaterThan(heading.y + heading.height);
   expect((await donate.boundingBox())!.y).toBeCloseTo(button.y, 0);
-  expect(button.y).toBeLessThan((await intro.locator("p").boundingBox())!.y);
+  const description = (await intro.locator("p").boundingBox())!;
+  expect(button.y).toBeGreaterThanOrEqual(description.y + description.height);
 
   await expect(enter).toHaveAttribute("href", model);
   if (hasTouch) await enter.tap();
@@ -1106,34 +1107,14 @@ test("the chamber link opens directly and survives a reload", async ({
   await expect(saraCard).toHaveAttribute("data-drawn-age", "26");
 });
 
-test("explore Assembly seats from the homepage and open the full roster", async ({
-  page,
-}) => {
+test("homepage shows ten recent news rows and opens the archive", async ({ page }) => {
   await page.goto("/");
-  const preview = page.getByRole("region", {
-    name: "Народна скупштина",
-    exact: true,
-  });
-  const map = preview.getByRole("region", { name: "Распоред у Великој сали" });
-  const seat = map.getByRole("radio", { name: /Чупић Александар/ });
-  await seat.locator("..").click();
-  await expect(seat).toBeChecked();
-  await expect(
-    map.getByRole("region", { name: "Чупић Александар" }),
-  ).toBeVisible();
-  await expect(page.locator(".assembly-roster")).toHaveCount(0);
-  await expect(page.getByPlaceholder("Претражите посланике")).toHaveCount(0);
-  await expect(
-    preview.getByRole("link", { name: /План Велике сале/ }),
-  ).toHaveCount(0);
-
-  await preview.getByRole("link", { name: "Погледај детаље" }).click();
-  await expect(page).toHaveURL(/\/institucije\/skupstina\/?$/);
-  await expect(page.locator(".assembly-roster")).toBeVisible();
-  await expect(page.getByPlaceholder("Претражите посланике")).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: /План Велике сале/ }),
-  ).toHaveCount(0);
+  const preview = page.getByRole("region", { name: "Најновије вести" });
+  await expect(preview.locator(".timeline-event")).toHaveCount(10);
+  await expect(preview.locator(".news-sources").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Распоред у Великој сали" })).toHaveCount(0);
+  await preview.getByRole("link", { name: "Све вести" }).click();
+  await expect(page).toHaveURL(/\/vesti\/?$/);
 });
 
 test("open and reload the Assembly profile by its shareable address", async ({

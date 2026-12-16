@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Fragment,
   useEffect,
   Component,
   useRef,
@@ -21,16 +20,12 @@ import {
   timelineDate,
   type Timeline,
 } from "@/lib/timeline-model";
-import {
-  hourHeading,
-  reportCount,
-  type TimelineView,
-} from "@/lib/timeline-view";
+import { reportCount, type TimelineView } from "@/lib/timeline-view";
 import { age, relatedById, stories, type Story } from "@/lib/news";
 import { normalizePersonName } from "@/lib/search";
 import { LegacyDateLink } from "./legacy-date-link";
 import { NewsControls, type Filter } from "./news-controls";
-import { NewsStory } from "./news-story";
+import { NewsRows } from "./news-story";
 import {
   loadList,
   storeList,
@@ -344,33 +339,15 @@ function Feed({
                   )}
                   <time dateTime={day.date}>{timelineDate(day.date)}</time>
                 </h2>
-                {byDate[day.date].map((s, i, reports) => {
-                  const hour = hourHeading(reports, i);
-                  return (
-                    <Fragment key={s.id}>
-                      {hour && (
-                        <h3 className="timeline-hour">
-                          {s.reportedAt || s.estimatedEventTime ? (
-                            <span>{hour}</span>
-                          ) : (
-                            hour
-                          )}
-                        </h3>
-                      )}
-                      <NewsStory
-                        story={s}
-                        others={related.get(s.id) ?? []}
-                        read={read.values.includes(s.id)}
-                        saved={bookmarks.values.includes(s.id)}
-                        fresh={isNew(s)}
-                        save={() => save(s.id)}
-                        opened={() => {
-                          if (!read.values.includes(s.id)) read.toggle(s.id);
-                        }}
-                      />
-                    </Fragment>
-                  );
-                })}
+                <NewsRows
+                  reports={byDate[day.date]}
+                  related={related}
+                  read={read.values}
+                  saved={bookmarks.values}
+                  isNew={isNew}
+                  save={save}
+                  markRead={read.toggle}
+                />
               </section>
             ))}
           </section>

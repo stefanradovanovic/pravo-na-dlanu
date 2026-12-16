@@ -20,6 +20,16 @@ export type Story = Report & {
   search: string;
 };
 
+export function latestReports(data: Timeline, count: number): Timeline {
+  const latest: Timeline = {};
+  for (const date of Object.keys(data).sort().reverse()) {
+    if (count <= 0) break;
+    latest[date] = data[date].slice(0, count);
+    count -= latest[date].length;
+  }
+  return latest;
+}
+
 export function stories(data: Timeline): Story[] {
   return Object.keys(data)
     .sort()

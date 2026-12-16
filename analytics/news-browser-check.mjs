@@ -26,9 +26,23 @@ try {
   await page.getByLabel("Назив теме").fill("Пробна тема");
   await button("Додај на списак").click();
   await button("Пробна тема").waitFor();
+  assert.equal(await page.locator(".topic-row summary").count(), 0);
+  const rows = page.locator(".topic-group").first().locator(".topic-row");
+  const regular = page
+    .locator(".topic-group")
+    .nth(1)
+    .locator(".topic-row")
+    .first();
+  assert.equal(
+    (await rows.first().boundingBox()).width,
+    (await regular.boundingBox()).width,
+  );
   await page.getByLabel("Пробни наслов").fill("Razgovori o probnoj temi");
   await page.getByText("Прати · Пробна тема").waitFor();
   await page.getByLabel("Пробни наслов").fill("Sednica Saveta REM-a");
+  await button("Пробна тема").click();
+  await button("Уклони тему Пробна тема").click();
+  assert.equal(await button("Пробна тема").count(), 0);
   await button("Поништи измене").click();
   await rem.click();
   await page.getByText("Прескочи · РЕМ").waitFor();

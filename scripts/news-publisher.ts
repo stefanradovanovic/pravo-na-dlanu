@@ -272,6 +272,39 @@ export function words(s: string) {
       .map((t) => t.slice(0, 5)),
   );
 }
+// Compare the core of a timed broadcast ban before the fuzzy overlap test.
+// A trailing reason and an optional regulator attribution vary by outlet.
+function broadcastBan(text: string) {
+  if (
+    !/\bzabran(io|ila|jeno|e|a)\b/.test(text) ||
+    !/\bemit(ovanje|ovanja|uje)\b/.test(text) ||
+    !/\b(dan|dana|sata|sati|meseca|meseci)\b/.test(text)
+  )
+    return;
+  const [decision, reason] = text.split(" zbog ", 2);
+  const core = decision
+    .replace(/\b(savet )?rem( a)?\b/g, " ")
+    .replace(/\b(tv|na|da)\b/g, " ")
+    .replace(/\bzabran(io|ila|jeno|e|a)\b/g, "zabrana")
+    .replace(/\bemit(ovanje|ovanja|uje)\b/g, "emitovanje")
+    .replace(/\b(pink|dnevnik)[au]\b/g, "$1")
+    .replace(/\bnacionalnog\b/g, "nacionalni")
+    .replace(/\btri\b/g, "3")
+    .split(/\s+/)
+    .filter(Boolean)
+    .sort();
+  if (core.length >= 6) return { key: core.join(" "), reason };
+}
+
+function sameBan(a: string, b: string) {
+  const first = broadcastBan(a),
+    second = broadcastBan(b);
+  if (!first || !second) return undefined;
+  return (
+    first.key === second.key &&
+    (!first.reason || !second.reason || first.reason === second.reason)
+  );
+}
 // A shared topic alone does not establish that two stories cover the same action.
 export function compatibleActions(
   first: string,
@@ -291,6 +324,7 @@ export function compatibleActions(
   ];
   const a = normalizePersonName(first),
     b = normalizePersonName(second);
+  if (semantic && sameBan(a, b) === false) return false;
   // A paraphrase may omit an announcement verb, never a conflicting legal stage.
   const guards = semantic ? stages.slice(0, -1) : stages;
   if (guards.some((pattern) => pattern.test(a) !== pattern.test(b)))
@@ -305,6 +339,8 @@ export function compatibleActions(
 function matchingHeadline(a: string, b: string) {
   if (normalizePersonName(a) === normalizePersonName(b)) return true;
   if (!compatibleActions(a, b)) return false;
+  const decision = sameBan(normalizePersonName(a), normalizePersonName(b));
+  if (decision !== undefined) return decision;
   const terms = (s: string) =>
     words(normalizePersonName(s).replace(/\bsledec/g, "naredn"));
   const left = terms(a),

@@ -494,7 +494,7 @@ body {
 .topic-grid {
   display: grid;
   column-gap: var(--space-6);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
 }
 .topic-group h3 {
   padding-block: var(--space-2);
@@ -505,11 +505,8 @@ body {
   border-top: 1px solid var(--border);
   font-size: var(--text-caption);
 }
-.topic-row summary {
-  cursor: pointer;
-  font-weight: 600;
-}
 .topic-row > div {
+  flex: 1;
   min-width: 0;
 }
 .topic-save {
@@ -559,14 +556,8 @@ body {
 .topic-row:has([aria-pressed="false"]) {
   color: var(--muted-foreground);
 }
-.topic-row summary:focus-visible {
-  outline: 2px solid var(--ring);
-}
 .topic-grid {
   align-items: start;
-}
-.topic-row details small {
-  display: block;
 }
 .topic-save:has(button:only-of-type:disabled):has(p:empty) {
   display: none;

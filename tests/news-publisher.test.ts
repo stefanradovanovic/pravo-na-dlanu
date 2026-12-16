@@ -366,3 +366,44 @@ test("topic names alone cover common Serbian case forms and whole phrases", () =
   assert.equal(match("univerzitetska biblioteka"), undefined);
   assert.equal(match("u novom zakonu"), undefined);
 });
+test("timed broadcast bans match by decision even with a reason and passive voice", () => {
+  const title =
+    "Савет РЕМ-а забранио Пинку емитовања Националног дневника три дана";
+  const passive =
+    "Пинку на три дана забрањено емитовање Националног дневника због преношења Вучићевог говора";
+  function collect(first: string, next: string) {
+    return addNews(
+      {
+        [candidate.date]: [
+          {
+            headline: first,
+            automatic: true,
+            sources: [{ label: "РТС", url: candidate.url }],
+          },
+        ],
+      },
+      [{ ...candidate, title: next, url: candidate.url + "2" }],
+    );
+  }
+  for (const [a, b] of [
+    [title, passive],
+    [passive, title],
+    [
+      title,
+      "Савет РЕМ-а забранио ТВ Пинк да емитује Национални дневник 3 дана",
+    ],
+  ]) {
+    const result = collect(a, b);
+    assert.equal(result.attached.length, 1);
+    assert.equal(result.data[candidate.date].length, 1);
+    assert.equal(result.data[candidate.date][0].sources.length, 2);
+  }
+  for (const other of [
+    title.replace("Пинку", "РТС-у"),
+    title.replace("три", "пет"),
+    title.replace("Националног", "Вечерњег"),
+    "Жалба на одлуку: " + title,
+  ]) {
+    assert.equal(collect(title, other).attached.length, 0, other);
+  }
+});
