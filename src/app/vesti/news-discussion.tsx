@@ -182,7 +182,10 @@ async function loadTotals(rows: Element[]) {
   }
 }
 
-export function useNewsDiscussion(story: string, toggle: () => void) {
+export function useNewsDiscussion(
+  story: string,
+  setStoryOpen: (open: boolean) => void,
+) {
   const [expanded, setExpanded] = useState(false);
   const row = useRef<HTMLElement>(null);
   const [data, setData] = useState<Discussion>();
@@ -283,6 +286,7 @@ export function useNewsDiscussion(story: string, toggle: () => void) {
         action === "comment" ? nickname?.trim() : undefined,
       );
       setData(result);
+      if (action === "react" && expanded && result.mine) setStoryOpen(false);
 
       if (action === "comment") {
         onDraft("");
@@ -330,29 +334,26 @@ export function useNewsDiscussion(story: string, toggle: () => void) {
       aria-label="Коментари и реакције"
       aria-busy={busy}
     >
-      {expanded && (
+      {expanded ? (
         <div className="news-discussion-row news-detail-bar">
           {writeAction}
           {picker}
         </div>
-      )}
-      {(!expanded || posted.length > 0) && (
+      ) : (
         <div className="news-discussion-row" role="group" aria-label="Реакције">
-          {!expanded && (
-            <Button
-              variant="ghost"
-              size="xs"
-              className="news-discussion-action news-comment-link"
-              title="Коментари"
-              aria-label={`Коментари ${data?.total ?? ""}`.trim()}
-              aria-expanded={false}
-              onClick={toggle}
-            >
-              <MessageCircle aria-hidden="true" />
-              <span className="news-comment-total">{data?.total}</span>
-            </Button>
-          )}
-          {!expanded && picker}
+          <Button
+            variant="ghost"
+            size="xs"
+            className="news-discussion-action news-comment-link"
+            title="Коментари"
+            aria-label={`Коментари ${data?.total ?? ""}`.trim()}
+            aria-expanded={false}
+            onClick={() => setStoryOpen(true)}
+          >
+            <MessageCircle aria-hidden="true" />
+            <span className="news-comment-total">{data?.total}</span>
+          </Button>
+          {picker}
           {posted.map((kind) => {
             const [icon, label] = newsReactions[kind];
             const count = data?.counts?.[kind];

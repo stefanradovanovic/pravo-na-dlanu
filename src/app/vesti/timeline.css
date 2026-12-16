@@ -690,7 +690,13 @@
     border-block-end: 1px solid var(--border);
   }
   .news-related {
-    padding-block-start: var(--space-1);
+    margin-inline: calc(-1 * var(--space-3));
+    padding: var(--space-1) var(--space-3) 0;
+    border-block-start: 1px solid var(--border);
+  }
+  /* With no discussion or summary, the header already supplies this line. */
+  .news-discussion:has(> .news-detail-bar:only-child) + .news-related {
+    border-block-start: 0;
   }
   .news-buttons {
     margin-block: calc(-1 * var(--space-1));

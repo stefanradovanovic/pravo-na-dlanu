@@ -78,9 +78,9 @@ export function NewsStory({
   const details = useRef<HTMLDetailsElement>(null);
   const { row, controls, expanded, onToggle } = useNewsDiscussion(
     story.id,
-    () => {
-      if (details.current) {
-        details.current.open = !details.current.open;
+    (open) => {
+      if (details.current && details.current.open !== open) {
+        details.current.open = open;
         details.current
           .querySelector("summary")
           ?.focus({ preventScroll: true });
