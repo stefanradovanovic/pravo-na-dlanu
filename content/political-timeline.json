@@ -647,6 +647,10 @@
         {
           "label": "021 — У болницама 212 пацијената повређених у Баричу, 23 на интензивној нези",
           "url": "https://www.021.rs/info/srbija/464851/u-bolnicama-212-pacijenata-povredjenih-u-baricu-23-na-intenzivnoj-nezi"
+        },
+        {
+          "label": "НИН — Министарство: На болничком лечењу 212 повређених у Баричу, 23 на интензивној нези",
+          "url": "https://nin.rs/drustvo/vesti/132453/na-bolnickom-lecenju-212-povredenih-u-baricu-23-na-intenzivnoj-nezi"
         }
       ]
     },
@@ -1096,6 +1100,49 @@
         {
           "label": "Народна скупштина — Председник Одбора за европске интеграције разговарао са амбасадором Финске у Србији",
           "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9E%D0%B4%D0%B1%D0%BE%D1%80%D0%B0_%D0%B7%D0%B0_%D0%B5%D0%B2%D1%80%D0%BE%D0%BF%D1%81%D0%BA%D0%B5.54409.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Председник Народне скупштине примио делегацију Савета Европе",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Народна скупштина — Председник Народне скупштине примио делегацију Савета Европе",
+          "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D0%B5_%D1%81%D0%BA%D1%83%D0%BF%D1%88%D1%82%D0%B8%D0%BD%D0%B5.54413.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Владимир Ђукановић упутио поруку СНС да се на бави сукобима у Студентској листи, Вучић најавио обраћање",
+      "automatic": true,
+      "reportedAt": "15:21",
+      "sources": [
+        {
+          "label": "Данас — Владимир Ђукановић упутио поруку СНС да се на бави сукобима у Студентској листи, Вучић најавио обраћање",
+          "url": "https://www.danas.rs/vesti/politika/vladimir-djukanovic-uputio-poruku-sns-da-se-na-bavi-sukobima-u-studentskoj-listi-vucic-najavio-obracanje/"
+        }
+      ]
+    },
+    {
+      "headline": "Драган Милић оптужио посланицу СЛ да је блиска СНС-у и да стоји иза саопштења студената Медицинског: Лидија Димитријевић „категорички“ негира оптужбе",
+      "automatic": true,
+      "reportedAt": "15:16",
+      "sources": [
+        {
+          "label": "Данас — Драган Милић оптужио посланицу СЛ да је блиска СНС-у и да стоји иза саопштења студената Медицинског: Лидија Димитријевић „категорички“ негира оптужбе",
+          "url": "https://www.danas.rs/vesti/politika/dragan-milic-optuzio-poslanicu-sl-da-je-bliska-sns-u-i-da-stoji-iza-saopstenja-studenata-medicinskog-lidija-dimitrijevic-kategoricki-negira-optuzbe/"
+        }
+      ]
+    },
+    {
+      "headline": "Ухапшено 13 особа због сумње на прање новца, буџети локалних самоуправа за 45,5 милиона динара",
+      "automatic": true,
+      "reportedAt": "11:08",
+      "sources": [
+        {
+          "label": "РТС — Ухапшено 13 особа због сумње на прање новца, буџети локалних самоуправа за 45,5 милиона динара",
+          "url": "https://www.rts.rs/vesti/hronika/6107681/uhapseno-13-osoba-zbog-sumnje-na-pranje-novca-budzeti-lokalnih-samouprava-za-455-miliona-dinara.html"
         }
       ]
     }
