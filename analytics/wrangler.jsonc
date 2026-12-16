@@ -12,6 +12,7 @@
     "ACCESS_AUD": "dc47a0195ca316db0569bd21a6469666fdff953c4dc75fa4705a9a021f1e7574",
   },
   "routes": [
+    { "pattern": "pravonadlanu.com/admin", "zone_name": "pravonadlanu.com" },
     {
       "pattern": "pravonadlanu.com/api/assembly-voter",
       "zone_name": "pravonadlanu.com",
@@ -33,7 +34,7 @@
       "zone_name": "pravonadlanu.com",
     },
     {
-      "pattern": "pravonadlanu.com/admin/analitika*",
+      "pattern": "pravonadlanu.com/admin/*",
       "zone_name": "pravonadlanu.com",
     },
   ],

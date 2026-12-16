@@ -36,6 +36,26 @@ const { route, Presence, AssemblyChat } = await import(
     Buffer.from(bundle.outputFiles[0].text).toString("base64")
 );
 
+test("only the new admin paths serve the private dashboard after authorization", async () => {
+  const origin = "https://pravonadlanu.com";
+  const allow = () => Date.now() + 3600000;
+  const env = { CHAT: { getByName: () => ({ grant: async () => {} }) } };
+  for (const path of ["/admin", "/admin/"]) {
+    const request = new Request(origin + path);
+    assert.equal((await route(request, {})).status, 403);
+    const response = await route(request, env, allow);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    assert.match(await response.text(), /admin\/controls\.js/);
+  }
+  for (const path of ["/admin/data", "/admin/controls.js", "/admin/news-topics"]) {
+    assert.equal((await route(new Request(origin + path), {})).status, 403);
+  }
+  for (const path of ["/admin/analitika", "/admin/analitika/", "/admin/analitika/data"]) {
+    assert.equal((await route(new Request(origin + path), env, allow)).status, 403);
+  }
+});
+
 test("deputy messages enforce both daily quotas and keep live history separate from previews", async (t) => {
   let now = Date.parse("2026-12-10T22:59:59.999Z");
   t.mock.method(Date, "now", () => now);
@@ -324,7 +344,7 @@ test("the owner inbox pages all messages and per-deputy messages, including exis
     {},
   );
   const env = { ROOM: { getByName: () => room } };
-  const url = "https://pravonadlanu.com/admin/analitika/deputy-messages";
+  const url = "https://pravonadlanu.com/admin/deputy-messages";
   const load = (memberId?: string, before?: string) => {
     const params = new URLSearchParams();
     if (memberId !== undefined) params.set("deputy", memberId);
@@ -473,7 +493,7 @@ test("the dashboard saves and broadcasts deputy message visibility independently
     authorized = true,
   ) =>
     route(
-      new Request(origin + "/admin/analitika/settings", {
+      new Request(origin + "/admin/settings", {
         method: "POST",
         headers: { Origin: origin, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -570,7 +590,7 @@ test("the public live stream accepts the 3D origin and rejects unrelated origins
   assert.equal((await connect("https://3d.pravonadlanu.com")).status, 204);
   assert.equal((await connect("https://unrelated.example")).status, 403);
   assert.equal(
-    (await connect("https://3d.pravonadlanu.com", "/admin/analitika/live"))
+    (await connect("https://3d.pravonadlanu.com", "/admin/live"))
       .status,
     403,
   );

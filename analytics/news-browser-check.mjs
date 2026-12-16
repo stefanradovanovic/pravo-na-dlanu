@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 
 const origin =
   "http://127.0.0.1:" + (process.env.ASSEMBLY_DASHBOARD_PORT || 8788);
-const url = origin + "/admin/analitika";
+const url = origin + "/admin";
 const endpoint = url + "/news-topics";
 const browser = await chromium.launch();
 try {

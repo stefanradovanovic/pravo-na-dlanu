@@ -6,7 +6,7 @@ import {
   type HallPollAdminState,
 } from "../../convex/hallPollContract";
 
-const dashboardUrl = "http://127.0.0.1:8788/admin/analitika";
+const dashboardUrl = "http://127.0.0.1:8788/admin";
 const siteOrigin = "http://127.0.0.1:3000";
 const voteUrl = "http://127.0.0.1:3211/hall-vote";
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });

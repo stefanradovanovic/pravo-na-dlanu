@@ -1,6 +1,6 @@
 // Run against isolated local Convex data only. Short windows exercise real jobs.
 import assert from "node:assert/strict";
-const base = "http://127.0.0.1:8788/admin/analitika/hall-polls";
+const base = "http://127.0.0.1:8788/admin/hall-polls";
 async function send(command, status = 200) {
   const response = await fetch(base, {
     method: "POST",

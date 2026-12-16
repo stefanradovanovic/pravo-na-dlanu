@@ -1,7 +1,7 @@
 // Isolated local Worker only. Exercise a real alarm with the dashboard closed.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-const base = "http://127.0.0.1:8788/admin/analitika";
+const base = "http://127.0.0.1:8788/admin";
 const read = async () => (await (await fetch(base + "/data")).json()).settings;
 async function save(calendar, status = 200) {
   const settings = await read();

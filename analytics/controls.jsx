@@ -165,7 +165,7 @@ function ControlCard({ id, title, description, feedback, children }) {
 }
 
 export function ChatControls() {
-  const endpoint = "/admin/analitika/chat/status";
+  const endpoint = "/admin/chat/status";
   const [enabled, setEnabled] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -635,7 +635,7 @@ export function Controls({ settings }) {
     setBusy(true);
     setStatus("");
     try {
-      const r = await fetch("/admin/analitika/settings", {
+      const r = await fetch("/admin/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(value),

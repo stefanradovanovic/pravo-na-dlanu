@@ -7,7 +7,7 @@ const browser = await chromium.launch();
 try {
   const port = process.env.ASSEMBLY_DASHBOARD_PORT || 8788;
   const origin = `http://127.0.0.1:${port}`;
-  const url = origin + "/admin/analitika";
+  const url = origin + "/admin";
   const {
     outputFiles: [presence],
   } = await build({
@@ -185,7 +185,7 @@ try {
   const scheduledBeforePublish = await page.evaluate(() => window.dashboardSettings.schedule);
   const previouslyPublished = await page.evaluate(() => window.dashboardSettings.publishedAt ?? 0);
   const publication = page.waitForResponse((response) =>
-    response.url().endsWith("/admin/analitika/settings") &&
+    response.url().endsWith("/admin/settings") &&
     response.request().method() === "POST" &&
     response.request().postDataJSON().operation === "publish",
   );
@@ -274,7 +274,7 @@ try {
   await expectSiteViewers(0);
   // Exercise publication rollover with a simulated server clock, without
   // scheduling a real vote or touching the production results endpoint.
-  await page.route("**/admin/analitika/data", (route) => route.abort());
+  await page.route("**/admin/data", (route) => route.abort());
   const midnight = Date.parse("2026-12-09T23:00Z");
   const at = (minutes) => midnight + minutes * 60000;
   let reads = 0;
