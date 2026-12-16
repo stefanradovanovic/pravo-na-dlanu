@@ -1,3 +1,7 @@
+.timeline-day h2,
+.timeline-page .timeline-date-bar {
+  background-color: var(--background);
+}
 .timeline-page {
   padding-block: var(--space-8) var(--space-16);
 }
@@ -117,7 +121,8 @@
   gap: var(--space-1);
   margin-block: var(--space-2) var(--space-1);
   padding: var(--space-1) var(--space-3);
-  background: var(--surface-subtle);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   font: 400 var(--text-caption)/var(--leading-body) var(--type-ui);
 }
@@ -186,11 +191,6 @@
   margin-inline-start: auto;
   gap: 0;
   flex-wrap: nowrap;
-}
-.news-related {
-  border-block-start: 1px solid var(--border);
-  margin-block-start: var(--space-1);
-  padding-block-start: var(--space-2);
 }
 .news-related > strong {
   display: block;
@@ -290,19 +290,20 @@
   align-items: start;
   gap: var(--space-8);
 }
+.timeline-layout > .page-index-sidebar {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.timeline-layout > .page-index-sidebar > p {
+  padding: var(--space-1);
+}
+.timeline-layout > .page-index-sidebar > ul {
+  padding-inline: 0;
+}
 .timeline-month {
   --rail-offset: var(--space-4);
-  padding: var(--space-4);
-  padding-inline-start: calc(var(--space-8) + var(--space-1));
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-/* Without a status row, align the first date dot with the rail's left inset. */
-.timeline-month:not(:has(> .news-head:not(:empty))) {
-  padding-block-start: calc(
-    var(--space-4) - var(--text-caption) * var(--leading-body) / 2
-  );
+  padding-inline-start: calc(var(--rail-offset) + var(--space-1));
 }
 .timeline-month:not(:has(> .news-head:not(:empty))) > .timeline-day:first-of-type {
   padding-block-start: 0;
@@ -364,9 +365,9 @@
   font: 500 var(--text-caption)/var(--leading-body) var(--type-ui);
   position: sticky;
   top: var(--header-height);
-  background: var(--card);
   z-index: 1;
   padding-block: var(--space-1);
+  margin-block-end: var(--space-2);
   margin-inline-start: calc(-2 * var(--rail-offset));
   padding-inline-start: calc(2 * var(--rail-offset));
 }
@@ -434,11 +435,23 @@
   margin-inline-start: calc(-1 * var(--story-gutter));
   padding-inline-start: var(--story-gutter);
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   gap: var(--space-2);
   padding-block: var(--space-2);
 }
 @media (width > 900px) {
+  .news-detail-bar:has(~ :not(small:empty)) {
+    margin-block-start: calc(-1 * var(--space-1));
+    margin-inline: calc(-1 * var(--space-3));
+    padding-inline: var(--space-3);
+    padding-block: var(--space-1);
+    background: color-mix(in srgb, var(--foreground) 2%, var(--card));
+    border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+    border-block-end: 1px solid var(--border);
+  }
+  .news-related {
+    padding-block-start: var(--space-1);
+  }
   .news-bookmark {
     margin-block: calc(-1 * var(--space-2));
   }
@@ -557,6 +570,7 @@
   }
   .news-details {
     background: transparent;
+    border: 0;
     padding: 0;
     row-gap: var(--space-2);
   }
@@ -584,14 +598,12 @@
     }
   }
   .news-related {
-    margin-block-start: 0;
-    border-block-start: 0;
+    border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: var(--surface-subtle);
+    background: var(--card);
     padding: var(--space-2) var(--space-3);
   }
   .timeline-day h2 {
-    background: var(--background);
     top: calc(var(--header-height) + var(--space-16));
   }
   .timeline-event {
@@ -620,17 +632,18 @@
     z-index: 10;
     padding-block: var(--space-2);
     margin-inline-end: 0;
-    background: var(--background);
     height: var(--space-16);
     align-items: center;
   }
   .timeline-month {
     /* Match the text gap, allowing for the radius of the dot. */
     --rail-offset: calc(var(--space-2) + var(--space-1) / 2);
-    padding: 0;
     padding-inline-start: calc(var(--space-2) + var(--rail-offset));
-    border: 0;
-    background: transparent;
+  }
+  .timeline-month:not(:has(> .news-head:not(:empty))) {
+    padding-block-start: calc(
+      var(--space-4) - var(--text-caption) * var(--leading-body) / 2
+    );
   }
   .news-head {
     margin-inline-start: calc(-1 * var(--rail-offset) - var(--space-1));
@@ -640,9 +653,6 @@
   }
 }
 @media (max-width: 580px) {
-  .timeline-event h4 {
-    font-size: var(--text-body);
-  }
   .timeline-time {
     line-height: var(--leading-title);
   }

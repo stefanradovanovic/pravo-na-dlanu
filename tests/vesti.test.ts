@@ -9,6 +9,7 @@ import {
   type Context,
 } from "../src/lib/vesti-edge";
 import { timelineSchema } from "../src/lib/timeline-model";
+import { related, stories } from "../src/lib/news";
 import { readingLinks, timelineView } from "../src/lib/timeline-view";
 import { sources } from "../scripts/news-sources";
 import published from "../content/political-timeline.json";
@@ -17,6 +18,23 @@ const event = {
   headline: '<script>"&',
   sources: [{ label: "Извор", url: "https://example.org/news" }],
 };
+
+test("related news needs more than an isolated word or a shared topic", () => {
+  const all = stories({
+    "2026-12-16": [
+      "Застој у раду ауто-школа: Нема уписа, часова ни испита због проблема у еУправи",
+      "Ђуровић о страним радницима у Баричу: Институције имају велики проблем са масовним приливом те радне снаге",
+      "Студенти у блокади Саобраћајног факултета и Високе грађевинско-геодетске школе огласили се о изборној победи и мандатима",
+      "Проблем школе због недостатка наставника",
+      "Protest zbog kvaliteta vazduha u Bariču",
+      "Протест у Београду, протест и у Нишу",
+      "Побољшава се квалитет ваздуха у околини Барича",
+      "Протест радника у Баричу: Синдикати фабрике траже исплату заосталих зарада и побољшање услова рада",
+    ].map((headline) => ({ ...event, headline })),
+  });
+  assert.deepEqual(related(all[0], all), []);
+  assert.deepEqual(related(all[4], all), [all[6]]);
+});
 const data = timelineSchema.parse({
   "2027-01-01": [event],
   "2026-12-31": [{ ...event, headline: "Архива" }],

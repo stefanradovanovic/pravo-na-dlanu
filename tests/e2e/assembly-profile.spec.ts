@@ -1689,7 +1689,7 @@ test("the Assembly seats and legend use the palette for the active theme", async
         markers.map((marker) => getComputedStyle(marker).backgroundColor),
       );
 
-  await expect(map).toHaveCSS("background-color", "rgb(255, 254, 250)");
+  await expect(map).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(map).toHaveCSS("color", "rgb(40, 40, 36)");
   expect(await seatColors()).toEqual([...lightColors, ungroupedColor].sort());
   expect(await legendColors()).toEqual(lightColors);
