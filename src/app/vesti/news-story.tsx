@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ArrowRight, Bookmark, ChevronDown, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Story } from "@/lib/news";
-import { readingLinks, reportTime } from "@/lib/timeline-view";
+import { hourHeading, readingLinks, reportTime } from "@/lib/timeline-view";
 
 // A repeated link to the same story does not fire hashchange.
 function openRelated(event: React.MouseEvent<HTMLAnchorElement>) {
@@ -158,5 +158,55 @@ export function NewsStory({
         </Button>
       </div>
     </article>
+  );
+}
+
+export function NewsRows({
+  reports,
+  related,
+  read,
+  saved,
+  isNew,
+  save,
+  markRead,
+}: {
+  reports: Story[];
+  related: Map<string, Story[]>;
+  read: string[];
+  saved: string[];
+  isNew?: (story: Story) => boolean;
+  save: (id: string) => void;
+  markRead: (id: string) => void;
+}) {
+  return (
+    <>
+      {reports.map((s, i, reports) => {
+        const hour = hourHeading(reports, i);
+        return (
+          <Fragment key={s.id}>
+            {hour && (
+              <h3 className="timeline-hour">
+                {s.reportedAt || s.estimatedEventTime ? (
+                  <span>{hour}</span>
+                ) : (
+                  hour
+                )}
+              </h3>
+            )}
+            <NewsStory
+              story={s}
+              others={related.get(s.id) ?? []}
+              read={read.includes(s.id)}
+              saved={saved.includes(s.id)}
+              fresh={isNew?.(s) ?? false}
+              save={() => save(s.id)}
+              opened={() => {
+                if (!read.includes(s.id)) markRead(s.id);
+              }}
+            />
+          </Fragment>
+        );
+      })}
+    </>
   );
 }

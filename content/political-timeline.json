@@ -757,17 +757,6 @@
       ]
     },
     {
-      "headline": "Пинку на три дана забрањено емитовање Националног дневника због преношења Вучићевог говора",
-      "automatic": true,
-      "reportedAt": "13:53",
-      "sources": [
-        {
-          "label": "021 — Пинку на три дана забрањено емитовање Националног дневника због преношења Вучићевог говора",
-          "url": "https://www.021.rs/info/srbija/464849/pinku-na-tri-dana-zabranjeno-emitovanje-nacionalnog-dnevnika-zbog-prenosenja-vucicevog-govora"
-        }
-      ]
-    },
-    {
       "headline": "Београд прајд осудио претње, увреде и говор мржње према посланици Студентске листе Марини Петровић Јилих",
       "automatic": true,
       "reportedAt": "13:42",
@@ -868,6 +857,12 @@
         {
           "label": "Инсајдер — Савет РЕМ-а: Три дана забране емитовања Националног дневника на ТВ Пинк",
           "url": "https://insajder.net/prenosimo/savet-rem-a-tri-dana-zabrane-emitovanja-nacionalnog-dnevnika-na-tv-pink"
+        },
+        {
+          "label": "021 — Пинку на три дана забрањено емитовање Националног дневника због преношења Вучићевог говора",
+          "url": "https://www.021.rs/info/srbija/464849/pinku-na-tri-dana-zabranjeno-emitovanje-nacionalnog-dnevnika-zbog-prenosenja-vucicevog-govora",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "13:53"
         }
       ]
     },

@@ -539,7 +539,7 @@ test("choosing a score closes the picker on success and allows retry on failure"
   expect(submittedScores).toEqual([0, 0]);
 });
 
-test("homepage, Assembly and ranking share live vote totals", async ({
+test("Assembly visitors and ranking share live vote totals", async ({
   browser,
   page,
   request,
@@ -607,13 +607,13 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     });
   }
 
-  await page.goto("/");
+  await page.goto(assemblyPath);
   const visitor = await openRating(page, deputy);
   const observerPage = await observer.newPage();
   await observerPage.goto(assemblyPath);
   await selectDeputy(observerPage, deputy);
   const assemblyResults = observerPage.getByText(/^Укупно поена:/);
-  const homepageResults = page.getByText(/^Укупно поена:/);
+  const visitorResults = page.getByText(/^Укупно поена:/);
   const scoreOption = (score: number) =>
     visitor
       .getByRole("toolbar", { name: "Оцена од 0 до 10" })
@@ -621,7 +621,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
 
   try {
     await expect(assemblyResults).toHaveCount(0);
-    await expect(homepageResults).toHaveCount(0);
+    await expect(visitorResults).toHaveCount(0);
     await expect(deputyRow.getByRole("cell")).toHaveText([
       "—",
       "—",
@@ -665,7 +665,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     }
     await Promise.all([
       expect(assemblyResults).toHaveText("Укупно поена: 78 (10)"),
-      expect(homepageResults).toHaveText("Укупно поена: 78 (10)"),
+      expect(visitorResults).toHaveText("Укупно поена: 78 (10)"),
       expect(deputyTotals).toHaveText(["78", "78", "0", "7,8", "10"]),
     ]);
 
@@ -707,10 +707,7 @@ test("homepage, Assembly and ranking share live vote totals", async ({
     await expect(otherTotals).toHaveText(["77", "79", "2", "6,6", "12"]);
     expect(await rankOf(deputyRow)).toBeLessThan(await rankOf(otherRow));
 
-    await page
-      .getByRole("region", { name: "Народна скупштина", exact: true })
-      .getByRole("link", { name: "Погледај детаље" })
-      .click();
+    await page.goto(assemblyPath);
     await expect(page).toHaveURL(assemblyPath);
     await selectDeputy(page, deputy);
     await trigger.click();

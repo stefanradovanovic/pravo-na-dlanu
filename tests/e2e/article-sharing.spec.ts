@@ -204,6 +204,10 @@ test("selection produces only the selected quote in each format", async ({
 }) => {
   await page.goto(path + "#clan-51");
   await page.locator("#clan-51 button").waitFor();
+  await expect(page.locator("#clan-51")).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
   const quote = await page.locator("#clan-51 + p").evaluate((p) => {
     const range = document.createRange();
     range.setStart(p.firstChild!, 0);
@@ -213,6 +217,21 @@ test("selection produces only the selected quote in each format", async ({
     selection.addRange(range);
     return selection.toString().trim();
   });
+  const bar = page.getByRole("group", { name: "Означени текст" });
+  await expect(bar).toBeVisible();
+  const gap = () =>
+    bar.evaluate((el) => {
+      const selected = window
+        .getSelection()!
+        .getRangeAt(0)
+        .getBoundingClientRect();
+      return Math.round(el.getBoundingClientRect().top - selected.bottom);
+    });
+  await expect.poll(gap).toBeGreaterThanOrEqual(0);
+  expect(await gap()).toBeLessThanOrEqual(12);
+  await page.evaluate(() => window.scrollBy({ top: -40, behavior: "instant" }));
+  await expect.poll(gap).toBeLessThanOrEqual(12);
+  expect(await gap()).toBeGreaterThanOrEqual(0);
   await page.getByText("Направи слику").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator("img")).toHaveAttribute("alt", quote);

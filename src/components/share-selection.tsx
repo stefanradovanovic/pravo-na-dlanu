@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ImagePlus, Quote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -75,6 +75,55 @@ export function ShareSelection({
       window.clearTimeout(timer);
     };
   }, [title, url]);
+  const toolbar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const bar = toolbar.current;
+    const selection = window.getSelection();
+    if (!selected || !bar || !selection?.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    const viewport = window.visualViewport;
+    const place = () => {
+      const rect = range.getBoundingClientRect();
+      const top = viewport?.offsetTop ?? 0;
+      const bottom = top + (viewport?.height ?? window.innerHeight);
+      const left = viewport?.offsetLeft ?? 0;
+      const right =
+        left + (viewport?.width ?? document.documentElement.clientWidth);
+      const gap = parseFloat(getComputedStyle(bar).paddingTop);
+      const above = rect.top - gap - bar.offsetHeight;
+      const below = rect.bottom + gap;
+      bar.style.visibility =
+        rect.bottom <= top || rect.top >= bottom || range.collapsed
+          ? "hidden"
+          : "visible";
+      bar.style.left =
+        Math.max(
+          left + gap,
+          Math.min(rect.left, right - gap - bar.offsetWidth),
+        ) + "px";
+      bar.style.top =
+        (below + bar.offsetHeight <= bottom - gap
+          ? below
+          : above >= top + gap
+            ? above
+            : bottom - gap - bar.offsetHeight) + "px";
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(bar);
+    observer.observe(document.getElementById("tekst-zakona")!);
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    viewport?.addEventListener("resize", place);
+    viewport?.addEventListener("scroll", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+      viewport?.removeEventListener("resize", place);
+      viewport?.removeEventListener("scroll", place);
+    };
+  }, [selected]);
   if (!selected) return null;
   const article = selected;
   async function copy() {
@@ -91,6 +140,7 @@ export function ShareSelection({
   }
   return (
     <div
+      ref={toolbar}
       role="group"
       aria-label="Означени текст"
       className="share-selection"

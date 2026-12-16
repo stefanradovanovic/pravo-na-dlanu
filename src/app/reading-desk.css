@@ -421,9 +421,6 @@ html:has(.header-search .ui-input:focus) {
 }
 .complete-legal-text [data-shared-passage] {
   scroll-margin-top: var(--reader-navigation-offset, 24px);
-}
-.complete-legal-text [data-shared-passage],
-.complete-legal-text h2:target {
   background: var(--accent);
   outline: 8px solid var(--accent);
   border-radius: 2px;
@@ -511,9 +508,6 @@ html:has(.header-search .ui-input:focus) {
 }
 .share-selection {
   position: fixed;
-  bottom: max(var(--space-6), env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
   z-index: 40;
   background: var(--popover);
   border: 1px solid var(--border);
@@ -1016,8 +1010,7 @@ html:has(.header-search .ui-input:focus) {
   .full-document .reader-heading h1 {
     font-size: 24pt;
   }
-  .complete-legal-text [data-shared-passage],
-  .complete-legal-text h2:target {
+  .complete-legal-text [data-shared-passage] {
     outline: none;
     background: transparent;
   }
@@ -1177,7 +1170,7 @@ html:has(.header-search .ui-input:focus) {
 .catalog-views .explorer-header {
   margin-bottom: 0;
 }
-.assembly-preview {
+.news-preview {
   padding-top: 0;
 }
 @media (max-width: 1000px) {

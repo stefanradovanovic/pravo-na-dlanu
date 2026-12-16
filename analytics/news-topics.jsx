@@ -210,29 +210,22 @@ export function NewsTopics() {
                   const on = rule?.mode !== "exclude";
                   return (
                     <div key={key} className="topic-row">
-                      <div>
-                        {custom ? (
-                          <details>
-                            <summary>{key}</summary>
-                            <div className="line">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                disabled={busy}
-                                onClick={() => {
-                                  const next = { ...rules };
-                                  delete next[key];
-                                  change(next);
-                                }}
-                              >
-                                Уклони
-                              </Button>
-                            </div>
-                          </details>
-                        ) : (
-                          key
-                        )}
-                      </div>
+                      <div>{key}</div>
+                      {custom && !on && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={"Уклони тему " + key}
+                          disabled={busy}
+                          onClick={() => {
+                            const next = { ...rules };
+                            delete next[key];
+                            change(next);
+                          }}
+                        >
+                          Уклони
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         variant={on ? "secondary" : "outline"}

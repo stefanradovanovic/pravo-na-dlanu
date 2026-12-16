@@ -2,31 +2,34 @@
 
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo } from "react";
 import { ProjectSupport } from "@/components/project-support";
 import { RegistryExplorer } from "@/components/registry-explorer";
 import { buttonVariants } from "@/components/ui/button";
 import type { Registry } from "@/lib/registry-types";
-import {
-  AssemblyModelLink,
-  MemberMap,
-  type Groups,
-  type Member,
-} from "./institucije/skupstina/member-map";
+import { AssemblyModelLink } from "./institucije/skupstina/member-map";
+import { latestReports, stories, relatedById } from "@/lib/news";
+import { timelineDate, type Timeline } from "@/lib/timeline-model";
+import { useArchive, useList } from "./vesti/use-news";
+import { NewsRows } from "./vesti/news-story";
 
 export function HomeExplorer({
   registry,
-  members,
-  groups,
-  term,
+  initial,
 }: {
   registry: Registry;
-  members: Member[];
-  groups: Groups;
-  term: number;
+  initial: Timeline;
 }) {
-  const [selectedId, setSelectedId] = useState("");
-
+  // Cloudflare serves the live feed. Next dev uses the bundled edition.
+  const live = process.env.NODE_ENV === "production";
+  const { archive } = useArchive(live, live, initial, undefined);
+  const recent = useMemo(
+    () => stories(archive ? latestReports(archive, 10) : initial),
+    [archive, initial],
+  );
+  const related = useMemo(() => relatedById(recent), [recent]);
+  const saved = useList("saved"),
+    read = useList("read");
   return (
     <>
       <RegistryExplorer
@@ -38,31 +41,37 @@ export function HomeExplorer({
           </div>
         }
       />
+
       <section
-        className="workspace assembly-preview"
-        aria-labelledby="skupstina-naslov"
+        data-nosnippet=""
+        className="workspace news-preview"
+        aria-labelledby="vesti-naslov"
       >
         <header className="explorer-header">
-          <div>
-            <h2 id="skupstina-naslov">Народна скупштина</h2>
-            <p className="heading-description">
-              Изаберите седиште на мапи да сазнате ко ту седи и којој
-              посланичкој групи припада.
-            </p>
-          </div>
-          <Link href="/institucije/skupstina" className={buttonVariants()}>
-            Погледај детаље <ArrowRight aria-hidden="true" />
+          <h2 id="vesti-naslov">Најновије вести</h2>
+          <Link href="/vesti" className={buttonVariants()}>
+            Све вести <ArrowRight aria-hidden="true" />
           </Link>
         </header>
-        <MemberMap
-          members={members}
-          groups={groups}
-          term={term}
-          visible={members}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          headingLevel="h3"
-        />
+        <div className="timeline-month">
+          {Object.entries(Object.groupBy(recent, (s) => s.date)).map(
+            ([date, reports]) => (
+              <section className="timeline-day" key={date}>
+                <h2>
+                  <time dateTime={date}>{timelineDate(date)}</time>
+                </h2>
+                <NewsRows
+                  reports={reports!}
+                  related={related}
+                  read={read.values}
+                  saved={saved.values}
+                  save={saved.toggle}
+                  markRead={read.toggle}
+                />
+              </section>
+            ),
+          )}
+        </div>
       </section>
     </>
   );

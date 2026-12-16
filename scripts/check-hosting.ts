@@ -107,11 +107,13 @@ for (const pathname of publicPagePaths) {
     );
     assert(paths.has("favicon.png"), "Missing raster favicon");
     assert(paths.has("favicon.ico"), "Missing ICO favicon");
+    assert.equal($(".member-map-chamber").length, 0);
+    assert.equal($(".news-preview .timeline-event").length, 10);
     assert.ok(
-      $(".member-map-chamber").closest(
+      $(".news-preview").closest(
         "div[data-nosnippet], section[data-nosnippet]",
       ).length,
-      ".member-map-chamber must stay out of homepage search snippets",
+      "Latest news must stay out of homepage search snippets",
     );
   }
 }
