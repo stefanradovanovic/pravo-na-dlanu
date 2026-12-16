@@ -1145,6 +1145,116 @@
           "url": "https://www.rts.rs/vesti/hronika/6107681/uhapseno-13-osoba-zbog-sumnje-na-pranje-novca-budzeti-lokalnih-samouprava-za-455-miliona-dinara.html"
         }
       ]
+    },
+    {
+      "headline": "Председник Народне скупштине Александар Чупић састао се са амбасадором Ирске",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Народна скупштина — Председник Народне скупштине Александар Чупић састао се са амбасадором Ирске",
+          "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D0%B5_%D1%81%D0%BA%D1%83%D0%BF%D1%88%D1%82%D0%B8%D0%BD%D0%B5.54415.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Чупић са делегацијом Савета Европе – подршка реформама у Србији, од борбе против корупције до медијских слобода",
+      "automatic": true,
+      "reportedAt": "15:50",
+      "sources": [
+        {
+          "label": "РТС — Чупић са делегацијом Савета Европе – подршка реформама у Србији, од борбе против корупције до медијских слобода",
+          "url": "https://www.rts.rs/vesti/politika/6108019/cupic-sa-delegacijom-saveta-evrope--podrska-reformama-u-srbiji-od-borbe-protiv-korupcije-do-medijskih-sloboda.html"
+        },
+        {
+          "label": "НИН — Чупић са делегацијом Савета Европе о реформама, медијским слободама и борби против корупције",
+          "url": "https://nin.rs/politika/vesti/132456/cupic-sa-delegacijom-saveta-evrope-o-procesu-reformi-i-tranziciji"
+        }
+      ]
+    },
+    {
+      "headline": "Преставници Савета Европе понудили Чупићу пакет помоћ у транзицији власти",
+      "automatic": true,
+      "reportedAt": "15:47",
+      "sources": [
+        {
+          "label": "Данас — Преставници Савета Европе понудили Чупићу пакет помоћ у транзицији власти",
+          "url": "https://www.danas.rs/vesti/politika/prestavnici-saveta-evrope-ponudili-cupicu-paket-pomoc-u-tranziciji-vlasti/"
+        }
+      ]
+    },
+    {
+      "headline": "РЕМ: Пинку забрањено емитовање Националног дневника у трајању од 3 дана",
+      "automatic": true,
+      "reportedAt": "15:52",
+      "sources": [
+        {
+          "label": "Машина — РЕМ: Пинку забрањено емитовање Националног дневника у трајању од 3 дана",
+          "url": "https://www.masina.rs/rem-pinku-zabranjeno-emitovanje-nacionalnog-dnevnika-u-trajanju-od-3-dana/"
+        }
+      ]
+    },
+    {
+      "headline": "После трагедије у Баричу, Министарство одбране демантовало тврдње директора Биочанина",
+      "automatic": true,
+      "reportedAt": "15:49",
+      "sources": [
+        {
+          "label": "НИН — После трагедије у Баричу, Министарство одбране демантовало тврдње директора Биочанина",
+          "url": "https://nin.rs/politika/vesti/132459/ministarstvo-odbrane-biocaninu-ponudeno-vise-od-pet-lokacija-za-skladista"
+        }
+      ]
+    },
+    {
+      "headline": "РЕМ о првих 15 дана кампање за избор председника: Најмање изборног садржаја имала ТВ Хепи, а највише Курир ТВ",
+      "automatic": true,
+      "reportedAt": "15:31",
+      "sources": [
+        {
+          "label": "Инсајдер — РЕМ о првих 15 дана кампање за избор председника: Најмање изборног садржаја имала ТВ Хепи, а највише Курир ТВ",
+          "url": "https://insajder.net/prenosimo/rem-o-prvih-15-dana-kampanje-za-izbor-predsednika-najmanje-izbornog-sadrzaja-imala-tv-hepi-a-najvise-kurir-tv"
+        }
+      ]
+    },
+    {
+      "headline": "Ужице без буџета до рока, опозиција тражи од нове Владе да распусти скупштину",
+      "automatic": true,
+      "reportedAt": "15:33",
+      "sources": [
+        {
+          "label": "Време — Ужице без буџета до рока, опозиција тражи од нове Владе да распусти скупштину",
+          "url": "https://vreme.com/vesti/uzice-privremeno-finansiranje/"
+        }
+      ]
+    },
+    {
+      "headline": "Зоран Ђајић поднео оставку на место посланика Студентске листе",
+      "automatic": true,
+      "reportedAt": "15:34",
+      "sources": [
+        {
+          "label": "Нова — Зоран Ђајић поднео оставку на место посланика Студентске листе",
+          "url": "https://nova.rs/vesti/politika/zoran-djajic-podneo-ostavku-na-mesto-poslanika-studentske-liste/"
+        },
+        {
+          "label": "021 — Зоран Ђајић поднео оставку на место посланика",
+          "url": "https://www.021.rs/info/srbija/464865/zoran-djajic-podneo-ostavku-na-mesto-poslanika"
+        },
+        {
+          "label": "Н1 — Зоран Ђајић поднео оставку на место посланика",
+          "url": "https://n1info.rs/vesti/zoran-djajic-podneo-ostavku-na-mesto-poslanika/"
+        }
+      ]
+    },
+    {
+      "headline": "Избори за студентски парламент Београдског универзитета до 25. јунауара",
+      "automatic": true,
+      "reportedAt": "15:54",
+      "sources": [
+        {
+          "label": "Нова — Избори за студентски парламент Београдског универзитета до 25. јунауара",
+          "url": "https://nova.rs/vesti/drustvo/izbori-za-studentski-parlament-beogradskog-univerziteta-do-25-junauara/"
+        }
+      ]
     }
   ],
   "2026-12-15": [
