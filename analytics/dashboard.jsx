@@ -191,10 +191,10 @@ function Dashboard() {
   const [hash, setHash] = useState(() => location.hash.slice(1));
   const room = rooms.find((item) => item.id === hash) ?? rooms[0];
   const news = room.id === "news";
-  const [inbox, setInbox] = useState(false);
+  const [inbox, setInbox] = useState(hash === "deputy-messages");
   useEffect(() => {
     if (!ready || room.id !== "hours") return;
-    if (hash === "deputy-messages") setInbox(true);
+
     const anchor =
       hash === "chat"
         ? "assembly-chat-control"
@@ -251,7 +251,11 @@ function Dashboard() {
   }, [news]);
 
   useEffect(() => {
-    const change = () => setHash(location.hash.slice(1));
+    const change = () => {
+      const next = location.hash.slice(1);
+      setHash(next);
+      setInbox(next === "deputy-messages");
+    };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, []);
