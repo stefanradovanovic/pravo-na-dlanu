@@ -1972,6 +1972,78 @@
           "url": "https://n1info.rs/vesti/zoran-djajic-ostavka-poziv-na-otklon-desnicarima-izazvao-otklon-studentskog-pokreta/"
         }
       ]
+    },
+    {
+      "headline": "Представа \"Велики рат\" премијерно 18. децембра у Српском народном позоришту",
+      "automatic": true,
+      "reportedAt": "20:49",
+      "sources": [
+        {
+          "label": "021 — Представа \"Велики рат\" премијерно 18. децембра у Српском народном позоришту",
+          "url": "https://www.021.rs/novi-sad/vesti/464891/predstava-veliki-rat-premijerno-18-decembra-u-srpskom-narodnom-pozoristu"
+        },
+        {
+          "label": "Н1 — Познат план посете Урсуле фон дер Лајен и Марте Кос Србији, планиран састанак са Чупићем",
+          "url": "https://n1info.rs/vesti/poznat-plan-posete-ursule-fon-der-lajen-i-marte-kos-srbiji-planiran-sastanak-sa-cupicem/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "20:53"
+        }
+      ]
+    },
+    {
+      "headline": "Поједини чланови РИК-а указали на проблем попуњавања бирачких одбора за председничке изборе",
+      "automatic": true,
+      "reportedAt": "19:58",
+      "sources": [
+        {
+          "label": "Инсајдер — Поједини чланови РИК-а указали на проблем попуњавања бирачких одбора за председничке изборе",
+          "url": "https://insajder.net/prenosimo/rik-imenovao-clanove-birackih-odbora-za-glasanje-u-inostranstvu-i-zatvorima"
+        }
+      ]
+    },
+    {
+      "headline": "\"Молим вас за мало озбиљности и не намештајте фризуру\": Како је изгледало суочавање власника Пинка са члановима Савета РЕМ-а",
+      "automatic": true,
+      "reportedAt": "20:42",
+      "sources": [
+        {
+          "label": "Н1 — \"Молим вас за мало озбиљности и не намештајте фризуру\": Како је изгледало суочавање власника Пинка са члановима Савета РЕМ-а",
+          "url": "https://n1info.rs/vesti/molim-vas-za-malo-ozbiljnosti-i-ne-namestajte-frizuru-kako-je-izgledalo-suocavanje-vlasnika-pinka-sa-clanovima-saveta-rem-a/"
+        }
+      ]
+    },
+    {
+      "headline": "Чупић: Очекујем име мандатара 23. децембра на свом столу",
+      "automatic": true,
+      "reportedAt": "20:36",
+      "sources": [
+        {
+          "label": "Н1 — Чупић: Очекујем име мандатара 23. децембра на свом столу",
+          "url": "https://n1info.rs/vesti/cupic-ocekujem-ime-mandatara-23-decembra-na-svom-stolu/"
+        }
+      ]
+    },
+    {
+      "headline": "Александар Чупић: Надам се да ћу 23. децембра ујутру имати име на столу и да ћу моћи да предложим мандатара",
+      "automatic": true,
+      "reportedAt": "20:45",
+      "sources": [
+        {
+          "label": "Данас — Александар Чупић: Надам се да ћу 23. децембра ујутру имати име на столу и да ћу моћи да предложим мандатара",
+          "url": "https://www.danas.rs/vesti/politika/mandatar-cupic/"
+        }
+      ]
+    },
+    {
+      "headline": "Александар Чупић: \"Очекујем име мандатара 23. децембра на свом столу\"",
+      "automatic": true,
+      "reportedAt": "20:30",
+      "sources": [
+        {
+          "label": "Нова — Александар Чупић: \"Очекујем име мандатара 23. децембра на свом столу\"",
+          "url": "https://nova.rs/vesti/politika/cupic-ocekujem-ime-mandatara-23-decembra/"
+        }
+      ]
     }
   ],
   "2026-12-15": [
