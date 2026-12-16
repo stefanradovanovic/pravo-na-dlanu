@@ -544,6 +544,12 @@
           "url": "https://www.danas.rs/vesti/politika/objavljen-protokol-sutrasnje-posete-ursule-fon-der-lajen-i-marte-kos-srbiji/",
           "reportedDate": "2026-12-16",
           "reportedAt": "13:16"
+        },
+        {
+          "label": "021 — Објављен протокол сутрашње посете Урсуле фон дер Лајен и Марте Кос Србији",
+          "url": "https://www.021.rs/info/srbija/464886/objavljen-protokol-sutrasnje-posete-ursule-fon-der-lajen-i-marte-kos-srbiji",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "20:21"
         }
       ],
       "mergedIds": [
@@ -1900,13 +1906,20 @@
           "url": "https://www.021.rs/info/srbija/464893/cupic-ime-mandatara-ocekujem-na-svom-stolu-23-decembra-nakon-toga-sledi-izbor-ministara",
           "reportedDate": "2026-12-16",
           "reportedAt": "21:07"
+        },
+        {
+          "label": "Радио Слободна Европа — Чупић очекује име мандатара за формирање Владе Србије до 23. децембра",
+          "url": "https://www.slobodnaevropa.org/a/srbija-cupic-mandatar-vlada/33922271.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "21:25"
         }
       ],
       "mergedIds": [
         "vest-2026-12-16-2fxsy4",
         "vest-2026-12-16-e7o0ay",
         "vest-2026-12-16-1xm5xp7",
-        "vest-2026-12-16-1bolbrw"
+        "vest-2026-12-16-1bolbrw",
+        "vest-2026-12-16-17rbxa2"
       ]
     },
     {
@@ -2009,6 +2022,12 @@
           "url": "https://n1info.rs/vesti/bratislav-gasic-saslusan-po-nalogu-jtok-a-i-oduzet-mu-je-telefon/",
           "reportedDate": "2026-12-16",
           "reportedAt": "21:15"
+        },
+        {
+          "label": "Бета — Гашић саслушан у случају експлозије у Баричу, одузет му телефон због вештачења",
+          "url": "https://beta.rs/content/257839-gasic-saslusan-u-slucaju-eksplozije-u-baricu-oduzet-mu-telefon-zbog-vestacenja",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "21:40"
         }
       ]
     },
@@ -2054,6 +2073,35 @@
           "reportedAt": "19:50"
         }
       ]
+    },
+    {
+      "headline": "Чупић о оставци Ђајића: Добар пример успостављања једне нове одговорности",
+      "automatic": true,
+      "reportedAt": "21:34",
+      "sources": [
+        {
+          "label": "Н1 — Чупић о оставци Ђајића: Добар пример успостављања једне нове одговорности",
+          "url": "https://n1info.rs/vesti/cupic-o-ostavci-djajica-dobar-primer-uspostavljanja-jedne-nove-odgovornosti/"
+        },
+        {
+          "label": "Данас — Огласио се Чупић о оставци Ђајића",
+          "url": "https://www.danas.rs/vesti/politika/oglasio-se-cupic-o-ostavci-djajica/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "21:40"
+        }
+      ]
+    },
+    {
+      "headline": "Александар Чупић: Очекујем име мандатара до 23. децембра",
+      "automatic": true,
+      "reportedAt": "21:54",
+      "sources": [
+        {
+          "label": "Време — Александар Чупић: Очекујем име мандатара до 23. децембра",
+          "url": "https://vreme.com/vesti/aleksandar-cupic-ime-mandatar-23-decembar/"
+        }
+      ],
+      "summary": "Председник Скупштине Србије и вршилац дужности председника Републике Александар Чупић изјавио је 16. децембра у интервјуу за телевизију Нова да име мандатара очекује 23. децембра. По том моделу, гласање треба да се заврши до поноћи 22. децембра. На питање како тече избор мандатара Студентске листе, Чупић је рекао да је усвојен један модалитет и да ће се по њему бирати мандатар."
     }
   ],
   "2026-12-15": [
