@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { timelineSchema } from "../../src/lib/timeline-model";
 import { relatedById, stories } from "../../src/lib/news";
+import { newsReactions } from "../../src/lib/news-reactions.mjs";
 import data from "../../content/political-timeline.json" with { type: "json" };
 
 test("comments and emoji open below the sources and preserve a draft", async ({ page }) => {
@@ -40,8 +41,10 @@ test("comments and emoji open below the sources and preserve a draft", async ({ 
   await row.getByRole("button", { name: "Још реакција" }).click();
   await expect(field).toBeHidden();
   const picker = page.getByRole("dialog", { name: "Још реакција" });
-  await expect(picker.getByRole("button")).toHaveCount(16);
-  for (const name of ["Молим?", "Поздрав", "Урнебес", "Сумња"]) {
+  await expect(picker.getByRole("button")).toHaveCount(Object.keys(newsReactions).length);
+  await expect(picker.locator("small")).toHaveCount(0);
+  for (const [icon, name] of Object.values(newsReactions)) {
+    if (!icon.startsWith("/")) continue;
     await expect(picker.getByRole("button", { name })).toBeVisible();
   }
   await picker.getByRole("button", { name: "Подржавам", exact: true }).click();

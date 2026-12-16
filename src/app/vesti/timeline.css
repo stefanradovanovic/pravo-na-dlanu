@@ -55,7 +55,7 @@
 }
 .news-reaction-picker {
   display: grid;
-  grid-template-columns: repeat(4, min(21vw, 2.75rem));
+  grid-template-columns: repeat(6, min(14vw, 2.75rem));
   padding: var(--space-1);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -99,7 +99,7 @@
   object-position: top;
 }
 .news-reaction-picker .news-sticker {
-  width: min(16vw, 2.5rem);
+  width: min(13vw, 2.5rem);
   margin-inline: 0;
 }
 .news-discussion .news-comment p {
@@ -847,7 +847,6 @@
   .timeline-time {
     float: inline-start;
     margin-inline-end: var(--space-2);
-    inset-block-start: calc(var(--space-1) / 2);
     inline-size: auto;
     white-space: nowrap;
   }
