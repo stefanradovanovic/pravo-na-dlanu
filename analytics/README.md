@@ -46,7 +46,9 @@ In Central Hall and the Office, enter the question, options, date, start and end
 
 Run `node calendar-browser-check.mjs` against an empty local Great Hall calendar and `node scheduling-browser-check.mjs` against isolated local Convex rooms. These checks change local data and wait for real scheduled jobs.
 
-An end of 00:00 means the end of the same day. A pause can be resumed within that window. No window repeats.
+For recurring Great Hall windows, select **Недељни распоред**, choose weekdays and hours, then **Сачувај недељни распоред**. The Worker stores one weekly pattern and schedules its next occurrence in Serbian time, starting today if the window has not ended. It repeats until disabled. An overlapping one-time window takes precedence. Invalid or split windows on clock-change days are skipped. Pause, edit or skip an individual occurrence from the calendar. **Измени недељни распоред** changes the pattern. **Искључи понављање** removes the generated window immediately, including an active one, and preserves one-time windows. Central Hall and Office polls remain one-time events.
+
+An end of 00:00 means the end of the same day. A pause can be resumed within that window.
 The modal and balcony share one generated status and optional announcement.
 Connected tabs receive changes immediately. Without the socket, the Assembly
 clock endpoint supplies updates on refresh and periodic synchronization.
