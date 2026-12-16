@@ -2,12 +2,8 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight,
-  ChartNoAxesColumnIncreasing,
-  Clock,
   Gauge,
-  Mail,
-  Megaphone,
-  MessageCircle,
+  Newspaper,
   Scale,
   Users,
   Vote,
@@ -22,66 +18,31 @@ import {
 import { buttonVariants } from "../src/components/ui/button";
 import { votingDay } from "../src/lib/assembly-voting-week";
 import { period, statusAt } from "../src/lib/live-voting";
-import { ChatControls, Controls } from "./controls.jsx";
+import { Controls } from "./controls.jsx";
 import { HallPollControls } from "./hall-polls.jsx";
 import { DeputyInbox } from "./deputy-inbox.jsx";
+import { NewsTopics } from "./news-topics.jsx";
 
 const number = new Intl.NumberFormat("sr-Cyrl-RS");
 const analyticsUrl =
   "https://analytics.google.com/analytics/web/#/a335039124p567197254/realtime/pages";
-const sections = [
-  { id: "hours", label: "Време гласања", icon: Clock },
-  {
-    id: "publish",
-    label: "Резултати",
-    icon: ChartNoAxesColumnIncreasing,
-  },
-  { id: "site-usage", label: "Лимит сајта", icon: Gauge },
-  { id: "limits", label: "Лимити по кориснику", icon: Users },
-  { id: "message", label: "Обавештење", icon: Megaphone },
-  { id: "chat", label: "Разговор", icon: MessageCircle },
-  { id: "deputy-messages", label: "Поруке посланицима", icon: Mail },
-];
-
 const rooms = [
   { id: "hours", label: "Велика сала", icon: Scale },
   { id: "hall-polls", label: "Централни хол", icon: Users },
   { id: "office-polls", label: "Кабинет председника", icon: Vote },
+  { id: "news", label: "Вести", icon: Newspaper },
 ];
-const roomOptions = rooms.map(({ id, label }) => ({ value: id, label }));
+const assemblyRooms = rooms.filter(({ id }) => id !== "news");
+const roomOptions = assemblyRooms.map(({ id, label }) => ({
+  value: id,
+  label,
+}));
 function navigate(id) {
   if (location.hash === "#" + id) return;
+  window.scrollTo(0, 0);
   history.pushState(null, "", "#" + id);
   window.dispatchEvent(new Event("hashchange"));
 }
-function Navigation({ items, active, label }) {
-  return (
-    <nav aria-label={label} className="dashboard-nav">
-      {items.map(({ id, label, icon: Icon }) => (
-        <a
-          key={id}
-          href={"#" + id}
-          onClick={(event) => {
-            if (
-              event.metaKey ||
-              event.ctrlKey ||
-              event.shiftKey ||
-              event.altKey
-            )
-              return;
-            event.preventDefault();
-            navigate(id);
-          }}
-          aria-current={active === id ? "location" : undefined}
-        >
-          <Icon size={16} aria-hidden="true" />
-          {label}
-        </a>
-      ))}
-    </nav>
-  );
-}
-
 function Metric({ label, value, description, icon: Icon, children, live }) {
   return (
     <div className="dashboard-card dashboard-metric">
@@ -228,14 +189,25 @@ function Dashboard() {
   const [stale, setStale] = useState(false);
   const ready = Boolean(settings);
   const [hash, setHash] = useState(() => location.hash.slice(1));
-  const section = [...sections, ...rooms].some((item) => item.id === hash)
-    ? hash
-    : "hours";
-  const room = rooms.find((item) => item.id === section) ?? rooms[0];
-  const isInbox = section === "deputy-messages";
-  const viewers = useSiteViewers(!isInbox);
+  const room = rooms.find((item) => item.id === hash) ?? rooms[0];
+  const news = room.id === "news";
+  const [inbox, setInbox] = useState(hash === "deputy-messages");
+  useEffect(() => {
+    if (!ready || room.id !== "hours") return;
+
+    const anchor =
+      hash === "chat"
+        ? "assembly-chat-control"
+        : hash === "deputy-messages"
+          ? "inbox"
+          : hash;
+    if (anchor && anchor !== "hours")
+      document.getElementById(anchor)?.scrollIntoView();
+  }, [hash, ready, room.id]);
+  const viewers = useSiteViewers(!news);
 
   useEffect(() => {
+    if (news) return;
     let busy = false;
     function syncSettings() {
       setSettings(window.dashboardSettings);
@@ -270,40 +242,43 @@ function Dashboard() {
     window.addEventListener("dashboard-settings", syncSettings);
     document.addEventListener("visibilitychange", refresh);
     refresh();
-    const timer = isInbox ? undefined : setInterval(refresh, 15000);
+    const timer = setInterval(refresh, 15000);
     return () => {
       clearInterval(timer);
       window.removeEventListener("dashboard-settings", syncSettings);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [isInbox]);
+  }, [news]);
 
   useEffect(() => {
-    const change = () => setHash(location.hash.slice(1));
+    const change = () => {
+      const next = location.hash.slice(1);
+      setHash(next);
+      setInbox(next === "deputy-messages");
+    };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, []);
   return (
     <div className="dashboard-shell">
-      <aside className="dashboard-sidebar">
+      <nav aria-label="Контролна табла" className="dashboard-toolbar">
         <div className="dashboard-brand">
           <Scale size={20} />
           <strong>Право на длану</strong>
         </div>
         <div className="room-picker">
-          <span>Просторија</span>
           <Select
-            value={room.id}
+            value={news ? null : room.id}
             items={roomOptions}
             onValueChange={(id) => {
               if (id) navigate(id);
             }}
           >
             <SelectTrigger aria-label="Просторија">
-              <SelectValue />
+              <SelectValue placeholder="Скупштина" />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
-              {rooms.map(({ id, label }) => (
+              {assemblyRooms.map(({ id, label }) => (
                 <SelectItem key={id} value={id}>
                   {label}
                 </SelectItem>
@@ -311,44 +286,52 @@ function Dashboard() {
             </SelectContent>
           </Select>
         </div>
-      </aside>
+        <a
+          className={buttonVariants({
+            variant: news ? "secondary" : "ghost",
+            size: "sm",
+          })}
+          href="#news"
+          aria-current={news ? "page" : undefined}
+        >
+          <Newspaper size={16} />
+          Теме вести
+        </a>
+      </nav>
       <main className="dashboard-main" id="overview">
-        <p>Контролна табла</p>
+        <p>Контролна табла · {news ? "Уредништво" : "Скупштина"}</p>
         <h1>{room.label}</h1>
-        {room.id === "hours" && (
-          <>
-            <Navigation
-              items={sections}
-              active={section}
-              label="Одељци контролне табле"
-            />
-          </>
-        )}
-        {stale && (
+        {stale && !news && (
           <p className="dashboard-alert" role="status">
             Веза је прекинута. Подешавања могу бити застарела. Покушавамо
             поново.
           </p>
         )}
-        {room.id !== "hours" ? (
+        {room.id === "news" ? (
+          <NewsTopics />
+        ) : room.id !== "hours" ? (
           <HallPollControls
             serverNow={settings?.now}
             key={room.id}
             room={room.id === "office-polls" ? "office" : "hall"}
           />
-        ) : isInbox ? (
-          <>
-            <DeputyInbox />
-            {ready && <Controls settings={settings} section={section} />}
-          </>
-        ) : section === "chat" ? (
-          <ChatControls />
         ) : ready ? (
-          <Controls settings={settings} section={section} />
+          <>
+            <Overview settings={settings} {...viewers} />
+            <Controls settings={settings} />
+            <details
+              id="inbox"
+              className="dashboard-card inbox-panel"
+              open={inbox}
+              onToggle={(event) => setInbox(event.currentTarget.open)}
+            >
+              <summary>Поруке посланицима</summary>
+              {inbox && <DeputyInbox />}
+            </details>
+          </>
         ) : (
           !stale && <p role="status">Учитавање подешавања…</p>
         )}
-        {room.id === "hours" && !isInbox && <Overview settings={settings} {...viewers} />}
       </main>
     </div>
   );

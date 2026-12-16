@@ -165,3 +165,19 @@ duration and SQLite rows read/written, especially during busy sessions.
 For local testing run npm run dev -- --port 8787 here and npm run dev -- --hostname
 127.0.0.1 --port 3000 in apps/3d. Run node apps/3d/check-chat.mjs from the root.
 The loopback Worker bypasses Access for testing. Never publish local.mjs.
+
+## News collection
+
+Open /admin/analitika#news to manage headline rules. The standard and review
+groups come from scripts/news-topics.ts. Custom phrases match whole words
+after Serbian transliteration. An exclusion wins across groups. The controls
+do not change the source list, existing stories, or reader subscriptions.
+The preview tests topic matches only. Source validation, deduplication and
+editorial review still apply.
+
+Deploy the dashboard Worker first, then the news Worker with the DASHBOARD
+binding in scripts/wrangler.jsonc, before enabling the updated hourly job.
+The authenticated job reads the saved revision each run and stops on read
+failure to avoid publishing excluded topics. Local scans without credentials
+use scripts/news-topics.json. Run node news-browser-check.mjs against a fresh
+local dashboard to test saving and restoring the initial rules.

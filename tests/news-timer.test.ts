@@ -529,3 +529,29 @@ test("editor limits choices and isolates untrusted decisions and metadata", () =
     { rows: [], historical: [] },
   );
 });
+
+test("the collector reads owner rules only with its editor credential", async () => {
+  const token = "a".repeat(64);
+  const rules = { РЕМ: { mode: "exclude" } };
+  const env = {
+    KEY_HASH: Buffer.from(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)),
+    ).toString("hex"),
+    DASHBOARD: {
+      getByName: (name: string) => {
+        assert.equal(name, "site");
+        return { newsTopics: () => ({ rules, revision: 2 }) };
+      },
+    },
+  };
+  const read = (key: string) =>
+    worker.fetch(
+      new Request("https://example.org/topics", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + key },
+      }),
+      env,
+    );
+  assert.equal((await read("b".repeat(64))).status, 403);
+  assert.deepEqual(await (await read(token)).json(), { decision: rules });
+});

@@ -622,7 +622,7 @@ function WelcomeNoticeControls({ published, busy, feedback, save }) {
   );
 }
 
-export function Controls({ settings, section }) {
+export function Controls({ settings }) {
   const [draft, setDraft] = useState(null);
   const [saving, setBusy] = useState(false);
   const [activity, setActivity] = useState(null);
@@ -691,41 +691,9 @@ export function Controls({ settings, section }) {
       setBusy(false);
     }
   }
-  if (section === "deputy-messages") {
-    const enabled = settings.deputyMessagesEnabled !== false;
-    return (
-      <div className="dashboard-controls">
-        <ControlCard
-          id="deputy-message-settings"
-          title="Пријем порука"
-          feedback={feedback("deputy-messages")}
-        >
-          <p className="dashboard-inset">
-            {enabled
-              ? "Поруке посланицима су омогућене."
-              : "Поруке посланицима су онемогућене."}
-          </p>
-          <div className="line dashboard-actions">
-            <Button
-              variant={enabled ? "outline" : "default"}
-              disabled={saving}
-              onClick={() =>
-                save("deputy-messages", {
-                  operation: "deputy-messages",
-                  enabled: !enabled,
-                  previousEnabled: enabled,
-                })
-              }
-            >
-              {enabled ? "Онемогући поруке" : "Омогући поруке"}
-            </Button>
-          </div>
-        </ControlCard>
-      </div>
-    );
-  }
+  const enabled = settings.deputyMessagesEnabled !== false;
   return (
-    <div className="dashboard-controls" data-section={section}>
+    <div className="dashboard-controls">
       <Hours
         key={[
           settings.schedule.on,
@@ -796,14 +764,13 @@ export function Controls({ settings, section }) {
         save={(value) => save("limits", value)}
         feedback={feedback("limits")}
       />
-      {section === "message" && (
-        <WelcomeNoticeControls
-          published={settings.welcomeNotice}
-          busy={saving}
-          feedback={feedback("welcome-notice")}
-          save={(value) => save("welcome-notice", value)}
-        />
-      )}
+
+      <WelcomeNoticeControls
+        published={settings.welcomeNotice}
+        busy={saving}
+        feedback={feedback("welcome-notice")}
+        save={(value) => save("welcome-notice", value)}
+      />
       <ControlCard
         id="message"
         title="Обавештење о гласању"
@@ -864,6 +831,33 @@ export function Controls({ settings, section }) {
             )}
           </div>
         </form>
+      </ControlCard>
+      <ChatControls />
+      <ControlCard
+        id="deputy-message-settings"
+        title="Пријем порука"
+        feedback={feedback("deputy-messages")}
+      >
+        <p className="dashboard-inset">
+          {enabled
+            ? "Поруке посланицима су омогућене."
+            : "Поруке посланицима су онемогућене."}
+        </p>
+        <div className="line dashboard-actions">
+          <Button
+            variant={enabled ? "outline" : "default"}
+            disabled={saving}
+            onClick={() =>
+              save("deputy-messages", {
+                operation: "deputy-messages",
+                enabled: !enabled,
+                previousEnabled: enabled,
+              })
+            }
+          >
+            {enabled ? "Онемогући поруке" : "Омогући поруке"}
+          </Button>
+        </div>
       </ControlCard>
     </div>
   );

@@ -24,6 +24,8 @@ try {
     bundle: true,
     write: false,
     define: {
+      "process.env.NEXT_PUBLIC_ASSEMBLY_VIEW_ONLY": "undefined",
+      "process.env.NEXT_PUBLIC_ASSEMBLY_MODEL_URL": "undefined",
       "process.env.NEXT_PUBLIC_ASSEMBLY_PREVIEW_PORT": JSON.stringify(
         String(port),
       ),
@@ -48,7 +50,7 @@ try {
     socket.url().endsWith("/api/assembly-live"),
   );
   await page.goto(url);
-  const select = id => page.locator(`main nav a[href="#${id}"]`).click();
+  const select = id => page.locator("#"+id).scrollIntoViewIfNeeded();
   await select("message");
   await page.locator("#notice").waitFor();
   assert.equal(
@@ -332,14 +334,9 @@ try {
   assert.equal(reads, 3);
   await page.setViewportSize({ width: 1280, height: 800 });
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 1280);
-  const sidebar = page.getByRole("navigation", {
-    name: "Одељци контролне табле",
-  });
-  await sidebar.getByRole("link", { name: "Обавештење" }).click();
-  assert.equal(new URL(page.url()).hash, "#message");
-  await sidebar
-    .locator('a[href="#message"][aria-current="location"]')
-    .waitFor();
+  for (const id of ["hours","publish","limits","site-usage","message","welcome-notice","assembly-chat-control","deputy-message-settings"]) {
+    assert.ok(await page.locator("#"+id).isVisible(), id);
+  }
   await select("hours");
   await assertTimeLayout();
   // The selected option must never move the popup over the room trigger.

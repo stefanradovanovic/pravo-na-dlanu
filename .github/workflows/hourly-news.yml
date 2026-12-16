@@ -23,6 +23,7 @@ on:
     paths:
       - ".github/workflows/hourly-news.yml"
       - "scripts/news-*.ts"
+      - "scripts/news-topics.json"
       - "scripts/news-*.mjs"
       - "scripts/wrangler.jsonc"
       - "scripts/publish-news.ts"
