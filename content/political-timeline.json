@@ -643,6 +643,10 @@
         {
           "label": "Н1 — Министарство: Тренутно у болницама 212 пацијената повређених у Баричу, 23 на интензивној нези",
           "url": "https://n1info.rs/vesti/ministarstvo-trenutno-u-bolnicama-212-pacijenata-povredjenih-u-baricu-23-na-intenzivnoj-nezi/"
+        },
+        {
+          "label": "021 — У болницама 212 пацијената повређених у Баричу, 23 на интензивној нези",
+          "url": "https://www.021.rs/info/srbija/464851/u-bolnicama-212-pacijenata-povredjenih-u-baricu-23-na-intenzivnoj-nezi"
         }
       ]
     },
@@ -819,6 +823,10 @@
         {
           "label": "Н1 — Карић: Трајно укинути буџетско финансирање политичких странака и изборних кампања",
           "url": "https://n1info.rs/vesti/karic-trajno-ukinuti-budzetsko-finansiranje-politickih-stranaka-i-izbornih-kampanja/"
+        },
+        {
+          "label": "Инсајдер — Карић: Трајно укинути буџетско финансирање политичких странака и изборних кампања",
+          "url": "https://insajder.net/prenosimo/karic-trajno-ukinuti-budzetsko-finansiranje-politickih-stranaka-i-izbornih-kampanja"
         }
       ]
     },
@@ -863,6 +871,10 @@
           "url": "https://www.021.rs/info/srbija/464849/pinku-na-tri-dana-zabranjeno-emitovanje-nacionalnog-dnevnika-zbog-prenosenja-vucicevog-govora",
           "reportedDate": "2026-12-16",
           "reportedAt": "13:53"
+        },
+        {
+          "label": "Време — РЕМ забранио Пинку емитовање Националног дневника на три дана",
+          "url": "https://vreme.com/vesti/rem-zabranio-pinku-emitovanje-nacionalnog-dnevnika-na-tri-dana/"
         }
       ]
     },
@@ -896,6 +908,91 @@
         {
           "label": "Нова — Седница Савета РЕМ-а почела минутом ћутања због страдалих у Баричу: На дневном реду испитни поступци против Пинка и Суперстар 1,2,3",
           "url": "https://nova.rs/vesti/drustvo/sednica-saveta-rem-a-pocela-minutom-cutanja-zbog-stradalih-u-baricu-na-dnevnom-redu-ispitni-postupci-protiv-pinka-i-superstar-123/"
+        }
+      ]
+    },
+    {
+      "headline": "Си Ђинпинг изразио саучешће поводом експлозије у фабрици у Баричу",
+      "automatic": true,
+      "reportedAt": "12:51",
+      "sources": [
+        {
+          "label": "Инсајдер — Си Ђинпинг изразио саучешће поводом експлозије у фабрици у Баричу",
+          "url": "https://insajder.net/prenosimo/si-dinping-izrazio-saucesce-povodom-eksplozije-u-fabrici-u-baricu"
+        },
+        {
+          "label": "РТВ — Си Ђинпинг изразио саучешће поводом експлозије у фабрици у Баричу",
+          "url": "https://www.rtv.rs/sr_ci/politika/si-djinping-izrazio-saucesce-povodom-eksplozije-u-fabrici-u-baricu_1767003.html"
+        }
+      ]
+    },
+    {
+      "headline": "Мандатар ће бити познат после 22. децембра?",
+      "automatic": true,
+      "reportedAt": "14:23",
+      "sources": [
+        {
+          "label": "Данас — Мандатар ће бити познат после 22. децембра?",
+          "url": "https://www.danas.rs/vesti/politika/mandatar-ce-biti-poznat-posle-22-decembra/"
+        }
+      ]
+    },
+    {
+      "headline": "Скупштина Београда заседа у недељу",
+      "automatic": true,
+      "reportedAt": "14:27",
+      "sources": [
+        {
+          "label": "Данас — Скупштина Београда заседа у недељу",
+          "url": "https://www.danas.rs/vesti/politika/skupstina-beograda-zaseda-u-nedelju/"
+        }
+      ]
+    },
+    {
+      "headline": "Тужилаштво: Ухапшен помоћник председника општине Нови Бечеј",
+      "automatic": true,
+      "reportedAt": "14:06",
+      "sources": [
+        {
+          "label": "Инсајдер — Тужилаштво: Ухапшен помоћник председника општине Нови Бечеј",
+          "url": "https://insajder.net/prenosimo/tuzilastvo-uhapsen-pomocnik-predsednika-opstine-novi-becej"
+        }
+      ]
+    },
+    {
+      "headline": "Градска управа Чачка: Кадровским планом се планирају нова радна места, не значи да ће бити попуњена",
+      "automatic": true,
+      "reportedAt": "14:08",
+      "sources": [
+        {
+          "label": "Н1 — Градска управа Чачка: Кадровским планом се планирају нова радна места, не значи да ће бити попуњена",
+          "url": "https://n1info.rs/vesti/gradska-uprava-cacka-kadrovskim-planom-se-planiraju-nova-radna-mesta-ne-znaci-da-ce-biti-popunjena/"
+        }
+      ]
+    },
+    {
+      "headline": "Одбор за људска и мањинска права: Како је тачка дневног реда постала „скандал“",
+      "automatic": true,
+      "reportedAt": "14:09",
+      "sources": [
+        {
+          "label": "Време — Одбор за људска и мањинска права: Како је тачка дневног реда постала „скандал“",
+          "url": "https://vreme.com/vesti/odbor-za-ljudska-i-manjinska-prava-lgbt-skandal-marina-petrovic-jilih/"
+        }
+      ]
+    },
+    {
+      "headline": "Одбор Скупштине прихватио информације о раду Министарства за бригу о породици и демографију",
+      "automatic": true,
+      "reportedAt": "14:15",
+      "sources": [
+        {
+          "label": "Инсајдер — Одбор Скупштине прихватио информације о раду Министарства за бригу о породици и демографију",
+          "url": "https://insajder.net/prenosimo/odbor-skupstine-prihvatio-informacije-o-radu-ministarstva-za-brigu-o-porodici-i-demografiju"
+        },
+        {
+          "label": "Н1 — Одбор Скупштине прихватио информације о раду Министарства за бригу о породици и демографију",
+          "url": "https://n1info.rs/vesti/odbor-skupstine-prihvatio-informacije-o-radu-ministarstva-za-brigu-o-porodici-i-demografiju/"
         }
       ]
     }
@@ -1970,6 +2067,24 @@
           "url": "https://www.rts.rs/vesti/drustvo/6107380/eu-priprema-pomoc-za-baric--strucnjake-za-procenu-rizika-u-razmatranju-i-finansijska-podrska.html",
           "reportedAt": "20:36",
           "reportedDate": "2026-12-15"
+        },
+        {
+          "label": "Инсајдер — Европска комисија: Мобилисана помоћ за Србију, у току упућивање тимова из Словеније, Румуније и Италије у Барич",
+          "url": "https://insajder.net/prenosimo/evropska-komisija-mobilisana-pomoc-za-srbiju-u-toku-upucivanje-timova-iz-slovenije-rumunije-i-italije-u-baric",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "13:20"
+        },
+        {
+          "label": "Инсајдер — Титоло после разговора са Маврићем: САД спремне да помогну Србији у превазилажењу последица експлозије у Баричу",
+          "url": "https://insajder.net/prenosimo/titolo-posle-razgovora-sa-mavricem-sad-spremne-da-pomognu-srbiji-u-prevazilazenju-posledica-eksplozije-u-baricu",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "13:30"
+        },
+        {
+          "label": "РТС — Европска комисија: Мобилишемо тимове за Србију, два официра за везу већ упућена",
+          "url": "https://www.rts.rs/vesti/politika/6107875/evropska-komisija-mobilisemo-timove-za-srbiju-dva-oficira-za-vezu-vec-upucena.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "14:31"
         }
       ]
     },
