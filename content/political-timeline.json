@@ -1,4 +1,94 @@
 {
+  "2026-12-16": [
+    {
+      "headline": "Градоначелник Врања: Приче да имам станове у Београду су тешке глупости",
+      "automatic": true,
+      "reportedAt": "00:42",
+      "sources": [
+        {
+          "label": "Нова — Градоначелник Врања: Приче да имам станове у Београду су тешке глупости",
+          "url": "https://nova.rs/vesti/politika/gradonacelnik-vranja-price-da-imam-stanove-u-beogradu-su-teske-gluposti/"
+        }
+      ]
+    },
+    {
+      "headline": "Градски завод за јавно здравље објавио какав је данас квалитет ваздуха у околини Барича",
+      "automatic": true,
+      "reportedAt": "07:58",
+      "sources": [
+        {
+          "label": "Нова — Градски завод за јавно здравље објавио какав је данас квалитет ваздуха у околини Барича",
+          "url": "https://nova.rs/vesti/drustvo/gradski-zavod-za-javno-zdravlje-objavio-kakav-je-danas-kvalitet-vazduha-u-okolini-barica/"
+        }
+      ]
+    },
+    {
+      "headline": "Ђуровић о страним радницима у Баричу: Институције имају велики проблем са масовним приливом те радне снаге",
+      "automatic": true,
+      "reportedAt": "07:45",
+      "sources": [
+        {
+          "label": "Н1 — Ђуровић о страним радницима у Баричу: Институције имају велики проблем са масовним приливом те радне снаге",
+          "url": "https://n1info.rs/vesti/djurovic-o-stranim-radnicima-u-baricu-institucije-imaju-veliki-problem-sa-masovnim-prilivom-te-radne-snage/"
+        }
+      ]
+    },
+    {
+      "headline": "Солидарност са мештанима Барича, помоћ стиже са свих страна; Црвени крст: Прикупљено скоро 12 милиона евра помоћи",
+      "automatic": true,
+      "reportedAt": "07:43",
+      "sources": [
+        {
+          "label": "РТС — Солидарност са мештанима Барича, помоћ стиже са свих страна; Црвени крст: Прикупљено скоро 12 милиона евра помоћи",
+          "url": "https://www.rts.rs/vesti/drustvo/6107515/crveni-krst-kol-centar-pozivi-baric-eksplozija.html"
+        }
+      ]
+    },
+    {
+      "headline": "Пет дана од експлозија у Баричу: Шта се зна о истрази и помоћи угроженима",
+      "automatic": true,
+      "reportedAt": "07:37",
+      "sources": [
+        {
+          "label": "Време — Пет дана од експлозија у Баричу: Шта се зна о истрази и помоћи угроженима",
+          "url": "https://vreme.com/drustvo/baric-peti-dan-od-eksplozija-potraga-pomoc-ugrozenima/"
+        }
+      ]
+    },
+    {
+      "headline": "Измештање Прве искре разматрано још 2007. године: Урбаниста објашњава зашто до тога није дошло",
+      "automatic": true,
+      "reportedAt": "07:21",
+      "sources": [
+        {
+          "label": "021 — Измештање Прве искре разматрано још 2007. године: Урбаниста објашњава зашто до тога није дошло",
+          "url": "https://www.021.rs/info/srbija/464803/izmestanje-prve-iskre-razmatrano-jos-2007-godine-urbanista-objasnjava-zasto-do-toga-nije-doslo"
+        }
+      ]
+    },
+    {
+      "headline": "Градски завод за јавно здравље Београд: Потребно је да службена лица и грађани који улазе на подручје Барича носе маске",
+      "automatic": true,
+      "reportedAt": "07:05",
+      "sources": [
+        {
+          "label": "Инсајдер — Градски завод за јавно здравље Београд: Потребно је да службена лица и грађани који улазе на подручје Барича носе маске",
+          "url": "https://insajder.net/prenosimo/gradski-zavod-za-javno-zdravlje-beograd-potrebno-je-da-sluzbena-lica-i-gradani-koji-ulaze-na-podrucje-barica-nose-maske"
+        }
+      ]
+    },
+    {
+      "headline": "Професор Игњатовић о безбедности објеката у Баричу: Прегледи би могли да трају до две недеље, уз довољан број обучених инжењера",
+      "automatic": true,
+      "reportedAt": "07:00",
+      "sources": [
+        {
+          "label": "Инсајдер — Професор Игњатовић о безбедности објеката у Баричу: Прегледи би могли да трају до две недеље, уз довољан број обучених инжењера",
+          "url": "https://insajder.net/teme/profesor-ignjatovic-o-bezbednosti-objekata-u-baricu-pregledi-bi-mogli-da-traju-do-dve-nedelje-uz-dovoljan-broj-obucenih-inzenjera-video"
+        }
+      ]
+    }
+  ],
   "2026-12-15": [
     {
       "headline": "БИРН објавио да је инспекција крајем 2025. упозорила на опасност од експлозије у „Првој искри“",
