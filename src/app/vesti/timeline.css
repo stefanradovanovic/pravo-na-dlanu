@@ -250,10 +250,14 @@
     animation: news-pulse calc(8 * var(--motion-duration-panel))
       var(--motion-ease-out) infinite;
   }
-  .news-details,
   .news-update,
   .timeline-event[data-new] {
     animation: news-enter var(--motion-duration-panel) var(--motion-ease-out);
+  }
+  @media (width > 900px) {
+    .news-details {
+      animation: news-enter var(--motion-duration-panel) var(--motion-ease-out);
+    }
   }
   .news-body summary svg {
     transition: transform var(--motion-duration-feedback) var(--motion-ease-out);

@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { timelineSchema } from "../../src/lib/timeline-model";
+import { related, stories } from "../../src/lib/news";
 import data from "../../content/political-timeline.json" with { type: "json" };
 
 test("news controls and the archive keep touch targets on mobile", async ({
@@ -117,6 +119,60 @@ test("news controls and the archive keep touch targets on mobile", async ({
     "font-size",
     isMobile ? "12px" : "14px",
   );
+});
+
+test("mobile stories open independently without flashing the source row", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Touch interaction on the narrow layout");
+  await page.goto("/vesti");
+  const stories = page.locator(".timeline-event");
+  const first = stories.nth(0);
+  const second = stories.nth(1);
+
+  await first.locator("summary").tap();
+  await expect(first.locator(".news-details")).toBeVisible();
+  await second.locator("summary").tap();
+  const details = second.locator(".news-details");
+  await expect(details).toBeVisible();
+  await expect(first.locator(".news-details")).toBeVisible();
+  await expect(details.locator(".news-sources a").first()).toBeVisible();
+  await expect(details.locator(".news-buttons button")).toHaveCount(2);
+  await expect(details).toHaveCSS("animation-name", "none", { timeout: 1000 });
+
+  await second.locator("summary").tap();
+  await expect(details).toHaveCount(0);
+  await expect(first.locator(".news-details")).toBeVisible();
+  await second.locator("summary svg").tap();
+  await expect(details).toBeVisible();
+  await first.locator("summary").tap();
+  await expect(first.locator(".news-details")).toHaveCount(0);
+  await expect(details).toBeVisible();
+});
+
+test("a related link reopens its target even when the URL already points to it", async ({
+  page,
+  isMobile,
+}) => {
+  const all = stories(timelineSchema.parse(data));
+  const month = all[0].date.slice(0, 7);
+  const current = all.filter((story) => story.date.startsWith(month));
+  const source = current.find((story) => related(story, current).length > 0)!;
+  await page.goto("/vesti");
+  const row = page.locator("#" + source.id);
+  const activate = isMobile ? "tap" : "click";
+  await row.locator("summary")[activate]();
+  const link = row.locator(".news-related a").first();
+  await expect(link).toBeVisible();
+  const hash = await link.evaluate((a: HTMLAnchorElement) => a.hash);
+  const target = page.locator(hash);
+  await link[activate]();
+  await expect(target.locator(".news-details")).toBeVisible();
+  await target.locator("summary")[activate]();
+  await expect(target.locator(".news-details")).toHaveCount(0);
+  await link[activate]();
+  await expect(target.locator(".news-details")).toBeVisible({ timeout: 2000 });
 });
 
 test("news search, follows, bookmarks, deep links and read history", async ({
