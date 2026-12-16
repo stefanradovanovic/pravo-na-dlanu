@@ -87,6 +87,39 @@
           "url": "https://insajder.net/teme/profesor-ignjatovic-o-bezbednosti-objekata-u-baricu-pregledi-bi-mogli-da-traju-do-dve-nedelje-uz-dovoljan-broj-obucenih-inzenjera-video"
         }
       ]
+    },
+    {
+      "headline": "Данас последње овогодишње тестирање сирена за узбуну у Новом Саду",
+      "automatic": true,
+      "reportedAt": "08:24",
+      "sources": [
+        {
+          "label": "021 — Данас последње овогодишње тестирање сирена за узбуну у Новом Саду",
+          "url": "https://www.021.rs/novi-sad/vesti/464632/danas-poslednje-ovogodisnje-testiranje-sirena-za-uzbunu-u-novom-sadu"
+        }
+      ]
+    },
+    {
+      "headline": "Побољшава се квалитет ваздуха у околини Барича, и даље неопходне заштитне маске",
+      "automatic": true,
+      "reportedAt": "08:24",
+      "sources": [
+        {
+          "label": "Н1 — Побољшава се квалитет ваздуха у околини Барича, и даље неопходне заштитне маске",
+          "url": "https://n1info.rs/vesti/poboljsava-se-kvalitet-vazduha-u-okolini-barica-i-dalje-neophodne-zastitne-maske/"
+        }
+      ]
+    },
+    {
+      "headline": "Зашто вода у Обреновцу и даље није за пиће",
+      "automatic": true,
+      "reportedAt": "08:12",
+      "sources": [
+        {
+          "label": "Време — Зашто вода у Обреновцу и даље није за пиће",
+          "url": "https://vreme.com/drustvo/voda-u-obrenovcu/"
+        }
+      ]
     }
   ],
   "2026-12-15": [
