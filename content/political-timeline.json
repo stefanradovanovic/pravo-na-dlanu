@@ -550,6 +550,12 @@
           "url": "https://www.021.rs/info/srbija/464886/objavljen-protokol-sutrasnje-posete-ursule-fon-der-lajen-i-marte-kos-srbiji",
           "reportedDate": "2026-12-16",
           "reportedAt": "20:21"
+        },
+        {
+          "label": "Нова — Познат план посете Урсуле фон дер Лајен и Марте Кос Србији, планиран састанак са Чупићем",
+          "url": "https://nova.rs/vesti/politika/poznat-plan-posete-ursule-fon-der-lajen-i-marte-kos-srbiji/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "22:40"
         }
       ],
       "mergedIds": [
@@ -2076,7 +2082,16 @@
           "url": "https://beta.rs/content/257820-vucic-najavio-potpunu-promenu-potpredsednika-na-izbornoj-skupstini-sns",
           "reportedDate": "2026-12-16",
           "reportedAt": "17:40"
+        },
+        {
+          "label": "021 — Вучић: На изборној скупштини СНС биће изабрани сви нови потпредседници, најавио велике промене",
+          "url": "https://www.021.rs/info/srbija/464894/vucic-na-izbornoj-skupstini-sns-bice-izabrani-svi-novi-potpredsednici-najavio-velike-promene",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "21:10"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-12yxuxv"
       ]
     },
     {
@@ -2106,7 +2121,16 @@
           "url": "https://www.danas.rs/vesti/politika/oglasio-se-cupic-o-ostavci-djajica/",
           "reportedDate": "2026-12-16",
           "reportedAt": "21:40"
+        },
+        {
+          "label": "021 — Чупић: Ђајићева оставка пример нове одговорности, Срдановић жали што напушта посланичку клупу",
+          "url": "https://www.021.rs/info/srbija/464899/cupic-djajiceva-ostavka-primer-nove-odgovornosti-srdanovic-zali-sto-napusta-poslanicku-klupu",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "22:29"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-1g5t1ju"
       ]
     },
     {
@@ -2141,6 +2165,52 @@
         {
           "label": "Нова — Александар Чупић: \"Потенцијални прекид грејања усред зиме због дуга Београдских електрана је питање националне безбедности\"",
           "url": "https://nova.rs/vesti/drustvo/prekid-grejanja-je-pitanje-nacionalne-bezbednosti/"
+        }
+      ]
+    },
+    {
+      "headline": "Гашић саслушан због Барича: Тужилаштво каже да му је одузет телефон, он да није",
+      "automatic": true,
+      "reportedAt": "22:40",
+      "sources": [
+        {
+          "label": "Време — Гашић саслушан због Барича: Тужилаштво каже да му је одузет телефон, он да није",
+          "url": "https://vreme.com/vesti/bratislav-gasic-saslusanje-jtok-oduzet-telefon/"
+        }
+      ],
+      "summary": "Само два дана раније Гашић је изјавио да неће бити заштићених ако се утврди да је грешка довела до смрти 14 људи. Тужилаштво је РТС-у и Н1 потврдило да је Гашићу одузет мобилни телефон, према Н1 ради претреса и вештачења. Према саопштењу Министарства, фабрика је користила само 59 одсто војних складишта која су јој била уступљена."
+    },
+    {
+      "headline": "Чупић: Ако Србијагас не одустане од наплате дуга Београдским електранама сазваћу Савет за националну безбедност",
+      "automatic": true,
+      "reportedAt": "21:45",
+      "sources": [
+        {
+          "label": "Инсајдер — Чупић: Ако Србијагас не одустане од наплате дуга Београдским електранама сазваћу Савет за националну безбедност",
+          "url": "https://insajder.net/prenosimo/cupic-ako-srbijagas-ne-odustane-od-naplate-duga-beogradskim-elektranama-sazvacu-savet-za-nacionalnu-bezbednost"
+        }
+      ]
+    },
+    {
+      "headline": "Опозиција у Нишу: Планиране директорске плате и до 356.000 динара, предлози јавних предузећа незаконити",
+      "automatic": true,
+      "reportedAt": "22:38",
+      "sources": [
+        {
+          "label": "Н1 — Опозиција у Нишу: Планиране директорске плате и до 356.000 динара, предлози јавних предузећа незаконити",
+          "url": "https://n1info.rs/vesti/opozicija-u-nisu-planirane-direktorske-plate-i-do-356000-dinara-predlozi-javnih-preduzeca-nezakoniti/"
+        }
+      ],
+      "summary": "Н1 — Нова запошљавања и увећане зараде у плану су јавних предузећа, на која сагласност даје оснивач, Град Ниш."
+    },
+    {
+      "headline": "Синдикат Поштанске штедионице поднео кривичну пријаву ТОК-у против руководства банке",
+      "automatic": true,
+      "reportedAt": "21:51",
+      "sources": [
+        {
+          "label": "021 — Синдикат Поштанске штедионице поднео кривичну пријаву ТОК-у против руководства банке",
+          "url": "https://www.021.rs/info/srbija/464892/sindikat-postanske-stedionice-podneo-krivicnu-prijavu-tok-u-protiv-rukovodstva-banke"
         }
       ]
     }
