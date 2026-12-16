@@ -20,7 +20,14 @@ import {
   welcomeBodyMaxLength,
   welcomeTitleMaxLength,
 } from "../src/lib/assembly-welcome-notice";
-import { Calendar, ScheduleFields, slotFrom } from "./schedule";
+import {
+  Calendar,
+  ScheduleFields,
+  slotFrom,
+  hoursFrom,
+  date,
+} from "./schedule";
+import { isWeekly, validWeekly, weeklyCalendar } from "./weekly.mjs";
 import { validSiteLimit } from "../src/lib/site-voting-usage";
 import {
   clock,
@@ -230,6 +237,98 @@ export function ChatControls() {
   );
 }
 
+const weekdays = ["Пон", "Уто", "Сре", "Чет", "Пет", "Суб", "Нед"];
+function WeeklyHours({ settings, slots, busy, save, close }) {
+  const rule = settings.weekly;
+  const source = rule ?? settings.schedule;
+  const [form, change] = useState({
+    days: rule?.days ?? [],
+    start: clock(source.start),
+    end: clock(source.end % 1440),
+  });
+  const weekly = { days: form.days, ...hoursFrom(form) };
+  const next = validWeekly(weekly)
+    ? weeklyCalendar(slots, rule, settings.now, weekly).weekly
+    : null;
+  async function apply(value) {
+    if (await save({ ...settings, operation: "weekly", weekly: value }))
+      close();
+  }
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (next) apply(weekly);
+      }}
+    >
+      <h3>Сваке недеље</h3>
+      <div className="line" role="group" aria-label="Дани гласања">
+        {weekdays.map((label, index) => {
+          const active = form.days.includes(index);
+          return (
+            <Button
+              key={label}
+              type="button"
+              size="sm"
+              disabled={busy}
+              variant={active ? "default" : "outline"}
+              aria-pressed={active}
+              onClick={() =>
+                change({
+                  ...form,
+                  days: active
+                    ? form.days.filter((d) => d !== index)
+                    : [...form.days, index],
+                })
+              }
+            >
+              {label}
+            </Button>
+          );
+        })}
+      </div>
+      <ScheduleFields
+        form={form}
+        change={change}
+        busy={busy}
+        now={settings.now}
+      />
+      <p role="status">
+        {next
+          ? "Следећи термин: " + date.format(next.on)
+          : "Изаберите дане и време гласања."}
+      </p>
+      <p>
+        Распоред важи док га не искључите. У случају преклапања предност има
+        једнократни термин.
+      </p>
+      {rule &&
+        isWeekly(settings.schedule, rule) &&
+        statusAt(settings.schedule, settings.now).open && (
+          <p>Искључивање понављања прекида и текући недељни термин.</p>
+        )}
+      <div className="line dashboard-actions">
+        <Button type="submit" disabled={busy || !next}>
+          Сачувај недељни распоред
+        </Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={close}>
+          Одустани
+        </Button>
+        {rule && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => apply(null)}
+          >
+            Искључи понављање
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
 function Hours({ settings, busy, save, feedback }) {
   const live = settings.schedule;
   const today = votingDay(settings.now).startsAt;
@@ -285,7 +384,7 @@ function Hours({ settings, busy, save, feedback }) {
       id: id(s),
       start: ranges[0].start,
       end: ranges.at(-1).end,
-      title: "Гласање",
+      title: isWeekly(s, settings.weekly) ? "Недељни термин" : "Гласање",
       paused: s.paused,
       slot: s,
     };
@@ -304,80 +403,119 @@ function Hours({ settings, busy, save, feedback }) {
         edit={(item) => choose(item.id)}
         remove={(item) => update(slots.filter((s) => s !== item.slot))}
       />
-      {slots.length > 0 && (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={busy}
-          onClick={() => choose("new")}
-        >
-          Нови термин
-        </Button>
+      {settings.weekly && (
+        <p>
+          Сваке недеље ·{" "}
+          {weekdays
+            .filter((_, i) => settings.weekly.days.includes(i))
+            .join(", ")}{" "}
+          · {clock(settings.weekly.start)}–{clock(settings.weekly.end)}
+        </p>
       )}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (valid) update([...others, schedule], id(schedule));
-        }}
-      >
-        <h3>{target ? "Измена термина" : "Нови термин"}</h3>
-        <ScheduleFields
-          form={form}
-          change={setEdit}
+      {selected === "weekly" ? (
+        <WeeklyHours
+          settings={settings}
+          slots={slots}
           busy={busy}
-          now={settings.now}
+          save={save}
+          close={() => choose(null)}
         />
-        {parsed && parsed.end <= settings.now && (
-          <p role="alert">Изаберите термин који се још није завршио.</p>
-        )}
-        {overlap && <p role="alert">Термин се преклапа са другим гласањем.</p>}
-        {extending && (
-          <p>
-            Досадашњи гласови, опомене и искоришћени лимити остају у истом
-            термину.
-          </p>
-        )}
-        <div className="line dashboard-actions">
-          <Button type="submit" disabled={busy || !valid}>
-            {extending
-              ? "Продужи гласање"
-              : target
-                ? "Сачувај термин"
-                : schedule?.on === today
-                  ? "Закажи за данас"
-                  : "Закажи гласање"}
-          </Button>
-          {edit && (
-            <Button type="button" variant="ghost" onClick={() => setEdit(null)}>
-              Одустани
+      ) : (
+        <>
+          <div className="line">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => choose("weekly")}
+            >
+              {settings.weekly ? "Измени недељни распоред" : "Недељни распоред"}
             </Button>
+            {slots.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => choose("new")}
+              >
+                Нови термин
+              </Button>
+            )}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (valid) update([...others, schedule], id(schedule));
+            }}
+          >
+            <h3>{target ? "Измена термина" : "Нови термин"}</h3>
+            <ScheduleFields
+              form={form}
+              change={setEdit}
+              busy={busy}
+              now={settings.now}
+            />
+            {parsed && parsed.end <= settings.now && (
+              <p role="alert">Изаберите термин који се још није завршио.</p>
+            )}
+            {overlap && (
+              <p role="alert">Термин се преклапа са другим гласањем.</p>
+            )}
+            {extending && (
+              <p>
+                Досадашњи гласови, опомене и искоришћени лимити остају у истом
+                термину.
+              </p>
+            )}
+            <div className="line dashboard-actions">
+              <Button type="submit" disabled={busy || !valid}>
+                {extending
+                  ? "Продужи гласање"
+                  : target
+                    ? "Сачувај термин"
+                    : schedule?.on === today
+                      ? "Закажи за данас"
+                      : "Закажи гласање"}
+              </Button>
+              {edit && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setEdit(null)}
+                >
+                  Одустани
+                </Button>
+              )}
+            </div>
+          </form>
+          {target && (
+            <div className="line">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() =>
+                  update(
+                    [...others, { ...target, paused: !target.paused }],
+                    id(target),
+                  )
+                }
+              >
+                {target.paused ? "Настави по распореду" : "Паузирај гласање"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => update(others)}
+              >
+                {isWeekly(target, settings.weekly)
+                  ? "Прескочи термин"
+                  : "Уклони термин"}
+              </Button>
+            </div>
           )}
-        </div>
-      </form>
-      {target && (
-        <div className="line">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={() =>
-              update(
-                [...others, { ...target, paused: !target.paused }],
-                id(target),
-              )
-            }
-          >
-            {target.paused ? "Настави по распореду" : "Паузирај гласање"}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => update(others)}
-          >
-            Уклони термин
-          </Button>
-        </div>
+        </>
       )}
     </ControlCard>
   );

@@ -11,13 +11,18 @@ import { clock, windows, validSchedule } from "../src/lib/live-voting";
 
 export const localTime = (t) =>
   clock(Math.floor((belgradeTimeAsUtc(t) % 86400000) / 60000));
-export function slotFrom(form) {
+export function hoursFrom(form) {
   const minutes = (value) =>
     value ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3)) : NaN;
-  const slot = {
-    on: votingMidnight(form.date),
+  return {
     start: minutes(form.start),
     end: form.end === "00:00" ? 1440 : minutes(form.end),
+  };
+}
+export function slotFrom(form) {
+  const slot = {
+    ...hoursFrom(form),
+    on: votingMidnight(form.date),
     paused: false,
   };
   if (!validSchedule(slot)) return null;
@@ -30,20 +35,27 @@ export function slotFrom(form) {
 }
 export function ScheduleFields({ form, change, busy, now }) {
   const update = (key, value) => change({ ...form, [key]: value });
-  const invalid = !!form.start && !!form.end && !slotFrom(form);
+  const invalid =
+    !!form.start &&
+    !!form.end &&
+    (form.days
+      ? !validSchedule({ ...hoursFrom(form), on: 0, paused: false })
+      : !slotFrom(form));
   return (
     <>
-      <Field>
-        <FieldLabel>Датум гласања</FieldLabel>
-        <Input
-          type="date"
-          required
-          disabled={busy}
-          min={votingDate(now)}
-          value={form.date}
-          onChange={(e) => update("date", e.target.value)}
-        />
-      </Field>
+      {!form.days && (
+        <Field>
+          <FieldLabel>Датум гласања</FieldLabel>
+          <Input
+            type="date"
+            required
+            disabled={busy}
+            min={votingDate(now)}
+            value={form.date}
+            onValueChange={(value) => update("date", value)}
+          />
+        </Field>
+      )}
       <div className="dashboard-field-pair">
         {["start", "end"].map((key) => (
           <Field key={key}>
@@ -68,7 +80,7 @@ export function ScheduleFields({ form, change, busy, now }) {
     </>
   );
 }
-const date = new Intl.DateTimeFormat("sr-Cyrl-RS", {
+export const date = new Intl.DateTimeFormat("sr-Cyrl-RS", {
   timeZone: "Europe/Belgrade",
   dateStyle: "medium",
 });

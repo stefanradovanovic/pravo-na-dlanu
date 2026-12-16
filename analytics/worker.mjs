@@ -1,6 +1,7 @@
 import { chatRoute, dashboardChatCookie } from "./chat.mjs";
 export { AssemblyChat } from "./chat.mjs";
 import { votingDay } from "../src/lib/assembly-voting-week.ts";
+import { validWeekly, weeklyCalendar } from "./weekly.mjs";
 import { parseWelcomeNotice } from "../src/lib/assembly-welcome-notice.ts";
 import { ratingLimitsAt, validLimits } from "../convex/ratingContract.ts";
 import {
@@ -340,7 +341,7 @@ export class Presence extends DurableObject {
       await this.ctx.storage.setAlarm(now + 15000);
       return;
     }
-    if (!current.queue.length) return;
+    if (!current.queue.length && !current.weekly) return;
     const end =
       current.schedule.on &&
       windows(current.schedule, current.schedule.on).at(-1)?.end;
@@ -351,7 +352,8 @@ export class Presence extends DurableObject {
     const remaining = current.queue.filter(
       (item) => windows(item, item.on).at(-1)?.end > now,
     );
-    const [next, ...queue] = remaining;
+    const { calendar, weekly } = weeklyCalendar(remaining, current.weekly, now);
+    const [next, ...queue] = calendar;
     if (!next) {
       kv.delete("queue");
       return;
@@ -362,6 +364,7 @@ export class Presence extends DurableObject {
       notice: current.notice,
       limits: current.limits,
       queue,
+      weekly,
       schedule: { ...next, revision },
     });
     await this.ctx.storage.setAlarm(now + 15000);
@@ -437,6 +440,7 @@ export class Presence extends DurableObject {
           : undefined;
     return {
       queue: this.ctx.storage.kv.get("queue") ?? [],
+      weekly: this.ctx.storage.kv.get("weekly") ?? null,
       notice: saved?.notice ?? "",
       welcomeNotice: this.ctx.storage.kv.get("welcomeNotice") ?? null,
       deputyMessagesEnabled:
@@ -646,8 +650,9 @@ export class Presence extends DurableObject {
     const { revision, notice, limits } = pending;
     this.ctx.storage.kv.put("settings", { revision, notice, limits, schedule });
     if (pending.queue) this.ctx.storage.kv.put("queue", pending.queue);
+    if (pending.weekly !== undefined) this.ctx.storage.kv.put("weekly", pending.weekly);
     this.ctx.storage.kv.delete("pending");
-    if (this.ctx.storage.kv.get("queue")?.length) {
+    if (this.ctx.storage.kv.get("queue")?.length || this.ctx.storage.kv.get("weekly")) {
       const end = schedule.on && windows(schedule, schedule.on).at(-1)?.end;
       await this.ctx.storage.setAlarm(Math.max(Date.now() + 1, end || 0));
     }
@@ -777,7 +782,18 @@ export class Presence extends DurableObject {
         return new Response(null, { status: 400 });
       const revision = current.revision + 1;
       let queue = current.queue;
-      if (data.operation === "calendar") {
+      let weekly = current.weekly;
+      const calendarEdit = data.operation === "calendar" || data.operation === "weekly";
+      if (calendarEdit) {
+        const now = Date.now();
+        if (data.operation === "weekly") {
+          if (data.weekly !== null && !validWeekly(data.weekly))
+            return new Response(null, { status: 400 });
+          weekly = data.weekly;
+          data.calendar = [current.schedule, ...current.queue].filter(
+            (s) => s.on && windows(s, s.on).at(-1)?.end > now,
+          );
+        }
         if (!Array.isArray(data.calendar))
           return new Response(null, { status: 400 });
         const items = [];
@@ -802,12 +818,14 @@ export class Presence extends DurableObject {
           )
         )
           return new Response(null, { status: 409 });
-        data.schedule = items[0] ?? {
+        const result = weeklyCalendar(items, current.weekly, now, data.operation === "weekly" ? weekly : undefined);
+        weekly = result.weekly;
+        data.schedule = result.calendar[0] ?? {
           ...current.schedule,
           on: 0,
           paused: false,
         };
-        queue = items.slice(1);
+        queue = result.calendar.slice(1);
       }
       const { on, start, end, paused } = data.schedule;
       if (
@@ -900,6 +918,7 @@ export class Presence extends DurableObject {
         this.ctx.storage.kv.put("pending", {
           ...saved,
           queue,
+          weekly,
           schedule: { on, start, end, paused, revision },
         });
         await this.ctx.storage.setAlarm(Date.now() + 15000);
@@ -909,8 +928,10 @@ export class Presence extends DurableObject {
           return new Response(null, { status: 503 });
         }
       } else {
-        if (data.operation === "calendar")
+        if (calendarEdit) {
           this.ctx.storage.kv.put("queue", queue);
+          this.ctx.storage.kv.put("weekly", weekly);
+        }
         this.ctx.storage.kv.put("settings", saved);
         await this.advanceCalendar();
         this.broadcast();
