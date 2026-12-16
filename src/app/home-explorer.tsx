@@ -8,8 +8,8 @@ import { RegistryExplorer } from "@/components/registry-explorer";
 import { buttonVariants } from "@/components/ui/button";
 import type { Registry } from "@/lib/registry-types";
 import { AssemblyModelLink } from "./institucije/skupstina/member-map";
-import { latestReports, stories, relatedById } from "@/lib/news";
-import { timelineDate, type Timeline } from "@/lib/timeline-model";
+import { newsPreview, stories } from "@/lib/news";
+import { timelineDate } from "@/lib/timeline-model";
 import { useArchive, useList } from "./vesti/use-news";
 import { NewsRows } from "./vesti/news-story";
 
@@ -18,16 +18,16 @@ export function HomeExplorer({
   initial,
 }: {
   registry: Registry;
-  initial: Timeline;
+  initial: ReturnType<typeof newsPreview>;
 }) {
   // Cloudflare serves the live feed. Next dev uses the bundled edition.
   const live = process.env.NODE_ENV === "production";
-  const { archive } = useArchive(live, live, initial, undefined);
-  const recent = useMemo(
-    () => stories(archive ? latestReports(archive, 10) : initial),
+  const { archive } = useArchive(live, live, initial.latest, undefined);
+  const { latest, related } = useMemo(
+    () => (archive ? newsPreview(archive) : initial),
     [archive, initial],
   );
-  const related = useMemo(() => relatedById(recent), [recent]);
+  const recent = useMemo(() => stories(latest), [latest]);
   const saved = useList("saved"),
     read = useList("read");
   return (
