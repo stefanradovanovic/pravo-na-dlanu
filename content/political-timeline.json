@@ -1860,6 +1860,12 @@
           "url": "https://www.021.rs/info/srbija/464883/picula-o-baricu-tragedija-nas-je-duboko-potresla-potrebna-transparentna-istraga",
           "reportedDate": "2026-12-16",
           "reportedAt": "19:46"
+        },
+        {
+          "label": "Данас — РИК донео решења о именовању чланова и заменика чланова бирачких одбора",
+          "url": "https://www.danas.rs/vesti/politika/rik-doneo-resenja-o-imenovanju-clanova-i-zamenika-clanova-birackih-odbora/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "20:00"
         }
       ]
     },
@@ -1893,6 +1899,77 @@
         {
           "label": "Нова — Понош о различитим тврдњама директора Прве искре, Министарства одбране и ВБА: \"Све карактер до карактера. Срам вас било\"",
           "url": "https://nova.rs/vesti/politika/ponos-o-tvrdnjama-direktora-prve-iskre-ministarstva-odbrane-i-vba/"
+        }
+      ]
+    },
+    {
+      "headline": "99. седница Републичке изборне комисије",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "РИК — 99. седница Републичке изборне комисије",
+          "url": "https://www.rik.parlament.gov.rs/vest/872396/99-sednica-republicke-izborne-komisije.php"
+        }
+      ]
+    },
+    {
+      "headline": "РИК: Проблеми са попуњавањем бирачких одбора за изборе",
+      "automatic": true,
+      "reportedAt": "20:10",
+      "sources": [
+        {
+          "label": "Бета — РИК: Проблеми са попуњавањем бирачких одбора за изборе",
+          "url": "https://beta.rs/content/257835-rik-problemi-sa-popunjavanjem-birackih-odbora-za-izbore"
+        },
+        {
+          "label": "Време — РИК именовао бирачке одборе у иностранству и затворима за председничке изборе",
+          "url": "https://vreme.com/izbori-2026/rik-imenovao-biracke-odbore-u-inostranstvu-i-zatvorima-za-predsednicke-izbore/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "20:11"
+        }
+      ]
+    },
+    {
+      "headline": "Рељановић: Министарство мора да обавести раднике и послодавце о правима након експлозије у Баричу",
+      "automatic": true,
+      "reportedAt": "20:21",
+      "sources": [
+        {
+          "label": "021 — Рељановић: Министарство мора да обавести раднике и послодавце о правима након експлозије у Баричу",
+          "url": "https://www.021.rs/info/srbija/464890/reljanovic-ministarstvo-mora-da-obavesti-radnike-i-poslodavce-o-pravima-nakon-eksplozije-u-baricu"
+        }
+      ]
+    },
+    {
+      "headline": "Да ли ће несрећа у Баричу убрзати формирање нове Владе?",
+      "automatic": true,
+      "reportedAt": "20:08",
+      "sources": [
+        {
+          "label": "Данас — Да ли ће несрећа у Баричу убрзати формирање нове Владе?",
+          "url": "https://www.danas.rs/vesti/politika/formiranje-nove-vlade-eksplozija-u-baricu/"
+        }
+      ]
+    },
+    {
+      "headline": "Чупић: Надам се да ћу 23. децембра ујутро имати име мандатара на свом столу",
+      "automatic": true,
+      "reportedAt": "20:24",
+      "sources": [
+        {
+          "label": "РТВ — Чупић: Надам се да ћу 23. децембра ујутро имати име мандатара на свом столу",
+          "url": "https://www.rtv.rs/sr_ci/politika/cupic-nadam-se-da-cu-23.-decembra-ujutro-imati-ime-mandatara-na-svom-stolu_1767193.html"
+        }
+      ]
+    },
+    {
+      "headline": "Позив на отклон десничарима изазвао отклон Студентског покрета: Ђајићева објава покренула лавину реакција",
+      "automatic": true,
+      "reportedAt": "19:55",
+      "sources": [
+        {
+          "label": "Н1 — Позив на отклон десничарима изазвао отклон Студентског покрета: Ђајићева објава покренула лавину реакција",
+          "url": "https://n1info.rs/vesti/zoran-djajic-ostavka-poziv-na-otklon-desnicarima-izazvao-otklon-studentskog-pokreta/"
         }
       ]
     }
