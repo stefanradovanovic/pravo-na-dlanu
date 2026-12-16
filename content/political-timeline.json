@@ -1528,6 +1528,12 @@
         {
           "label": "Инсајдер — Информер ТВ добио решење РЕМ-а о забрани емитовања програма на седам дана",
           "url": "https://insajder.net/prenosimo/informer-tv-dobio-resenje-rem-a-o-zabrani-emitovanja-programa-na-sedam-dana"
+        },
+        {
+          "label": "РТС — Информер добио решење Савета РЕМ-а, од поноћи забрана емитовања на седам дана",
+          "url": "https://www.rts.rs/vesti/drustvo/6108202/savet-rem-informer-zabrana-emitovanja-sedam-dana.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "19:24"
         }
       ]
     },
@@ -1721,6 +1727,18 @@
         {
           "label": "Влада Србије — Продужено радно време два гранична прелаза према Мађарској током празника",
           "url": "https://www.srbija.gov.rs/vest/1014426/produzeno-radno-vreme-dva-granicna-prelaza-prema-madjarskoj-tokom-praznika.php"
+        },
+        {
+          "label": "Н1 — Продужено радно време два гранична прелаза с Мађарском током предстојечих празника",
+          "url": "https://n1info.rs/vesti/produzeno-radno-vreme-granicnih-prelaza-samadjarskom-tokom-praznika/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "17:57"
+        },
+        {
+          "label": "Нова — Продужено радно време два гранична прелаза с Мађарском током предстојечих празника",
+          "url": "https://nova.rs/vesti/drustvo/produzeno-radno-vreme-granicnih-prelaza-tokom-praznika/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "19:02"
         }
       ]
     },
@@ -1741,6 +1759,61 @@
         {
           "label": "Народна скупштина — Друга седница Одбора за рад, социјална питања, друштвену укљученост и смањење сиромаштва",
           "url": "https://www.parlament.gov.rs/%D0%94%D1%80%D1%83%D0%B3%D0%B0_%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D1%86%D0%B0_%D0%9E%D0%B4%D0%B1%D0%BE%D1%80%D0%B0_%D0%B7%D0%B0_%D1%80%D0%B0%D0%B4,.54421.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Чупић разговарао са амбасадорима Ирске и Аргентине о унапређењу сарадње",
+      "automatic": true,
+      "reportedAt": "15:55",
+      "sources": [
+        {
+          "label": "РТВ — Чупић разговарао са амбасадорима Ирске и Аргентине о унапређењу сарадње",
+          "url": "https://www.rtv.rs/sr_ci/politika/cupic-razgovarao-sa-ambasadorima-irske-i-argentine-o-unapredjenju-saradnje_1767114.html"
+        }
+      ]
+    },
+    {
+      "headline": "Пицула: Трагедија у Баричу мора бити темељно истражена, сва сазнања биће у извештају о Србији",
+      "automatic": true,
+      "reportedAt": "19:10",
+      "sources": [
+        {
+          "label": "Н1 — Пицула: Трагедија у Баричу мора бити темељно истражена, сва сазнања биће у извештају о Србији",
+          "url": "https://n1info.rs/vesti/picula-tragedija-u-baricu-mora-biti-istrazena-saznanja-bice-u-izvestaju-o-srbiji/"
+        }
+      ]
+    },
+    {
+      "headline": "Марковић: Информације о експлозиву у Баричу контрадикторне, неко мора да објасни јавности ко је био надлежан за шта",
+      "automatic": true,
+      "reportedAt": "18:59",
+      "sources": [
+        {
+          "label": "Н1 — Марковић: Информације о експлозиву у Баричу контрадикторне, неко мора да објасни јавности ко је био надлежан за шта",
+          "url": "https://n1info.rs/vesti/markovic-informacije-o-eksplozivu-u-baricu-kontradiktorne-neko-mora-da-objasni-javnosti-ko-je-bio-nadlezan-za-sta/"
+        }
+      ]
+    },
+    {
+      "headline": "Милић након ограђивања нишких студената: То је памфлет појединаца, подржавамо и даље Студентски покрет",
+      "automatic": true,
+      "reportedAt": "18:55",
+      "sources": [
+        {
+          "label": "021 — Милић након ограђивања нишких студената: То је памфлет појединаца, подржавамо и даље Студентски покрет",
+          "url": "https://www.021.rs/info/srbija/464878/milic-nakon-ogradjivanja-niskih-studenata-to-je-pamflet-pojedinaca-podrzavamo-i-dalje-studentski-pokret"
+        }
+      ]
+    },
+    {
+      "headline": "Понош за „Време“: Шта су радиле БИА и ВБА пре експлозије у Баричу",
+      "automatic": true,
+      "reportedAt": "18:42",
+      "sources": [
+        {
+          "label": "Време — Понош за „Време“: Шта су радиле БИА и ВБА пре експлозије у Баричу",
+          "url": "https://vreme.com/vesti/zdravko-ponos-vucic-brnabic-prva-iskra-baric/"
         }
       ]
     }
