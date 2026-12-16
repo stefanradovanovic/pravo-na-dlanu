@@ -179,6 +179,12 @@ test("news controls and the archive keep touch targets on mobile", async ({
   expect(divider.x).toBeCloseTo((await headline.boundingBox())!.x, 0);
   const time = expandable.locator(".timeline-time");
   if (isMobile) {
+    const headerButtons = page.locator(".site-header-actions button:visible");
+    await expect(headerButtons).toHaveCount(4);
+    for (const button of await headerButtons.all()) {
+      await expect(button).toHaveCSS("width", "36px");
+      await expect(button).toHaveCSS("height", "36px");
+    }
     await expect(page.locator(".news-topics")).toHaveCSS(
       "padding-bottom",
       "8px",
@@ -248,7 +254,7 @@ test("news controls and the archive keep touch targets on mobile", async ({
       await expect(button).toHaveCSS("width", "36px");
     }
   }
-  await expect(topic).toHaveCSS("height", isMobile ? "28px" : "32px");
+  await expect(topic).toHaveCSS("height", isMobile ? "30px" : "32px");
   if (isMobile) {
     await page.getByRole("button", { name: "Изабери датум" }).click();
   }
@@ -258,6 +264,30 @@ test("news controls and the archive keep touch targets on mobile", async ({
     "font-size",
     isMobile ? "12px" : "14px",
   );
+});
+
+test("the second mobile headline line spans the full row", async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await page.goto("/vesti");
+  const headline = page.locator(".news-body h4").first();
+  await expect(headline).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const lines = await headline.evaluate((title) => {
+    title.textContent = "и ".repeat(100);
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    const body = title.closest(".news-body")!.getBoundingClientRect();
+    const buttons = title.closest("article")!.querySelector(".news-buttons")!.getBoundingClientRect();
+    const [first, second] = range.getClientRects();
+    return {
+      firstGap: buttons.left - first.right,
+      indent: second.left - body.left,
+      remaining: body.right - second.right,
+    };
+  });
+  expect(lines.firstGap).toBeGreaterThanOrEqual(0);
+  expect(lines.indent).toBe(0);
+  expect(lines.remaining).toBeLessThan(20);
 });
 
 test("opening a story preserves the position of each headline line", async ({ page }) => {
@@ -416,9 +446,9 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   await expect(source).toHaveAttribute("target", "_blank");
   await expect(source).toHaveCSS("border-radius", "6px");
   expect(await source.evaluate(link => getComputedStyle(link, "::after").content)).toBe("none");
-  await expect(source).toHaveCSS("min-height", isMobile ? "16px" : "20px");
+  await expect(source).toHaveCSS("min-height", isMobile ? "22px" : "20px");
   if (isMobile) {
-    expect(await source.evaluate(link => getComputedStyle(link, "::before").height)).toBe("36px");
+    expect(await source.evaluate(link => getComputedStyle(link, "::before").height)).toBe("28px");
   }
   if (!isMobile) {
     const appearance = () => source.evaluate(link => {
