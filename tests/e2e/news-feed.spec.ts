@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { timelineSchema } from "../../src/lib/timeline-model";
-import { related, stories } from "../../src/lib/news";
+import { relatedById, stories } from "../../src/lib/news";
 import data from "../../content/political-timeline.json" with { type: "json" };
 
 test("news controls and the archive keep touch targets on mobile", async ({
@@ -9,7 +9,8 @@ test("news controls and the archive keep touch targets on mobile", async ({
 }) => {
   await page.goto("/vesti");
   await expect(page.locator(".news-tools")).toBeVisible();
-  const headline = page.locator(".timeline-event h4").first();
+  const expandable = page.locator(".timeline-event:has(summary)").first();
+  const headline = expandable.locator("h4");
   const phone = page.viewportSize()!.width <= 580;
   await expect(headline).toHaveCSS("font-size", phone ? "14px" : "16px");
   await expect(headline).toHaveCSS("font-weight", "500");
@@ -35,7 +36,7 @@ test("news controls and the archive keep touch targets on mobile", async ({
     ["::before", "::after"].map((side) => getComputedStyle(el, side).width),
   );
   expect(lines).toEqual(["64px", "64px"]);
-  const time = page.locator(".timeline-time").first();
+  const time = expandable.locator(".timeline-time");
   if (isMobile) {
     await expect(page.locator(".news-topics")).toHaveCSS(
       "padding-bottom",
@@ -63,10 +64,7 @@ test("news controls and the archive keep touch targets on mobile", async ({
     );
     expect(Math.abs(titleBox.y - clockBox.y)).toBeLessThan(3);
     await headline.click();
-    const details = page
-      .locator(".timeline-event")
-      .first()
-      .locator(".news-details");
+    const details = expandable.locator(".news-details");
     await expect(details).toBeVisible();
     expect((await details.boundingBox())!.x).toBeCloseTo(clockBox.x, 0);
     await headline.click();
@@ -127,7 +125,7 @@ test("mobile stories open independently without flashing the source row", async 
 }) => {
   test.skip(!isMobile, "Touch interaction on the narrow layout");
   await page.goto("/vesti");
-  const stories = page.locator(".timeline-event");
+  const stories = page.locator(".timeline-event:has(summary)");
   const first = stories.nth(0);
   const second = stories.nth(1);
 
@@ -138,13 +136,13 @@ test("mobile stories open independently without flashing the source row", async 
   await expect(details).toBeVisible();
   await expect(first.locator(".news-details")).toBeVisible();
   await expect(details.locator(".news-sources a").first()).toBeVisible();
-  await expect(details.locator(".news-buttons button")).toHaveCount(2);
+  await expect(second.locator(".news-buttons button")).toHaveCount(2);
   await expect(details).toHaveCSS("animation-name", "none", { timeout: 1000 });
 
   await second.locator("summary").tap();
   await expect(details).toHaveCount(0);
   await expect(first.locator(".news-details")).toBeVisible();
-  await second.locator("summary svg").tap();
+  await second.locator("summary").tap();
   await expect(details).toBeVisible();
   await first.locator("summary").tap();
   await expect(first.locator(".news-details")).toHaveCount(0);
@@ -158,11 +156,34 @@ test("a related link reopens its target even when the URL already points to it",
   const all = stories(timelineSchema.parse(data));
   const month = all[0].date.slice(0, 7);
   const current = all.filter((story) => story.date.startsWith(month));
-  const source = current.find((story) => related(story, current).length > 0)!;
+  const matches = relatedById(current);
+  const source = current.find((story) => matches.has(story.id))!;
+  const solo = current.find((story) => !story.summary && !matches.has(story.id))!;
   await page.goto("/vesti");
   const row = page.locator("#" + source.id);
   const activate = isMobile ? "tap" : "click";
-  await row.locator("summary")[activate]();
+  const single = page.locator("#" + solo.id);
+  await expect(single.locator("h4")).toBeVisible();
+  await expect(single.locator("summary svg")).toHaveCount(0);
+  await expect(single.locator("details")).toHaveCount(0);
+  const share = single.getByRole("button", { name: /^Подели/ });
+  const save = single.getByRole("button", { name: /Сачувај вест/ });
+  await expect(share).toBeVisible();
+  await expect(save).toBeVisible();
+  const shareBox = (await share.boundingBox())!;
+  const saveBox = (await save.boundingBox())!;
+  expect([shareBox.width, shareBox.height, saveBox.width, saveBox.height]).toEqual([28, 28, 28, 28]);
+  expect(shareBox.x + shareBox.width).toBeCloseTo(saveBox.x, 0);
+  await page.evaluate(() => Object.defineProperty(navigator, "share", {
+    value: async ({ url }: ShareData) => { document.body.dataset.sharedUrl = url; },
+  }));
+  await share[activate]();
+  expect(await page.locator("body").getAttribute("data-shared-url")).toBe(
+    new URL("/vesti#" + solo.id, page.url()).href,
+  );
+  await expect(single.locator(".news-related")).toHaveCount(0);
+  await expect(row.locator("summary svg")).toBeVisible();
+  await row.locator("summary svg")[activate]();
   const link = row.locator(".news-related a").first();
   await expect(link).toBeVisible();
   const hash = await link.evaluate((a: HTMLAnchorElement) => a.hash);
@@ -196,7 +217,7 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   await page.getByRole("button", { name: "Пратим", exact: true }).click();
   await expect(page.getByText("Теме које пратиш · Избори")).toBeVisible();
   await page.getByRole("button", { name: "Прикажи све" }).click();
-  const row = page.getByRole("article").first();
+  const row = page.locator(".timeline-event:has(summary)").first();
   await row.getByRole("button", { name: /Сачувај вест/ }).click();
   await expect(row.getByRole("list", { name: "Извори" })).toBeVisible();
   await row.locator("summary").focus();
@@ -209,7 +230,7 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   await row.locator("summary").click();
   const details = row.locator(".news-details");
   await expect(details).not.toContainText("Аутоматски пренет");
-  await expect(details.getByRole("button", { name: "Подели" })).toBeVisible();
+  await expect(details.locator("button")).toHaveCount(0);
   const source = details.locator(".news-sources a").first();
   await expect(source).toHaveAttribute("target", "_blank");
   await expect(source).toHaveCSS("border-radius", "6px");
@@ -222,7 +243,10 @@ test("news search, follows, bookmarks, deep links and read history", async ({
     await expect(source).toHaveCSS("background-color", background);
     await expect(source).not.toHaveCSS("color", background);
   }
-  await row.getByRole("button", { name: "Копирај везу" }).click();
+  await expect(row.getByRole("button", { name: "Копирај везу" })).toHaveCount(0);
+  await page.evaluate(() => Object.defineProperty(navigator, "share", { value: undefined }));
+  await row.getByRole("button", { name: /^Подели/ }).click();
+  await expect(row.getByRole("status")).toHaveText("Веза је копирана.");
   const url = await page.evaluate(() => navigator.clipboard.readText());
   await page.goto(url);
   await page.reload();

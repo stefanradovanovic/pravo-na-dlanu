@@ -1,14 +1,7 @@
 import { useState } from "react";
-import {
-  ArrowRight,
-  Bookmark,
-  Check,
-  ChevronDown,
-  Link2,
-  Share2,
-} from "lucide-react";
+import { ArrowRight, Bookmark, ChevronDown, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { related, type Story } from "@/lib/news";
+import type { Story } from "@/lib/news";
 import { readingLinks, reportTime } from "@/lib/timeline-view";
 
 // A repeated link to the same story does not fire hashchange.
@@ -36,65 +29,13 @@ function Sources({ story }: { story: Story }) {
   );
 }
 
-function Actions({ story, all }: { story: Story; all: Story[] }) {
-  const [notice, setNotice] = useState("");
-  const [fallback, setFallback] = useState("");
-  const url = new URL("/vesti#" + story.id, location.origin).href;
-  const others = related(story, all);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setNotice("Веза је копирана.");
-    } catch {
-      setFallback(url);
-      setNotice("Копирај везу испод.");
-    }
-  }
-  async function share() {
-    if (!navigator.share) {
-      setFallback(url);
-      setNotice("Подели ову везу.");
-      return;
-    }
-    try {
-      await navigator.share({
-        title: story.headline,
-        text: story.headline,
-        url,
-      });
-    } catch (error) {
-      if (!(error instanceof Error && error.name === "AbortError"))
-        setFallback(url);
-    }
-  }
+function StoryDetails({ story, others }: { story: Story; others: Story[] }) {
   return (
     <div className="news-details">
       <div className="news-detail-bar">
         <Sources story={story} />
-        <div className="news-buttons">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Копирај везу"
-            title="Копирај везу"
-            onClick={copy}
-          >
-            {notice === "Веза је копирана." ? <Check /> : <Link2 />}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Подели"
-            title="Подели"
-            onClick={share}
-          >
-            <Share2 />
-          </Button>
-        </div>
       </div>
       {story.summary && <p>{story.summary}</p>}
-      <small aria-live="polite">{notice}</small>
-      {fallback && <a href={fallback}>{fallback}</a>}
       {others.length > 0 && (
         <div className="news-related">
           <strong>Повезане вести</strong>
@@ -112,7 +53,7 @@ function Actions({ story, all }: { story: Story; all: Story[] }) {
 
 export function NewsStory({
   story,
-  all,
+  others,
   saved,
   read,
   save,
@@ -120,7 +61,7 @@ export function NewsStory({
   fresh,
 }: {
   story: Story;
-  all: Story[];
+  others: Story[];
   saved: boolean;
   read: boolean;
   save: () => void;
@@ -128,6 +69,28 @@ export function NewsStory({
   fresh: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [fallback, setFallback] = useState("");
+  async function share() {
+    const url = new URL("/vesti#" + story.id, location.origin).href;
+    setNotice("");
+    setFallback("");
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: story.headline,
+          text: story.headline,
+          url,
+        });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setNotice("Веза је копирана.");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setFallback(url);
+    }
+  }
   return (
     <article
       id={story.id}
@@ -142,29 +105,46 @@ export function NewsStory({
         }}
       />
       <div className="news-body">
-        <details
-          onToggle={(e) => {
-            const open = e.currentTarget.open;
-            setExpanded(open);
-            if (open) opened();
-          }}
-        >
-          <summary>
-            <h4>
-              {story.headline.slice(0, story.headline.lastIndexOf(" ") + 1)}
-              <span className="news-last-word">
-                {story.headline.slice(story.headline.lastIndexOf(" ") + 1)}
-                <ChevronDown size={15} aria-hidden="true" />
-              </span>
-            </h4>
-          </summary>
-          {expanded && <Actions story={story} all={all} />}
-        </details>
+        {others.length || story.summary ? (
+          <details
+            onToggle={(e) => {
+              const open = e.currentTarget.open;
+              setExpanded(open);
+              if (open) opened();
+            }}
+          >
+            <summary>
+              <h4>
+                {story.headline.slice(0, story.headline.lastIndexOf(" ") + 1)}
+                <span className="news-last-word">
+                  {story.headline.slice(story.headline.lastIndexOf(" ") + 1)}
+                  {others.length > 0 && (
+                    <ChevronDown size={15} aria-hidden="true" />
+                  )}
+                </span>
+              </h4>
+            </summary>
+            {expanded && <StoryDetails story={story} others={others} />}
+          </details>
+        ) : (
+          <h4>{story.headline}</h4>
+        )}
         {!expanded && <Sources story={story} />}
+        <small role="status">{notice}</small>
+        {fallback && <a href={fallback}>{fallback}</a>}
       </div>
-      <div className="news-bookmark">
+      <div className="news-buttons">
         <Button
-          size="icon"
+          size="icon-xs"
+          variant="ghost"
+          aria-label={"Подели · " + story.headline}
+          title="Подели"
+          onClick={share}
+        >
+          <Share2 />
+        </Button>
+        <Button
+          size="icon-xs"
           variant="ghost"
           aria-label={
             (saved ? "Уклони из сачуваних" : "Сачувај вест") +

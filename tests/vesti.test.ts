@@ -9,7 +9,7 @@ import {
   type Context,
 } from "../src/lib/vesti-edge";
 import { timelineSchema } from "../src/lib/timeline-model";
-import { related, stories } from "../src/lib/news";
+import { relatedById, stories } from "../src/lib/news";
 import { readingLinks, timelineView } from "../src/lib/timeline-view";
 import { sources } from "../scripts/news-sources";
 import published from "../content/political-timeline.json";
@@ -32,8 +32,9 @@ test("related news needs more than an isolated word or a shared topic", () => {
       "Протест радника у Баричу: Синдикати фабрике траже исплату заосталих зарада и побољшање услова рада",
     ].map((headline) => ({ ...event, headline })),
   });
-  assert.deepEqual(related(all[0], all), []);
-  assert.deepEqual(related(all[4], all), [all[6]]);
+  const related = relatedById(all);
+  assert.equal(related.has(all[0].id), false);
+  assert.deepEqual(related.get(all[4].id), [all[6]]);
 });
 const data = timelineSchema.parse({
   "2027-01-01": [event],

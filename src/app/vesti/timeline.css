@@ -8,7 +8,6 @@
 .news-tools,
 .news-topics,
 .news-controls,
-.news-buttons,
 .news-results {
   display: flex;
   flex-wrap: wrap;
@@ -26,7 +25,7 @@
   font-weight: 600;
   text-transform: uppercase;
 }
-.news-bookmark:has([aria-pressed="true"]) {
+.news-buttons [aria-pressed="true"] {
   color: var(--ring);
 }
 .news-controls {
@@ -101,7 +100,8 @@
 .timeline-event[data-read] details:not([open]) h4 {
   color: var(--marker-color, var(--muted-foreground));
 }
-.news-bookmark {
+.news-buttons {
+  display: flex;
   color: var(--muted-foreground);
   align-self: flex-start;
 }
@@ -118,13 +118,8 @@
 .news-details p {
   padding-block-start: var(--space-2);
 }
-.news-details small:empty {
+.news-body > small:empty {
   display: none;
-}
-.news-detail-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 .news-body > .news-sources {
   clear: both;
@@ -176,11 +171,6 @@
 .timeline-event .news-sources li + li::before {
   display: none;
 }
-.news-detail-bar .news-buttons {
-  margin-inline-start: auto;
-  gap: 0;
-  flex-wrap: nowrap;
-}
 .news-related > strong {
   display: block;
   margin-block-end: var(--space-1);
@@ -226,9 +216,6 @@
   }
   .timeline-event .news-related a {
     min-block-size: var(--space-6);
-  }
-  .news-detail-bar {
-    align-items: flex-start;
   }
   .news-body > .news-sources {
     margin-block-start: var(--space-1);
@@ -436,7 +423,7 @@
   .news-tools > :first-child {
     max-inline-size: var(--reader-sidebar-width);
   }
-  .news-detail-bar:has(~ :not(small:empty)) {
+  .news-detail-bar {
     margin-block-start: calc(-1 * var(--space-1));
     margin-inline: calc(-1 * var(--space-3));
     padding-inline: var(--space-3);
@@ -448,8 +435,8 @@
   .news-related {
     padding-block-start: var(--space-1);
   }
-  .news-bookmark {
-    margin-block: calc(-1 * var(--space-2));
+  .news-buttons {
+    margin-block: calc(-1 * var(--space-1));
   }
 }
 /* A date jump needs exact heights above its destination, including on reload. */
@@ -472,7 +459,6 @@
   .news-controls,
   .news-live,
   .news-results,
-  .news-bookmark,
   .news-update,
   .news-buttons,
   .news-body summary svg {
@@ -550,18 +536,30 @@
       }
     }
   }
-  .news-bookmark {
+  .news-buttons {
     position: absolute;
     inset-inline-end: 0;
-    inset-block-start: 0;
+    inset-block-start: var(--space-1);
   }
   .news-body {
-    padding-inline-end: var(--control-height);
+    padding-inline-end: calc(2 * var(--control-compact-height));
   }
   .news-body > .news-sources,
   .news-details {
     clear: both;
-    margin-inline-end: calc(-1 * var(--control-height));
+    margin-inline-end: calc(-2 * var(--control-compact-height));
+  }
+  @media (width > 760px) and (not (pointer: fine)) {
+    .news-buttons {
+      inset-block-start: 0;
+    }
+    .news-body {
+      padding-inline-end: calc(2 * var(--control-height));
+    }
+    .news-body > .news-sources,
+    .news-details {
+      margin-inline-end: calc(-2 * var(--control-height));
+    }
   }
   .news-details {
     background: transparent;
@@ -588,9 +586,6 @@
     .timeline-event .news-sources a {
       min-block-size: calc(var(--space-6) - 2px);
     }
-    .news-detail-bar .news-buttons {
-      margin-block: calc(-1 * var(--space-2));
-    }
   }
   .news-related {
     border: 1px solid var(--border);
@@ -606,7 +601,7 @@
       var(--header-height) + var(--space-16) + var(--space-12)
     );
     display: flow-root;
-    /* Keep the centered bookmark hit area inside the row's paint bounds. */
+    /* Keep the action buttons inside the row's paint bounds. */
     margin-inline-end: calc(-1 * var(--space-2));
     padding-inline-end: var(--space-2);
   }
