@@ -98,6 +98,12 @@
   object-fit: cover;
   object-position: top;
 }
+.news-sticker:is([src$="/pozdrav.webp"], [src$="/izvolite.webp"]) {
+  /* Keep the top of the head and crop back to the original icon bounds. */
+  transform-origin: top center;
+  scale: 1.16;
+  clip-path: inset(0 6.9% 13.8%);
+}
 .news-reaction-picker .news-sticker {
   width: min(13vw, 2.5rem);
   margin-inline: 0;
