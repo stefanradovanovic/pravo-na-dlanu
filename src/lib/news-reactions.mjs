@@ -17,4 +17,5 @@ export const newsReactions = {
   sumnja: ["/news-reactions/sumnja.webp", "Сумња"],
   kuku: ["/news-reactions/kuku.webp", "Куку!"],
   stvarno: ["/news-reactions/stvarno.webp", "Стварно?"],
+  izvolite: ["/news-reactions/izvolite.webp", "Изволите"],
 };

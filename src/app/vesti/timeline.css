@@ -55,7 +55,7 @@
 }
 .news-reaction-picker {
   display: grid;
-  grid-template-columns: repeat(6, min(14vw, 2.75rem));
+  grid-template-columns: repeat(5, min(17vw, 2.75rem));
   padding: var(--space-1);
   border: 1px solid var(--border);
   border-radius: var(--radius);
