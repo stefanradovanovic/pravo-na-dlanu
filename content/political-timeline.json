@@ -1959,6 +1959,12 @@
         {
           "label": "РТВ — Чупић: Надам се да ћу 23. децембра ујутро имати име мандатара на свом столу",
           "url": "https://www.rtv.rs/sr_ci/politika/cupic-nadam-se-da-cu-23.-decembra-ujutro-imati-ime-mandatara-na-svom-stolu_1767193.html"
+        },
+        {
+          "label": "Бета — Чупић: Надам се да ћу 23. децембра имати име мандатара на свом столу",
+          "url": "https://beta.rs/content/257837-cupic-nadam-se-da-cu-23-decembra-imati-ime-mandatara-na-svom-stolu",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "21:15"
         }
       ]
     },
@@ -2042,6 +2048,67 @@
         {
           "label": "Нова — Александар Чупић: \"Очекујем име мандатара 23. децембра на свом столу\"",
           "url": "https://nova.rs/vesti/politika/cupic-ocekujem-ime-mandatara-23-decembra/"
+        }
+      ]
+    },
+    {
+      "headline": "Чупић: Име мандатара очекујем на свом столу 23. децембра, након тога следи избор министара",
+      "automatic": true,
+      "reportedAt": "21:07",
+      "sources": [
+        {
+          "label": "021 — Чупић: Име мандатара очекујем на свом столу 23. децембра, након тога следи избор министара",
+          "url": "https://www.021.rs/info/srbija/464893/cupic-ime-mandatara-ocekujem-na-svom-stolu-23-decembra-nakon-toga-sledi-izbor-ministara"
+        }
+      ]
+    },
+    {
+      "headline": "Барич отворио питање цивилне заштите: Грађани нису обучени за поступање у ванредним ситуацијама",
+      "automatic": true,
+      "reportedAt": "21:05",
+      "sources": [
+        {
+          "label": "021 — Барич отворио питање цивилне заштите: Грађани нису обучени за поступање у ванредним ситуацијама",
+          "url": "https://www.021.rs/info/srbija/464830/baric-otvorio-pitanje-civilne-zastite-gradjani-nisu-obuceni-za-postupanje-u-vanrednim-situacijama"
+        }
+      ]
+    },
+    {
+      "headline": "Чупић о потезу Зорана Ђајића: \"Оваква оставка код нас још није виђена\"",
+      "automatic": true,
+      "reportedAt": "20:56",
+      "sources": [
+        {
+          "label": "Нова — Чупић о потезу Зорана Ђајића: \"Оваква оставка код нас још није виђена\"",
+          "url": "https://nova.rs/vesti/politika/cupic-o-potezu-zorana-djajica/"
+        }
+      ]
+    },
+    {
+      "headline": "Чупић: Степен одговорности институција за безбедност у \"Првој искри\" утврдиће тужилаштво",
+      "automatic": true,
+      "reportedAt": "20:40",
+      "sources": [
+        {
+          "label": "Инсајдер — Чупић: Степен одговорности институција за безбедност у \"Првој искри\" утврдиће тужилаштво",
+          "url": "https://insajder.net/prenosimo/cupic-stepen-odgovornosti-institucija-za-bezbednost-u-prvoj-iskri-utvrdice-tuzilastvo"
+        }
+      ]
+    },
+    {
+      "headline": "Братислав Гашић саслушан због експлозије у Баричу, одузет му телефон",
+      "automatic": true,
+      "reportedAt": "21:24",
+      "sources": [
+        {
+          "label": "РТС — Братислав Гашић саслушан због експлозије у Баричу, одузет му телефон",
+          "url": "https://www.rts.rs/vesti/hronika/6108322/bratislav-gasic-saslusan-diverzija-baric-prva-iskra.html"
+        },
+        {
+          "label": "Н1 — Братислав Гашић саслушан по налогу ЈТОК-а и одузет му је телефон",
+          "url": "https://n1info.rs/vesti/bratislav-gasic-saslusan-po-nalogu-jtok-a-i-oduzet-mu-je-telefon/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "21:15"
         }
       ]
     }
