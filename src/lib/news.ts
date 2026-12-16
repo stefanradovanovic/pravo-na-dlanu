@@ -108,9 +108,3 @@ export function age(
   const elapsed = minute(now.time) - minute(story.reportedAt);
   if (elapsed >= 0) return elapsed;
 }
-export function ago(minutes: number) {
-  if (minutes === 0) return "управо сада";
-  return minutes < 60
-    ? "пре " + minutes + " мин."
-    : "пре " + Math.floor(minutes / 60) + " ч.";
-}

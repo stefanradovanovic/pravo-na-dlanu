@@ -174,30 +174,64 @@ test("reader controls follow scrolling, jump by keyboard and keep headings visib
   await expect(nav.locator(".current-article")).toHaveText("Члан 41.");
 });
 
+test("article contents stay open inside and close on an outside click", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/propisi/ustav-republike-srbije");
+  const toggle = page.getByRole("button", { name: /Садржај закона/ });
+  await toggle.click();
+  const input = page.locator("#article-number");
+  await input.fill("12");
+  await input.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const title = page.locator(".reader-heading h1");
+  if (isMobile) await title.tap();
+  else await title.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(input).toHaveValue("");
+});
+
 test("reader text size is bounded, resettable and does not change the source", async ({
   page,
 }) => {
   await page.goto("/propisi/zakon-o-sanitarnom-nadzoru#clan-12");
   const article = page.locator("#tekst-zakona");
   const source = await article.textContent();
-  await expect(article).toHaveCSS("line-height", "29px");
+  const compact = await page.evaluate(() => innerWidth <= 760);
+  const defaultSize = compact ? "15px" : "18px";
+  await expect(page.locator(".reader-heading h1")).toHaveCSS(
+    "text-align",
+    compact ? "left" : "center",
+  );
+  await expect(article).toHaveCSS("line-height", compact ? "22.5px" : "27px");
+  await expect(article.locator("#clan-12")).toHaveCSS(
+    "text-align",
+    compact ? "left" : "center",
+  );
   const larger = page.getByRole("button", { name: "Увећај текст" });
-  await expect(article).toHaveCSS("font-size", "18px");
-  for (let step = 0; step < 3; step++) await larger.click();
+  await expect(article).toHaveCSS("font-size", defaultSize);
+  for (let step = 0; step < (compact ? 5 : 3); step++) await larger.click();
   await expect(article).toHaveCSS("font-size", "24px");
-  await expect(article).toHaveCSS("line-height", "38.6667px");
+  await expect(article).toHaveCSS("line-height", "36px");
   await expect(larger).toBeDisabled();
   const smaller = page.getByRole("button", { name: "Смањи текст" });
   for (let step = 0; step < 4; step++) await smaller.click();
   await expect(article).toHaveCSS("font-size", "16px");
-  await expect(article).toHaveCSS("line-height", "25.7778px");
+  await expect(article).toHaveCSS("line-height", "24px");
+  if (compact) {
+    await smaller.click();
+    await expect(article).toHaveCSS("font-size", "15px");
+  }
   await expect(smaller).toBeDisabled();
+  if (compact) await larger.click();
   await larger.click();
   await expect(article).toHaveCSS("font-size", "18px");
   await page
     .getByRole("button", { name: "Врати подразумевану величину текста" })
     .click();
-  await expect(article).toHaveCSS("font-size", "18px");
+  await expect(article).toHaveCSS("font-size", defaultSize);
   expect(await article.textContent()).toBe(source);
   expect(
     await page.evaluate(
@@ -265,6 +299,7 @@ test("the full-width catalog map fits every category document without paging", a
   const zoomIn = map.getByRole("button", { name: "Увећај мапу" });
   const zoomOut = map.getByRole("button", { name: "Умањи мапу" });
   const fullscreen = map.getByRole("button", { name: "Цео екран" });
+  const reset = map.getByRole("button", { name: "Врати почетни приказ мапе" });
   const { records } = getRegistry();
   const categories = records.flatMap((record) => record.categories);
   const stateStructure = categories.find((name) => /^I\s+/.test(name))!;
@@ -337,8 +372,8 @@ test("the full-width catalog map fits every category document without paging", a
       .toBeGreaterThan(scrollPosition);
     expect(await zoom()).toBeCloseTo(initialZoom);
   }
-  for (const control of [zoomIn, zoomOut, fullscreen]) {
-    await expect(control).toHaveCSS("height", isMobile ? "44px" : "36px");
+  for (const control of [zoomIn, zoomOut, isMobile ? reset : fullscreen]) {
+    await expect(control).toHaveCSS("height", isMobile ? "28px" : "36px");
   }
   await zoomOut.click();
   await expect.poll(zoom).toBeLessThan(initialZoom);
@@ -346,16 +381,36 @@ test("the full-width catalog map fits every category document without paging", a
   await zoomIn.press("Enter");
   await expect.poll(zoom).toBeCloseTo(initialZoom);
 
-  await fullscreen.click();
-  await expect(fullscreen).toHaveAttribute("aria-pressed", "true");
-  const expanded = (await map.boundingBox())!;
-  expect(expanded).toMatchObject({ x: 0, y: 0, ...page.viewportSize() });
-  await page.keyboard.press("Escape");
-  await expect(fullscreen).toHaveAttribute("aria-pressed", "false");
-  await expect(fullscreen).toBeFocused();
+  if (isMobile) {
+    await expect(fullscreen).toBeHidden();
+    const initialTransform = await viewport.evaluate(
+      (el) => el.style.transform,
+    );
+    await zoomOut.click();
+    await reset.click();
+    await expect
+      .poll(() => viewport.evaluate((el) => el.style.transform))
+      .toBe(initialTransform);
+  } else {
+    await fullscreen.click();
+    await expect(fullscreen).toHaveAttribute("aria-pressed", "true");
+    const expanded = (await map.boundingBox())!;
+    expect(expanded).toMatchObject({ x: 0, y: 0, ...page.viewportSize() });
+    await page.keyboard.press("Escape");
+    await expect(fullscreen).toHaveAttribute("aria-pressed", "false");
+    await expect(fullscreen).toBeFocused();
+  }
 
   await stateStructureCard.click();
-  await expect.poll(controlOffset).toBeLessThan(1);
+  if (isMobile) {
+    const back = header.getByRole("button", { name: "Назад на области" });
+    expect((await back.boundingBox())!.y).toBeCloseTo(
+      (await reset.boundingBox())!.y,
+      0,
+    );
+  } else {
+    await expect.poll(controlOffset).toBeLessThan(1);
+  }
   await expect(map.locator(".registry-node.law")).toHaveCount(
     count(stateStructure),
   );
@@ -367,10 +422,15 @@ test("the full-width catalog map fits every category document without paging", a
   await page.goto(`/?category=${encodeURIComponent(finance)}&page=2`);
   await expect(map.locator(".registry-node.law")).toHaveCount(count(finance));
   await expect.poll(allCardsFit).toBe(true);
-  await fullscreen.click();
-  await expect(fullscreen).toHaveAttribute("aria-pressed", "true");
+  if (isMobile) {
+    await zoomIn.click();
+    await reset.click();
+  } else {
+    await fullscreen.click();
+    await expect(fullscreen).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(controlOffset).toBeLessThan(1);
+  }
   await expect.poll(allCardsFit).toBe(true);
-  await expect.poll(controlOffset).toBeLessThan(1);
 });
 
 test("snippet fetch failure keeps the whole law accessible", async ({

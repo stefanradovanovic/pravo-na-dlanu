@@ -18,8 +18,9 @@ function hourOf(report: Report) {
 }
 
 export function hourHeading(day: Report[], index: number) {
+  if (index === 0) return;
   const hour = hourOf(day[index]);
-  if (index > 0 && hour === hourOf(day[index - 1])) return;
+  if (hour === hourOf(day[index - 1])) return;
   return hour ? `${hour}ч` : "Без наведеног времена";
 }
 
@@ -137,7 +138,7 @@ function sourceLinks(
 }
 
 export function readingLinks(sources: Report["sources"]) {
-  return `<span>Прочитајте вест</span><ul aria-label="Извори">${sourceLinks(sources, false)}</ul>`;
+  return `<ul aria-label="Извори">${sourceLinks(sources, false)}</ul>`;
 }
 
 export function timelineView(data: Timeline, selection: string) {

@@ -7,15 +7,6 @@
   padding-bottom: var(--space-12);
   border-bottom: 1px solid var(--border);
 }
-.ds-kicker {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: light-dark(var(--brand), var(--primary));
-  font-size: var(--text-caption);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-}
 .ds-hero-title {
   display: flex;
   align-items: baseline;

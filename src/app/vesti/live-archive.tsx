@@ -239,7 +239,6 @@ function Feed({
   const isNew = (s: Story) =>
     arrivals.includes(s.id) ||
     (previous.size > 0 && ids.has(s.id) && !previous.has(s.id));
-  const firstNew = current.find(isNew);
   useEffect(() => {
     storeList("seen-" + edition.month, [...ids]);
   }, [ids, edition.month]);
@@ -272,7 +271,6 @@ function Feed({
   }
   const status = (
     <div className="news-head">
-      {live && <strong className="news-live">Уживо</strong>}
       {edition.latest && checked && completed && (
         <time
           dateTime={new Date(completed).toISOString()}
@@ -370,6 +368,9 @@ function Feed({
                 aria-labelledby={day.id + "-naslov"}
               >
                 <h2 id={day.id + "-naslov"}>
+                  {live && day.date === updated?.date && (
+                    <strong className="news-live">Уживо</strong>
+                  )}
                   <time dateTime={day.date}>{timelineDate(day.date)}</time>
                 </h2>
                 {byDate[day.date].map((s, i, reports) => {
@@ -385,15 +386,9 @@ function Feed({
                           )}
                         </h3>
                       )}
-                      {!filtering && s.id === firstNew?.id && (
-                        <div className="news-divider">
-                          Ново од последње посете
-                        </div>
-                      )}
                       <NewsStory
                         story={s}
                         all={all}
-                        minutes={age(s, now)}
                         read={read.values.includes(s.id)}
                         saved={bookmarks.values.includes(s.id)}
                         fresh={isNew(s)}

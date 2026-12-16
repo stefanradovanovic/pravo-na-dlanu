@@ -17,7 +17,13 @@ test("the law reader aligns with the shared page margins", async ({
   });
   const sidebar = await page.locator(".reader-sidebar").boundingBox();
   const reader = await page.locator(".reader-main").boundingBox();
-  expect(sidebar!.x).toBeCloseTo(headerEdges.left);
+  expect(sidebar!.x).toBeCloseTo(isMobile ? 0 : headerEdges.left);
+  if (isMobile) {
+    const toolbar = await page.locator(".document-toolbar").boundingBox();
+    expect(toolbar!.x).toBe(0);
+    expect(toolbar!.width).toBe(page.viewportSize()!.width);
+    expect(sidebar!.width).toBe(toolbar!.width);
+  }
   expect(reader!.x + reader!.width).toBeCloseTo(headerEdges.right);
 });
 
@@ -70,7 +76,7 @@ test("law text and metadata are complete without JavaScript", async ({
   await context.close();
 });
 
-test("the article contents show a topic below the number and link to its article", async ({
+test("the article contents pair each number with its topic and link to its article", async ({
   page,
   isMobile,
 }) => {
@@ -103,6 +109,30 @@ test("the article contents show a topic below the number and link to its article
   await expect(
     navigation.locator('a[href="#clan-21"] .toc-subtitle'),
   ).toHaveText("Узнемиравање и сексуално узнемиравање");
+  if (isMobile) {
+    await expect(navigation.locator('label[for="article-number"]')).toHaveCSS(
+      "width",
+      "1px",
+    );
+    await expect(article.locator("span").first()).toHaveCSS(
+      "font-size",
+      "12px",
+    );
+    await expect(article.locator(".toc-subtitle")).toHaveCSS(
+      "font-size",
+      "12px",
+    );
+    const input = navigation.getByRole("textbox", { name: "Иди на члан" });
+    expect(
+      await input.evaluate(
+        (el) => getComputedStyle(el, "::placeholder").fontSize,
+      ),
+    ).toBe("12px");
+    await expect(navigation.locator("#article-jump-help")).toHaveCSS(
+      "width",
+      "1px",
+    );
+  }
   if (isMobile) await article.tap();
   else await article.press("Enter");
   await expect(page).toHaveURL(/#clan-3$/);
@@ -120,7 +150,7 @@ test("article arrows stay legible on hover and keep touch targets", async ({
   const previous = page.getByRole("link", { name: "Претходни члан" });
   const next = page.getByRole("link", { name: "Следећи члан" });
   for (const arrow of [previous, next]) {
-    const size = isMobile ? "44px" : "28px";
+    const size = "28px";
     await expect(arrow).toHaveCSS("width", size);
     await expect(arrow).toHaveCSS("height", size);
     if (isMobile) continue;

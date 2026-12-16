@@ -59,7 +59,7 @@ export default function DesignSystemPage() {
   return (
     <main id="main" className="ds-page">
       <header className="ds-hero">
-        <div className="ds-kicker">
+        <div className="eyebrow">
           <Scale size={16} aria-hidden="true" /> ПРАВО НА ДЛАНУ / ДИЗАЈН СИСТЕМ
         </div>
         <div className="ds-hero-title">
@@ -81,7 +81,7 @@ export default function DesignSystemPage() {
 
       <div className="ds-layout">
         <aside className="ds-sidebar">
-          <p className="ds-kicker">У ОВОМ ВОДИЧУ</p>
+          <p className="eyebrow">У ОВОМ ВОДИЧУ</p>
           <nav aria-label="Садржај дизајн система">
             {sections.map(([id, number, title]) => (
               <a key={id} href={`#${id}`}>
@@ -141,14 +141,14 @@ export default function DesignSystemPage() {
             <div className="ds-type-specimen">
               <div className="ds-type-info">
                 <span>НАСЛОВ</span>
-                <code>Literata · 44 / 51 · 32 / 38</code>
+                <code>Literata · 44 / 51 · 28 / 32</code>
               </div>
               <p className="ds-display-text">Право које разумете.</p>
             </div>
             <div className="ds-type-specimen">
               <div className="ds-type-info">
                 <span>НАСЛОВ ОДЕЉКА</span>
-                <code>Literata · 32 / 40 · 22 / 27,5</code>
+                <code>Literata · 32 / 40 · 20 / 25</code>
               </div>
               <h2>Од члана до става</h2>
             </div>
@@ -162,7 +162,7 @@ export default function DesignSystemPage() {
             <div className="ds-type-specimen">
               <div className="ds-type-info">
                 <span>ОПИС</span>
-                <code>IBM Plex Sans · 18 / 27</code>
+                <code>IBM Plex Sans · 18 / 1,375 · 15 / 1,375</code>
               </div>
               <p className="heading-description">
                 Сазнајте како да пронађете одредбу и прочитате повезане чланове.
@@ -171,7 +171,7 @@ export default function DesignSystemPage() {
             <div className="ds-type-specimen">
               <div className="ds-type-info">
                 <span>ИНТЕРФЕЈС</span>
-                <code>IBM Plex Sans · 16 / 24</code>
+                <code>IBM Plex Sans · 16 / 22 · 14 / 19,25</code>
               </div>
               <div className="ds-ui-text">
                 <strong>Пронађите пропис који вам је потребан.</strong>
@@ -184,7 +184,7 @@ export default function DesignSystemPage() {
             <div className="ds-type-specimen">
               <div className="ds-type-info">
                 <span>ЧИТАЊЕ</span>
-                <code>Literata · 18 / 29</code>
+                <code>Literata · 18 / 27 · 15 / 22,5</code>
               </div>
               <p className="ds-reading-text">
                 Ово је типографски узорак, а не цитат прописа. Дужи текст има
@@ -195,7 +195,7 @@ export default function DesignSystemPage() {
             <div className="ds-type-specimen">
               <div className="ds-type-info">
                 <span>МЕТАПОДАЦИ</span>
-                <code>IBM Plex Sans · 14 / 21</code>
+                <code>IBM Plex Sans · 14 / 19,25 · 12 / 16,5</code>
               </div>
               <p className="ds-caption-text">
                 Извор, верзија, датум приступа и обухват приказују се као
@@ -238,10 +238,10 @@ export default function DesignSystemPage() {
               ))}
             </div>
             <p className="ds-note">
-              Контроле и панели користе основни радијус од 6 px. На додирним
-              екранима контроле имају површину од најмање 44 × 44 px. Ширина
-              текста прилагођава се екрану; табеле у прописима задржавају
-              хоризонтално померање.
+              Контроле и панели користе основни радијус од 6 px. На екранима до 760 px стандардна дугмад и поља су високи 36 px.
+              Мала дугмад, картице и контроле мапе су високи 28 px.
+              Унети текст је величине 16 px, а ознаке и примери у пољима 12 px.
+              Табеле у прописима задржавају хоризонтално померање.
             </p>
           </section>
 
@@ -313,13 +313,14 @@ export default function DesignSystemPage() {
                 <strong>Тастатура и додир су равноправни.</strong>
                 <span>
                   Видљив фокус, повратак фокуса после дијалога, Escape за
-                  затварање и контроле од најмање 44 px на додирном екрану.
+                  затварање и приступ контролама помоћу тастатуре.
                 </span>
               </li>
               <li>
                 <strong>Корисник контролише читање.</strong>
                 <span>
-                  Подразумеван текст од 18 px може се подесити од 16 до 24 px.
+                  Текст је подразумевано 15 px на ужим екранима и 18 px на ширим.
+                  Текст се може увећати до 24 px.
                   Увећање странице и избор текста остају доступни. Умањено
                   кретање искључује прелазе.
                 </span>

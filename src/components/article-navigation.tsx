@@ -43,6 +43,19 @@ export function ArticleNavigation({
     [headings, number],
   );
 
+  useEffect(() => {
+    if (!open) return;
+    function dismissOutside(event: Event) {
+      const nav = navigation.current;
+      if (nav && !event.composedPath().includes(nav)) {
+        setOpen(false);
+        setQuery("");
+      }
+    }
+    document.addEventListener("pointerdown", dismissOutside, true);
+    return () => document.removeEventListener("pointerdown", dismissOutside, true);
+  }, [open]);
+
   // Keep the long list stable while the current article changes.
   const links = useMemo(
     () =>
@@ -293,7 +306,10 @@ export function ArticleNavigation({
           role="button"
           aria-expanded={open}
         >
-          Садржај закона · {headings.length}{" "}
+          <span>
+            Садржај
+            <span className="max-[800px]:sr-only"> закона · {headings.length}</span>
+          </span>
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         <div className="article-contents-body">
@@ -306,7 +322,9 @@ export function ArticleNavigation({
               }
             }}
           >
-            <label htmlFor="article-number">Иди на члан</label>
+            <label htmlFor="article-number" className="max-[800px]:sr-only">
+              Иди на члан
+            </label>
             <Input
               id="article-number"
               placeholder="Број члана, нпр. 12 или 12а"
@@ -314,7 +332,7 @@ export function ArticleNavigation({
               onValueChange={setQuery}
               aria-describedby="article-jump-help"
             />
-            <p id="article-jump-help" className="article-jump-help">
+            <p id="article-jump-help" className="article-jump-help max-[800px]:sr-only">
               Унесите број и притисните Enter, или изаберите члан испод.
             </p>
           </form>

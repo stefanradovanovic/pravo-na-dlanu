@@ -48,7 +48,12 @@ export function ReaderBackLink() {
   return (
     <a className="back-link" href={href}>
       <ArrowLeft size={16} />
-      {href === "/" ? "Назад на све законе" : "Назад на резултате"}
+      <span>
+        Назад
+        <span className="max-[800px]:sr-only">
+          {href === "/" ? " на све законе" : " на резултате"}
+        </span>
+      </span>
     </a>
   );
 }

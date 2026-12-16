@@ -8,8 +8,17 @@ import {
   Share2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { related, ago, type Story } from "@/lib/news";
+import { related, type Story } from "@/lib/news";
 import { readingLinks, reportTime } from "@/lib/timeline-view";
+
+function Sources({ story }: { story: Story }) {
+  return (
+    <div
+      className="news-sources"
+      dangerouslySetInnerHTML={{ __html: readingLinks(story.sources) }}
+    />
+  );
+}
 
 function Actions({ story, all }: { story: Story; all: Story[] }) {
   const [notice, setNotice] = useState("");
@@ -44,12 +53,8 @@ function Actions({ story, all }: { story: Story; all: Story[] }) {
   }
   return (
     <div className="news-details">
-      {story.summary && <p>{story.summary}</p>}
       <div className="news-detail-bar">
-        <div
-          className="news-sources"
-          dangerouslySetInnerHTML={{ __html: readingLinks(story.sources) }}
-        />
+        <Sources story={story} />
         <div className="news-buttons">
           <Button
             variant="ghost"
@@ -71,6 +76,7 @@ function Actions({ story, all }: { story: Story; all: Story[] }) {
           </Button>
         </div>
       </div>
+      {story.summary && <p>{story.summary}</p>}
       <small aria-live="polite">{notice}</small>
       {fallback && <a href={fallback}>{fallback}</a>}
       {others.length > 0 && (
@@ -91,7 +97,6 @@ function Actions({ story, all }: { story: Story; all: Story[] }) {
 export function NewsStory({
   story,
   all,
-  minutes,
   saved,
   read,
   save,
@@ -100,7 +105,6 @@ export function NewsStory({
 }: {
   story: Story;
   all: Story[];
-  minutes?: number;
   saved: boolean;
   read: boolean;
   save: () => void;
@@ -140,9 +144,7 @@ export function NewsStory({
           </summary>
           {expanded && <Actions story={story} all={all} />}
         </details>
-        {!expanded && minutes !== undefined && (
-          <small className="news-meta">{ago(minutes)}</small>
-        )}
+        {!expanded && <Sources story={story} />}
       </div>
       <div className="news-bookmark">
         <Button

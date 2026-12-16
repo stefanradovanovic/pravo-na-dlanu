@@ -636,8 +636,8 @@ test("reader settings are named, operable by agents, bounded, and leave the law 
   const article = view.container.querySelector("article")!;
   const before = article.textContent;
   const reader = view.container.querySelector("main")!;
-  assert.equal(reader.style.getPropertyValue("--reader-font-size"), "18px");
-  for (let i = 0; i < 3; i++) {
+  assert.equal(reader.style.getPropertyValue("--reader-font-size"), "");
+  for (let i = 0; i < 5; i++) {
     await act(async () => {
       const result = await agent.act({
         steps: [{ ref: "Увећај текст", action: "press" }],
@@ -654,9 +654,10 @@ test("reader settings are named, operable by agents, bounded, and leave the law 
   fireEvent.click(
     view.getByRole("button", { name: "Врати подразумевану величину текста" }),
   );
-  assert.equal(reader.style.getPropertyValue("--reader-font-size"), "18px");
+  assert.equal(reader.style.getPropertyValue("--reader-font-size"), "");
+  fireEvent.click(view.getByRole("button", { name: "Увећај текст" }));
   fireEvent.click(view.getByRole("button", { name: "Смањи текст" }));
-  assert.equal(reader.style.getPropertyValue("--reader-font-size"), "16px");
+  assert.equal(reader.style.getPropertyValue("--reader-font-size"), "15px");
   assert.equal(
     (view.getByRole("button", { name: "Смањи текст" }) as HTMLButtonElement)
       .disabled,
