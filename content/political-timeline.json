@@ -131,6 +131,94 @@
           "url": "https://insajder.net/teme/u-kakvoj-poziciji-se-nalazi-domaca-namenska-industrija-nakon-eksplozije-u-baricu-video"
         }
       ]
+    },
+    {
+      "headline": "Квалитет ваздуха у Баричу се побољшава, али су маске и даље обавезне",
+      "automatic": true,
+      "reportedAt": "09:15",
+      "sources": [
+        {
+          "label": "Бета — Квалитет ваздуха у Баричу се побољшава, али су маске и даље обавезне",
+          "url": "https://beta.rs/content/257786-kvalitet-vazduha-u-baricu-se-poboljsava-ali-su-maske-i-dalje-obavezne"
+        }
+      ]
+    },
+    {
+      "headline": "Бошковић: Службе безбедности да одговоре да ли су имале упозорења страних служби о могућим диверзијама",
+      "automatic": true,
+      "reportedAt": "09:52",
+      "sources": [
+        {
+          "label": "Н1 — Бошковић: Службе безбедности да одговоре да ли су имале упозорења страних служби о могућим диверзијама",
+          "url": "https://n1info.rs/vesti/boskovic-sluzbe-bezbednosti-da-odgovore-da-li-su-imale-upozorenja-stranih-sluzbi-o-mogucim-diverzijama/"
+        }
+      ]
+    },
+    {
+      "headline": "Ухапшено 13 особа: Преко удружења и фиктивних услуга оштетили локалне буџете за више од 45 милиона динара",
+      "automatic": true,
+      "reportedAt": "09:41",
+      "sources": [
+        {
+          "label": "Н1 — Ухапшено 13 особа: Преко удружења и фиктивних услуга оштетили локалне буџете за више од 45 милиона динара",
+          "url": "https://n1info.rs/vesti/uhapseno-13-osoba-preko-udruzenja-i-fiktivnih-usluga-ostetili-lokalne-budzete-za-vise-od-45-miliona-dinara/"
+        }
+      ]
+    },
+    {
+      "headline": "АНЕМ: У тужилаштвима 152 предмета због угрожавања безбедности новинара, три осуђујуће пресуде",
+      "automatic": true,
+      "reportedAt": "09:42",
+      "sources": [
+        {
+          "label": "Н1 — АНЕМ: У тужилаштвима 152 предмета због угрожавања безбедности новинара, три осуђујуће пресуде",
+          "url": "https://n1info.rs/vesti/anem-u-tuzilastvima-152-predmeta-zbog-ugrozavanja-bezbednosti-novinara-tri-osudjujuce-presude/"
+        }
+      ]
+    },
+    {
+      "headline": "МУП апеловао на грађане: Не користите петарде и ватромет, тишина је знак поштовања",
+      "automatic": true,
+      "reportedAt": "09:44",
+      "sources": [
+        {
+          "label": "021 — МУП апеловао на грађане: Не користите петарде и ватромет, тишина је знак поштовања",
+          "url": "https://www.021.rs/info/srbija/464817/mup-apelovao-na-gradjane-ne-koristite-petarde-i-vatromet-tisina-je-znak-postovanja"
+        }
+      ]
+    },
+    {
+      "headline": "Крени-Промени: Ко је одговоран за трагедију у Баричу?",
+      "automatic": true,
+      "reportedAt": "09:45",
+      "sources": [
+        {
+          "label": "Нова — Крени-Промени: Ко је одговоран за трагедију у Баричу?",
+          "url": "https://nova.rs/vesti/politika/kreni-promeni-ko-je-odgovoran-za-tragediju-u-baricu/"
+        }
+      ]
+    },
+    {
+      "headline": "Савет Универзитета у Новом Саду припрема ново одлучивање о Клеут и Михићу",
+      "automatic": true,
+      "reportedAt": "09:52",
+      "sources": [
+        {
+          "label": "Нова — Савет Универзитета у Новом Саду припрема ново одлучивање о Клеут и Михићу",
+          "url": "https://nova.rs/vesti/drustvo/savet-univerziteta-u-novom-sadu-priprema-novo-odlucivanje-o-kleut-i-mihicu/"
+        }
+      ]
+    },
+    {
+      "headline": "Медијска удружења осудила Шапићев однос према медијима",
+      "automatic": true,
+      "reportedAt": "09:58",
+      "sources": [
+        {
+          "label": "Машина — Медијска удружења осудила Шапићев однос према медијима",
+          "url": "https://www.masina.rs/medijska-udruzenja-osudila-sapicev-odnos-prema-medijima/"
+        }
+      ]
     }
   ],
   "2026-12-15": [
@@ -499,6 +587,12 @@
         {
           "label": "021 — Возови без путника пробно саобраћају на прузи Будимпешта - Београд кроз Мађарску",
           "url": "https://www.021.rs/info/srbija/464786/vozovi-bez-putnika-probno-saobracaju-na-pruzi-budimpesta-beograd-kroz-madjarsku"
+        },
+        {
+          "label": "Време — Мађари пустили брзи воз Будимпешта–Београд, али без путника",
+          "url": "https://vreme.com/ekonomija/voz-soko-budimpesta-beograd-testiranje-bez-putnika/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "09:53"
         }
       ]
     },
