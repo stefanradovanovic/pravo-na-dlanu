@@ -242,8 +242,6 @@
 @media (hover: hover) {
   .news-body summary:hover h4 {
     color: var(--ring);
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

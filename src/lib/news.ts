@@ -20,7 +20,15 @@ export type Story = Report & {
   search: string;
 };
 
-export function latestReports(data: Timeline, count: number): Timeline {
+export function newsPreview(data: Timeline) {
+  const count = 10;
+  return {
+    latest: latestReports(data, count),
+    related: relatedById(stories(data), count),
+  };
+}
+
+function latestReports(data: Timeline, count: number): Timeline {
   const latest: Timeline = {};
   for (const date of Object.keys(data).sort().reverse()) {
     if (count <= 0) break;
@@ -74,7 +82,7 @@ function headlineTerms(headline: string) {
 }
 
 // Build the disclosure indicators and their links together once per edition.
-export function relatedById(all: Story[]) {
+export function relatedById(all: Story[], limit = all.length) {
   const terms = all.map((story) => headlineTerms(story.headline));
   const byTerm = new Map<string, number[]>();
   terms.forEach((words, index) => {
@@ -86,7 +94,8 @@ export function relatedById(all: Story[]) {
   });
 
   const result = new Map<string, Story[]>();
-  all.forEach((story, index) => {
+  // Index every candidate, but rank matches only for the displayed rows.
+  all.slice(0, limit).forEach((story, index) => {
     const words = terms[index];
     if (words.size < 2) return;
     const counts = new Map<number, number>();

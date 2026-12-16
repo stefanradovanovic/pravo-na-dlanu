@@ -9,7 +9,7 @@ import {
   type Context,
 } from "../src/lib/vesti-edge";
 import { timelineSchema } from "../src/lib/timeline-model";
-import { relatedById, stories } from "../src/lib/news";
+import { newsPreview, relatedById, stories } from "../src/lib/news";
 import { readingLinks, timelineView } from "../src/lib/timeline-view";
 import { sources } from "../scripts/news-sources";
 import published from "../content/political-timeline.json";
@@ -18,6 +18,28 @@ const event = {
   headline: '<script>"&',
   sources: [{ label: "Извор", url: "https://example.org/news" }],
 };
+
+test("homepage stories can expand to reports outside the latest ten", () => {
+  const older = { ...event, headline: "Обнова железничког моста у Нишу" };
+  const data = {
+    "2026-12-16": [
+      { ...event, headline: "Почела обнова железничког моста у Нишу" },
+      ...Array.from({ length: 9 }, (_, i) => ({
+        ...event,
+        headline: "Вест " + i,
+      })),
+    ],
+    "2026-12-15": [older],
+  };
+  const preview = newsPreview(data);
+  const visible = stories(preview.latest);
+  assert.equal(visible.length, 10);
+  assert.deepEqual(
+    preview.related.get(visible[0].id)?.map((s) => s.headline),
+    [older.headline],
+  );
+  assert.equal(preview.related.size, 1);
+});
 
 test("related news needs more than an isolated word or a shared topic", () => {
   const all = stories({
