@@ -173,6 +173,10 @@
         {
           "label": "Н1 — АНЕМ: У тужилаштвима 152 предмета због угрожавања безбедности новинара, три осуђујуће пресуде",
           "url": "https://n1info.rs/vesti/anem-u-tuzilastvima-152-predmeta-zbog-ugrozavanja-bezbednosti-novinara-tri-osudjujuce-presude/"
+        },
+        {
+          "label": "Инсајдер — АНЕМ: У тужилаштвима 152 предмета због угрожавања безбедности новинара, три осуђујуће пресуде",
+          "url": "https://insajder.net/prenosimo/anem-u-tuzilastvima-152-predmeta-zbog-ugrozavanja-bezbednosti-novinara-tri-osudujuce-presude"
         }
       ]
     },
@@ -206,6 +210,10 @@
         {
           "label": "Нова — Савет Универзитета у Новом Саду припрема ново одлучивање о Клеут и Михићу",
           "url": "https://nova.rs/vesti/drustvo/savet-univerziteta-u-novom-sadu-priprema-novo-odlucivanje-o-kleut-i-mihicu/"
+        },
+        {
+          "label": "Н1 — Савет Универзитета у Новом Саду припрема ново одлучивање о Клеут и Михићу",
+          "url": "https://n1info.rs/vesti/savet-univerziteta-u-novom-sadu-priprema-novo-odlucivanje-o-kleut-i-mihicu/"
         }
       ]
     },
@@ -217,6 +225,67 @@
         {
           "label": "Машина — Медијска удружења осудила Шапићев однос према медијима",
           "url": "https://www.masina.rs/medijska-udruzenja-osudila-sapicev-odnos-prema-medijima/"
+        }
+      ]
+    },
+    {
+      "headline": "Скупштински одбор позвао стручњаке и грађевинске компаније да помогну Баричу",
+      "automatic": true,
+      "reportedAt": "10:03",
+      "sources": [
+        {
+          "label": "Нова — Скупштински одбор позвао стручњаке и грађевинске компаније да помогну Баричу",
+          "url": "https://nova.rs/vesti/drustvo/skupstinski-odbor-pozvao-strucnjake-i-gradjevinske-kompanije-da-pomognu-baricu/"
+        }
+      ]
+    },
+    {
+      "headline": "Савет Универзитета у Новом Саду у уторак о иницијативи да се на посао врате Јелена Клеут и Владимир Михић",
+      "automatic": true,
+      "reportedAt": "10:01",
+      "sources": [
+        {
+          "label": "021 — Савет Универзитета у Новом Саду у уторак о иницијативи да се на посао врате Јелена Клеут и Владимир Михић",
+          "url": "https://www.021.rs/novi-sad/vesti/464819/savet-univerziteta-u-novom-sadu-u-utorak-o-inicijativi-da-se-na-posao-vrate-jelena-kleut-i-vladimir-mihic"
+        },
+        {
+          "label": "РТС — Стојков: Измештање \"Прве искре\" у Баричу предвиђено пре 19 година; Коковић: И друге фабрике наменске индустрије близу насеља",
+          "url": "https://www.rts.rs/vesti/drustvo/6107616/eksplozija-prva-iskra-baric-fabrike-naselje-urbanizam.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "10:02"
+        }
+      ]
+    },
+    {
+      "headline": "Истрага о експлозији у Баричу: Још се не зна узрок несреће, испитује се одговорност",
+      "automatic": true,
+      "reportedAt": "09:34",
+      "sources": [
+        {
+          "label": "НИН — Истрага о експлозији у Баричу: Још се не зна узрок несреће, испитује се одговорност",
+          "url": "https://nin.rs/drustvo/vesti/132401/eksplozija-u-baricu-otvorila-brojna-pitanja-da-li-je-bilo-propusta-u-bezbednosti"
+        }
+      ]
+    },
+    {
+      "headline": "Градски секретар: Амбасаде из којих су страни радници на сајму намеравају да организују њихов повратак у домовине",
+      "automatic": true,
+      "reportedAt": "10:12",
+      "sources": [
+        {
+          "label": "Н1 — Градски секретар: Амбасаде из којих су страни радници на сајму намеравају да организују њихов повратак у домовине",
+          "url": "https://n1info.rs/vesti/gradski-sekretar-ambasade-iz-kojih-su-strani-radnici-na-sajmu-nameravaju-da-organizuju-njihov-povratak-u-domovine/"
+        }
+      ]
+    },
+    {
+      "headline": "Почело гласање за лаж године: У конкуренцији шест Вучићевих изјава, ту је и Ана Брнабић",
+      "automatic": true,
+      "reportedAt": "10:13",
+      "sources": [
+        {
+          "label": "Нова — Почело гласање за лаж године: У конкуренцији шест Вучићевих изјава, ту је и Ана Брнабић",
+          "url": "https://nova.rs/vesti/politika/pocelo-glasanje-za-laz-godine-u-konkurenciji-sest-vucicevih-izjava-tu-je-i-ana-brnabic/"
         }
       ]
     }
