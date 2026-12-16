@@ -722,6 +722,105 @@
           "url": "https://n1info.rs/vesti/sapic-ostaje-pri-stavu-da-ignorise-pitanja-n1-ne-zelim-da-dajem-legitimitet-nijednom-mediju-u-obmanjivanju-javnosti/"
         }
       ]
+    },
+    {
+      "headline": "Студентски покрет до 22. децембра бира мандатара за нову Владу Србије",
+      "automatic": true,
+      "reportedAt": "13:45",
+      "sources": [
+        {
+          "label": "Бета — Студентски покрет до 22. децембра бира мандатара за нову Владу Србије",
+          "url": "https://beta.rs/content/257803-studentski-pokret-do-22-decembra-bira-mandatara-za-novu-vladu-srbije"
+        }
+      ]
+    },
+    {
+      "headline": "Линглонг Зрењанин: Грађански преокрет тражи од Скупштине Србије проверу рада фабрике",
+      "automatic": true,
+      "reportedAt": "13:30",
+      "sources": [
+        {
+          "label": "Бета — Линглонг Зрењанин: Грађански преокрет тражи од Скупштине Србије проверу рада фабрике",
+          "url": "https://beta.rs/content/257801-linglong-zrenjanin-gradanski-preokret-trazi-od-skupstine-srbije-proveru-rada-fabrike"
+        }
+      ]
+    },
+    {
+      "headline": "Одговор кандидата за председника Републике Србије Богољуба Карића медијима и политичким аналитичари",
+      "automatic": true,
+      "reportedAt": "13:25",
+      "sources": [
+        {
+          "label": "Бета — Одговор кандидата за председника Републике Србије Богољуба Карића медијима и политичким аналитичари",
+          "url": "https://beta.rs/content/257800-odgovor-kandidata-za-predsednika-republike-srbije-bogoljuba-karica-medijima-i-politickim-analiticari"
+        }
+      ]
+    },
+    {
+      "headline": "Пинку на три дана забрањено емитовање Националног дневника због преношења Вучићевог говора",
+      "automatic": true,
+      "reportedAt": "13:53",
+      "sources": [
+        {
+          "label": "021 — Пинку на три дана забрањено емитовање Националног дневника због преношења Вучићевог говора",
+          "url": "https://www.021.rs/info/srbija/464849/pinku-na-tri-dana-zabranjeno-emitovanje-nacionalnog-dnevnika-zbog-prenosenja-vucicevog-govora"
+        }
+      ]
+    },
+    {
+      "headline": "Београд прајд осудио претње, увреде и говор мржње према посланици Студентске листе Марини Петровић Јилих",
+      "automatic": true,
+      "reportedAt": "13:42",
+      "sources": [
+        {
+          "label": "Н1 — Београд прајд осудио претње, увреде и говор мржње према посланици Студентске листе Марини Петровић Јилих",
+          "url": "https://n1info.rs/vesti/beograd-prajd-osudio-pretnje-uvrede-i-govor-mrznje-prema-poslanici-studentske-liste-marine-petrovic-jilih/"
+        }
+      ]
+    },
+    {
+      "headline": "Седница Скупштине града Београда 20. децембра: На дневном реду буџет за 2027. годину",
+      "automatic": true,
+      "reportedAt": "13:48",
+      "sources": [
+        {
+          "label": "Нова — Седница Скупштине града Београда 20. децембра: На дневном реду буџет за 2027. годину",
+          "url": "https://nova.rs/vesti/politika/sednica-skupstine-grada-beograda-20-decembra-na-dnevnom-redu-budzet-za-2027-godinu/"
+        }
+      ]
+    },
+    {
+      "headline": "Синдикат \"Независност\" тражи од надлежних инспекцију складиштења експлозива у свим фабрикама",
+      "automatic": true,
+      "reportedAt": "13:52",
+      "sources": [
+        {
+          "label": "РТС — Синдикат \"Независност\" тражи од надлежних инспекцију складиштења експлозива у свим фабрикама",
+          "url": "https://www.rts.rs/vesti/drustvo/6107902/sindikat-nezavisnost-trazi-od-nadleznih-inspekciju-skladistenja-eksploziva-u-svim-fabrikama.html"
+        }
+      ]
+    },
+    {
+      "headline": "ГО Обреновац: Ваздух је безбедан, вода још увек није за пиће",
+      "automatic": true,
+      "reportedAt": "13:49",
+      "sources": [
+        {
+          "label": "Машина — ГО Обреновац: Ваздух је безбедан, вода још увек није за пиће",
+          "url": "https://www.masina.rs/go-obrenovac-vazduh-je-bezbedan-voda-jos-uvek-nije-za-pice/"
+        }
+      ]
+    },
+    {
+      "headline": "Одбачена противтужба \"Ибар-Лепенца“ у случају рушења мотела \"Језеро“ на Газиводама",
+      "automatic": true,
+      "reportedAt": "13:45",
+      "sources": [
+        {
+          "label": "РТС — Одбачена противтужба \"Ибар-Лепенца“ у случају рушења мотела \"Језеро“ на Газиводама",
+          "url": "https://www.rts.rs/vesti/politika/6107856/ibar-lepenac-sudjenje-kosovska-mitrovica.html"
+        }
+      ]
     }
   ],
   "2026-12-15": [
