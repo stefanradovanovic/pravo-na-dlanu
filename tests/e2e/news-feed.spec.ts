@@ -3,6 +3,74 @@ import { timelineSchema } from "../../src/lib/timeline-model";
 import { relatedById, stories } from "../../src/lib/news";
 import data from "../../content/political-timeline.json" with { type: "json" };
 
+test("comments and emoji open below the sources and preserve a draft", async ({ page }) => {
+  let reacted = false;
+  await page.route("**/discussion", async route => {
+    const { action, stories, value } = route.request().postDataJSON();
+    if (action === "react" && value === "support") reacted = true;
+    const summary = {
+      total: 0,
+      counts: { important: 0, support: reacted ? 1 : 0, concern: 0 },
+      mine: reacted ? "support" : null,
+    };
+    const json = action === "totals"
+      ? Object.fromEntries(stories.map((id: string) => [id, summary]))
+      : { ...summary, comments: [] };
+    await route.fulfill({ json, headers: { "Access-Control-Allow-Origin": "*" } });
+  });
+  await page.goto("/vesti");
+  const row = page.locator(".timeline-event").first();
+  const comments = row.getByRole("button", { name: "Коментари 0" });
+  await expect(comments).toBeVisible();
+  await expect(row.locator(".news-emoji")).toHaveCount(0);
+  await comments.click();
+  await expect(row.locator(".news-emoji")).toHaveCount(0);
+  const bar = row.locator(".news-detail-bar");
+  const trigger = bar.getByRole("button", { name: "Још реакција" });
+  await expect(trigger).toBeVisible();
+  await expect(row.locator('.news-discussion-row[role="group"]')).toHaveCount(0);
+  const field = row.getByRole("textbox", { name: "Ваш коментар" });
+  await expect(field).toHaveCount(0);
+  await expect(row.locator(".news-sources")).toHaveCount(0);
+  await expect(row.locator(".news-comment-link")).toHaveCount(0);
+  await row.locator(".news-detail-bar").getByRole("button", { name: "Коментариши" }).click();
+  await field.fill("Текст у припреми");
+  await row.getByRole("textbox", { name: "Надимак" }).fill("Мира");
+  await expect(field).toBeVisible();
+  await row.getByRole("button", { name: "Још реакција" }).click();
+  await expect(field).toBeHidden();
+  const picker = page.getByRole("dialog", { name: "Још реакција" });
+  await expect(picker.getByRole("button")).toHaveCount(16);
+  for (const name of ["Молим?", "Поздрав", "Урнебес", "Сумња"]) {
+    await expect(picker.getByRole("button", { name })).toBeVisible();
+  }
+  await picker.getByRole("button", { name: "Подржавам", exact: true }).click();
+  await expect(picker).toBeHidden();
+  const reaction = row.getByRole("button", { name: /Подржавам ·/ });
+  await expect(row.locator(".news-detail-bar + .news-discussion-row")).toHaveText("👍1");
+  await expect(reaction).toHaveAttribute("aria-pressed", "true");
+  await expect(reaction).toBeDisabled();
+  await expect(trigger).toHaveCSS("opacity", "0.5");
+  await row.getByRole("button", { name: "Још реакција" }).click();
+  await expect(picker.getByRole("button", { name: "Подржавам" })).toBeDisabled();
+  await expect(picker.getByRole("button", { name: "Важно" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await row.getByRole("button", { name: "Настави коментар" }).click();
+  await expect(row.getByRole("textbox", { name: "Надимак" })).toHaveValue("Мира");
+  await expect(field).toHaveValue("Текст у припреми");
+  await row.locator("summary").click();
+  await expect(field).toBeHidden();
+  await expect(row.locator(".news-emoji")).toHaveCount(1);
+  await expect(reaction).toHaveText("👍1");
+  const collapsedPicker = row.locator(".news-comment-link + button");
+  await expect(collapsedPicker).toHaveAccessibleName("Још реакција");
+  await expect(collapsedPicker).toHaveCSS("opacity", "0.5");
+  await row.locator("summary").click();
+  await row.getByRole("button", { name: "Настави коментар" }).click();
+  await expect(reaction).toBeDisabled();
+  await expect(field).toHaveValue("Текст у припреми");
+});
+
 test("news controls and the archive keep touch targets on mobile", async ({
   page,
   isMobile,
@@ -32,10 +100,27 @@ test("news controls and the archive keep touch targets on mobile", async ({
     return box.x + box.width / 2 - (divider.x + divider.width / 2);
   });
   expect(Math.abs(offset)).toBeLessThan(1);
-  const lines = await hour.evaluate((el) =>
-    ["::before", "::after"].map((side) => getComputedStyle(el, side).width),
-  );
-  expect(lines).toEqual(["64px", "64px"]);
+  const lines = await hour.evaluate((el) => {
+    const before = getComputedStyle(el, "::before");
+    const after = getComputedStyle(el, "::after");
+    return parseFloat(before.width) + parseFloat(after.width)
+      + 2 * parseFloat(getComputedStyle(el).columnGap)
+      + el.querySelector("span")!.getBoundingClientRect().width;
+  });
+  const divider = (await hour.boundingBox())!;
+  expect(lines).toBeCloseTo(divider.width, 0);
+  const between = await nextStory.evaluate((el) => {
+    const line = getComputedStyle(el, "::before");
+    return {
+      style: line.borderTopStyle,
+      x: el.getBoundingClientRect().left + parseFloat(line.left),
+      width: parseFloat(line.width),
+    };
+  });
+  expect(between.style).toBe("dashed");
+  expect(between.x).toBeCloseTo(divider.x, 0);
+  expect(between.width).toBeCloseTo(divider.width, 0);
+  expect(divider.x).toBeCloseTo((await headline.boundingBox())!.x, 0);
   const time = expandable.locator(".timeline-time");
   if (isMobile) {
     await expect(page.locator(".news-topics")).toHaveCSS(
@@ -119,34 +204,34 @@ test("news controls and the archive keep touch targets on mobile", async ({
   );
 });
 
-test("mobile stories open independently without flashing the source row", async ({
+test("clicking outside collapses the story and keeps the next story interactive", async ({
   page,
   isMobile,
 }) => {
-  test.skip(!isMobile, "Touch interaction on the narrow layout");
+  const activate = isMobile ? "tap" : "click";
   await page.goto("/vesti");
   const stories = page.locator(".timeline-event:has(summary)");
   const first = stories.nth(0);
   const second = stories.nth(1);
 
-  await first.locator("summary").tap();
+  await expect(first.locator(".news-comment-link")).toBeVisible();
+  await first.locator("summary")[activate]();
   await expect(first.locator(".news-details")).toBeVisible();
-  await second.locator("summary").tap();
+  await second.locator("summary")[activate]();
   const details = second.locator(".news-details");
   await expect(details).toBeVisible();
-  await expect(first.locator(".news-details")).toBeVisible();
-  await expect(details.locator(".news-sources a").first()).toBeVisible();
-  await expect(second.locator(".news-buttons button")).toHaveCount(2);
-  await expect(details).toHaveCSS("animation-name", "none", { timeout: 1000 });
-
-  await second.locator("summary").tap();
-  await expect(details).toHaveCount(0);
-  await expect(first.locator(".news-details")).toBeVisible();
-  await second.locator("summary").tap();
-  await expect(details).toBeVisible();
-  await first.locator("summary").tap();
   await expect(first.locator(".news-details")).toHaveCount(0);
+  await expect(second.locator(".news-sources")).toHaveCount(0);
+  await expect(first.locator(".news-sources a").first()).toBeVisible();
+  await expect(second.locator(".news-buttons button")).toHaveCount(2);
+  if (isMobile) await expect(details).toHaveCSS("animation-name", "none");
+
+  await page.locator(".timeline-day h2").first()[activate]();
+  await expect(details).toHaveCount(0);
+  await second.locator(".news-comment-link")[activate]();
   await expect(details).toBeVisible();
+  await second.locator("summary")[activate]();
+  await expect(details).toHaveCount(0);
 });
 
 test("a related link reopens its target even when the URL already points to it", async ({
@@ -163,9 +248,13 @@ test("a related link reopens its target even when the URL already points to it",
   const row = page.locator("#" + source.id);
   const activate = isMobile ? "tap" : "click";
   const single = page.locator("#" + solo.id);
+  await expect(single.locator(".news-comment-link")).toBeVisible();
   await expect(single.locator("h4")).toBeVisible();
-  await expect(single.locator("summary svg")).toHaveCount(0);
-  await expect(single.locator("details")).toHaveCount(0);
+  await expect(single.locator("summary svg")).toBeVisible();
+  await single.locator("summary")[activate]();
+  await expect(single.locator(".news-detail-bar").getByRole("button", { name: "Још реакција" })).toBeVisible();
+  await single.locator("summary")[activate]();
+  await expect(single.locator(".news-comment-link")).toBeVisible();
   const share = single.getByRole("button", { name: /^Подели/ });
   const save = single.getByRole("button", { name: /Сачувај вест/ });
   await expect(share).toBeVisible();
@@ -192,6 +281,7 @@ test("a related link reopens its target even when the URL already points to it",
   await expect(target.locator(".news-details")).toBeVisible();
   await target.locator("summary")[activate]();
   await expect(target.locator(".news-details")).toHaveCount(0);
+  await row.locator("summary")[activate]();
   await link[activate]();
   await expect(target.locator(".news-details")).toBeVisible({ timeout: 2000 });
 });
@@ -228,14 +318,10 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   );
   await expect(timestamp).toHaveCSS("color", markerColor);
   await expect(row.locator("h4")).toHaveCSS("color", markerColor);
-  await row.locator("summary").click();
-  const details = row.locator(".news-details");
-  await expect(details).not.toContainText("Аутоматски пренет");
-  await expect(details.locator("button")).toHaveCount(0);
-  const source = details.locator(".news-sources a").first();
+  const source = row.locator(".news-sources a").first();
   await expect(source).toHaveAttribute("target", "_blank");
   await expect(source).toHaveCSS("border-radius", "6px");
-  await expect(source).toHaveCSS("min-height", isMobile ? "36px" : "24px");
+  await expect(source).toHaveCSS("min-height", isMobile ? "36px" : "20px");
   if (!isMobile) {
     const background = await source.evaluate(
       (link) => getComputedStyle(link).backgroundColor,
@@ -244,6 +330,11 @@ test("news search, follows, bookmarks, deep links and read history", async ({
     await expect(source).toHaveCSS("background-color", background);
     await expect(source).not.toHaveCSS("color", background);
   }
+  await row.locator("summary").click();
+  const details = row.locator(".news-details");
+  await expect(details).not.toContainText("Аутоматски пренет");
+  await expect(details.getByRole("button", { name: "Још реакција" })).toBeVisible();
+  await expect(row.locator(".news-sources")).toHaveCount(0);
   await expect(row.getByRole("button", { name: "Копирај везу" })).toHaveCount(0);
   await page.evaluate(() => Object.defineProperty(navigator, "share", { value: undefined }));
   await row.getByRole("button", { name: /^Подели/ }).click();

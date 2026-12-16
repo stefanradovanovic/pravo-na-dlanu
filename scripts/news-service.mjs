@@ -1,4 +1,10 @@
 import { DurableObject } from "cloudflare:workers";
+import {
+  discussionSummary,
+  initDiscussion,
+  reserveComment,
+  updateDiscussion,
+} from "./news-discussion.mjs";
 import { generateKeys, deliver } from "./news-notifications.mjs";
 import { stories, topics } from "../src/lib/news.ts";
 export { default } from "./news-worker.mjs";
@@ -203,5 +209,30 @@ export class NewsRoom extends DurableObject {
   }
   webSocketError(socket) {
     socket.close(1011, "Connection error");
+  }
+}
+
+export class NewsDiscussion extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    initDiscussion(ctx.storage.sql);
+  }
+  update(owner, action, value, nickname) {
+    return updateDiscussion(
+      this.ctx.storage.sql,
+      owner,
+      action,
+      value,
+      nickname,
+    );
+  }
+  summary(owner) {
+    return discussionSummary(this.ctx.storage.sql, owner);
+  }
+  reserve(reader) {
+    return reserveComment(this.ctx.storage.sql, reader);
+  }
+  remove(id) {
+    this.ctx.storage.sql.exec("DELETE FROM comments WHERE id = ?", id);
   }
 }

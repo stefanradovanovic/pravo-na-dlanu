@@ -305,6 +305,31 @@ function sameBan(a: string, b: string) {
     (!first.reason || !second.reason || first.reason === second.reason)
   );
 }
+// Compare the attributed claim before outlet-specific follow-up clauses.
+// Keep word order: swapping the subject and object can reverse a claim.
+function attributedClaim(headline: string) {
+  const match = /^([^:]{2,60}):\s+(.+)$/.exec(headline);
+  if (!match) return;
+  const speaker = normalizePersonName(match[1]);
+  const [lead, ...rest] = match[2].split(/[,;]|\s[–—]\s/);
+  const clause = normalizePersonName(lead);
+  if (!speaker || !clause) return;
+
+  // "Нико ме неће убедити да ... није" asserts the event. Do not
+  // strip ordinary negations, or equate the factory and town in other news.
+  const event = clause
+    .replace(
+      /^(?:sta god pokazale istrage )?(?:nikada|niko) me nece ubediti da se u (.+) nije dogodilo (?:nista|nesto) (\w+)$/,
+      "nesto $2 se dogodilo u $1",
+    )
+    .replace(/^u (.+) se dogodilo nesto (\w+)$/, "nesto $2 se dogodilo u $1")
+    .replace(
+      /^(nesto cudno se dogodilo u )(?:fabrici )?prva iskra$/,
+      "$1baricu",
+    );
+  return { speaker, clause: event, tail: rest.join(" ") };
+}
+
 // A shared topic alone does not establish that two stories cover the same action.
 export function compatibleActions(
   first: string,
@@ -338,6 +363,17 @@ export function compatibleActions(
 }
 function matchingHeadline(a: string, b: string) {
   if (normalizePersonName(a) === normalizePersonName(b)) return true;
+  const leftClaim = attributedClaim(a);
+  const rightClaim = attributedClaim(b);
+  if (leftClaim && rightClaim) {
+    if (leftClaim.speaker !== rightClaim.speaker) return false;
+    if (
+      leftClaim.clause === rightClaim.clause &&
+      (!leftClaim.tail || !rightClaim.tail) &&
+      words(leftClaim.clause).size >= 4
+    )
+      return compatibleActions(leftClaim.tail, rightClaim.tail);
+  }
   if (!compatibleActions(a, b)) return false;
   const decision = sameBan(normalizePersonName(a), normalizePersonName(b));
   if (decision !== undefined) return decision;
@@ -441,7 +477,11 @@ export function addNews(
       for (const link of links) {
         const key = articleKey(link.url);
         if (!known.has(key)) {
-          match.sources.push(link);
+          match.sources.push(
+            link.url === url && time
+              ? { ...link, reportedDate: date, reportedAt: time }
+              : link,
+          );
           known.add(key);
           urls.add(key);
         }

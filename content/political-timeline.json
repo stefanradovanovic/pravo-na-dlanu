@@ -1351,17 +1351,18 @@
         {
           "label": "Данас — Вучић: Никада ме неће убедити да се у Баричу није догодило ништа чудно",
           "url": "https://www.danas.rs/vesti/politika/vucic-baric/"
-        }
-      ]
-    },
-    {
-      "headline": "Вучић: Нешто чудно се догодило у фабрици \"Прва искра\", последице ће осетити и друге фабрике наменске индустрије",
-      "automatic": true,
-      "reportedAt": "16:37",
-      "sources": [
+        },
         {
           "label": "Н1 — Вучић: Нешто чудно се догодило у фабрици \"Прва искра\", последице ће осетити и друге фабрике наменске индустрије",
-          "url": "https://n1info.rs/vesti/vucic-nesto-cudno-se-dogodilo-u-fabrici-prva-iskra/"
+          "url": "https://n1info.rs/vesti/vucic-nesto-cudno-se-dogodilo-u-fabrici-prva-iskra/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "16:37"
+        },
+        {
+          "label": "РТВ — Вучић: Шта год показале истраге никада ме неће убедити да се у Баричу није догодило нешто чудно",
+          "url": "https://www.rtv.rs/sr_ci/politika/vucic-sta-god-pokazale-istrage-nikada-me-nece-ubediti-da-se-u-baricu-nije-dogodilo-nesto-cudno_1767134.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "16:52"
         }
       ]
     },
@@ -1406,17 +1407,6 @@
         {
           "label": "РТС — Министарство одбране: Руководство \"Прве искре\" искористило 59 одсто обезбеђених складишних капацитета",
           "url": "https://www.rts.rs/vesti/drustvo/6108090/ministarstvo-odbrane-rukovodstvo-prve-iskre-iskoristilo-59-odsto-obezbedjenih-skladisnih-kapaciteta.html"
-        }
-      ]
-    },
-    {
-      "headline": "Вучић: Шта год показале истраге никада ме неће убедити да се у Баричу није догодило нешто чудно",
-      "automatic": true,
-      "reportedAt": "16:52",
-      "sources": [
-        {
-          "label": "РТВ — Вучић: Шта год показале истраге никада ме неће убедити да се у Баричу није догодило нешто чудно",
-          "url": "https://www.rtv.rs/sr_ci/politika/vucic-sta-god-pokazale-istrage-nikada-me-nece-ubediti-da-se-u-baricu-nije-dogodilo-nesto-cudno_1767134.html"
         }
       ]
     }

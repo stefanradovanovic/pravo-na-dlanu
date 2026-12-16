@@ -1,0 +1,17 @@
+{
+  // Local previews only. Keep the editor's remote AI and dashboard disconnected.
+  "name": "pnd-discussion-local",
+  "main": "news-service.mjs",
+  "compatibility_date": "2026-12-15",
+  "durable_objects": {
+    "bindings": [
+      { "name": "DISCUSSIONS", "class_name": "NewsDiscussion" }
+    ]
+  },
+  "migrations": [
+    { "tag": "news-discussion-v1", "new_sqlite_classes": ["NewsDiscussion"] }
+  ],
+  "ratelimits": [
+    { "name": "DISCUSSION_LIMIT", "namespace_id": "3107", "simple": { "limit": 12, "period": 60 } }
+  ]
+}
