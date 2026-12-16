@@ -608,6 +608,120 @@
           "url": "https://insajder.net/teme/tara-rukeci-milivojevic-sindikat-migantskih-radnika-srbije-eksplozija-u-baricu-ce-da-ogoli-institucionalni-nemar-i-nezainteresovanost-drzave-za-polozaj-stranih-radnika-video"
         }
       ]
+    },
+    {
+      "headline": "Студентски покрет усвојио нови модел избора кандидата за премијера",
+      "automatic": true,
+      "reportedAt": "13:18",
+      "sources": [
+        {
+          "label": "РТС — Студентски покрет усвојио нови модел избора кандидата за премијера",
+          "url": "https://www.rts.rs/vesti/politika/6107831/studenti-lista-pokret-formiranje-vlada.html"
+        },
+        {
+          "label": "Данас — Н1: Усвојен нови модел за бирање кандидата за премијера у Студентском покрету",
+          "url": "https://www.danas.rs/vesti/politika/biranje-premijera-studentski-pokret-novi-model/"
+        }
+      ]
+    },
+    {
+      "headline": "Влада Србије: За Барич прикупљено 352 милиона динара за два дана",
+      "automatic": true,
+      "reportedAt": "12:30",
+      "sources": [
+        {
+          "label": "Бета — Влада Србије: За Барич прикупљено 352 милиона динара за два дана",
+          "url": "https://beta.rs/content/257795-vlada-srbije-za-baric-prikupljeno-352-miliona-dinara-za-dva-dana"
+        }
+      ]
+    },
+    {
+      "headline": "Министарство: Тренутно у болницама 212 пацијената повређених у Баричу, 23 на интензивној нези",
+      "automatic": true,
+      "reportedAt": "13:15",
+      "sources": [
+        {
+          "label": "Н1 — Министарство: Тренутно у болницама 212 пацијената повређених у Баричу, 23 на интензивној нези",
+          "url": "https://n1info.rs/vesti/ministarstvo-trenutno-u-bolnicama-212-pacijenata-povredjenih-u-baricu-23-na-intenzivnoj-nezi/"
+        }
+      ]
+    },
+    {
+      "headline": "Несторовић (Еколошки устанак): Више од 50 дана од избора, Србија и даље нема нову владу",
+      "automatic": true,
+      "reportedAt": "13:10",
+      "sources": [
+        {
+          "label": "Данас — Несторовић (Еколошки устанак): Више од 50 дана од избора, Србија и даље нема нову владу",
+          "url": "https://www.danas.rs/vesti/politika/nestorovic-ekoloski-ustanak-vise-od-50-dana-od-izbora-srbija-i-dalje-nema-novu-vladu/"
+        }
+      ]
+    },
+    {
+      "headline": "Ексклузивно на ТВ Нова: Александар Чупић вечерас гост Дневника, о свим актуелним темама разговара са Јеленом Обућином",
+      "automatic": true,
+      "reportedAt": "13:18",
+      "sources": [
+        {
+          "label": "Нова — Ексклузивно на ТВ Нова: Александар Чупић вечерас гост Дневника, о свим актуелним темама разговара са Јеленом Обућином",
+          "url": "https://nova.rs/vesti/drustvo/ekskluzivno-na-tv-nova-aleksandar-cupic-veceras-gost-dnevnika-o-svim-aktuelnim-temama-razgovara-sa-jelenom-obucinom/"
+        }
+      ]
+    },
+    {
+      "headline": "Додик и председник ГО Обреновац обишли Барич и разговарали о обнови тамошње цркве",
+      "automatic": true,
+      "reportedAt": "13:15",
+      "sources": [
+        {
+          "label": "РТВ — Додик и председник ГО Обреновац обишли Барич и разговарали о обнови тамошње цркве",
+          "url": "https://www.rtv.rs/sr_ci/politika/dodik-i-predsednik-go-obrenovac-obisli-baric-i-razgovarali-o-obnovi-tamosnje-crkve_1767040.html"
+        }
+      ]
+    },
+    {
+      "headline": "Објављен протокол сутрашње посете Урсуле фон дер Лајен и Марте Кос Србији",
+      "automatic": true,
+      "reportedAt": "13:16",
+      "sources": [
+        {
+          "label": "Данас — Објављен протокол сутрашње посете Урсуле фон дер Лајен и Марте Кос Србији",
+          "url": "https://www.danas.rs/vesti/politika/objavljen-protokol-sutrasnje-posete-ursule-fon-der-lajen-i-marte-kos-srbiji/"
+        }
+      ]
+    },
+    {
+      "headline": "Након трагедије у Баричу: Крени-Промени тражи хитну забрану употребе пиротехнике",
+      "automatic": true,
+      "reportedAt": "13:12",
+      "sources": [
+        {
+          "label": "Н1 — Након трагедије у Баричу: Крени-Промени тражи хитну забрану употребе пиротехнике",
+          "url": "https://n1info.rs/vesti/nakon-tragedije-u-baricu-kreni-promeni-trazi-hitnu-zabranu-upotrebe-pirotehnike/"
+        }
+      ]
+    },
+    {
+      "headline": "\"Доктори против корупције\" позвали студенте медицине да траже укидање системског сукоба јавног и приватног интереса у здравству",
+      "automatic": true,
+      "reportedAt": "13:04",
+      "sources": [
+        {
+          "label": "Н1 — \"Доктори против корупције\" позвали студенте медицине да траже укидање системског сукоба јавног и приватног интереса у здравству",
+          "url": "https://n1info.rs/vesti/doktori-protiv-korupcije-pozvali-studente-medicine-da-traze-ukidanje-sistemskog-sukoba-javnog-i-privatnog-interesa-u-zdravstvu/"
+        }
+      ]
+    },
+    {
+      "headline": "Шапић остаје при ставу да игнорише питања Н1: Не желим да дајем легитимитет ниједном медију у обмањивању јавности",
+      "automatic": true,
+      "reportedAt": "12:58",
+      "sources": [
+        {
+          "label": "Н1 — Шапић остаје при ставу да игнорише питања Н1: Не желим да дајем легитимитет ниједном медију у обмањивању јавности",
+          "url": "https://n1info.rs/vesti/sapic-ostaje-pri-stavu-da-ignorise-pitanja-n1-ne-zelim-da-dajem-legitimitet-nijednom-mediju-u-obmanjivanju-javnosti/"
+        }
+      ]
     }
   ],
   "2026-12-15": [
