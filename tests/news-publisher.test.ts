@@ -1,3 +1,4 @@
+import { compileTopics } from "../scripts/news-topics";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -20,6 +21,24 @@ const candidate = {
   date: "2026-12-15",
   time: "14:20",
 };
+
+test("REM coverage enters the standard feed without another domestic keyword", () => {
+  const include = compileTopics({
+    РЕМ: {
+      mode: "include",
+    },
+  });
+  for (const title of [
+    "REM izrekao opomenu televiziji",
+    "Нова седница Савета РЕМ-а",
+    "Позив Регулаторног тела за електронске медије",
+    "Пријава упућена РЕМу због програма",
+  ]) {
+    const { data } = addNews({}, [{ ...candidate, title }], 0, include);
+    assert.equal(stories(data).length, 1, title);
+  }
+  assert.equal(include("remont pruge"), undefined);
+});
 
 test("only approved domains and paths, no lookalikes or active URLs", () => {
   assert.deepEqual(Object.keys(sources).map(Number), [
@@ -302,4 +321,48 @@ test("ethnicity alone cannot qualify a foreign report, but a Serbian response ca
     ).added[0].reviewOnly,
     true,
   );
+});
+
+test("collector exclusions win and default restores normal filtering", () => {
+  const match = compileTopics({
+    РЕМ: { mode: "include" },
+    "Јавни сервис": { mode: "exclude" },
+    РИК: { mode: "default" },
+  });
+  assert.equal(match("rem i javni servis")?.mode, "exclude");
+  const title = "Влада Србије о буџету за јавни сервис";
+  assert.equal(
+    addNews(
+      addNews({}, [candidate]).data,
+      [{ ...candidate, url: candidate.url + "2", title }],
+      30,
+      match,
+    ).added.length,
+    0,
+  );
+  assert.equal(match("rik"), undefined);
+  assert.equal(match("remont"), undefined);
+});
+
+test("an excluded built-in topic blocks even a standard headline", () => {
+  const match = compileTopics({ "Скупштина и посланици": { mode: "exclude" } });
+  assert.equal(match("skupstina beograda")?.mode, "exclude");
+  assert.equal(match("poslanici glasaju")?.mode, "exclude");
+});
+
+test("topic names alone cover common Serbian case forms and whole phrases", () => {
+  const match = compileTopics({
+    "Народна банка Србије": { mode: "include" },
+    "Нови Сад": { mode: "include" },
+    Универзитет: { mode: "include" },
+    "Александар Вучић": { mode: "include" },
+    РТС: { mode: "exclude" },
+  });
+  assert.equal(match("odluka narodne banke srbije")?.mode, "include");
+  assert.equal(match("izjava aleksandra vucica")?.mode, "include");
+  assert.equal(match("u novom sadu")?.mode, "include");
+  assert.equal(match("na univerzitetima")?.mode, "include");
+  assert.equal(match("odluka rtsa")?.mode, "exclude");
+  assert.equal(match("univerzitetska biblioteka"), undefined);
+  assert.equal(match("u novom zakonu"), undefined);
 });

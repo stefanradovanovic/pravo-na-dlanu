@@ -24,6 +24,8 @@ try {
     bundle: true,
     write: false,
     define: {
+      "process.env.NEXT_PUBLIC_ASSEMBLY_VIEW_ONLY": "undefined",
+      "process.env.NEXT_PUBLIC_ASSEMBLY_MODEL_URL": "undefined",
       "process.env.NEXT_PUBLIC_ASSEMBLY_PREVIEW_PORT": JSON.stringify(
         String(port),
       ),
@@ -48,7 +50,7 @@ try {
     socket.url().endsWith("/api/assembly-live"),
   );
   await page.goto(url);
-  const select = id => page.locator(`main nav a[href="#${id}"]`).click();
+  const select = id => page.locator(`aside nav a[href="#${id}"]`).click();
   await select("message");
   await page.locator("#notice").waitFor();
   assert.equal(

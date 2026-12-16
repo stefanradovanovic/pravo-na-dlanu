@@ -8,6 +8,7 @@ import {
   Mail,
   Megaphone,
   MessageCircle,
+  Newspaper,
   Scale,
   Users,
   Vote,
@@ -25,6 +26,7 @@ import { period, statusAt } from "../src/lib/live-voting";
 import { ChatControls, Controls } from "./controls.jsx";
 import { HallPollControls } from "./hall-polls.jsx";
 import { DeputyInbox } from "./deputy-inbox.jsx";
+import { NewsTopics } from "./news-topics.jsx";
 
 const number = new Intl.NumberFormat("sr-Cyrl-RS");
 const analyticsUrl =
@@ -47,8 +49,13 @@ const rooms = [
   { id: "hours", label: "Велика сала", icon: Scale },
   { id: "hall-polls", label: "Централни хол", icon: Users },
   { id: "office-polls", label: "Кабинет председника", icon: Vote },
+  { id: "news", label: "Вести", icon: Newspaper },
 ];
-const roomOptions = rooms.map(({ id, label }) => ({ value: id, label }));
+const assemblyRooms = rooms.filter(({ id }) => id !== "news");
+const roomOptions = assemblyRooms.map(({ id, label }) => ({
+  value: id,
+  label,
+}));
 function navigate(id) {
   if (location.hash === "#" + id) return;
   history.pushState(null, "", "#" + id);
@@ -233,9 +240,11 @@ function Dashboard() {
     : "hours";
   const room = rooms.find((item) => item.id === section) ?? rooms[0];
   const isInbox = section === "deputy-messages";
-  const viewers = useSiteViewers(!isInbox);
+  const news = section === "news";
+  const viewers = useSiteViewers(!isInbox && !news);
 
   useEffect(() => {
+    if (news) return;
     let busy = false;
     function syncSettings() {
       setSettings(window.dashboardSettings);
@@ -276,7 +285,7 @@ function Dashboard() {
       window.removeEventListener("dashboard-settings", syncSettings);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [isInbox]);
+  }, [isInbox, news]);
 
   useEffect(() => {
     const change = () => setHash(location.hash.slice(1));
@@ -291,19 +300,19 @@ function Dashboard() {
           <strong>Право на длану</strong>
         </div>
         <div className="room-picker">
-          <span>Просторија</span>
+          <span>Скупштина</span>
           <Select
-            value={room.id}
+            value={news ? null : room.id}
             items={roomOptions}
             onValueChange={(id) => {
               if (id) navigate(id);
             }}
           >
             <SelectTrigger aria-label="Просторија">
-              <SelectValue />
+              <SelectValue placeholder="Скупштина" />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
-              {rooms.map(({ id, label }) => (
+              {assemblyRooms.map(({ id, label }) => (
                 <SelectItem key={id} value={id}>
                   {label}
                 </SelectItem>
@@ -311,26 +320,35 @@ function Dashboard() {
             </SelectContent>
           </Select>
         </div>
+        <Navigation
+          items={sections}
+          active={section}
+          label="Одељци контролне табле"
+        />
+        <a
+          className={buttonVariants({
+            variant: news ? "secondary" : "ghost",
+            size: "sm",
+          })}
+          href="#news"
+          aria-current={news ? "page" : undefined}
+        >
+          <Newspaper size={16} />
+          Теме вести
+        </a>
       </aside>
       <main className="dashboard-main" id="overview">
-        <p>Контролна табла</p>
+        <p>Контролна табла · {news ? "Уредништво" : "Скупштина"}</p>
         <h1>{room.label}</h1>
-        {room.id === "hours" && (
-          <>
-            <Navigation
-              items={sections}
-              active={section}
-              label="Одељци контролне табле"
-            />
-          </>
-        )}
-        {stale && (
+        {stale && !news && (
           <p className="dashboard-alert" role="status">
             Веза је прекинута. Подешавања могу бити застарела. Покушавамо
             поново.
           </p>
         )}
-        {room.id !== "hours" ? (
+        {room.id === "news" ? (
+          <NewsTopics />
+        ) : room.id !== "hours" ? (
           <HallPollControls
             serverNow={settings?.now}
             key={room.id}
@@ -348,7 +366,9 @@ function Dashboard() {
         ) : (
           !stale && <p role="status">Учитавање подешавања…</p>
         )}
-        {room.id === "hours" && !isInbox && <Overview settings={settings} {...viewers} />}
+        {room.id === "hours" && !isInbox && (
+          <Overview settings={settings} {...viewers} />
+        )}
       </main>
     </div>
   );

@@ -1,3 +1,4 @@
+import { matchTopic, relevant, civic } from "./news-topics";
 import { load } from "cheerio";
 import { localClock } from "../src/lib/news";
 import { normalizePersonName } from "../src/lib/search";
@@ -255,8 +256,6 @@ export function studentStatement(
   return { ...entry, title: "Студентска листа — " + entry.title, social };
 }
 
-const relevant =
-  /\b(izbor|birac|glasanj|rik\b|skupstin|poslanik|poslanic|parlament|ministar|vlada\b|vlade\b|vladi\b|predsednik|premijer|vucic|macut|cupic|tuzilas|sud\b|sudij|vjt\b|ojt\b|pritvor|presud|optuz|protest|blokad|korupc|referendum|ustavn|zakon|uredba|budzet|javnih nabav|javn[ao] preduzec|javne nabav|opstin|gradonacel|poverenik|odbornik|kandidat|posmatrack|strank|sns\b|opozic|crta\b|studentsk|mandat|sankcij|vanredn|mup\b|javn[ie] sredstv)/;
 const exclude =
   /\b(uzivo\b|live\b|blog\b|anketa\b|horoskop|fudbal|kosark|sportsk|tenis|utakmic|promocij|sponzor|oglas\b|rijaliti|estrad|kladionic|kolumna|recept\b|u svetu)/;
 export function words(s: string) {
@@ -333,8 +332,6 @@ function articleKey(value: string) {
     : host + url.pathname.replace(/\/$/, "") + url.search;
 }
 
-const civic =
-  /\b(ministr|student|ostavk|smen[aeiu]|krivicn\w* prijav|gradsk|odgovornos|zastitnik|poveren|urbanis|sindikat|funkcion|inspekc|siren[aeu]|uzbunj|evropsk\w* integracij|nuns|kreni promeni|aktivist|gradonac|nadstresnic|uzbun|javnom interes|univerzitet|dekana?\b|rektor|vodovod|novinar|drzavn|institucij|vlast|politic|lokaln\w* samouprav)/;
 const places =
   /\b(nov(?:i|og|om) pazar|obrenov|sapic|nisk|nuns|kreni promeni|novosad|leskov|pancev|zemun|boru\b|loznic|sombor|vrsc|vrsac|pazarsk|kragujev|nislij)/;
 const foreign =
@@ -346,6 +343,7 @@ export function addNews(
   original: Timeline,
   entries: Candidate[],
   reviewLimit = 0,
+  classify = matchTopic,
 ) {
   const data = structuredClone(original);
   const urls = new Set(
@@ -365,7 +363,11 @@ export function addNews(
     const headline = cyrillic(entry.title.replace(mediaLabel, "").trim());
     const normalized = normalizePersonName(headline);
     const official = ["РИК", "ОДИХР"].includes(name);
+    const topic = classify(normalized);
+    if (topic?.mode === "exclude") continue;
+    const included = topic?.mode === "include";
     const local =
+      included ||
       official ||
       ["Влада Србије", "Народна скупштина"].includes(name) ||
       (name === "РТС" && url.includes("/vesti/politika/"));
@@ -418,6 +420,7 @@ export function addNews(
       normalizePersonName(entry.description ?? entry.excerpt ?? "");
     // A nationality reference in a foreign report does not establish a domestic link.
     const linked =
+      included ||
       domestic.test(evidence.replace(/\bsrpske nacionalnosti\b/g, "")) ||
       places.test(evidence);
     if (foreign.test(evidence) && !linked && !entry.social) continue;
@@ -438,7 +441,7 @@ export function addNews(
       (privateCase ||
         foreign.test(evidence) ||
         (!civicAction &&
-          ((!official && !relevant.test(normalized)) ||
+          ((!official && !included && !relevant(normalized)) ||
             (!local && !domestic.test(normalized)))));
     if (reviewOnly) {
       const specialist =
@@ -446,9 +449,10 @@ export function addNews(
       if (
         !reviewLimit ||
         !(
+          included ||
           specialist ||
-          civic.test(evidence) ||
-          (linked && relevant.test(evidence))
+          civic(evidence) ||
+          (linked && relevant(evidence))
         )
       )
         continue;

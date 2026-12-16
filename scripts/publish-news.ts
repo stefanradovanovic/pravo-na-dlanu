@@ -9,7 +9,8 @@ import {
   type Candidate,
 } from "./news-publisher";
 import { cleanArchive } from "./news-retention";
-import { reconcileNews } from "./news-events";
+import { askEditor, reconcileNews } from "./news-events";
+import { compileTopics, matchTopic } from "./news-topics";
 import {
   editNews,
   fingerprint,
@@ -106,18 +107,24 @@ async function main() {
   if (!batch.some((b) => b.status === "fulfilled"))
     throw Error("No available sources");
   const key = process.env.VESTI_EDITOR_KEY;
+  if (!key && process.env.VESTI_CAN_PUBLISH === "true")
+    throw Error("Missing credentials for dashboard topic rules");
+  const classify = key
+    ? compileTopics((await askEditor("topics", [], key, fetch)).decision)
+    : matchTopic;
   const skipped =
     key && entries.length ? await rejectionCache(key) : new Set<string>();
   const eligible = entries.filter(
     (e) => e.social || !skipped.has(fingerprint(e)),
   );
-  const standard = addNews(original, eligible);
+  const standard = addNews(original, eligible, 0, classify);
   const review = addNews(
     standard.data,
     eligible.sort((a, b) =>
       (b.date + (b.time ?? "")).localeCompare(a.date + (a.time ?? "")),
     ),
     key ? Math.max(0, 30 - standard.added.length) : 0,
+    classify,
   );
   const baseline = review.data;
   const added = [...standard.added, ...review.added],

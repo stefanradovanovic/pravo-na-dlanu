@@ -40,6 +40,8 @@ import {
   validSiteUsage,
 } from "../src/lib/site-voting-usage.ts";
 
+import { topicSettings } from "../scripts/news-topics.ts";
+import defaults from "../scripts/news-topics.json";
 const base = "/admin/analitika";
 const publicStream = "/api/assembly-live";
 const presenceCookie = "pnd_dashboard_presence=off";
@@ -75,6 +77,22 @@ export async function route(request, env, authorize = allowed) {
       status: 403,
       headers: { "Cache-Control": "no-store" },
     });
+  if (pathname === base + "/news-topics") {
+    if (!["GET", "POST"].includes(request.method) || !(await authorize(request, env))) return deny();
+    const room = env.ROOM.getByName("site");
+    const headers = { "Cache-Control": "private, no-store" };
+    if (request.method === "GET") return Response.json(await room.newsTopics(), { headers });
+    if (request.headers.get("Origin") !== origin ||
+        request.headers.get("Content-Type") !== "application/json") return deny();
+    if (Number(request.headers.get("Content-Length")) > 64000)
+      return new Response(null, { status: 413, headers });
+    const body = await request.json().catch(() => null);
+    const parsed = topicSettings.safeParse(body?.rules);
+    if (!parsed.success || !Number.isSafeInteger(body?.revision))
+      return new Response(null, { status: 400, headers });
+    const saved = await room.saveNewsTopics(body.revision, parsed.data);
+    return Response.json(saved, { status: saved ? 200 : 409, headers });
+  }
   if (pathname === base + "/hall-polls") {
     if (
       !["GET", "POST"].includes(request.method) ||
@@ -264,6 +282,17 @@ const worker = {
 };
 
 export class Presence extends DurableObject {
+  newsTopics() {
+    return this.ctx.storage.kv.get("newsTopics") ?? { revision: 0, rules: defaults };
+  }
+
+  saveNewsTopics(revision, rules) {
+    if (revision !== this.newsTopics().revision) return null;
+    const next = { revision: revision + 1, rules };
+    this.ctx.storage.kv.put("newsTopics", next);
+    return next;
+  }
+
   listDeputyInbox(query) {
     return listDeputyInbox(this.ctx.storage, query, this.env.LOCAL_PREVIEW === "1");
   }

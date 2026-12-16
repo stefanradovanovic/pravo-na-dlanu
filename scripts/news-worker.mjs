@@ -288,7 +288,7 @@ const worker = {
     }
     if (
       request.method !== "POST" ||
-      !["/edit", "/reconcile", "/published", "/health", "/rejections"].includes(
+      !["/edit", "/reconcile", "/published", "/health", "/rejections", "/topics"].includes(
         path,
       )
     )
@@ -305,6 +305,10 @@ const worker = {
       b.toString(16).padStart(2, "0"),
     ).join("");
     if (hex !== env.KEY_HASH) return new Response(null, { status: 403 });
+    if (path === "/topics") {
+      const { rules } = await env.DASHBOARD.getByName("site").newsTopics();
+      return Response.json({ decision: rules }, { headers: { "Cache-Control": "no-store" } });
+    }
     if (path === "/health") {
       const body = await request.json().catch(() => null);
       if (

@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const origin =
+  "http://127.0.0.1:" + (process.env.ASSEMBLY_DASHBOARD_PORT || 8788);
+const url = origin + "/admin/analitika";
+const endpoint = url + "/news-topics";
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  await page.goto(url);
+  await page.getByRole("link", { name: "Теме вести" }).click();
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const rem = button("РЕМ");
+  await rem.waitFor();
+  const before = await (await page.request.get(endpoint)).json();
+  assert.equal(await rem.getAttribute("aria-pressed"), "true");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
+  }
+  await page.getByLabel("Пробни наслов").fill("Sednica Saveta REM-a");
+  await page.getByText("Прати · РЕМ").waitFor();
+  await button("Додај тему").click();
+  await page.getByLabel("Назив теме").fill("Пробна тема");
+  await button("Додај на списак").click();
+  await button("Пробна тема").waitFor();
+  await page.getByLabel("Пробни наслов").fill("Razgovori o probnoj temi");
+  await page.getByText("Прати · Пробна тема").waitFor();
+  await page.getByLabel("Пробни наслов").fill("Sednica Saveta REM-a");
+  await button("Поништи измене").click();
+  await rem.click();
+  await page.getByText("Прескочи · РЕМ").waitFor();
+  await button("Сачувај правила").click();
+  await page.getByText(/Сачувано\./).waitFor();
+  await page.reload();
+  await rem.waitFor();
+  assert.equal(await rem.getAttribute("aria-pressed"), "false");
+  const stale = await page.request.post(endpoint, {
+    headers: { Origin: origin },
+    data: before,
+  });
+  assert.equal(stale.status(), 409);
+  const other = await page.request.post(endpoint, {
+    headers: { Origin: "https://example.org" },
+    data: before,
+  });
+  assert.equal(other.status(), 403);
+  await rem.click();
+  await button("Сачувај правила").click();
+  await page.getByText(/Сачувано\./).waitFor();
+  assert.deepEqual(
+    (await (await page.request.get(endpoint)).json()).rules,
+    before.rules,
+  );
+  console.log("Verified topic changes, reload, conflicts, origin and layout.");
+} finally {
+  await browser.close();
+}

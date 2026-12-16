@@ -3,6 +3,7 @@
   "main": "news-service.mjs",
   "durable_objects": {
     "bindings": [
+      { "name": "DASHBOARD", "class_name": "Presence", "script_name": "pravo-live" },
       { "name": "NEWS_BUDGET", "class_name": "NewsBudget" },
       { "name": "NEWS_LIVE", "class_name": "NewsRoom" }
     ]

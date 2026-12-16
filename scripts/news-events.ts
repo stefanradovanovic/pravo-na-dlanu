@@ -85,7 +85,7 @@ export function combine(from: EventRow, to: EventRow, score: number) {
 export class EditorRefusal extends Error {}
 
 export async function askEditor(
-  path: "edit" | "reconcile" | "rejections",
+  path: "edit" | "reconcile" | "rejections" | "topics",
   input: unknown[][],
   key: string,
   send: typeof fetch,
