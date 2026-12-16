@@ -4,39 +4,77 @@ import { relatedById, stories } from "../../src/lib/news";
 import { newsReactions } from "../../src/lib/news-reactions.mjs";
 import data from "../../content/political-timeline.json" with { type: "json" };
 
-test("comments and emoji open below the sources and preserve a draft", async ({ page }) => {
+test("an empty discussion opens the composer directly and publishes once", async ({ page }) => {
+  const posts: string[] = [];
+  await page.route("**/discussion", async route => {
+    const { action, stories, value } = route.request().postDataJSON();
+    if (action === "comment") posts.push(value);
+    const summary = { total: posts.length, counts: {}, mine: null };
+    const comments = posts.map((body, id) => ({
+      id, body, own: true, created: Date.now(), score: 0,
+    }));
+    const json = action === "totals"
+      ? Object.fromEntries(stories.map((id: string) => [id, summary]))
+      : { ...summary, comments };
+    await route.fulfill({ json, headers: { "Access-Control-Allow-Origin": "*" } });
+  });
+  await page.goto("/vesti");
+  const row = page.locator(".timeline-event").first();
+  const write = row.getByRole("button", { name: /^Коментари/ });
+  await expect(write).toHaveAccessibleName("Коментари 0");
+  await write.click();
+  const dialog = page.getByRole("dialog", { name: "Коментар", exact: true });
+  const field = dialog.getByRole("textbox", { name: "Ваш коментар" });
+  await expect(field).toBeFocused();
+  const close = dialog.getByRole("button", { name: "Затвори" });
+  await expect(close).toHaveCSS("width", "28px");
+  await expect(close).toHaveCSS("height", "28px");
+  await expect(dialog).not.toContainText(await row.locator("h4").innerText());
+  const submit = dialog.getByRole("button", { name: "Објави" });
+  await expect(submit).toBeDisabled();
+  await field.fill("Пробни коментар");
+  await submit.click();
+  await expect(dialog.locator(".news-comment p")).toHaveText("Пробни коментар");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(row.locator(".news-comment-link")).toBeFocused();
+  expect(posts).toEqual(["Пробни коментар"]);
+});
+
+test("discussion opens independently and preserves a draft across reactions", async ({ page }) => {
   let reacted = false;
   await page.route("**/discussion", async route => {
     const { action, stories, value } = route.request().postDataJSON();
     if (action === "react" && value === "support") reacted = true;
     const summary = {
-      total: 0,
+      total: 1,
       counts: { important: 0, support: reacted ? 1 : 0, concern: 0 },
       mine: reacted ? "support" : null,
     };
     const json = action === "totals"
       ? Object.fromEntries(stories.map((id: string) => [id, summary]))
-      : { ...summary, comments: [] };
+      : { ...summary, comments: [{ id: 1, nickname: "Мира", body: "Постојећи коментар", created: Date.now() }] };
     await route.fulfill({ json, headers: { "Access-Control-Allow-Origin": "*" } });
   });
   await page.goto("/vesti");
   const row = page.locator(".timeline-event").first();
-  const comments = row.getByRole("button", { name: "Коментари 0" });
+  const comments = row.getByRole("button", { name: "Коментари 1" });
   await expect(comments).toBeVisible();
   await expect(row.locator(".news-emoji")).toHaveCount(0);
   await comments.click();
-  await expect(row.locator(".news-emoji")).toHaveCount(0);
-  const trigger = row.locator(".news-detail-bar").getByRole("button", { name: "Још реакција" });
-  await expect(trigger).toBeVisible();
-  await expect(row.locator('.news-discussion-row[role="group"]')).toHaveCount(0);
-  const field = row.getByRole("textbox", { name: "Ваш коментар" });
-  await expect(field).toHaveCount(0);
-  await expect(row.locator(".news-sources")).toHaveCount(0);
-  await expect(row.locator(".news-comment-link")).toHaveCount(0);
-  await row.locator(".news-detail-bar").getByRole("button", { name: "Коментариши" }).click();
+  const dialog = page.getByRole("dialog", { name: "Коментар", exact: true });
+  const field = dialog.getByRole("textbox", { name: "Ваш коментар" });
+  const existing = dialog.getByText("Постојећи коментар");
+  await expect(existing).toBeVisible();
+  expect((await existing.boundingBox())!.y).toBeLessThan((await field.boundingBox())!.y);
+  await expect(row.locator(".news-details")).toHaveCount(0);
   await field.fill("Текст у припреми");
-  await row.getByRole("textbox", { name: "Надимак" }).fill("Мира");
+  await page.getByRole("textbox", { name: "Надимак" }).fill("Мира");
   await expect(field).toBeVisible();
+  await page.keyboard.press("Escape");
+  await row.locator("summary").click();
+  const trigger = row.locator(".news-detail-bar").getByRole("button", { name: "Још реакција" });
+  await expect(row.locator(".news-comment p")).toHaveText("Постојећи коментар");
   await trigger.click();
   await expect(field).toBeHidden();
   const picker = page.getByRole("dialog", { name: "Још реакција" });
@@ -49,10 +87,10 @@ test("comments and emoji open below the sources and preserve a draft", async ({ 
   await picker.getByRole("button", { name: "Подржавам", exact: true }).click();
   await expect(picker).toBeHidden();
   const reaction = row.getByRole("button", { name: /Подржавам ·/ });
-  await expect(comments).toBeVisible();
+  await expect(row.getByRole("button", { name: /^Коментари/ })).toBeVisible();
   await expect(reaction).toHaveText("👍1");
   await expect(reaction).toBeVisible();
-  await comments.click();
+  await row.locator("summary").click();
   await expect(trigger).toHaveCSS("opacity", "0.5");
   await row.getByRole("button", { name: "Још реакција" }).click();
   await expect(picker.getByRole("button", { name: "Подржавам" })).toBeDisabled();
@@ -60,9 +98,10 @@ test("comments and emoji open below the sources and preserve a draft", async ({ 
   await page.keyboard.press("Escape");
   await expect(reaction).toHaveCount(0);
   await expect(trigger).toBeVisible();
-  await row.getByRole("button", { name: "Настави коментар" }).click();
-  await expect(row.getByRole("textbox", { name: "Надимак" })).toHaveValue("Мира");
+  await row.getByRole("button", { name: /^Коментари/ }).click();
+  await expect(page.getByRole("textbox", { name: "Надимак" })).toHaveValue("Мира");
   await expect(field).toHaveValue("Текст у припреми");
+  await dialog.getByRole("button", { name: "Затвори" }).click();
   await row.locator("summary").click();
   await expect(field).toBeHidden();
   await expect(row.locator(".news-emoji")).toHaveCount(1);
@@ -73,7 +112,7 @@ test("comments and emoji open below the sources and preserve a draft", async ({ 
   await expect(collapsedPicker).toHaveAccessibleName("Још реакција");
   await expect(collapsedPicker).toHaveCSS("opacity", "0.5");
   await row.locator("summary").click();
-  await row.getByRole("button", { name: "Настави коментар" }).click();
+  await row.getByRole("button", { name: /^Коментари/ }).click();
   await expect(reaction).toHaveCount(0);
   await expect(field).toHaveValue("Текст у припреми");
 });
@@ -211,6 +250,32 @@ test("news controls and the archive keep touch targets on mobile", async ({
   );
 });
 
+test("opening a story preserves the position of each headline line", async ({ page }) => {
+  await page.goto("/vesti");
+  const headline = page.locator(".news-body h4").first();
+  await expect(headline).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const linePositions = () => headline.evaluate((title) => {
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    const origin = title.closest(".news-body")!.getBoundingClientRect().top;
+    const clock = title.closest(".timeline-event")!.querySelector(".timeline-time")!;
+    const box = clock.getBoundingClientRect();
+    return {
+      lines: Array.from(range.getClientRects(), rect => rect.top - origin),
+      clockOffset: box.top - origin,
+      clockHeight: box.height,
+      titleHeight: parseFloat(getComputedStyle(title).lineHeight),
+    };
+  });
+  const closed = await linePositions();
+  expect(closed.clockOffset).toBe(0);
+  expect(closed.clockHeight).toBe(closed.titleHeight);
+  await headline.click();
+  await expect(page.locator(".news-details").first()).toBeVisible();
+  expect(await linePositions()).toEqual(closed);
+});
+
 test("clicking outside collapses the story and keeps the next story interactive", async ({
   page,
   isMobile,
@@ -236,8 +301,8 @@ test("clicking outside collapses the story and keeps the next story interactive"
   await page.locator(".timeline-day h2").first()[activate]();
   await expect(details).toHaveCount(0);
   await second.locator(".news-comment-link")[activate]();
-  await expect(details).toBeVisible();
-  await second.locator("summary")[activate]();
+  await expect(page.getByRole("dialog", { name: "Коментар", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(details).toHaveCount(0);
 });
 
@@ -259,7 +324,7 @@ test("a related link reopens its target even when the URL already points to it",
   await expect(single.locator("h4")).toBeVisible();
   await expect(single.locator("summary svg")).toBeVisible();
   await single.locator("summary")[activate]();
-  await expect(single.locator(".news-detail-bar").getByRole("button", { name: "Коментариши" })).toBeVisible();
+  await expect(single.locator(".news-detail-bar").getByRole("button", { name: /^Коментари/ })).toBeVisible();
   await single.locator("summary")[activate]();
   await expect(single.locator(".news-comment-link")).toBeVisible();
   const share = single.getByRole("button", { name: /^Подели/ });
@@ -319,6 +384,7 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   await expect(page.getByText("Вест је сачувана.")).toBeVisible();
   await expect(row.getByRole("list", { name: "Извори" })).toBeVisible();
   await row.locator("summary").focus();
+  await expect(row.locator("summary")).toHaveCSS("outline-style", "none");
   const timestamp = row.locator(".timeline-time");
   const markerColor = await timestamp.evaluate(
     (el) => getComputedStyle(el, "::after").backgroundColor,
@@ -328,19 +394,24 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   const source = row.locator(".news-sources a").first();
   await expect(source).toHaveAttribute("target", "_blank");
   await expect(source).toHaveCSS("border-radius", "6px");
-  await expect(source).toHaveCSS("min-height", isMobile ? "36px" : "20px");
+  expect(await source.evaluate(link => getComputedStyle(link, "::after").content)).toBe("none");
+  await expect(source).toHaveCSS("min-height", isMobile ? "16px" : "20px");
+  if (isMobile) {
+    expect(await source.evaluate(link => getComputedStyle(link, "::before").height)).toBe("36px");
+  }
   if (!isMobile) {
-    const background = await source.evaluate(
-      (link) => getComputedStyle(link).backgroundColor,
-    );
+    const appearance = () => source.evaluate(link => {
+      const style = getComputedStyle(link);
+      return [style.backgroundColor, style.color, style.borderColor];
+    });
+    const before = await appearance();
     await source.hover();
-    await expect(source).toHaveCSS("background-color", background);
-    await expect(source).not.toHaveCSS("color", background);
+    expect(await appearance()).toEqual(before);
   }
   await row.locator("summary").click();
   const details = row.locator(".news-details");
   await expect(details).not.toContainText("Аутоматски пренет");
-  await expect(details.getByRole("button", { name: "Коментариши" })).toBeVisible();
+  await expect(details.getByRole("button", { name: /^Коментари/ })).toBeVisible();
   await expect(row.locator(".news-sources")).toHaveCount(0);
   await expect(row.getByRole("button", { name: "Копирај везу" })).toHaveCount(0);
   await page.evaluate(() => Object.defineProperty(navigator, "share", { value: undefined }));
