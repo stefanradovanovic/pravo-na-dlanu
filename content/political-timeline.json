@@ -821,6 +821,88 @@
           "url": "https://www.rts.rs/vesti/politika/6107856/ibar-lepenac-sudjenje-kosovska-mitrovica.html"
         }
       ]
+    },
+    {
+      "headline": "Карић: Трајно укинути буџетско финансирање политичких странака и изборних кампања",
+      "automatic": true,
+      "reportedAt": "13:31",
+      "sources": [
+        {
+          "label": "Н1 — Карић: Трајно укинути буџетско финансирање политичких странака и изборних кампања",
+          "url": "https://n1info.rs/vesti/karic-trajno-ukinuti-budzetsko-finansiranje-politickih-stranaka-i-izbornih-kampanja/"
+        }
+      ]
+    },
+    {
+      "headline": "Министарство просвете: Данас крај првог полугодишта у 16 школа у Обреновцу и на Умци због последица експлозије у Баричу",
+      "automatic": true,
+      "reportedAt": "13:41",
+      "sources": [
+        {
+          "label": "Инсајдер — Министарство просвете: Данас крај првог полугодишта у 16 школа у Обреновцу и на Умци због последица експлозије у Баричу",
+          "url": "https://insajder.net/drustvo/ministarstvo-prosvete-danas-kraj-prvog-polugodista-u-16-skola-u-obrenovcu-i-na-umci-zbog-posledica-eksplozije-u-baricu"
+        }
+      ]
+    },
+    {
+      "headline": "Савет РЕМ-а забранио Пинку емитовања Националног дневника три дана",
+      "automatic": true,
+      "reportedAt": "14:00",
+      "sources": [
+        {
+          "label": "РТС — Савет РЕМ-а забранио Пинку емитовања Националног дневника три дана",
+          "url": "https://www.rts.rs/vesti/drustvo/6107904/savet-rem-a-zabranio-pinku-emitovanja-nacionalnog-dnevnika-tri-dana.html"
+        },
+        {
+          "label": "Бета — Савет РЕМ-а забранио Пинку емитовања Националног дневника три дана",
+          "url": "https://beta.rs/content/257797-rem-minutom-cutanja-odao-postu-stradalima-u-eksploziji-u-prvoj-iskri-u-baricu"
+        },
+        {
+          "label": "Н1 — Савет РЕМ-а Пинку забранио емитовање Националног дневника на три дана",
+          "url": "https://n1info.rs/vesti/savet-rem-a-pinku-zabranio-emitovanje-nacionalnog-dnevnika-na-tri-dana/"
+        },
+        {
+          "label": "Нова — Савет РЕМ-а забранио ТВ Пинк да емитује Национални дневник три дана",
+          "url": "https://nova.rs/vesti/drustvo/savet-rem-a-zabranio-televiziji-pink-da-emituje-nacionalni-dnevnik-tri-dana/"
+        },
+        {
+          "label": "Инсајдер — Савет РЕМ-а: Три дана забране емитовања Националног дневника на ТВ Пинк",
+          "url": "https://insajder.net/prenosimo/savet-rem-a-tri-dana-zabrane-emitovanja-nacionalnog-dnevnika-na-tv-pink"
+        }
+      ]
+    },
+    {
+      "headline": "Седница РЕМ-а: На дневном реду могуће мере против против телевизија Пинк и Суперстар 1, 2 и 3",
+      "automatic": true,
+      "reportedAt": "12:19",
+      "sources": [
+        {
+          "label": "НИН — Седница РЕМ-а: На дневном реду могуће мере против против телевизија Пинк и Суперстар 1, 2 и 3",
+          "url": "https://nin.rs/drustvo/vesti/132427/sednica-saveta-rem-a-na-dnevnom-redu-ispitni-postupci-protiv-pinka-i-superstar-123"
+        }
+      ]
+    },
+    {
+      "headline": "Жељко Митровић на седници Савета РЕМ-а: Ми ћемо Саичића позвати бар 10 пута до краја кампање",
+      "automatic": true,
+      "reportedAt": "13:14",
+      "sources": [
+        {
+          "label": "Нова — Жељко Митровић на седници Савета РЕМ-а: Ми ћемо Саичића позвати бар 10 пута до краја кампање",
+          "url": "https://nova.rs/vesti/drustvo/zeljko-mitrovic-na-sednici-saveta-rem-a-mi-cemo-saicica-pozvati-bar-10-puta-do-kraja-kampanje/"
+        }
+      ]
+    },
+    {
+      "headline": "Седница Савета РЕМ-а почела минутом ћутања због страдалих у Баричу: На дневном реду испитни поступци против Пинка и Суперстар 1,2,3",
+      "automatic": true,
+      "reportedAt": "12:38",
+      "sources": [
+        {
+          "label": "Нова — Седница Савета РЕМ-а почела минутом ћутања због страдалих у Баричу: На дневном реду испитни поступци против Пинка и Суперстар 1,2,3",
+          "url": "https://nova.rs/vesti/drustvo/sednica-saveta-rem-a-pocela-minutom-cutanja-zbog-stradalih-u-baricu-na-dnevnom-redu-ispitni-postupci-protiv-pinka-i-superstar-123/"
+        }
+      ]
     }
   ],
   "2026-12-15": [
