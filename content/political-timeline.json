@@ -1588,6 +1588,72 @@
           "url": "https://www.rts.rs/vesti/drustvo/6108118/bocan-harcenko-rusija-priprema-inicijativu-u-sb-un-o-prekidu-krsenja-rezolucije-1244.html"
         }
       ]
+    },
+    {
+      "headline": "Министарство пољопривреде: Епизоотиолошка ситуација на угроженом подручју Барича стабилна, обезбеђени храна и вода за животиње",
+      "automatic": true,
+      "reportedAt": "17:15",
+      "sources": [
+        {
+          "label": "Инсајдер — Министарство пољопривреде: Епизоотиолошка ситуација на угроженом подручју Барича стабилна, обезбеђени храна и вода за животиње",
+          "url": "https://insajder.net/prenosimo/ministarstvo-poljoprivrede-epizootioloska-situacija-na-ugrozenom-podrucju-barica-stabilna-obezbedeni-hrana-i-voda-za-zivotinje"
+        }
+      ]
+    },
+    {
+      "headline": "Хуманитарни базар у новосадском кампусу за помоћ грађанима из Барича",
+      "automatic": true,
+      "reportedAt": "18:12",
+      "sources": [
+        {
+          "label": "Н1 — Хуманитарни базар у новосадском кампусу за помоћ грађанима из Барича",
+          "url": "https://n1info.rs/vesti/humanitarni-bazar-novosadski-kampus-pomoc-gradjanima-baric/"
+        }
+      ]
+    },
+    {
+      "headline": "Огласио се Илија Срдановић о оставци Зорана Ђајића",
+      "automatic": true,
+      "reportedAt": "18:07",
+      "sources": [
+        {
+          "label": "Нова — Огласио се Илија Срдановић о оставци Зорана Ђајића",
+          "url": "https://nova.rs/vesti/politika/oglasio-se-ilija-srdanovic-o-ostavci-zorana-djajica/"
+        }
+      ]
+    },
+    {
+      "headline": "ДРИ: Нико не контролише ко гледа податке студената са студентских картица",
+      "automatic": true,
+      "reportedAt": "18:03",
+      "sources": [
+        {
+          "label": "Време — ДРИ: Нико не контролише ко гледа податке студената са студентских картица",
+          "url": "https://vreme.com/vesti/dri-studentske-kartice-zastita-podataka/"
+        }
+      ]
+    },
+    {
+      "headline": "Студенти покренули промене, посланици добили мандате: Како се сада одлучује?",
+      "automatic": true,
+      "reportedAt": "15:40",
+      "sources": [
+        {
+          "label": "Инсајдер — Студенти покренули промене, посланици добили мандате: Како се сада одлучује?",
+          "url": "https://insajder.net/teme/studenti-pokrenuli-promene-poslanici-dobili-mandate-kako-se-sada-odlucuje"
+        }
+      ]
+    },
+    {
+      "headline": "Покушао да превари грађане који прикупљају помоћ за Барич, ухапшен током примопредаје новца",
+      "automatic": true,
+      "reportedAt": "15:21",
+      "sources": [
+        {
+          "label": "НИН — Покушао да превари грађане који прикупљају помоћ за Барич, ухапшен током примопредаје новца",
+          "url": "https://nin.rs/drustvo/vesti/132455/hteo-da-uzme-novac-namenjen-zrtvama-tragedije-u-baricu-uhapsen-u-novom-sadu"
+        }
+      ]
     }
   ],
   "2026-12-15": [
