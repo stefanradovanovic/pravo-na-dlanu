@@ -163,10 +163,10 @@ export function NewsStory({
           )}
         </details>
         {!expanded && (
-          <>
+          <div className="news-footer">
             <Sources story={story} />
             {controls}
-          </>
+          </div>
         )}
         <small role="status">{notice}</small>
         {fallback && <a href={fallback}>{fallback}</a>}

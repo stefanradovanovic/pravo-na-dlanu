@@ -217,7 +217,8 @@ export function useNewsDiscussion(
   }, []);
   const [draft, onDraft] = useState("");
   const [discussionOpen, setDiscussionOpen] = useState<boolean>();
-  const thread = useRef<HTMLDivElement>(null);
+  const inlineThread = useRef<HTMLDivElement>(null);
+  const revealPost = useRef(false);
   const writeButton = useRef<HTMLButtonElement>(null);
   const [nickname, setNickname] = useState<string>();
   const wait = useCommentWait(!!discussionOpen);
@@ -241,8 +242,18 @@ export function useNewsDiscussion(
   }
   function onToggle(open: boolean) {
     setExpanded(open);
-    if (open && !discussionOpen && !updating.current) beginRead();
+    if (open && !expanded && !discussionOpen && !updating.current) beginRead();
   }
+  useEffect(() => {
+    if (!expanded || discussionOpen || !revealPost.current) return;
+    const thread = inlineThread.current;
+    if (!thread) return;
+    revealPost.current = false;
+    thread.scrollTop = 0;
+    thread.focus({ preventScroll: true });
+    thread.querySelector("[data-own]")?.scrollIntoView({ block: "nearest" });
+  }, [expanded, discussionOpen]);
+
   const showComments = expanded || !!discussionOpen;
   useEffect(() => {
     if (!showComments || updating.current) return;
@@ -285,7 +296,10 @@ export function useNewsDiscussion(
 
       if (action === "comment") {
         onDraft("");
-        thread.current?.scrollTo({ top: 0 });
+        revealPost.current = true;
+        setStoryOpen(true);
+        setExpanded(true);
+        setDiscussionOpen(false);
         startCooldown(60);
         try {
           localStorage.setItem("vesti-nickname", nickname?.trim() ?? "");
@@ -396,7 +410,7 @@ export function useNewsDiscussion(
     return (
       <div
         className="news-thread"
-        ref={inDialog ? thread : undefined}
+        ref={inDialog ? undefined : inlineThread}
         tabIndex={0}
         role="region"
         aria-label="Коментари"
