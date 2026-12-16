@@ -1800,6 +1800,12 @@
           "url": "https://vreme.com/izbori-2026/rik-imenovao-biracke-odbore-u-inostranstvu-i-zatvorima-za-predsednicke-izbore/",
           "reportedDate": "2026-12-16",
           "reportedAt": "20:11"
+        },
+        {
+          "label": "021 — РИК именовао чланове бирачких одбора за гласање у иностранству и затворима",
+          "url": "https://www.021.rs/info/srbija/464889/rik-imenovao-clanove-birackih-odbora-za-glasanje-u-inostranstvu-i-zatvorima",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "21:05"
         }
       ]
     },
@@ -2028,6 +2034,18 @@
           "url": "https://beta.rs/content/257839-gasic-saslusan-u-slucaju-eksplozije-u-baricu-oduzet-mu-telefon-zbog-vestacenja",
           "reportedDate": "2026-12-16",
           "reportedAt": "21:40"
+        },
+        {
+          "label": "021 — Гашић саслушан у случају експлозије у Баричу, одузет му телефон због вештачења",
+          "url": "https://www.021.rs/info/srbija/464898/gasic-saslusan-u-slucaju-eksplozije-u-baricu-oduzet-mu-telefon-zbog-vestacenja",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "22:22"
+        },
+        {
+          "label": "Инсајдер — ТОК: Гашић саслушан у случају експлозије у Баричу, одузет му телефон ради вештачења и претреса",
+          "url": "https://insajder.net/prenosimo/tok-gasic-saslusan-u-slucaju-eksplozije-u-baricu-oduzet-mu-telefon-radi-vestacenja-i-pretresa",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "21:27"
         }
       ]
     },
@@ -2102,6 +2120,29 @@
         }
       ],
       "summary": "Председник Скупштине Србије и вршилац дужности председника Републике Александар Чупић изјавио је 16. децембра у интервјуу за телевизију Нова да име мандатара очекује 23. децембра. По том моделу, гласање треба да се заврши до поноћи 22. децембра. На питање како тече избор мандатара Студентске листе, Чупић је рекао да је усвојен један модалитет и да ће се по њему бирати мандатар."
+    },
+    {
+      "headline": "Рачун Београдских електрана у блокади, директор за Инсајдер: Грејање није угрожено, надамо се деблокади већ сутра",
+      "automatic": true,
+      "reportedAt": "21:25",
+      "sources": [
+        {
+          "label": "Инсајдер — Рачун Београдских електрана у блокади, директор за Инсајдер: Грејање није угрожено, надамо се деблокади већ сутра",
+          "url": "https://insajder.net/ekonomija/racun-beogradskih-elektrana-u-blokadi-direktor-za-insajder-grejanje-nije-ugrozeno-nadamo-se-deblokadi-vec-sutra"
+        }
+      ],
+      "summary": "Директор Београдских електрана Вања Вукић за Инсајдер каже да је дуг према добављачу гаса последица неизмирених обавеза различитих установа према том предузећу, међу којима је највећи дужник Град Београд. Вукић истиче да снабдевање грађана грејањем тренутно није угрожено и да се нада да би рачун могао да буде деблокиран већ сутра."
+    },
+    {
+      "headline": "Александар Чупић: \"Потенцијални прекид грејања усред зиме због дуга Београдских електрана је питање националне безбедности\"",
+      "automatic": true,
+      "reportedAt": "22:00",
+      "sources": [
+        {
+          "label": "Нова — Александар Чупић: \"Потенцијални прекид грејања усред зиме због дуга Београдских електрана је питање националне безбедности\"",
+          "url": "https://nova.rs/vesti/drustvo/prekid-grejanja-je-pitanje-nacionalne-bezbednosti/"
+        }
+      ]
     }
   ],
   "2026-12-15": [
