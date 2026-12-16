@@ -1,4 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
+import { generateKeys, deliver } from "./news-notifications.mjs";
+import { stories, topics } from "../src/lib/news.ts";
 export { default } from "./news-worker.mjs";
 
 // One SQLite-backed object per UTC day. Only authenticated AI requests reach this binding.
@@ -60,6 +62,67 @@ export class NewsRoom extends DurableObject {
       });
     }
   }
+  async publicKey() {
+    const kv = this.ctx.storage.kv;
+    if (!kv.get("vapid"))
+      await this.ctx.blockConcurrencyWhile(async () => {
+        if (!kv.get("vapid")) kv.put("vapid", await generateKeys());
+      });
+    return kv.get("vapid").publicKey;
+  }
+
+  async subscribe(subscription, following) {
+    if (!following.every((t) => topics.includes(t))) return false;
+    const bytes = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(subscription.endpoint),
+    );
+    const key =
+      "device:" +
+      Array.from(new Uint8Array(bytes), (n) =>
+        n.toString(16).padStart(2, "0"),
+      ).join("");
+    const kv = this.ctx.storage.kv;
+    const old = kv.get(key);
+    if (old && old.subscription.keys.auth !== subscription.keys.auth)
+      return false;
+    if (!following.length) kv.delete(key);
+    else if (JSON.stringify(old?.topics) !== JSON.stringify(following))
+      kv.put(key, { subscription, topics: following, created: Date.now() });
+    return true;
+  }
+
+  async alarm() {
+    const storage = this.ctx.storage;
+    const kv = storage.kv;
+    const [entry] = await storage.list({ prefix: "alert:", limit: 1 });
+    if (!entry) return;
+    const [key, job] = entry;
+    const devices = await storage.list({
+      prefix: "device:",
+      startAfter: job.cursor,
+      limit: 20,
+    });
+    const vapid = kv.get("vapid");
+    await Promise.all(
+      Array.from(devices, async ([id, device]) => {
+        if (device.created > job.changed) return;
+        try {
+          const status = await deliver(vapid, device, job.items);
+          if (status === 404 || status === 410) kv.delete(id);
+          else if (status >= 400) console.warn("News push rejected", status);
+        } catch {
+          console.warn("News push unavailable");
+        }
+      }),
+    );
+    if (devices.size === 20)
+      kv.put(key, { ...job, cursor: Array.from(devices.keys()).at(-1) });
+    else kv.delete(key);
+    if ((await storage.list({ prefix: "alert:", limit: 1 })).size)
+      await storage.setAlarm(Date.now() + 100);
+  }
+
   fetch() {
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
@@ -67,7 +130,7 @@ export class NewsRoom extends DurableObject {
     server.send(JSON.stringify({ type: "status", ...kv.get("status") }));
     return new Response(null, { status: 101, webSocket: client });
   }
-  pulse(completed, changed, patch, health) {
+  async pulse(completed, changed, patch, health) {
     const kv = this.ctx.storage.kv;
     const prior = kv.get("status") ?? {};
     const status = {
@@ -87,7 +150,10 @@ export class NewsRoom extends DurableObject {
       type: "status",
       ...status,
       ...(patch && changed > (prior.changed ?? 0)
-        ? { patch, base: prior.changed ?? 0 }
+        ? {
+            patch: { days: patch.days, removed: patch.removed },
+            base: prior.changed ?? 0,
+          }
         : {}),
     });
     for (const socket of sockets) {
@@ -99,6 +165,33 @@ export class NewsRoom extends DurableObject {
         } catch {
           /* Already disconnected. */
         }
+      }
+    }
+    if (
+      patch?.additions &&
+      changed > prior.changed &&
+      kv.get("vapid") &&
+      patch.commit &&
+      kv.get("lastAlert") !== patch.commit
+    ) {
+      const added = Object.fromEntries(
+        Object.entries(patch.additions).map(([date, indices]) => [
+          date,
+          indices.map((i) => patch.days[date][i]),
+        ]),
+      );
+      const items = stories(added)
+        .sort((a, b) =>
+          (b.date + (b.reportedAt ?? "")).localeCompare(
+            a.date + (a.reportedAt ?? ""),
+          ),
+        )
+        .filter((s) => s.topics.length)
+        .map(({ id, headline, topics }) => ({ id, headline, topics }));
+      if (items.length) {
+        kv.put("alert:" + changed, { changed, items, cursor: "device:" });
+        kv.put("lastAlert", patch.commit);
+        await this.ctx.storage.setAlarm(Date.now() + 100);
       }
     }
   }

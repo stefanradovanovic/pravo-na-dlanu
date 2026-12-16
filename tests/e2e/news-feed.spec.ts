@@ -219,6 +219,7 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   await page.getByRole("button", { name: "Прикажи све" }).click();
   const row = page.locator(".timeline-event:has(summary)").first();
   await row.getByRole("button", { name: /Сачувај вест/ }).click();
+  await expect(page.getByText("Вест је сачувана.")).toBeVisible();
   await expect(row.getByRole("list", { name: "Извори" })).toBeVisible();
   await row.locator("summary").focus();
   const timestamp = row.locator(".timeline-time");
@@ -258,7 +259,7 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   await expect(page.getByRole("article")).toHaveCount(0);
 });
 
-test("hourly checks defer new stories until accepted", async ({ page }) => {
+test("hourly checks automatically display new stories", async ({ page }) => {
   let requests = 0;
   await page.clock.install({ time: new Date("2099-01-01T07:30:00Z") });
   await page.route("**/vesti/feed.json", (route) => {
@@ -279,14 +280,10 @@ test("hourly checks defer new stories until accepted", async ({ page }) => {
   await page.goto("/vesti");
   await expect(page.locator(".news-controls")).toBeVisible();
   const first = page.locator("article").first();
-  const original = await first.locator("h4").textContent();
   await page.clock.fastForward(30 * 60000);
   expect(requests).toBe(0);
   await page.clock.fastForward(31 * 60000);
-  const button = page.getByRole("button", { name: "1 нова вест" });
-  await expect(button).toBeVisible();
-  await expect(first.locator("h4")).toHaveText(original!);
-  await button.click();
+  await expect(page.locator(".news-update")).toHaveCount(0);
   await expect(first.locator("h4")).toHaveText("Вест из новог месеца");
   await expect(page.locator(".timeline-month > h2")).toHaveCount(0);
   await expect(page.locator(".timeline-day h2 time")).toHaveText(
@@ -296,7 +293,9 @@ test("hourly checks defer new stories until accepted", async ({ page }) => {
   await expect(page.locator(".timeline-page .heading-description")).toHaveCount(
     0,
   );
-  const live = page.locator("#hronologija .timeline-day h2 > .news-live:first-child");
+  const live = page.locator(
+    "#hronologija .timeline-day h2 > .news-live:first-child",
+  );
   await expect(live).toHaveText("Уживо");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   expect(
@@ -319,7 +318,7 @@ test("hourly checks defer new stories until accepted", async ({ page }) => {
   expect(requests).toBe(1);
 });
 
-test("five minute status checks offer changed editions without moving headlines", async ({
+test("five minute status checks apply changed editions automatically", async ({
   page,
 }) => {
   const now = Date.parse("2026-12-15T10:00Z");
@@ -356,16 +355,11 @@ test("five minute status checks offer changed editions without moving headlines"
   await status;
   await expect(page.locator(".news-head")).toHaveCount(0);
   const first = page.locator("article").first().locator("h4");
-  const original = await first.textContent();
   changed = now + 15000;
   await page.clock.fastForward(4 * 60000);
   expect(requests).toBe(0);
   await page.clock.fastForward(60000);
-  const offer = page.getByRole("button", { name: "1 нова вест" });
-  await expect(offer).toBeVisible();
-  await expect(first).toHaveText(original!);
-  await page.clock.fastForward(60000);
-  await offer.click();
+  await expect(page.locator(".news-update")).toHaveCount(0);
   await expect(first).toHaveText("Нова објава");
   expect(requests).toBe(1);
 });
@@ -405,14 +399,49 @@ test("live updates avoid polling, preserve position and recover after a dropped 
   await page.goto("https://pravonadlanu.com/vesti");
   await expect.poll(() => sockets.length).toBe(1);
   const first = page.locator("article").first().locator("h4");
-  const original = await first.textContent();
   await page.clock.fastForward(5 * 60000);
   expect(polls).toBe(0);
+  const day = Object.keys(data).sort().at(-1)! as keyof typeof data;
+  const anchor = page.locator("article").nth(12);
+  await anchor.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.clock.runFor(100);
+  const id = await anchor.getAttribute("id");
+  const target = page.locator("#" + id);
+  const top = await target.evaluate((el) => el.getBoundingClientRect().top);
   sockets[0].send(
     JSON.stringify({
       type: "status",
       changed: now + 1,
       base: 0,
+      patch: {
+        days: {
+          [day]: [
+            {
+              sources: data[day][0].sources,
+              reportedAt: "23:59",
+              headline: "Пробна вест на врху",
+            },
+            ...data[day],
+          ],
+        },
+        removed: [],
+      },
+    }),
+  );
+  await expect(first).toHaveText("Пробна вест на врху");
+  await expect
+    .poll(async () =>
+      Math.abs(
+        (await target.evaluate((el) => el.getBoundingClientRect().top)) - top,
+      ),
+    )
+    .toBeLessThan(2);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  sockets[0].send(
+    JSON.stringify({
+      type: "status",
+      changed: now + 2,
+      base: now + 1,
       patch: {
         days: {
           "2099-01-01": [
@@ -427,10 +456,7 @@ test("live updates avoid polling, preserve position and recover after a dropped 
       },
     }),
   );
-  const offer = page.getByRole("button", { name: "1 нова вест" });
-  await expect(offer).toBeVisible();
-  await expect(first).toHaveText(original!);
-  await offer.click();
+  await expect(page.locator(".news-update")).toHaveCount(0);
   await expect(first).toHaveText("Директна објава");
   expect(feeds).toBe(0);
   await sockets[0].close();
@@ -530,7 +556,72 @@ test("overnight search still loads the archive on demand", async ({ page }) => {
   });
   await page.goto("/vesti");
   await page.getByRole("searchbox", { name: "Претражи вести" }).fill("Барич");
+  await expect(page.locator(".news-results")).toContainText("у архиви");
   await expect.poll(() => feeds).toBe(1);
   await page.clock.fastForward(61 * 60000);
   expect([statuses, feeds]).toEqual([0, 1]);
+});
+
+test("following offers push only on request and removing the last topic turns it off", async ({
+  page,
+  baseURL,
+}) => {
+  const updates: string[][] = [];
+  await page.route("https://pravonadlanu.com/**", async (route) => {
+    const url = new URL(route.request().url());
+    await route.fulfill({
+      response: await route.fetch({ url: baseURL + url.pathname + url.search }),
+    });
+  });
+  await page.routeWebSocket(
+    "wss://pnd-vesti-editor.almostlogical-stefan.workers.dev/live",
+    () => {},
+  );
+  await page.route("**/notifications", async (route) => {
+    const request = route.request();
+    if (request.method() === "POST")
+      updates.push(JSON.parse(request.postData()!).topics);
+    await route.fulfill({
+      body: "test",
+      headers: { "Access-Control-Allow-Origin": "https://pravonadlanu.com" },
+    });
+  });
+  await page.addInitScript(() => {
+    const sub = { endpoint: "test", unsubscribe: async () => true };
+    const registration = {
+      pushManager: {
+        subscribe: async () => sub,
+        getSubscription: async () => sub,
+      },
+    };
+    Object.defineProperty(navigator, "serviceWorker", {
+      value: {
+        ready: Promise.resolve(registration),
+        getRegistration: async () => registration,
+        register: async () => registration,
+      },
+    });
+    Object.defineProperty(window, "Notification", {
+      value: {
+        permission: "default",
+        requestPermission: async () => {
+          Object.defineProperty(Notification, "permission", {
+            value: "granted",
+          });
+          return "granted";
+        },
+      },
+    });
+  });
+  await page.goto("https://pravonadlanu.com/vesti");
+  await page.getByRole("button", { name: "Избори", exact: true }).click();
+  await page.getByRole("button", { name: /Прати тему/ }).click();
+  expect(await page.evaluate(() => Notification.permission)).toBe("default");
+  expect(updates).toEqual([]);
+  await page.getByRole("button", { name: "Укључи обавештења" }).click();
+  await expect(
+    page.getByRole("button", { name: "Искључи обавештења" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Пратим тему/ }).click();
+  await expect.poll(() => updates).toEqual([["Избори"], []]);
 });
