@@ -1770,6 +1770,12 @@
         {
           "label": "РТВ — Чупић разговарао са амбасадорима Ирске и Аргентине о унапређењу сарадње",
           "url": "https://www.rtv.rs/sr_ci/politika/cupic-razgovarao-sa-ambasadorima-irske-i-argentine-o-unapredjenju-saradnje_1767114.html"
+        },
+        {
+          "label": "РТВ — Чупић разговарао са амбасадорима Ирске, Аргентине и Норвешке о унапређењу сарадње",
+          "url": "https://www.rtv.rs/sr_ci/politika/cupic-razgovarao-sa-ambasadorima-irske-argentine-i-norveske-o-unapredjenju-saradnje_1767114.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "15:55"
         }
       ]
     },
@@ -1781,6 +1787,12 @@
         {
           "label": "Н1 — Пицула: Трагедија у Баричу мора бити темељно истражена, сва сазнања биће у извештају о Србији",
           "url": "https://n1info.rs/vesti/picula-tragedija-u-baricu-mora-biti-istrazena-saznanja-bice-u-izvestaju-o-srbiji/"
+        },
+        {
+          "label": "Нова — Пицула: Трагедија у Баричу мора бити темељно истражена, сва сазнања биће у извештају о Србији",
+          "url": "https://nova.rs/vesti/politika/picula-tragedija-u-baricu-mora-biti-temeljno-istrazena-sva-saznanja-bice-u-izvestaju-o-srbiji/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "19:29"
         }
       ]
     },
@@ -1814,6 +1826,73 @@
         {
           "label": "Време — Понош за „Време“: Шта су радиле БИА и ВБА пре експлозије у Баричу",
           "url": "https://vreme.com/vesti/zdravko-ponos-vucic-brnabic-prva-iskra-baric/"
+        }
+      ]
+    },
+    {
+      "headline": "Вучевић: Општински и градски одбори СНС-а кандидовали Вучића за председника странке",
+      "automatic": true,
+      "reportedAt": "19:49",
+      "sources": [
+        {
+          "label": "РТВ — Вучевић: Општински и градски одбори СНС-а кандидовали Вучића за председника странке",
+          "url": "https://www.rtv.rs/sr_ci/politika/vucevic-opstinski-i-gradski-odbori-sns-a-kandidovali-vucica-za-predsednika-stranke_1767185.html"
+        }
+      ]
+    },
+    {
+      "headline": "РИК донео решења о именовању чланова и заменика чланова бирачких одбора",
+      "automatic": true,
+      "reportedAt": "19:52",
+      "sources": [
+        {
+          "label": "Н1 — РИК донео решења о именовању чланова и заменика чланова бирачких одбора",
+          "url": "https://n1info.rs/vesti/rik-doneo-resenja-o-imenovanju-clanova-i-zamenika-clanova-birackih-odbora/"
+        },
+        {
+          "label": "Н1 — Међусобно пребацивање одговорности након трагедије у Баричу: Ко говори истину о складишним капацитетима?",
+          "url": "https://n1info.rs/vesti/ko-je-odgovoran-za-eksploziv-koji-nije-bio-u-skladistima/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "19:50"
+        },
+        {
+          "label": "021 — Пицула о Баричу: Трагедија нас је дубоко потресла, потребна транспарентна истрага",
+          "url": "https://www.021.rs/info/srbija/464883/picula-o-baricu-tragedija-nas-je-duboko-potresla-potrebna-transparentna-istraga",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "19:46"
+        }
+      ]
+    },
+    {
+      "headline": "Милетић о Баричу: Ако је реч о диверзији, одговорност се протеже од руководства фабрике до бившег државног врха",
+      "automatic": true,
+      "reportedAt": "19:41",
+      "sources": [
+        {
+          "label": "Н1 — Милетић о Баричу: Ако је реч о диверзији, одговорност се протеже од руководства фабрике до бившег државног врха",
+          "url": "https://n1info.rs/vesti/miletic-o-baricu-ako-je-rec-o-diverziji-odgovornost-se-proteze-od-rukovodstva-fabrike-do-bivseg-drzavnog-vrha/"
+        }
+      ]
+    },
+    {
+      "headline": "Нова: Блокирани рачуни Београдских електрана, Град им дугује 5,4 милијарде динара",
+      "automatic": true,
+      "reportedAt": "19:47",
+      "sources": [
+        {
+          "label": "Време — Нова: Блокирани рачуни Београдских електрана, Град им дугује 5,4 милијарде динара",
+          "url": "https://vreme.com/vesti/nova-blokirani-racuni-beogradske-elektrane-dugovi/"
+        }
+      ]
+    },
+    {
+      "headline": "Понош о различитим тврдњама директора Прве искре, Министарства одбране и ВБА: \"Све карактер до карактера. Срам вас било\"",
+      "automatic": true,
+      "reportedAt": "19:41",
+      "sources": [
+        {
+          "label": "Нова — Понош о различитим тврдњама директора Прве искре, Министарства одбране и ВБА: \"Све карактер до карактера. Срам вас било\"",
+          "url": "https://nova.rs/vesti/politika/ponos-o-tvrdnjama-direktora-prve-iskre-ministarstva-odbrane-i-vba/"
         }
       ]
     }
