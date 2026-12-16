@@ -838,6 +838,11 @@
         {
           "label": "Инсајдер — Министарство просвете: Данас крај првог полугодишта у 16 школа у Обреновцу и на Умци због последица експлозије у Баричу",
           "url": "https://insajder.net/drustvo/ministarstvo-prosvete-danas-kraj-prvog-polugodista-u-16-skola-u-obrenovcu-i-na-umci-zbog-posledica-eksplozije-u-baricu"
+        },
+        {
+          "label": "Влада Србије — Крај првог полугодишта за школе из Обреновца и Умке",
+          "url": "https://www.srbija.gov.rs/vest/1014402/kraj-prvog-polugodista-za-skole-iz-obrenovca-i-umke.php",
+          "reportedDate": "2026-12-16"
         }
       ]
     },
@@ -993,6 +998,104 @@
         {
           "label": "Н1 — Одбор Скупштине прихватио информације о раду Министарства за бригу о породици и демографију",
           "url": "https://n1info.rs/vesti/odbor-skupstine-prihvatio-informacije-o-radu-ministarstva-za-brigu-o-porodici-i-demografiju/"
+        }
+      ]
+    },
+    {
+      "headline": "Ђурђевић Стаменковски: Плаћено одсуство за запослене из Барича важно због санације домова",
+      "automatic": true,
+      "reportedAt": "14:46",
+      "sources": [
+        {
+          "label": "НИН — Ђурђевић Стаменковски: Плаћено одсуство за запослене из Барича важно због санације домова",
+          "url": "https://nin.rs/drustvo/vesti/132413/pomoc-za-gradane-barica-do-30-dana-placenog-odsustva-zbog-posledica-eksplozije"
+        },
+        {
+          "label": "РТВ — Ђурђевић Стаменковски: Плаћено одсуство за запослене из Барича важно због санације домова",
+          "url": "https://www.rtv.rs/sr_ci/politika/djurdjevic-stamenkovski-placeno-odsustvo-za-zaposlene-iz-barica-vazno-zbog-sanacije-domova_1766966.html"
+        }
+      ]
+    },
+    {
+      "headline": "Наставља се интензивно лечење повређених у трагедији у Баричу",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Влада Србије — Наставља се интензивно лечење повређених у трагедији у Баричу",
+          "url": "https://www.srbija.gov.rs/vest/1014384/nastavlja-se-intenzivno-lecenje-povredjenih-u-tragediji-u-baricu.php"
+        }
+      ]
+    },
+    {
+      "headline": "РЕРИ поднео кривичну пријаву против руководилаца у Општини Рашка",
+      "automatic": true,
+      "reportedAt": "11:12",
+      "sources": [
+        {
+          "label": "Машина — РЕРИ поднео кривичну пријаву против руководилаца у Општини Рашка",
+          "url": "https://www.masina.rs/reri-podneo-krivicnu-prijavu-protiv-rukovodilaca-u-opstini-raska/"
+        },
+        {
+          "label": "Машина — Прекид полугодишта у школама на територији Обреновца и у насељу Умка",
+          "url": "https://www.masina.rs/prekid-polugodista-u-skolama-na-teritoriji-obrenovca-i-u-naselju-umka/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "14:36"
+        }
+      ]
+    },
+    {
+      "headline": "Превара у ИТ сектору: Криминална група опрала 4,5 милијарди динара, па куповала криптовалуте и луксузне некретнине",
+      "automatic": true,
+      "reportedAt": "12:15",
+      "sources": [
+        {
+          "label": "НИН — Превара у ИТ сектору: Криминална група опрала 4,5 милијарди динара, па куповала криптовалуте и луксузне некретнине",
+          "url": "https://nin.rs/drustvo/vesti/132426/hapsenje-u-beogradu-oprali-40-miliona-evra-preko-it-firmi"
+        }
+      ]
+    },
+    {
+      "headline": "Гардијан: Експлозија у Баричу поново ставила у фокус одговорност",
+      "automatic": true,
+      "reportedAt": "14:47",
+      "sources": [
+        {
+          "label": "Н1 — Гардијан: Експлозија у Баричу поново ставила у фокус одговорност",
+          "url": "https://n1info.rs/vesti/gardijan-eksplozija-u-baricu-ponovo-stavila-u-fokus-odgovornost/"
+        },
+        {
+          "label": "Бета — Гардијан: Експлозија у Баричу поново ставила у фокус одговорност",
+          "url": "https://beta.rs/content/257806-gardijan-eksplozija-u-baricu-ponovo-stavila-u-fokus-odgovornost"
+        }
+      ]
+    },
+    {
+      "headline": "Спасилачки тимови и данас детаљно претражују угрожено подручје у Баричу",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Влада Србије — Спасилачки тимови и данас детаљно претражују угрожено подручје у Баричу",
+          "url": "https://www.srbija.gov.rs/vest/1014354/spasilacki-timovi-i-danas-detaljno-pretrazuju-ugrozeno-podrucje-u-baricu.php"
+        }
+      ]
+    },
+    {
+      "headline": "Потпредседник Маврић разговарао са отправником послова амбасаде САД",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Народна скупштина — Потпредседник Маврић разговарао са отправником послова амбасаде САД",
+          "url": "https://www.parlament.gov.rs/%D0%9F%D0%BE%D1%82%D0%BF%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9C%D0%B0%D0%B2%D1%80%D0%B8%D1%9B_%D1%80%D0%B0%D0%B7%D0%B3%D0%BE%D0%B2%D0%B0%D1%80%D0%B0%D0%BE.54405.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Председник Одбора за европске интеграције разговарао са амбасадором Финске у Србији",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Народна скупштина — Председник Одбора за европске интеграције разговарао са амбасадором Финске у Србији",
+          "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9E%D0%B4%D0%B1%D0%BE%D1%80%D0%B0_%D0%B7%D0%B0_%D0%B5%D0%B2%D1%80%D0%BE%D0%BF%D1%81%D0%BA%D0%B5.54409.43.html"
         }
       ]
     }
