@@ -171,7 +171,7 @@ body:has(> .model-catalog) {
 
 @media (width < 640px) {
   .model-catalog {
-    padding-block: var(--space-8) var(--space-12);
+    padding-block: var(--page-start) var(--space-12);
   }
 
   .model-card-content {

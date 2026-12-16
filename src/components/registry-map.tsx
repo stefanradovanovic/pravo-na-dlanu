@@ -32,6 +32,7 @@ import {
   Minimize,
   Minus,
   Plus,
+  RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { RegistryRecord } from "@/lib/registry-types";
@@ -228,7 +229,8 @@ function MapControls({
   fullscreen,
   onToggleFullscreen,
   fullscreenButton,
-}: MapControlsProps) {
+  onReset,
+}: MapControlsProps & { onReset: () => void }) {
   const { getViewport, setViewport, zoomIn, zoomOut } = useReactFlow();
   const width = useStore((state) => state.width);
   const canZoomIn = useStore((state) => state.transform[2] < maxZoom);
@@ -259,7 +261,7 @@ function MapControls({
     >
       <Button
         variant="outline"
-        size="icon-sm"
+        size="icon"
         aria-label="Увећај мапу"
         title="Увећај мапу"
         disabled={!canZoomIn}
@@ -270,7 +272,7 @@ function MapControls({
       </Button>
       <Button
         variant="outline"
-        size="icon-sm"
+        size="icon"
         aria-label="Умањи мапу"
         title="Умањи мапу"
         disabled={!canZoomOut}
@@ -279,11 +281,24 @@ function MapControls({
       >
         <Minus aria-hidden="true" />
       </Button>
+      {!fullscreen && (
+        <Button
+          className="map-reset"
+          variant="outline"
+          size="icon"
+          aria-label="Врати почетни приказ мапе"
+          title="Врати почетни приказ мапе"
+          onClick={onReset}
+        >
+          <RotateCcw aria-hidden="true" />
+        </Button>
+      )}
       <Button
+        className="map-fullscreen"
         ref={fullscreenButton}
         variant="outline"
-        size="sm"
         onClick={onToggleFullscreen}
+        aria-label="Цео екран"
         aria-pressed={fullscreen}
       >
         {fullscreen ? (
@@ -360,6 +375,7 @@ function RegistryMapContent({
   toolbar,
 }: RegistryMapProps &
   MapControlsProps & { toolbar: React.Ref<HTMLDivElement> }) {
+  const [fitVersion, setFitVersion] = useState(0);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
   const width = useStore((state) => state.width);
@@ -590,11 +606,18 @@ function RegistryMapContent({
     <div className={`map-shell${fullscreen ? " is-fullscreen" : ""}`}>
       <div ref={toolbar} className="map-labels">
         {category !== "all" && (
-          <Button variant="outline" size="sm" onClick={() => onCategory("all")}>
-            <ArrowLeft aria-hidden="true" /> Назад на области
+          <Button
+            variant="outline"
+            aria-label="Назад на области"
+            onClick={() => onCategory("all")}
+          >
+            <ArrowLeft aria-hidden="true" />
+            <span className="max-[600px]:hidden">Назад на области</span>
+            <span className="min-[601px]:hidden">Области</span>
           </Button>
         )}
         <MapControls
+          onReset={() => setFitVersion((version) => version + 1)}
           fullscreen={fullscreen}
           onToggleFullscreen={onToggleFullscreen}
           fullscreenButton={fullscreenButton}
@@ -625,6 +648,7 @@ function RegistryMapContent({
           nodesConnectable={false}
         >
           <FitCanvas
+            key={fitVersion}
             columns={columns}
             fullscreen={fullscreen}
             graphHeight={graphHeight}

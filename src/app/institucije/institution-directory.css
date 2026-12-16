@@ -10,12 +10,22 @@
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: var(--space-4);
+  padding: var(--panel-inset);
   background: var(--sidebar);
 }
 
 .institution-directory-content {
   padding: clamp(var(--space-3), 2vw, var(--space-6));
+}
+
+@media screen and (max-width: 760px) {
+  .institution-directory .institution-group-links {
+    gap: var(--space-1);
+    margin-top: var(--heading-gap);
+  }
+  .institution-directory .institution-group-link {
+    padding-block: var(--space-2);
+  }
 }
 
 .institution-group-links {

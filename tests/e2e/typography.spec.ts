@@ -1,6 +1,34 @@
 import { expect, test } from "@playwright/test";
 import { load } from "cheerio";
 
+test("mobile catalog keeps actions close to the description", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Mobile layout");
+  await page.goto("/");
+  const intro = page.locator(".catalog-intro-copy");
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate(() => document.fonts.ready);
+    const description = (await intro
+      .locator(".heading-description")
+      .boundingBox())!;
+    const action = (await intro
+      .getByRole("link", { name: "Скупштина у 3Д" })
+      .boundingBox())!;
+    expect(action.y - description.y - description.height).toBeCloseTo(14, 0);
+    await expect(intro.locator(".eyebrow")).toHaveCSS("font-size", "12px");
+    await expect(intro.locator(".home-document-links a").first()).toHaveCSS(
+      "height",
+      "28px",
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+});
+
 test("editorial roles follow the shared scale at the current viewport", async ({
   page,
 }) => {
@@ -11,13 +39,13 @@ test("editorial roles follow the shared scale at the current viewport", async ({
   );
   const specimens = page.locator("#tipografija .ds-type-specimen");
   const roles = [
-    [".ds-display-text", "Literata", compact ? 32 : 44, 500],
-    ["h2", "Literata", compact ? 22 : 32, 500],
+    [".ds-display-text", "Literata", compact ? 28 : 44, 500],
+    ["h2", "Literata", compact ? 20 : 32, 500],
     ["h3", "Literata", compact ? 18 : 22, 600],
-    [".heading-description", "IBM Plex Sans", 18, 400],
-    [".ds-reading-text", "Literata", 18, 400],
-    [".ds-caption-text", "IBM Plex Sans", 14, 400],
-    [".ds-ui-text", "IBM Plex Sans", 16, 400],
+    [".heading-description", "IBM Plex Sans", compact ? 15 : 18, 400],
+    [".ds-reading-text", "Literata", compact ? 15 : 18, 400],
+    [".ds-caption-text", "IBM Plex Sans", compact ? 12 : 14, 400],
+    [".ds-ui-text", "IBM Plex Sans", compact ? 14 : 16, 400],
   ] as const;
   for (const [selector, family, size, weight] of roles) {
     const sample = specimens.locator(selector);
@@ -27,11 +55,11 @@ test("editorial roles follow the shared scale at the current viewport", async ({
   }
   await expect(page.locator("main h1")).toHaveCSS(
     "font-size",
-    compact ? "32px" : "44px",
+    compact ? "28px" : "44px",
   );
   await expect(page.locator("main h1")).toHaveCSS(
     "line-height",
-    compact ? "38px" : "51px",
+    compact ? "32px" : "51px",
   );
   await expect(page.locator("body")).toHaveJSProperty(
     "scrollWidth",
@@ -65,7 +93,9 @@ test("public pages use the type scale and group headings with descriptions", asy
       const problems = await page.evaluate(() => {
         const issues = new Set<string>();
         const compact = matchMedia("(max-width: 760px)").matches;
-        const sizes = compact ? [14, 16, 18, 22, 32] : [14, 16, 18, 22, 32, 44];
+        const sizes = compact
+          ? [12, 14, 15, 16, 18, 20, 28]
+          : [14, 16, 18, 22, 32, 44];
         for (const el of document.querySelectorAll<HTMLElement>("body *")) {
           if (el.closest("svg, script, style, nextjs-portal")) continue;
           if (
@@ -80,9 +110,12 @@ test("public pages use the type scale and group headings with descriptions", asy
           if (style.visibility !== "visible" || style.clip !== "auto") continue;
           const label = el.tagName + "." + el.className;
           const size = parseFloat(style.fontSize);
-          const validSize = el.matches(".timeline-hour > span")
-            ? size === 12
-            : sizes.includes(size);
+          const smallLabel =
+            el.matches(".timeline-hour > span, .news-live") ||
+            el.closest(
+              ".reader-sidebar .back-link, .article-navigation, [data-compact-layout] .registry-node small",
+            );
+          const validSize = sizes.includes(size) || (smallLabel && size === 12);
           if (!validSize) issues.add(label + " " + style.fontSize);
           if (!["400", "500", "600"].includes(style.fontWeight))
             issues.add(label + " weight " + style.fontWeight);
@@ -94,7 +127,7 @@ test("public pages use the type scale and group headings with descriptions", asy
             issues.add(label + " " + style.fontFamily);
           const line = parseFloat(style.lineHeight);
           if (
-            ![1.25, 1.5, 29 / 18, compact ? 38 / 32 : 51 / 44].some(
+            ![1.25, 1.375, 1.5, compact ? 32 / 28 : 51 / 44].some(
               (ratio) => Math.abs(line - size * ratio) < 0.1,
             )
           )
@@ -116,7 +149,9 @@ test("public pages use the type scale and group headings with descriptions", asy
               prev.getBoundingClientRect().bottom,
           );
           const expected = prev.matches(".page-heading")
-            ? 24
+            ? compact
+              ? 16
+              : 24
             : el.matches("h1")
               ? 16
               : 12;
@@ -124,7 +159,7 @@ test("public pages use the type scale and group headings with descriptions", asy
             issues.add(el.tagName + "." + el.className + " gap " + gap);
           if (
             el.matches(".heading-description") &&
-            getComputedStyle(el).fontSize !== "18px"
+            getComputedStyle(el).fontSize !== (compact ? "15px" : "18px")
           )
             issues.add("Description size");
         }

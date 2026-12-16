@@ -51,6 +51,23 @@ test("the registry map fills its width and grows to fit every card", async ({
   const canvas = page.locator(".registry-canvas");
   const cards = canvas.locator(".registry-node");
   await expect(cards).toHaveCount(17);
+  const fonts = await cards
+    .locator("strong")
+    .evaluateAll((titles) => [
+      ...new Set(titles.map((title) => getComputedStyle(title).font)),
+    ]);
+  expect(fonts).toHaveLength(1);
+  expect(fonts[0]).toContain("IBM Plex Sans");
+  const controls = page
+    .locator(".map-labels")
+    .getByRole("group", { name: "Контроле мапе" });
+  const heights = await controls
+    .getByRole("button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => button.getBoundingClientRect().height),
+    );
+  expect(heights).toHaveLength(3);
+  expect(new Set(heights).size).toBe(1);
 
   await expect(async () => {
     const { width, height, top, right, bottom, left } = await canvas.evaluate(
@@ -93,6 +110,11 @@ test("mobile legal areas fit two cards per row with readable titles", async ({
   const canvas = page.locator(".registry-canvas");
   const cards = canvas.locator(".registry-node.category");
   await expect(cards).toHaveCount(16);
+  await expect(page.getByRole("tab", { name: "Мапа" })).toHaveCSS(
+    "height",
+    "28px",
+  );
+  await expect(page.locator(".collection-bar")).toBeHidden();
 
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });

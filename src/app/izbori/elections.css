@@ -6,17 +6,7 @@
 }
 
 .elections-content {
-  padding-block: var(--space-8) var(--space-16);
-  padding-inline: max(var(--space-8), calc((100% - var(--layout-wide)) / 2));
-
-  @media (max-width: 1200px) {
-    padding-inline: var(--space-6);
-  }
-
-  @media (max-width: 800px) {
-    padding-inline: max(var(--space-4), env(safe-area-inset-left, 0px))
-      max(var(--space-4), env(safe-area-inset-right, 0px));
-  }
+  padding-block: var(--page-start) var(--space-16);
 }
 
 .elections-lookup {
@@ -50,7 +40,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
-  margin-block: var(--space-6);
+  margin-block: var(--section-gap);
 }
 
 .elections-highlights a {

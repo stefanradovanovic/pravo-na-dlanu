@@ -154,7 +154,7 @@
 }
 @media (max-width: 760px) {
   .institution-page {
-    padding-top: var(--space-4);
+    padding-top: var(--page-start);
   }
   .institution-toolbar {
     flex-direction: column;

@@ -66,7 +66,7 @@ test("compact source names distinguish reports and preserve full print labels", 
     ],
   });
   const { html } = timelineView(reports, "")!;
-  assert.match(html, /Прочитајте вест/);
+  assert.doesNotMatch(html, /Прочитајте вест/);
   assert.match(html, /<img src="\/news-icons\/rts.rs.png" alt=""/);
   assert.equal(html.match(/<img/g)?.length, 1);
   assert.doesNotMatch(
@@ -95,7 +95,7 @@ test("estimates sort with publication times and remain visibly distinct", () => 
   }
 });
 
-test("hour headings group reports and estimates once per day in the feed and print archive", () => {
+test("hour headings appear only at changes within each day in the feed and print archive", () => {
   const reports = timelineSchema.parse({
     "2026-12-15": [
       event,
@@ -112,10 +112,10 @@ test("hour headings group reports and estimates once per day in the feed and pri
         html.matchAll(/class="timeline-hour">(?:<span>)?([^<]+)/g),
         (m) => m[1],
       ),
-      ["20ч", "00ч", "Без наведеног времена", "00ч"],
+      ["00ч", "Без наведеног времена"],
     );
     assert.match(html, /Уторак, 15. децембар 2026\./);
-    assert.match(html, /20ч.*≈20:55.*20:10.*00ч.*00:01/);
+    assert.match(html, /≈20:55.*20:10.*00ч.*00:01/);
   }
 });
 

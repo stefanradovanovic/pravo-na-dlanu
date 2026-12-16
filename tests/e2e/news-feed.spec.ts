@@ -15,59 +15,107 @@ test("news controls and the archive keep touch targets on mobile", async ({
   const nextStory = page.locator(".timeline-event + .timeline-event").first();
   await expect(nextStory).toHaveCSS("padding-block", "8px");
   const hour = page.getByRole("heading", { name: /^\d{2}ч$/ }).first();
-  await expect(hour).toHaveCSS("font-size", "14px");
+  await expect(hour).toHaveCSS("font-size", isMobile ? "12px" : "14px");
   await expect(hour).toHaveCSS("font-weight", "400");
   await expect(hour).toHaveCSS("padding-block", "0px");
   const marker = hour.locator("span");
   await expect(marker).toHaveCSS("font-size", "12px");
   await expect(marker).toHaveCSS("border-width", "0px");
   await expect(marker).toHaveCSS("width", "32px");
-  await expect(marker).toHaveCSS("height", "18px");
+  await expect(marker).toHaveCSS("height", "16.5px");
   const offset = await marker.evaluate((el) => {
     const box = el.getBoundingClientRect();
     const divider = el.parentElement!.getBoundingClientRect();
     return box.x + box.width / 2 - (divider.x + divider.width / 2);
   });
   expect(Math.abs(offset)).toBeLessThan(1);
+  const lines = await hour.evaluate((el) =>
+    ["::before", "::after"].map((side) => getComputedStyle(el, side).width),
+  );
+  expect(lines).toEqual(["64px", "64px"]);
   const time = page.locator(".timeline-time").first();
+  if (isMobile) {
+    await expect(page.locator(".news-topics")).toHaveCSS(
+      "padding-bottom",
+      "8px",
+    );
+    const clockBox = (await time.boundingBox())!;
+    const titleBox = await headline.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const first = range.getClientRects()[0];
+      return { x: first.x, y: el.getBoundingClientRect().y };
+    });
+    const dotGap = await time.evaluate((el) => {
+      const dot = getComputedStyle(el, "::after");
+      return -parseFloat(dot.left) - parseFloat(dot.width) / 2;
+    });
+    expect(dotGap).toBe(8);
+    expect(titleBox.x - clockBox.x - clockBox.width).toBeCloseTo(dotGap, 0);
+    await expect(page.locator(".timeline-month").first()).toHaveCSS(
+      "border-width",
+      "0px",
+    );
+    await expect(page.locator(".timeline-day h2 + .timeline-hour")).toHaveCount(
+      0,
+    );
+    expect(Math.abs(titleBox.y - clockBox.y)).toBeLessThan(3);
+    await headline.click();
+    const details = page
+      .locator(".timeline-event")
+      .first()
+      .locator(".news-details");
+    await expect(details).toBeVisible();
+    expect((await details.boundingBox())!.x).toBeCloseTo(clockBox.x, 0);
+    await headline.click();
+    await expect(hour).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    expect(
+      await page
+        .locator(".timeline-day h2")
+        .first()
+        .evaluate((el) => getComputedStyle(el, "::after").borderLeftWidth),
+    ).toBe("1px");
+  }
   const tick = await time.evaluate((el) => {
-    const style = getComputedStyle(el, "::before");
     const dot = getComputedStyle(el, "::after");
     const day = el.closest(".timeline-day")!;
     const rail = parseFloat(getComputedStyle(day, "::before").left);
-    const start = el.getBoundingClientRect().x + parseFloat(style.left);
+    const start = el.getBoundingClientRect().x + parseFloat(dot.left);
     return {
       offset: start - (day.getBoundingClientRect().x + rail),
       dotSize: dot.width,
       dotRadius: dot.borderRadius,
       clearance: start - el.closest("article")!.getBoundingClientRect().x,
-      thickness: style.borderTopWidth,
+      dash: getComputedStyle(el, "::before").content,
     };
   });
-  expect(tick.thickness).toBe("1px");
+  expect(tick.dash).toBe("none");
   expect(tick.dotSize).toBe("4px");
   expect(tick.dotRadius).toBe("50%");
   expect(tick.clearance).toBeGreaterThanOrEqual(2);
   expect(Math.abs(tick.offset)).toBeLessThan(1);
   const search = page.getByRole("searchbox", { name: "Претражи вести" });
   const follow = page.getByRole("button", { name: "Пратим", exact: true });
+  const saved = page.getByRole("button", { name: "Сачувано", exact: true });
   const topic = page.getByRole("button", { name: "Све", exact: true });
   await expect(search).toHaveCSS("font-size", isMobile ? "16px" : "14px");
-  for (const control of [search, follow]) {
-    await expect(control).toHaveCSS("height", isMobile ? "44px" : "36px");
+  for (const control of [search, follow, saved]) {
+    await expect(control).toHaveCSS("height", "36px");
   }
-  await expect(topic).toHaveCSS("height", isMobile ? "44px" : "32px");
+  if (phone) {
+    for (const button of [follow, saved]) {
+      await expect(button).toHaveCSS("width", "36px");
+    }
+  }
+  await expect(topic).toHaveCSS("height", isMobile ? "28px" : "32px");
   if (isMobile) {
     await page.getByRole("button", { name: "Изабери датум" }).click();
   }
   const archive = page.locator(".page-index:visible");
-  await expect(archive.locator("summary").first()).toHaveCSS(
-    "height",
-    isMobile ? "44px" : "36px",
-  );
+  await expect(archive.locator("summary").first()).toHaveCSS("height", "36px");
   await expect(archive.locator("summary").first()).toHaveCSS(
     "font-size",
-    "14px",
+    isMobile ? "12px" : "14px",
   );
 });
 
@@ -94,7 +142,7 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   await page.getByRole("button", { name: "Прикажи све" }).click();
   const row = page.getByRole("article").first();
   await row.getByRole("button", { name: /Сачувај вест/ }).click();
-  await expect(row.getByRole("list", { name: "Извори" })).toHaveCount(0);
+  await expect(row.getByRole("list", { name: "Извори" })).toBeVisible();
   await row.locator("summary").focus();
   const timestamp = row.locator(".timeline-time");
   const markerColor = await timestamp.evaluate(
@@ -108,6 +156,8 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   await expect(details.getByRole("button", { name: "Подели" })).toBeVisible();
   const source = details.locator(".news-sources a").first();
   await expect(source).toHaveAttribute("target", "_blank");
+  await expect(source).toHaveCSS("border-radius", "6px");
+  await expect(source).toHaveCSS("min-height", isMobile ? "36px" : "24px");
   if (!isMobile) {
     const background = await source.evaluate(
       (link) => getComputedStyle(link).backgroundColor,
@@ -159,22 +209,33 @@ test("hourly checks defer new stories until accepted", async ({ page }) => {
   await button.click();
   await expect(first.locator("h4")).toHaveText("Вест из новог месеца");
   await expect(page.locator(".timeline-month > h2")).toHaveCount(0);
-  await expect(page.locator(".timeline-day h2")).toHaveText(
+  await expect(page.locator(".timeline-day h2 time")).toHaveText(
     "Четвртак, 1. јануар 2099.",
   );
-  await expect(page.locator(".timeline-hour")).toHaveText("09ч");
+  await expect(page.locator(".timeline-hour")).toHaveCount(0);
   await expect(page.locator(".timeline-page .heading-description")).toHaveCount(
     0,
   );
-  const live = page.locator(
-    "#hronologija .timeline-month > .news-head:first-child .news-live",
-  );
+  const live = page.locator("#hronologija .timeline-day h2 > .news-live:first-child");
   await expect(live).toHaveText("Уживо");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect(
+    await live.evaluate((el) => {
+      const dot = getComputedStyle(el.parentElement!, "::before");
+      const pulse = getComputedStyle(el, "::after");
+      return (
+        dot.backgroundColor === getComputedStyle(el).color &&
+        dot.left === pulse.left &&
+        dot.top === pulse.top &&
+        pulse.animationName === "news-pulse"
+      );
+    }),
+  ).toBe(true);
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(
     await live.evaluate((el) => getComputedStyle(el, "::after").animationName),
   ).toBe("none");
-  await expect(page.getByText("Ново од последње посете")).toBeVisible();
+  await expect(page.getByText("Ново од последње посете")).toHaveCount(0);
   expect(requests).toBe(1);
 });
 

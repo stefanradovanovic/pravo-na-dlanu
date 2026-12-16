@@ -418,7 +418,7 @@ export function RegistryExplorer({
               </TabsList>
             </div>
             <TabsContent value={showingMap ? "map" : "list"}>
-              <div className="collection-bar">
+              <div className="collection-bar" data-map={showingMap || undefined}>
                 <div className="collection-summary">
                   {!showingMap && (
                     <Select
@@ -445,7 +445,12 @@ export function RegistryExplorer({
                   )}
                   {!waiting &&
                     !(mode === "full" && searching && fullResults.error) && (
-                      <span role="status" aria-live="polite" aria-atomic="true">
+                      <span
+                        className="max-[760px]:sr-only"
+                        role="status"
+                        aria-live="polite"
+                        aria-atomic="true"
+                      >
                         <SlidersHorizontal size={14} aria-hidden="true" />
                         {formatDocumentCount(matches.length)}
                       </span>

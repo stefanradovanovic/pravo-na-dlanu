@@ -159,7 +159,7 @@
 }
 @media (max-width: 900px) {
   .parties {
-    padding: var(--space-6) var(--space-4) var(--space-12);
+    padding: var(--page-start) var(--space-4) var(--space-12);
   }
   .party-feature,
   .party-directory {

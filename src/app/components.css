@@ -25,7 +25,7 @@
     line-height: var(--leading-display);
   }
   h1:not(:has(+ .heading-description)) {
-    margin-block-end: var(--space-6);
+    margin-block-end: var(--section-gap);
   }
   h2 {
     font-size: var(--text-title);
@@ -38,7 +38,7 @@
 
 .page-heading {
   display: flow-root;
-  margin-block-end: var(--space-6);
+  margin-block-end: var(--section-gap);
 }
 .page-heading > h1 {
   margin: 0;
@@ -49,13 +49,13 @@
   margin-block-end: var(--space-4);
 }
 .heading-description {
-  margin-block-start: var(--space-3);
+  margin-block-start: var(--heading-gap);
   color: var(--muted-foreground);
   font: 400 var(--text-reading)/var(--leading-body) var(--type-ui);
 }
 
 h1 + .heading-description:not(:last-child) {
-  margin-block-end: var(--space-6);
+  margin-block-end: var(--section-gap);
 }
 
 .search-status,
@@ -97,8 +97,8 @@ h1 + .heading-description:not(:last-child) {
   }
   .ui-button svg,
   .ui-select-trigger svg {
-    width: var(--space-4);
-    height: var(--space-4);
+    width: var(--control-icon-size);
+    height: var(--control-icon-size);
     flex-shrink: 0;
     pointer-events: none;
   }
@@ -206,9 +206,9 @@ h1 + .heading-description:not(:last-child) {
     background: var(--card);
     color: var(--foreground);
     padding: var(--space-1) var(--space-3);
-    font: 400 var(--text-body)/var(--leading-body) var(--type-ui);
+    font: 400 var(--text-input)/var(--leading-body) var(--type-ui);
   }
-  @media (pointer: fine) {
+  @media (pointer: fine) and (min-width: 761px) {
     .ui-input {
       font-size: var(--text-caption);
     }
@@ -630,6 +630,42 @@ h1 + .heading-description:not(:last-child) {
     .ui-select-trigger,
     .ui-select-trigger[data-size="sm"] {
       min-height: var(--control-height);
+    }
+  }
+  @media screen and (max-width: 760px) {
+    .ui-button-default,
+    .ui-button-sm,
+    .ui-select-trigger,
+    .ui-tab {
+      gap: var(--space-1);
+      padding-inline: var(--space-2);
+    }
+    .ui-tabs {
+      gap: var(--heading-gap);
+    }
+    .ui-tabs-segmented {
+      padding: calc(var(--space-1) / 2);
+    }
+    .ui-button-xs,
+    .ui-button-sm,
+    .ui-tab {
+      min-height: var(--control-compact-height);
+      font-size: var(--text-compact);
+    }
+    .ui-tab svg {
+      width: var(--control-icon-size);
+      height: var(--control-icon-size);
+    }
+    .ui-input::placeholder {
+      font-size: var(--text-caption);
+    }
+    .ui-input {
+      padding-inline: var(--space-2);
+    }
+    .ui-accordion-trigger,
+    .ui-command-item {
+      gap: var(--space-2);
+      font-size: var(--text-caption);
     }
   }
   @media (prefers-reduced-motion: reduce) {
