@@ -12,6 +12,18 @@ export function newsPatch(before, after) {
   return { days, removed };
 }
 
+export function publicationPatch(before, after) {
+  const patch = newsPatch(before, after);
+  const additions = {};
+  for (const [day, rows] of Object.entries(patch.days)) {
+    const old = new Set(before[day]?.map((row) => row.headline));
+    additions[day] = rows.flatMap((row, i) =>
+      old.has(row.headline) ? [] : [i],
+    );
+  }
+  return { ...patch, additions };
+}
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
@@ -24,5 +36,5 @@ if (
     }),
   );
   const after = JSON.parse(readFileSync(file, "utf8"));
-  console.log(JSON.stringify(newsPatch(before, after)));
+  console.log(JSON.stringify(publicationPatch(before, after)));
 }

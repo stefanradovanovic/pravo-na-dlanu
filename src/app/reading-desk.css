@@ -218,14 +218,7 @@ html:has(.header-search .ui-input:focus) {
   padding-block: 0;
   max-width: none;
   margin: 0;
-  background:
-    radial-gradient(ellipse 65% 28rem at 100% 0, var(--warning), transparent),
-    radial-gradient(
-      ellipse 60% 28rem at 0 0,
-      var(--surface-subtle),
-      transparent
-    ),
-    var(--background);
+  background: var(--background);
 }
 .reader-sidebar {
   position: sticky;

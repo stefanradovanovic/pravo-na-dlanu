@@ -21,6 +21,7 @@ export const viewport: Viewport = {
 };
 export const metadata: Metadata = {
   ...siteMetadata(),
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: [
       { url: "/favicon.png", sizes: "96x96", type: "image/png" },

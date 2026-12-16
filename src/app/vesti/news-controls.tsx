@@ -1,3 +1,4 @@
+import { TopicAlerts } from "./topic-alerts";
 import { Bookmark, Check, Star, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,6 +83,10 @@ export function NewsControls({
       {filter === "Пратим" && following.length > 0 && (
         <small>Теме које пратиш · {following.join(" · ")}</small>
       )}
+      <TopicAlerts
+        following={following}
+        visible={!!follows || (filter === "Пратим" && following.length > 0)}
+      />
     </div>
   );
 }

@@ -631,7 +631,7 @@ a {
 .page-intro {
   padding-block: var(--space-12) var(--space-8);
   text-align: center;
-  background: radial-gradient(ellipse at top, var(--accent) 0, transparent 66%);
+  background: var(--background);
 }
 .eyebrow {
   display: flex;
@@ -895,12 +895,12 @@ a {
 .legal-node.root {
   --node-color: light-dark(var(--brand), var(--primary));
   width: 285px;
-  background: var(--warning);
+  background: light-dark(var(--card), var(--warning));
   padding-top: 23px;
   padding-bottom: 23px;
 }
 .legal-node.root .node-icon {
-  background: var(--warning);
+  background: light-dark(var(--card), var(--warning));
 }
 .legal-node.root strong {
   font-family: var(--type-editorial);

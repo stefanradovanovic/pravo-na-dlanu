@@ -8,12 +8,17 @@
 .news-tools,
 .news-topics,
 .news-controls,
+.news-alerts,
 .news-results {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
+.news-alerts {
+  flex-basis: 100%;
+}
+.news-alerts small,
 .news-results {
   font: 400 var(--text-caption)/var(--leading-body) var(--type-ui);
   color: var(--muted-foreground);
@@ -46,7 +51,16 @@
 .news-empty {
   margin-block-end: var(--space-4);
 }
-.news-update {
+.news-confirmation:empty { display:none; }
+.news-confirmation {
+  pointer-events:none;
+  width:max-content;
+  max-width:90vw;
+  background:var(--foreground);
+  color:var(--background);
+  border-radius:var(--radius-md);
+  padding:var(--space-2) var(--space-4);
+  font: 500 var(--text-caption)/var(--leading-body) var(--type-ui);
   position: fixed;
   z-index: 20;
   inset-block-end: calc(var(--space-6) + env(safe-area-inset-bottom));
@@ -237,7 +251,6 @@
     animation: news-pulse calc(8 * var(--motion-duration-panel))
       var(--motion-ease-out) infinite;
   }
-  .news-update,
   .timeline-event[data-new] {
     animation: news-enter var(--motion-duration-panel) var(--motion-ease-out);
   }
@@ -441,8 +454,9 @@
 }
 /* A date jump needs exact heights above its destination, including on reload. */
 @media screen {
-  #hronologija:not(:has(:target)) .timeline-event,
-  .timeline-day:target ~ .timeline-day .timeline-event {
+  /* Inserted headlines need their actual height before restoring the reading position. */
+  #hronologija:not(:has(:target)) .timeline-event:not([data-new]),
+  .timeline-day:target ~ .timeline-day .timeline-event:not([data-new]) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto 3lh;
   }
@@ -459,7 +473,7 @@
   .news-controls,
   .news-live,
   .news-results,
-  .news-update,
+  .news-confirmation,
   .news-buttons,
   .news-body summary svg {
     display: none;

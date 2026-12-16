@@ -1,0 +1,18 @@
+{
+  "name": "Право на длану",
+  "short_name": "Право на длану",
+  "start_url": "/vesti",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    }
+  ]
+}

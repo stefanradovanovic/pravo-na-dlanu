@@ -30,6 +30,14 @@ export function storeList(key: string, value: string[]) {
 export function useList(key: string) {
   const [values, set] = useState(() => loadList(key));
   const [temporary, setTemporary] = useState(false);
+  useEffect(() => {
+    function update(event: StorageEvent) {
+      if (event.key === "vesti:" + key || event.key === null)
+        set(loadList(key));
+    }
+    window.addEventListener("storage", update);
+    return () => window.removeEventListener("storage", update);
+  }, [key]);
   function toggle(value: string) {
     const next = values.includes(value)
       ? values.filter((v) => v !== value)
@@ -55,27 +63,15 @@ export function useArchive(
   latest: boolean,
   initial: Timeline,
   initialVersion: number | undefined,
-  onLanding: (data: Timeline) => void,
 ) {
   const [full, setFull] = useState(false);
   const [archive, setArchive] = useState<Timeline>();
   const [now, setNow] = useState(() => localClock(new Date()));
   const [failed, setFailed] = useState(false);
-  const firstPacket = useRef(true);
   const edition = useRef(initialVersion ?? 0);
   const loadNow = requested && !full && !failed;
   useEffect(() => {
     const controller = new AbortController();
-    let landing = 0;
-    const stopLanding = () => {
-      firstPacket.current = false;
-      landing = 0;
-    };
-    for (const name of ["scroll", "pointerdown", "keydown", "visibilitychange"])
-      document.addEventListener(name, stopLanding, {
-        signal: controller.signal,
-        passive: true,
-      });
     let busy = false;
     let missing = 0;
     async function refresh() {
@@ -107,15 +103,6 @@ export function useArchive(
         if (!controller.signal.aborted && version === edition.current) {
           edition.current =
             stamp === null ? Math.max(edition.current, missing) : Number(stamp);
-          if (
-            landing &&
-            edition.current >= landing &&
-            !location.hash &&
-            !window.scrollY &&
-            !requested
-          )
-            onLanding(data);
-          landing = 0;
           missing = 0;
           setArchive(data);
           next = Date.now() + 3600000;
@@ -135,10 +122,7 @@ export function useArchive(
     function receive(packet: unknown) {
       if (controller.signal.aborted) return;
       const { changed, patch, base } = packetSchema.parse(packet);
-      const arriving = firstPacket.current;
-      firstPacket.current = false;
       if (!changed || changed <= edition.current) return;
-      if (arriving && !patch) landing = changed;
       if (
         patch &&
         !missing &&
@@ -208,7 +192,7 @@ export function useArchive(
       clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [loadNow, latest, initial, onLanding, requested]);
+  }, [loadNow, latest, initial]);
   return {
     archive,
     full,

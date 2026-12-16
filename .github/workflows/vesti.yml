@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -25,7 +27,13 @@ jobs:
         env:
           VESTI_EDITOR_KEY: ${{ secrets.VESTI_EDITOR_KEY }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            node scripts/news-patch.mjs > "$RUNNER_TEMP/vesti-patch.json"
+          else
+            echo '{}' > "$RUNNER_TEMP/vesti-patch.json"
+          fi
           curl --fail --silent --show-error --max-time 12 --request POST \
+            --data-binary "@$RUNNER_TEMP/vesti-patch.json" \
             --header "X-Vesti-Commit: $GITHUB_SHA" \
             --header "Authorization: Bearer $VESTI_EDITOR_KEY" \
             https://pnd-vesti-editor.almostlogical-stefan.workers.dev/published

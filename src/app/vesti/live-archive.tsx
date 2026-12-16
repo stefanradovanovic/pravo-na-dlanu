@@ -3,13 +3,13 @@
 import {
   Fragment,
   useEffect,
-  useCallback,
+  Component,
+  useRef,
   useMemo,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { ArrowUp } from "lucide-react";
 import {
   PageIndex,
   PageIndexDrawer,
@@ -120,6 +120,36 @@ function monthData(archive: Timeline, month: string) {
   );
 }
 
+// Capture the visible story immediately before React inserts new rows.
+class ReadingPosition extends Component<{
+  archive?: Timeline;
+  children: ReactNode;
+}> {
+  getSnapshotBeforeUpdate(previous: Readonly<typeof this.props>) {
+    if (previous.archive === this.props.archive || !window.scrollY) return null;
+    const row =
+      document.querySelector(".timeline-event[data-reading]") ??
+      Array.from(document.querySelectorAll(".timeline-event")).find(
+        (el) => el.getBoundingClientRect().bottom > 0,
+      );
+    return row && { row, top: row.getBoundingClientRect().top };
+  }
+  componentDidUpdate(
+    _previous: unknown,
+    _state: unknown,
+    anchor: ReturnType<ReadingPosition["getSnapshotBeforeUpdate"]>,
+  ) {
+    if (anchor?.row.isConnected)
+      window.scrollBy({
+        top: anchor.row.getBoundingClientRect().top - anchor.top,
+        behavior: "instant",
+      });
+  }
+  render() {
+    return this.props.children;
+  }
+}
+
 function Feed({
   initial,
   items,
@@ -129,60 +159,46 @@ function Feed({
   items: IndexGroup[];
   version?: number;
 }) {
-  const [edition, setEdition] = useState(initial);
   const [query, search] = useState("");
   const [filter, select] = useState<Filter>("Све");
   const terms = normalizePersonName(query);
   const filtering = !!terms || filter !== "Све";
-  const onLanding = useCallback(
-    (data: Timeline) => {
-      const month = Object.keys(data).sort().at(-1)?.slice(0, 7);
-      if (initial.latest && month && month >= initial.month)
-        setEdition({ data: monthData(data, month), month, latest: true });
-    },
-    [initial],
-  );
   const { archive, full, now, failed } = useArchive(
     filtering,
     initial.latest,
     initial.data,
     version,
-    onLanding,
   );
   const bookmarks = useList("saved"),
     following = useList("topics"),
     read = useList("read");
   const [previous] = useState(() => new Set(loadList("seen-" + initial.month)));
-  const [arrivals, setArrivals] = useState<string[]>([]);
+  const [notice, notify] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function save(id: string) {
+    const removing = bookmarks.values.includes(id);
+    bookmarks.toggle(id);
+    notify(removing ? "Вест је уклоњена из сачуваних." : "Вест је сачувана.");
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => notify(""), 3000);
+  }
   useReadingMarker();
+  const edition = useMemo(() => {
+    if (!archive || !initial.latest) return initial;
+    const month = Object.keys(archive).sort().at(-1)?.slice(0, 7);
+    if (!month || month < initial.month) return initial;
+    return { month, latest: true, data: monthData(archive, month) };
+  }, [archive, initial]);
+  const initialIds = useMemo(
+    () => new Set(stories(initial.data).map((s) => s.id)),
+    [initial],
+  );
   const current = useMemo(() => stories(edition.data), [edition]);
   const ids = useMemo(() => new Set(current.map((s) => s.id)), [current]);
-  const latestMonth =
-    archive && Object.keys(archive).sort().at(-1)?.slice(0, 7);
-  const pending = useMemo(() => {
-    if (
-      !archive ||
-      !latestMonth ||
-      !edition.latest ||
-      latestMonth < edition.month
-    )
-      return;
-    const data = monthData(archive, latestMonth);
-    if (JSON.stringify(data) === JSON.stringify(edition.data)) return;
-    const added = stories(data).filter((s) => !ids.has(s.id));
-    return { data, month: latestMonth, added };
-  }, [archive, edition, ids, latestMonth]);
   const all = useMemo(
-    () =>
-      archive
-        ? stories({ ...archive, ...edition.data }).filter(
-            (s) =>
-              !pending ||
-              (s.date.slice(0, 7) <= edition.month &&
-                (!s.date.startsWith(edition.month) || ids.has(s.id))),
-          )
-        : current,
-    [archive, edition, current, ids, pending],
+    () => (archive ? stories(archive) : current),
+    [archive, current],
   );
   const related = useMemo(() => relatedById(all), [all]);
   const visible = useMemo(() => {
@@ -237,15 +253,17 @@ function Feed({
   const live =
     edition.latest && !failed && elapsed !== undefined && elapsed < 60;
   const isNew = (s: Story) =>
-    arrivals.includes(s.id) ||
+    (ids.has(s.id) && !initialIds.has(s.id)) ||
     (previous.size > 0 && ids.has(s.id) && !previous.has(s.id));
   useEffect(() => {
     storeList("seen-" + edition.month, [...ids]);
   }, [ids, edition.month]);
+  const resolvedHash = useRef<string>("");
   useEffect(() => {
     function open() {
       const id = location.hash.slice(1);
       const row = document.getElementById(id);
+      resolvedHash.current = row ? id : "";
       if (!row) return;
       if (id.startsWith("vest-")) {
         const details = row.querySelector("details");
@@ -253,7 +271,7 @@ function Feed({
       }
       if (/^(vest|dan|mesec)-/.test(id)) row.scrollIntoView();
     }
-    open();
+    if (resolvedHash.current !== location.hash.slice(1)) open();
     window.addEventListener("hashchange", open);
     return () => window.removeEventListener("hashchange", open);
   }, [edition]);
@@ -261,16 +279,8 @@ function Feed({
     select("Све");
     search("");
   }
-  function apply() {
-    if (!pending) return;
-    reset();
-    setArrivals(pending.added.map((s) => s.id));
-    setEdition({ data: pending.data, month: pending.month, latest: true });
-    history.replaceState(history.state, "", location.pathname);
-    window.scrollTo({ top: 0 });
-  }
   return (
-    <>
+    <ReadingPosition archive={archive}>
       {edition.latest && <LegacyDateLink />}
       <NewsControls
         {...{ query, search, filter, select }}
@@ -299,18 +309,9 @@ function Feed({
           </Button>
         </div>
       )}
-      {pending && (
-        <div className="news-update" aria-live="polite">
-          <Button onClick={apply}>
-            <ArrowUp />
-            {pending.added.length
-              ? pending.added.length === 1
-                ? "1 нова вест"
-                : "Нове вести · " + pending.added.length
-              : "Прикажи измене"}
-          </Button>
-        </div>
-      )}
+      <div className="news-confirmation" role="status">
+        {notice}
+      </div>
       {visible.length === 0 ? (
         <div className="news-empty">
           {filter === "Пратим" && !following.values.length
@@ -362,7 +363,7 @@ function Feed({
                         read={read.values.includes(s.id)}
                         saved={bookmarks.values.includes(s.id)}
                         fresh={isNew(s)}
-                        save={() => bookmarks.toggle(s.id)}
+                        save={() => save(s.id)}
                         opened={() => {
                           if (!read.values.includes(s.id)) read.toggle(s.id);
                         }}
@@ -389,6 +390,6 @@ function Feed({
           </nav>
         )}
       </ArchiveLayout>
-    </>
+    </ReadingPosition>
   );
 }

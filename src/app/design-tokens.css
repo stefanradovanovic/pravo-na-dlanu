@@ -27,8 +27,8 @@
   --chrome-muted: var(--muted-foreground);
   --chrome-active: var(--ring);
   --chrome-selected: var(--brand);
-  --surface-subtle: light-dark(#f5f4ee, #171717);
-  --surface-map: light-dark(#f6f5f0, #121212);
+  --surface-subtle: light-dark(#fff, #171717);
+  --surface-map: light-dark(#fff, #121212);
   --editorial: light-dark(#eff0e7, #1b211e);
   --editorial-foreground: light-dark(#536145, #b0d4c9);
   --editorial-border: light-dark(#969f7c, #698f81);
