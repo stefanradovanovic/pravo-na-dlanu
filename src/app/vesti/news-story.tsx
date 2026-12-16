@@ -31,18 +31,15 @@ function Sources({ story }: { story: Story }) {
 }
 
 function StoryDetails({
-  story,
   others,
   children,
 }: {
-  story: Story;
   others: Story[];
   children: React.ReactNode;
 }) {
   return (
     <div className="news-details">
       {children}
-      {story.summary && <p>{story.summary}</p>}
       {others.length > 0 && (
         <div className="news-related">
           <strong>Повезане вести</strong>
@@ -156,11 +153,10 @@ export function NewsStory({
             <h4>{story.headline}</h4>
           </summary>
 
-          {expanded && (
-            <StoryDetails story={story} others={others}>
-              {controls}
-            </StoryDetails>
+          {expanded && story.summary && (
+            <p className="news-summary">{story.summary}</p>
           )}
+          {expanded && <StoryDetails others={others}>{controls}</StoryDetails>}
         </details>
         {!expanded && (
           <div className="news-footer">

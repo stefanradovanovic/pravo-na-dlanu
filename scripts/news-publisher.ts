@@ -18,6 +18,7 @@ export type Candidate = {
   name: string;
   excerpt?: string;
   description?: string;
+  summaryText?: string;
   reviewOnly?: boolean;
   social?: { label: string; url: string }[];
 };
@@ -108,12 +109,16 @@ export function newsWindow(now: Date) {
   return { acceptsDate, accepts, acceptsLocal };
 }
 
-function context(description: string) {
-  if (!description || description.length > 10000) return;
+function context(description: string, article = false) {
+  if (!description || description.length > (article ? 64000 : 10000)) return;
   const $ = load(description);
   $("script,style,aside").remove();
+  if (article) {
+    $("figure,blockquote,nav,footer,form,iframe").remove();
+    $("p,br,div,li,h2,h3").after(" ");
+  }
   const text = cyrillic($("body").text().replace(/\s+/g, " ").trim());
-  return text.replace(/[\u202a-\u202e\u2066-\u2069]/g, "").slice(0, 280);
+  return text.replace(/[\u202a-\u202e\u2066-\u2069]/g, "").slice(0, 1800);
 }
 
 function lead(text: string) {
@@ -203,12 +208,19 @@ export function parseNews(source: Source, body: string, now: Date) {
       ({ date, time } = localClock(published));
       title = item.children("title").first().text();
     }
-    const description =
+    const leadText =
       !source.format && context(item.children("description").first().text());
+    const article =
+      !source.format &&
+      context(item.children("content\\:encoded").first().text(), true);
+    const summaryText =
+      article && article.length > (leadText || "").length ? article : leadText;
+    const description = leadText && leadText.slice(0, 280);
     const excerpt = description && lead(description);
     result.push({
       ...(excerpt ? { excerpt } : {}),
       ...(description ? { description } : {}),
+      ...(summaryText ? { summaryText } : {}),
       name: source.name,
       url,
       date,

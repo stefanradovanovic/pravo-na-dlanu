@@ -1,3 +1,4 @@
+import { summarizeNews } from "../scripts/news-summaries";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reconcileNews, recentEvents } from "../scripts/news-events";
@@ -461,4 +462,102 @@ test("one invalid batch retries cleanly without caching the failed decisions", a
   assert.deepEqual(rejected, [entries[2]]);
   assert.equal(result[date].length, 2);
   assert.equal(status.editor, "reviewed");
+});
+
+const second = "Одборници ће разматрати и план улагања у градске школе.";
+const summaryText =
+  excerpt +
+  " " +
+  second +
+  " Расправа о буџету одржаће се у сали градске скупштине.";
+const candidates = entries.map((entry) => ({ ...entry, summaryText }));
+
+test("only a surviving new story gets a plain summary from its own RSS text", async () => {
+  const timeline = { [date]: structuredClone(data[date].slice(0, 1)) };
+  let calls = 0;
+  const summary = excerpt + " " + second;
+  await summarizeNews(timeline, candidates, "key", async (url, init) => {
+    calls++;
+    assert.match(String(url), /\/summary$/);
+    assert.deepEqual(JSON.parse(String(init?.body)), [
+      [
+        entries[0].title,
+        [
+          [1, excerpt],
+          [2, second],
+          [3, "Расправа о буџету одржаће се у сали градске скупштине."],
+        ],
+      ],
+    ]);
+    return Response.json({ decision: JSON.stringify({ sentences: [2, 1] }) });
+  });
+  assert.equal(calls, 1);
+  assert.equal(timeline[date][0].summary, summary);
+});
+
+test("longer RSS articles supply four sentences without changing the source excerpt", async () => {
+  const lines = [
+    excerpt,
+    second,
+    "Расправа је заказана за петак ујутру.",
+    "Градски одборници ће гласати после расправе.",
+  ];
+  const xml =
+    "<rss xmlns:content='http://purl.org/rss/1.0/modules/content/'><channel><item><title>Test</title><link>" +
+    entries[0].url +
+    "</link><pubDate>Mon, 14 Dec 2026 22:40:00 GMT</pubDate><description>" +
+    excerpt +
+    "</description><content:encoded><![CDATA[<p>" +
+    lines.join("</p><p>") +
+    "</p>]]></content:encoded></item></channel></rss>";
+  const [item] = parseNews(sources[8], xml, new Date("2026-12-15T07:10Z"));
+  assert.equal(item.description, excerpt);
+  assert.equal(item.excerpt, excerpt);
+  assert.equal(item.summaryText, lines.join(" "));
+  const timeline = structuredClone(data);
+  await summarizeNews(timeline, [item], "key", async () =>
+    Response.json({ decision: { sentences: [4, 2, 3, 1] } }),
+  );
+  assert.equal(timeline[date][0].summary, lines.join(" "));
+});
+
+test("budget refusal stops inference but keeps matching excerpts for subsequent stories", async () => {
+  const timeline = structuredClone(data);
+  let calls = 0;
+  await summarizeNews(timeline, candidates, "key", async () => {
+    calls++;
+    return new Response(null, { status: 429 });
+  });
+  assert.equal(calls, 1);
+  assert.deepEqual(
+    timeline[date].map((r) => r.summary),
+    ["НИН — " + excerpt, "НИН — " + excerpt, undefined],
+  );
+});
+
+test("invalid sentence selections and short inputs fall back to source text", async () => {
+  for (const sentences of [
+    null,
+    [1, 1],
+    [0, 2],
+    [1, 99],
+    ["1", 2],
+    [1],
+    [1, 2, 3, 4, 5],
+    "текст",
+  ]) {
+    const timeline = structuredClone(data);
+    await summarizeNews(timeline, [candidates[0]], "key", async () =>
+      Response.json({ decision: { sentences } }),
+    );
+    assert.equal(timeline[date][0].summary, "НИН — " + excerpt);
+  }
+  const timeline = structuredClone(data);
+  let calls = 0;
+  await summarizeNews(timeline, entries, "key", async () => {
+    calls++;
+    throw Error();
+  });
+  assert.equal(calls, 0);
+  assert.equal(timeline[date][0].summary, "НИН — " + excerpt);
 });
