@@ -26,8 +26,7 @@ test("comments and emoji open below the sources and preserve a draft", async ({ 
   await expect(row.locator(".news-emoji")).toHaveCount(0);
   await comments.click();
   await expect(row.locator(".news-emoji")).toHaveCount(0);
-  const bar = row.locator(".news-detail-bar");
-  const trigger = bar.getByRole("button", { name: "Још реакција" });
+  const trigger = row.locator(".news-detail-bar").getByRole("button", { name: "Још реакција" });
   await expect(trigger).toBeVisible();
   await expect(row.locator('.news-discussion-row[role="group"]')).toHaveCount(0);
   const field = row.getByRole("textbox", { name: "Ваш коментар" });
@@ -38,7 +37,7 @@ test("comments and emoji open below the sources and preserve a draft", async ({ 
   await field.fill("Текст у припреми");
   await row.getByRole("textbox", { name: "Надимак" }).fill("Мира");
   await expect(field).toBeVisible();
-  await row.getByRole("button", { name: "Још реакција" }).click();
+  await trigger.click();
   await expect(field).toBeHidden();
   const picker = page.getByRole("dialog", { name: "Још реакција" });
   await expect(picker.getByRole("button")).toHaveCount(Object.keys(newsReactions).length);
@@ -50,14 +49,17 @@ test("comments and emoji open below the sources and preserve a draft", async ({ 
   await picker.getByRole("button", { name: "Подржавам", exact: true }).click();
   await expect(picker).toBeHidden();
   const reaction = row.getByRole("button", { name: /Подржавам ·/ });
-  await expect(row.locator(".news-detail-bar + .news-discussion-row")).toHaveText("👍1");
-  await expect(reaction).toHaveAttribute("aria-pressed", "true");
-  await expect(reaction).toBeDisabled();
+  await expect(comments).toBeVisible();
+  await expect(reaction).toHaveText("👍1");
+  await expect(reaction).toBeVisible();
+  await comments.click();
   await expect(trigger).toHaveCSS("opacity", "0.5");
   await row.getByRole("button", { name: "Још реакција" }).click();
   await expect(picker.getByRole("button", { name: "Подржавам" })).toBeDisabled();
   await expect(picker.getByRole("button", { name: "Важно" })).toBeDisabled();
   await page.keyboard.press("Escape");
+  await expect(reaction).toHaveCount(0);
+  await expect(trigger).toBeVisible();
   await row.getByRole("button", { name: "Настави коментар" }).click();
   await expect(row.getByRole("textbox", { name: "Надимак" })).toHaveValue("Мира");
   await expect(field).toHaveValue("Текст у припреми");
@@ -65,12 +67,14 @@ test("comments and emoji open below the sources and preserve a draft", async ({ 
   await expect(field).toBeHidden();
   await expect(row.locator(".news-emoji")).toHaveCount(1);
   await expect(reaction).toHaveText("👍1");
+  await expect(reaction).toHaveAttribute("aria-pressed", "true");
+  await expect(reaction).toBeDisabled();
   const collapsedPicker = row.locator(".news-comment-link + button");
   await expect(collapsedPicker).toHaveAccessibleName("Још реакција");
   await expect(collapsedPicker).toHaveCSS("opacity", "0.5");
   await row.locator("summary").click();
   await row.getByRole("button", { name: "Настави коментар" }).click();
-  await expect(reaction).toBeDisabled();
+  await expect(reaction).toHaveCount(0);
   await expect(field).toHaveValue("Текст у припреми");
 });
 
@@ -255,7 +259,7 @@ test("a related link reopens its target even when the URL already points to it",
   await expect(single.locator("h4")).toBeVisible();
   await expect(single.locator("summary svg")).toBeVisible();
   await single.locator("summary")[activate]();
-  await expect(single.locator(".news-detail-bar").getByRole("button", { name: "Још реакција" })).toBeVisible();
+  await expect(single.locator(".news-detail-bar").getByRole("button", { name: "Коментариши" })).toBeVisible();
   await single.locator("summary")[activate]();
   await expect(single.locator(".news-comment-link")).toBeVisible();
   const share = single.getByRole("button", { name: /^Подели/ });
@@ -336,7 +340,7 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   await row.locator("summary").click();
   const details = row.locator(".news-details");
   await expect(details).not.toContainText("Аутоматски пренет");
-  await expect(details.getByRole("button", { name: "Још реакција" })).toBeVisible();
+  await expect(details.getByRole("button", { name: "Коментариши" })).toBeVisible();
   await expect(row.locator(".news-sources")).toHaveCount(0);
   await expect(row.getByRole("button", { name: "Копирај везу" })).toHaveCount(0);
   await page.evaluate(() => Object.defineProperty(navigator, "share", { value: undefined }));
