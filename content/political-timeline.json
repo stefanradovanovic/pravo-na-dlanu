@@ -120,6 +120,17 @@
           "url": "https://vreme.com/drustvo/voda-u-obrenovcu/"
         }
       ]
+    },
+    {
+      "headline": "У каквој позицији се налази домаћа наменска индустрија након експлозије у Баричу",
+      "automatic": true,
+      "reportedAt": "09:00",
+      "sources": [
+        {
+          "label": "Инсајдер — У каквој позицији се налази домаћа наменска индустрија након експлозије у Баричу",
+          "url": "https://insajder.net/teme/u-kakvoj-poziciji-se-nalazi-domaca-namenska-industrija-nakon-eksplozije-u-baricu-video"
+        }
+      ]
     }
   ],
   "2026-12-15": [
@@ -1327,6 +1338,12 @@
         {
           "label": "Нова — Сутра хуманитарни базар у кампусу Универзитета у Новом Саду",
           "url": "https://nova.rs/vesti/drustvo/sutra-humanitarni-bazar-u-kampusu-univerziteta-u-novom-sadu/"
+        },
+        {
+          "label": "021 — Хуманитарни базар данас у кампусу Универзитета у Новом Саду",
+          "url": "https://www.021.rs/novi-sad/vesti/464808/humanitarni-bazar-danas-u-kampusu-univerziteta-u-novom-sadu",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "09:04"
         }
       ],
       "summary": "Нова — Студентска удружења Универзитета у Новом Саду сутра ће у кампусу приредити хуманитарни базар за становништво Барича."
@@ -1450,6 +1467,16 @@
         {
           "label": "Данас — Бојана Селаковић: Оснивање Министарства за КиМ само по себи неће значити одговорнији однос према косовским Србима",
           "url": "https://www.danas.rs/vesti/politika/bojana-selakovic-osnivanje-ministarstva-za-kim-samo-po-sebi-nece-znaciti-odgovorniji-odnos-prema-kosovskim-srbima/"
+        }
+      ]
+    },
+    {
+      "headline": "Председник Народне скупштине се састао са амбасадором Јерменије",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Народна скупштина — Председник Народне скупштине се састао са амбасадором Јерменије",
+          "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D0%B5_%D1%81%D0%BA%D1%83%D0%BF%D1%88%D1%82%D0%B8%D0%BD%D0%B5.54397.43.html"
         }
       ]
     }
