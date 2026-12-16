@@ -756,6 +756,9 @@ html:has(.header-search .ui-input:focus) {
   }
 }
 @media (max-width: 800px) {
+  .site-header-actions {
+    --control-icon-size: var(--space-4);
+  }
   .site-header {
     gap: var(--space-4);
     flex-wrap: nowrap;

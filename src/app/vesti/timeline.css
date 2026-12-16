@@ -475,12 +475,14 @@
   .timeline-event .news-sources a.ui-button-outline,
   .timeline-event .news-sources a.ui-button-outline:hover {
     position: relative;
-    min-block-size: var(--space-4);
+    min-block-size: calc(var(--space-4) + var(--space-3) / 2);
+    padding-inline: calc(var(--space-3) / 2);
+    gap: var(--space-1);
   }
   .news-sources li {
     min-block-size: var(--control-height);
   }
-  /* Expand only the hit area. The border hugs the centered source label. */
+  /* Keep the full row tappable around each source label. */
   .news-sources a::before {
     content: "";
     position: absolute;
@@ -806,7 +808,16 @@
   text-underline-offset: 0.15em;
 }
 @media (max-width: 900px) {
+  .news-tools,
+  .news-topics,
+  .timeline-event .news-sources ul {
+    gap: var(--space-1);
+  }
+  .news-sources {
+    --control-height: var(--control-compact-height);
+  }
   .news-tools {
+    --control-icon-size: var(--space-4);
     flex-basis: 100%;
   }
   .news-topics {
@@ -836,27 +847,34 @@
       }
     }
   }
+  .news-topics .ui-button {
+    min-block-size: calc(var(--space-8) - var(--space-1) / 2);
+    padding-inline: var(--space-2);
+  }
   .news-buttons {
     position: absolute;
     inset-inline-end: 0;
     inset-block-start: var(--space-1);
   }
-  .news-body {
-    --news-actions: calc(2 * var(--control-compact-height));
-    padding-inline-end: var(--news-actions);
+  /* Reserve space alongside the icons without narrowing the whole headline. */
+  .news-body h4::before {
+    content: "";
+    float: inline-end;
+    inline-size: calc(2 * var(--control-compact-height));
+    block-size: 0.5lh;
   }
   .news-footer,
   .news-summary,
   .news-details {
     clear: both;
-    margin-inline-end: calc(-1 * var(--news-actions));
   }
   @media (width > 760px) and (not (pointer: fine)) {
     .news-buttons {
       inset-block-start: 0;
     }
-    .news-body {
-      --news-actions: calc(2 * var(--control-height));
+    .news-body h4::before {
+      inline-size: calc(2 * var(--control-height));
+      block-size: 1.5lh;
     }
   }
   .news-details {
@@ -893,6 +911,7 @@
   }
   .timeline-time {
     float: inline-start;
+    shape-outside: inset(0 0 50%);
     margin-inline-end: var(--space-2);
     inline-size: auto;
     white-space: nowrap;
