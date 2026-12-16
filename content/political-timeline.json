@@ -1353,6 +1353,72 @@
           "url": "https://www.danas.rs/vesti/politika/vucic-baric/"
         }
       ]
+    },
+    {
+      "headline": "Вучић: Нешто чудно се догодило у фабрици \"Прва искра\", последице ће осетити и друге фабрике наменске индустрије",
+      "automatic": true,
+      "reportedAt": "16:37",
+      "sources": [
+        {
+          "label": "Н1 — Вучић: Нешто чудно се догодило у фабрици \"Прва искра\", последице ће осетити и друге фабрике наменске индустрије",
+          "url": "https://n1info.rs/vesti/vucic-nesto-cudno-se-dogodilo-u-fabrici-prva-iskra/"
+        }
+      ]
+    },
+    {
+      "headline": "Вучић: У Баричу ненадокнадиви губици живота, тешке последице за наменску индустрију",
+      "automatic": true,
+      "reportedAt": "16:13",
+      "sources": [
+        {
+          "label": "НИН — Вучић: У Баричу ненадокнадиви губици живота, тешке последице за наменску индустрију",
+          "url": "https://nin.rs/politika/vesti/132465/vucic-o-baricu-nenadoknadivi-gubici-zivota-i-posledice-po-namensku-industriju"
+        }
+      ]
+    },
+    {
+      "headline": "Рељановић: Министарству за рад биће упућен допис поводом несреће у Баричу, скупштински одбор тражи одговоре о безбедности и статусу страних радника",
+      "automatic": true,
+      "reportedAt": "16:26",
+      "sources": [
+        {
+          "label": "Инсајдер — Рељановић: Министарству за рад биће упућен допис поводом несреће у Баричу, скупштински одбор тражи одговоре о безбедности и статусу страних радника",
+          "url": "https://insajder.net/prenosimo/reljanovic-ministarstvu-za-rad-bice-upucen-dopis-povodom-nesrece-u-baricu-skupstinski-odbor-trazi-odgovore-o-bezbednosti-i-statusu-stranih-radnika"
+        }
+      ]
+    },
+    {
+      "headline": "Чупић са делегацијом Савета Европе о процесу реформи и транзицији",
+      "automatic": true,
+      "reportedAt": "16:36",
+      "sources": [
+        {
+          "label": "РТВ — Чупић са делегацијом Савета Европе о процесу реформи и транзицији",
+          "url": "https://www.rtv.rs/sr_ci/politika/cupic-sa-delegacijom-saveta-evrope-o-procesu-reformi-i-tranziciji_1767105.html"
+        }
+      ]
+    },
+    {
+      "headline": "Министарство одбране: Руководство \"Прве искре\" искористило 59 одсто обезбеђених складишних капацитета",
+      "automatic": true,
+      "reportedAt": "16:38",
+      "sources": [
+        {
+          "label": "РТС — Министарство одбране: Руководство \"Прве искре\" искористило 59 одсто обезбеђених складишних капацитета",
+          "url": "https://www.rts.rs/vesti/drustvo/6108090/ministarstvo-odbrane-rukovodstvo-prve-iskre-iskoristilo-59-odsto-obezbedjenih-skladisnih-kapaciteta.html"
+        }
+      ]
+    },
+    {
+      "headline": "Вучић: Шта год показале истраге никада ме неће убедити да се у Баричу није догодило нешто чудно",
+      "automatic": true,
+      "reportedAt": "16:52",
+      "sources": [
+        {
+          "label": "РТВ — Вучић: Шта год показале истраге никада ме неће убедити да се у Баричу није догодило нешто чудно",
+          "url": "https://www.rtv.rs/sr_ci/politika/vucic-sta-god-pokazale-istrage-nikada-me-nece-ubediti-da-se-u-baricu-nije-dogodilo-nesto-cudno_1767134.html"
+        }
+      ]
     }
   ],
   "2026-12-15": [
