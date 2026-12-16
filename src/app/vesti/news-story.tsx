@@ -11,6 +11,22 @@ import { Button } from "@/components/ui/button";
 import { related, type Story } from "@/lib/news";
 import { readingLinks, reportTime } from "@/lib/timeline-view";
 
+// A repeated link to the same story does not fire hashchange.
+function openRelated(event: React.MouseEvent<HTMLAnchorElement>) {
+  const link = event.currentTarget;
+  if (
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    link.pathname !== location.pathname
+  )
+    return;
+  const row = document.getElementById(link.hash.slice(1));
+  const details = row?.querySelector("details");
+  if (details) details.open = true;
+}
+
 function Sources({ story }: { story: Story }) {
   return (
     <div
@@ -83,7 +99,7 @@ function Actions({ story, all }: { story: Story; all: Story[] }) {
         <div className="news-related">
           <strong>Повезане вести</strong>
           {others.map((s) => (
-            <a key={s.id} href={"/vesti#" + s.id}>
+            <a key={s.id} href={"/vesti#" + s.id} onClick={openRelated}>
               <ArrowRight size={14} aria-hidden="true" />
               <span>{s.headline}</span>
             </a>
