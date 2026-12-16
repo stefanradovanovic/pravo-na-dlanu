@@ -63,6 +63,12 @@
         {
           "label": "021 — Измештање Прве искре разматрано још 2007. године: Урбаниста објашњава зашто до тога није дошло",
           "url": "https://www.021.rs/info/srbija/464803/izmestanje-prve-iskre-razmatrano-jos-2007-godine-urbanista-objasnjava-zasto-do-toga-nije-doslo"
+        },
+        {
+          "label": "РТС — Стојков: Измештање \"Прве искре\" у Баричу предвиђено пре 19 година; Коковић: И друге фабрике наменске индустрије близу насеља",
+          "url": "https://www.rts.rs/vesti/drustvo/6107616/eksplozija-prva-iskra-baric-fabrike-naselje-urbanizam.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "10:02"
         }
       ]
     },
@@ -107,7 +113,16 @@
         {
           "label": "Н1 — Побољшава се квалитет ваздуха у околини Барича, и даље неопходне заштитне маске",
           "url": "https://n1info.rs/vesti/poboljsava-se-kvalitet-vazduha-u-okolini-barica-i-dalje-neophodne-zastitne-maske/"
+        },
+        {
+          "label": "Бета — Квалитет ваздуха у Баричу се побољшава, али су маске и даље обавезне",
+          "url": "https://beta.rs/content/257786-kvalitet-vazduha-u-baricu-se-poboljsava-ali-su-maske-i-dalje-obavezne",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "09:15"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-8r1lgz"
       ]
     },
     {
@@ -133,17 +148,6 @@
       ]
     },
     {
-      "headline": "Квалитет ваздуха у Баричу се побољшава, али су маске и даље обавезне",
-      "automatic": true,
-      "reportedAt": "09:15",
-      "sources": [
-        {
-          "label": "Бета — Квалитет ваздуха у Баричу се побољшава, али су маске и даље обавезне",
-          "url": "https://beta.rs/content/257786-kvalitet-vazduha-u-baricu-se-poboljsava-ali-su-maske-i-dalje-obavezne"
-        }
-      ]
-    },
-    {
       "headline": "Бошковић: Службе безбедности да одговоре да ли су имале упозорења страних служби о могућим диверзијама",
       "automatic": true,
       "reportedAt": "09:52",
@@ -162,7 +166,16 @@
         {
           "label": "Н1 — Ухапшено 13 особа: Преко удружења и фиктивних услуга оштетили локалне буџете за више од 45 милиона динара",
           "url": "https://n1info.rs/vesti/uhapseno-13-osoba-preko-udruzenja-i-fiktivnih-usluga-ostetili-lokalne-budzete-za-vise-od-45-miliona-dinara/"
+        },
+        {
+          "label": "РТС — Ухапшено 13 особа због сумње на прање новца, буџети локалних самоуправа за 45,5 милиона динара",
+          "url": "https://www.rts.rs/vesti/hronika/6107681/uhapseno-13-osoba-zbog-sumnje-na-pranje-novca-budzeti-lokalnih-samouprava-za-455-miliona-dinara.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "11:08"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-arm4ct"
       ]
     },
     {
@@ -188,7 +201,16 @@
         {
           "label": "021 — МУП апеловао на грађане: Не користите петарде и ватромет, тишина је знак поштовања",
           "url": "https://www.021.rs/info/srbija/464817/mup-apelovao-na-gradjane-ne-koristite-petarde-i-vatromet-tisina-je-znak-postovanja"
+        },
+        {
+          "label": "НИН — МУП апелује на грађане: Не користите петарде и ватромет због трагедије у Баричу",
+          "url": "https://nin.rs/drustvo/vesti/132406/mup-upozorava-petarde-i-vatromet-mogu-dodatno-uznemiriti-gradane-nakon-tragedije-u-baricu",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "11:31"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-tvobs0"
       ]
     },
     {
@@ -214,7 +236,16 @@
         {
           "label": "Н1 — Савет Универзитета у Новом Саду припрема ново одлучивање о Клеут и Михићу",
           "url": "https://n1info.rs/vesti/savet-univerziteta-u-novom-sadu-priprema-novo-odlucivanje-o-kleut-i-mihicu/"
+        },
+        {
+          "label": "021 — Савет Универзитета у Новом Саду у уторак о иницијативи да се на посао врате Јелена Клеут и Владимир Михић",
+          "url": "https://www.021.rs/novi-sad/vesti/464819/savet-univerziteta-u-novom-sadu-u-utorak-o-inicijativi-da-se-na-posao-vrate-jelena-kleut-i-vladimir-mihic",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "10:01"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-1w81ylh"
       ]
     },
     {
@@ -240,23 +271,6 @@
         {
           "label": "Н1 — Скупштински одбор позвао стручњаке и грађевинске компаније да помогну Баричу",
           "url": "https://n1info.rs/vesti/skupstinski-odbor-pozvao-strucnjake-i-gradjevinske-kompanije-da-pomognu-baricu/"
-        }
-      ]
-    },
-    {
-      "headline": "Савет Универзитета у Новом Саду у уторак о иницијативи да се на посао врате Јелена Клеут и Владимир Михић",
-      "automatic": true,
-      "reportedAt": "10:01",
-      "sources": [
-        {
-          "label": "021 — Савет Универзитета у Новом Саду у уторак о иницијативи да се на посао врате Јелена Клеут и Владимир Михић",
-          "url": "https://www.021.rs/novi-sad/vesti/464819/savet-univerziteta-u-novom-sadu-u-utorak-o-inicijativi-da-se-na-posao-vrate-jelena-kleut-i-vladimir-mihic"
-        },
-        {
-          "label": "РТС — Стојков: Измештање \"Прве искре\" у Баричу предвиђено пре 19 година; Коковић: И друге фабрике наменске индустрије близу насеља",
-          "url": "https://www.rts.rs/vesti/drustvo/6107616/eksplozija-prva-iskra-baric-fabrike-naselje-urbanizam.html",
-          "reportedDate": "2026-12-16",
-          "reportedAt": "10:02"
         }
       ]
     },
@@ -303,19 +317,18 @@
           "url": "https://n1info.rs/vesti/bankovic-budzetom-beograda-za-2027-nije-predvidjeno-povecanje-plata-radnicima-u-komunalnom-sistemu-niti-ce-biti-solidarne-pomoci/"
         },
         {
-          "label": "Н1 — Синдикат миграната: Радници на Сајму без приватности, организације не могу да их посете",
-          "url": "https://n1info.rs/vesti/sindikat-migranata-radnici-na-sajmu-bez-privatnosti-organizacije-ne-mogu-da-ih-posete/",
-          "reportedDate": "2026-12-16",
-          "reportedAt": "10:32"
-        },
-        {
           "label": "Нова — \"Буџетом Београда за 2027. није предвиђено повећање плата радницима у комуналном систему, нити ће бити солидарне помоћи\"",
           "url": "https://nova.rs/vesti/drustvo/budzetom-beograda-za-2027-nije-predvidjeno-povecanje-plata-radnicima-u-komunalnom-sistemu-niti-ce-biti-solidarne-pomoci/"
         },
         {
-          "label": "Нова — Синдикат миграната: Радници на Сајму без приватности, организације не могу да их посете",
-          "url": "https://nova.rs/vesti/drustvo/sindikat-migranata-radnici-na-sajmu-bez-privatnosti-organizacije-ne-mogu-da-ih-posete/"
+          "label": "Инсајдер — Банковић: Буџетом Београда за 2027. није предвиђено повећање плата радницима у комуналном систему",
+          "url": "https://insajder.net/prenosimo/bankovic-budzetom-beograda-za-2027-nije-predvideno-povecanje-plata-radnicima-u-komunalnom-sistemu",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "10:37"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-1lfng1j"
       ]
     },
     {
@@ -331,7 +344,30 @@
           "label": "Влада Србије — За два дана уплаћено више од 352 милиона динара за помоћ грађанима Барича",
           "url": "https://www.srbija.gov.rs/vest/1014345/za-dva-dana-uplaceno-vise-od-352-miliona-dinara-za-pomoc-gradjanima-barica.php",
           "reportedDate": "2026-12-16"
+        },
+        {
+          "label": "021 — На наменски рачун Владе Србије за помоћ становницима Барича за два дана уплаћено 352,3 милиона динара",
+          "url": "https://www.021.rs/info/srbija/464829/na-namenski-racun-vlade-srbije-za-pomoc-stanovnicima-barica-za-dva-dana-uplaceno-3523-miliona-dinara",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "11:23"
+        },
+        {
+          "label": "Инсајдер — Влада: На наменски рачун за помоћ Баричу за два дана уплаћено 352 милиона динара",
+          "url": "https://insajder.net/prenosimo/vlada-na-namenski-racun-za-pomoc-baricu-za-dva-dana-uplaceno-352-miliona-dinara",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "11:01"
+        },
+        {
+          "label": "Бета — Влада Србије: За Барич прикупљено 352 милиона динара за два дана",
+          "url": "https://beta.rs/content/257795-vlada-srbije-za-baric-prikupljeno-352-miliona-dinara-za-dva-dana",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "12:30"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-x7vny6",
+        "vest-2026-12-16-100et9n",
+        "vest-2026-12-16-1a4dh3f"
       ]
     },
     {
@@ -353,7 +389,16 @@
         {
           "label": "Бета — РЕРИ пријавио општинско руководство Рашке због кршења закона у корист инвеститора МХЕ",
           "url": "https://beta.rs/content/257789-reri-prijavio-opstinsko-rukovodstvo-raske-zbog-krsenja-zakona-u-korist-investitora-mhe"
+        },
+        {
+          "label": "Машина — РЕРИ поднео кривичну пријаву против руководилаца у Општини Рашка",
+          "url": "https://www.masina.rs/reri-podneo-krivicnu-prijavu-protiv-rukovodilaca-u-opstini-raska/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "11:12"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-94fftg"
       ]
     },
     {
@@ -379,28 +424,6 @@
       ]
     },
     {
-      "headline": "Банковић: Буџетом Београда за 2027. није предвиђено повећање плата радницима у комуналном систему",
-      "automatic": true,
-      "reportedAt": "10:37",
-      "sources": [
-        {
-          "label": "Инсајдер — Банковић: Буџетом Београда за 2027. није предвиђено повећање плата радницима у комуналном систему",
-          "url": "https://insajder.net/prenosimo/bankovic-budzetom-beograda-za-2027-nije-predvideno-povecanje-plata-radnicima-u-komunalnom-sistemu"
-        }
-      ]
-    },
-    {
-      "headline": "МУП апелује на грађане: Не користите петарде и ватромет због трагедије у Баричу",
-      "automatic": true,
-      "reportedAt": "11:31",
-      "sources": [
-        {
-          "label": "НИН — МУП апелује на грађане: Не користите петарде и ватромет због трагедије у Баричу",
-          "url": "https://nin.rs/drustvo/vesti/132406/mup-upozorava-petarde-i-vatromet-mogu-dodatno-uznemiriti-gradane-nakon-tragedije-u-baricu"
-        }
-      ]
-    },
-    {
       "headline": "Откривено до ког датума би требало да добијемо кандидата за мандатара Студентске листе",
       "automatic": true,
       "reportedAt": "11:34",
@@ -419,7 +442,20 @@
         {
           "label": "Нова — Студентски покрет усвојио нови модел за избор кандидата за мандатара: Пленуми и сви са Студентске листе бираће заједно новог премијера",
           "url": "https://nova.rs/vesti/politika/studentski-pokret-usvojio-novi-model-za-kandidata-za-premijera-odredili-i-rok-do-kada-ce-se-znati-ime/"
+        },
+        {
+          "label": "РТС — Студентски покрет усвојио нови модел избора кандидата за премијера",
+          "url": "https://www.rts.rs/vesti/politika/6107831/studenti-lista-pokret-formiranje-vlada.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "13:18"
+        },
+        {
+          "label": "Данас — Н1: Усвојен нови модел за бирање кандидата за премијера у Студентском покрету",
+          "url": "https://www.danas.rs/vesti/politika/biranje-premijera-studentski-pokret-novi-model/"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-2dq5uk"
       ]
     },
     {
@@ -441,28 +477,6 @@
         {
           "label": "Време — Застој у раду ауто-школа: Нема уписа, часова ни испита због проблема у еУправи",
           "url": "https://vreme.com/drustvo/auto-skola-casovi-otkazivanje-euprava/"
-        }
-      ]
-    },
-    {
-      "headline": "На наменски рачун Владе Србије за помоћ становницима Барича за два дана уплаћено 352,3 милиона динара",
-      "automatic": true,
-      "reportedAt": "11:23",
-      "sources": [
-        {
-          "label": "021 — На наменски рачун Владе Србије за помоћ становницима Барича за два дана уплаћено 352,3 милиона динара",
-          "url": "https://www.021.rs/info/srbija/464829/na-namenski-racun-vlade-srbije-za-pomoc-stanovnicima-barica-za-dva-dana-uplaceno-3523-miliona-dinara"
-        }
-      ]
-    },
-    {
-      "headline": "Влада: На наменски рачун за помоћ Баричу за два дана уплаћено 352 милиона динара",
-      "automatic": true,
-      "reportedAt": "11:01",
-      "sources": [
-        {
-          "label": "Инсајдер — Влада: На наменски рачун за помоћ Баричу за два дана уплаћено 352 милиона динара",
-          "url": "https://insajder.net/prenosimo/vlada-na-namenski-racun-za-pomoc-baricu-za-dva-dana-uplaceno-352-miliona-dinara"
         }
       ]
     },
@@ -518,18 +532,22 @@
         {
           "label": "Н1 — Фон дер Лајен и Марта Кос долазе у четвртак у Србију, састаће се са Чупићем - објављен план посете",
           "url": "https://n1info.rs/vesti/fon-der-lajen-i-marta-kos-dolaze-sutra-u-srbiju-sastace-se-sa-cupicem/"
-        }
-      ]
-    },
-    {
-      "headline": "Студентска листа и студентски покрет до 22. децембра по новом моделу предлажу мандатара",
-      "automatic": true,
-      "reportedAt": "12:26",
-      "sources": [
+        },
         {
-          "label": "021 — Студентска листа и студентски покрет до 22. децембра по новом моделу предлажу мандатара",
-          "url": "https://www.021.rs/info/srbija/464834/studentska-lista-i-studentski-pokret-do-22-decembra-po-novom-modelu-predlazu-mandatara"
+          "label": "Н1 — Познат план посете Урсуле фон дер Лајен и Марте Кос Србији, планиран састанак са Чупићем",
+          "url": "https://n1info.rs/vesti/poznat-plan-posete-ursule-fon-der-lajen-i-marte-kos-srbiji-planiran-sastanak-sa-cupicem/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "20:53"
+        },
+        {
+          "label": "Данас — Објављен протокол сутрашње посете Урсуле фон дер Лајен и Марте Кос Србији",
+          "url": "https://www.danas.rs/vesti/politika/objavljen-protokol-sutrasnje-posete-ursule-fon-der-lajen-i-marte-kos-srbiji/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "13:16"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-1sq63jk"
       ]
     },
     {
@@ -540,7 +558,23 @@
         {
           "label": "РТВ — Студентска листа и студентски покрет до 22. децембра одлучују о кандидату за премијера",
           "url": "https://www.rtv.rs/sr_ci/politika/studentska-lista-i-studentski-pokret-do-22.-decembra-odlucuju-o-kandidatu-za-premijera_1767011.html"
+        },
+        {
+          "label": "021 — Студентска листа и студентски покрет до 22. децембра по новом моделу предлажу мандатара",
+          "url": "https://www.021.rs/info/srbija/464834/studentska-lista-i-studentski-pokret-do-22-decembra-po-novom-modelu-predlazu-mandatara",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "12:26"
+        },
+        {
+          "label": "Бета — Студентски покрет до 22. децембра бира мандатара за нову Владу Србије",
+          "url": "https://beta.rs/content/257803-studentski-pokret-do-22-decembra-bira-mandatara-za-novu-vladu-srbije",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "13:45"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-1c4y4gc",
+        "vest-2026-12-16-11d43nd"
       ]
     },
     {
@@ -610,32 +644,6 @@
       ]
     },
     {
-      "headline": "Студентски покрет усвојио нови модел избора кандидата за премијера",
-      "automatic": true,
-      "reportedAt": "13:18",
-      "sources": [
-        {
-          "label": "РТС — Студентски покрет усвојио нови модел избора кандидата за премијера",
-          "url": "https://www.rts.rs/vesti/politika/6107831/studenti-lista-pokret-formiranje-vlada.html"
-        },
-        {
-          "label": "Данас — Н1: Усвојен нови модел за бирање кандидата за премијера у Студентском покрету",
-          "url": "https://www.danas.rs/vesti/politika/biranje-premijera-studentski-pokret-novi-model/"
-        }
-      ]
-    },
-    {
-      "headline": "Влада Србије: За Барич прикупљено 352 милиона динара за два дана",
-      "automatic": true,
-      "reportedAt": "12:30",
-      "sources": [
-        {
-          "label": "Бета — Влада Србије: За Барич прикупљено 352 милиона динара за два дана",
-          "url": "https://beta.rs/content/257795-vlada-srbije-za-baric-prikupljeno-352-miliona-dinara-za-dva-dana"
-        }
-      ]
-    },
-    {
       "headline": "Министарство: Тренутно у болницама 212 пацијената повређених у Баричу, 23 на интензивној нези",
       "automatic": true,
       "reportedAt": "13:15",
@@ -688,17 +696,6 @@
       ]
     },
     {
-      "headline": "Објављен протокол сутрашње посете Урсуле фон дер Лајен и Марте Кос Србији",
-      "automatic": true,
-      "reportedAt": "13:16",
-      "sources": [
-        {
-          "label": "Данас — Објављен протокол сутрашње посете Урсуле фон дер Лајен и Марте Кос Србији",
-          "url": "https://www.danas.rs/vesti/politika/objavljen-protokol-sutrasnje-posete-ursule-fon-der-lajen-i-marte-kos-srbiji/"
-        }
-      ]
-    },
-    {
       "headline": "Након трагедије у Баричу: Крени-Промени тражи хитну забрану употребе пиротехнике",
       "automatic": true,
       "reportedAt": "13:12",
@@ -728,17 +725,6 @@
         {
           "label": "Н1 — Шапић остаје при ставу да игнорише питања Н1: Не желим да дајем легитимитет ниједном медију у обмањивању јавности",
           "url": "https://n1info.rs/vesti/sapic-ostaje-pri-stavu-da-ignorise-pitanja-n1-ne-zelim-da-dajem-legitimitet-nijednom-mediju-u-obmanjivanju-javnosti/"
-        }
-      ]
-    },
-    {
-      "headline": "Студентски покрет до 22. децембра бира мандатара за нову Владу Србије",
-      "automatic": true,
-      "reportedAt": "13:45",
-      "sources": [
-        {
-          "label": "Бета — Студентски покрет до 22. децембра бира мандатара за нову Владу Србије",
-          "url": "https://beta.rs/content/257803-studentski-pokret-do-22-decembra-bira-mandatara-za-novu-vladu-srbije"
         }
       ]
     },
@@ -783,7 +769,16 @@
         {
           "label": "Нова — Седница Скупштине града Београда 20. децембра: На дневном реду буџет за 2027. годину",
           "url": "https://nova.rs/vesti/politika/sednica-skupstine-grada-beograda-20-decembra-na-dnevnom-redu-budzet-za-2027-godinu/"
+        },
+        {
+          "label": "Данас — Скупштина Београда заседа у недељу",
+          "url": "https://www.danas.rs/vesti/politika/skupstina-beograda-zaseda-u-nedelju/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "14:27"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-1qk3xut"
       ]
     },
     {
@@ -847,6 +842,12 @@
           "label": "Влада Србије — Крај првог полугодишта за школе из Обреновца и Умке",
           "url": "https://www.srbija.gov.rs/vest/1014402/kraj-prvog-polugodista-za-skole-iz-obrenovca-i-umke.php",
           "reportedDate": "2026-12-16"
+        },
+        {
+          "label": "Машина — Прекид полугодишта у школама на територији Обреновца и у насељу Умка",
+          "url": "https://www.masina.rs/prekid-polugodista-u-skolama-na-teritoriji-obrenovca-i-u-naselju-umka/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "14:36"
         }
       ]
     },
@@ -884,7 +885,16 @@
         {
           "label": "Време — РЕМ забранио Пинку емитовање Националног дневника на три дана",
           "url": "https://vreme.com/vesti/rem-zabranio-pinku-emitovanje-nacionalnog-dnevnika-na-tri-dana/"
+        },
+        {
+          "label": "Машина — РЕМ: Пинку забрањено емитовање Националног дневника у трајању од 3 дана",
+          "url": "https://www.masina.rs/rem-pinku-zabranjeno-emitovanje-nacionalnog-dnevnika-u-trajanju-od-3-dana/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "15:52"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-1kvw4dr"
       ]
     },
     {
@@ -943,17 +953,6 @@
         {
           "label": "Данас — Мандатар ће бити познат после 22. децембра?",
           "url": "https://www.danas.rs/vesti/politika/mandatar-ce-biti-poznat-posle-22-decembra/"
-        }
-      ]
-    },
-    {
-      "headline": "Скупштина Београда заседа у недељу",
-      "automatic": true,
-      "reportedAt": "14:27",
-      "sources": [
-        {
-          "label": "Данас — Скупштина Београда заседа у недељу",
-          "url": "https://www.danas.rs/vesti/politika/skupstina-beograda-zaseda-u-nedelju/"
         }
       ]
     },
@@ -1031,23 +1030,6 @@
       ]
     },
     {
-      "headline": "РЕРИ поднео кривичну пријаву против руководилаца у Општини Рашка",
-      "automatic": true,
-      "reportedAt": "11:12",
-      "sources": [
-        {
-          "label": "Машина — РЕРИ поднео кривичну пријаву против руководилаца у Општини Рашка",
-          "url": "https://www.masina.rs/reri-podneo-krivicnu-prijavu-protiv-rukovodilaca-u-opstini-raska/"
-        },
-        {
-          "label": "Машина — Прекид полугодишта у школама на територији Обреновца и у насељу Умка",
-          "url": "https://www.masina.rs/prekid-polugodista-u-skolama-na-teritoriji-obrenovca-i-u-naselju-umka/",
-          "reportedDate": "2026-12-16",
-          "reportedAt": "14:36"
-        }
-      ]
-    },
-    {
       "headline": "Превара у ИТ сектору: Криминална група опрала 4,5 милијарди динара, па куповала криптовалуте и луксузне некретнине",
       "automatic": true,
       "reportedAt": "12:15",
@@ -1104,16 +1086,6 @@
       ]
     },
     {
-      "headline": "Председник Народне скупштине примио делегацију Савета Европе",
-      "automatic": true,
-      "sources": [
-        {
-          "label": "Народна скупштина — Председник Народне скупштине примио делегацију Савета Европе",
-          "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D0%B5_%D1%81%D0%BA%D1%83%D0%BF%D1%88%D1%82%D0%B8%D0%BD%D0%B5.54413.43.html"
-        }
-      ]
-    },
-    {
       "headline": "Владимир Ђукановић упутио поруку СНС да се на бави сукобима у Студентској листи, Вучић најавио обраћање",
       "automatic": true,
       "reportedAt": "15:21",
@@ -1136,38 +1108,12 @@
       ]
     },
     {
-      "headline": "Ухапшено 13 особа због сумње на прање новца, буџети локалних самоуправа за 45,5 милиона динара",
-      "automatic": true,
-      "reportedAt": "11:08",
-      "sources": [
-        {
-          "label": "РТС — Ухапшено 13 особа због сумње на прање новца, буџети локалних самоуправа за 45,5 милиона динара",
-          "url": "https://www.rts.rs/vesti/hronika/6107681/uhapseno-13-osoba-zbog-sumnje-na-pranje-novca-budzeti-lokalnih-samouprava-za-455-miliona-dinara.html"
-        }
-      ]
-    },
-    {
       "headline": "Председник Народне скупштине Александар Чупић састао се са амбасадором Ирске",
       "automatic": true,
       "sources": [
         {
           "label": "Народна скупштина — Председник Народне скупштине Александар Чупић састао се са амбасадором Ирске",
           "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D0%B5_%D1%81%D0%BA%D1%83%D0%BF%D1%88%D1%82%D0%B8%D0%BD%D0%B5.54415.43.html"
-        }
-      ]
-    },
-    {
-      "headline": "Чупић са делегацијом Савета Европе – подршка реформама у Србији, од борбе против корупције до медијских слобода",
-      "automatic": true,
-      "reportedAt": "15:50",
-      "sources": [
-        {
-          "label": "РТС — Чупић са делегацијом Савета Европе – подршка реформама у Србији, од борбе против корупције до медијских слобода",
-          "url": "https://www.rts.rs/vesti/politika/6108019/cupic-sa-delegacijom-saveta-evrope--podrska-reformama-u-srbiji-od-borbe-protiv-korupcije-do-medijskih-sloboda.html"
-        },
-        {
-          "label": "НИН — Чупић са делегацијом Савета Европе о реформама, медијским слободама и борби против корупције",
-          "url": "https://nin.rs/politika/vesti/132456/cupic-sa-delegacijom-saveta-evrope-o-procesu-reformi-i-tranziciji"
         }
       ]
     },
@@ -1179,18 +1125,33 @@
         {
           "label": "Данас — Преставници Савета Европе понудили Чупићу пакет помоћ у транзицији власти",
           "url": "https://www.danas.rs/vesti/politika/prestavnici-saveta-evrope-ponudili-cupicu-paket-pomoc-u-tranziciji-vlasti/"
-        }
-      ]
-    },
-    {
-      "headline": "РЕМ: Пинку забрањено емитовање Националног дневника у трајању од 3 дана",
-      "automatic": true,
-      "reportedAt": "15:52",
-      "sources": [
+        },
         {
-          "label": "Машина — РЕМ: Пинку забрањено емитовање Националног дневника у трајању од 3 дана",
-          "url": "https://www.masina.rs/rem-pinku-zabranjeno-emitovanje-nacionalnog-dnevnika-u-trajanju-od-3-dana/"
+          "label": "РТС — Чупић са делегацијом Савета Европе – подршка реформама у Србији, од борбе против корупције до медијских слобода",
+          "url": "https://www.rts.rs/vesti/politika/6108019/cupic-sa-delegacijom-saveta-evrope--podrska-reformama-u-srbiji-od-borbe-protiv-korupcije-do-medijskih-sloboda.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "15:50"
+        },
+        {
+          "label": "НИН — Чупић са делегацијом Савета Европе о реформама, медијским слободама и борби против корупције",
+          "url": "https://nin.rs/politika/vesti/132456/cupic-sa-delegacijom-saveta-evrope-o-procesu-reformi-i-tranziciji"
+        },
+        {
+          "label": "РТВ — Чупић са делегацијом Савета Европе о процесу реформи и транзицији",
+          "url": "https://www.rtv.rs/sr_ci/politika/cupic-sa-delegacijom-saveta-evrope-o-procesu-reformi-i-tranziciji_1767105.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "16:36"
+        },
+        {
+          "label": "Народна скупштина — Председник Народне скупштине примио делегацију Савета Европе",
+          "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D0%BA_%D0%9D%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D0%B5_%D1%81%D0%BA%D1%83%D0%BF%D1%88%D1%82%D0%B8%D0%BD%D0%B5.54413.43.html",
+          "reportedDate": "2026-12-16"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-k45c7c",
+        "vest-2026-12-16-dvvysu",
+        "vest-2026-12-16-irt6dv"
       ]
     },
     {
@@ -1227,51 +1188,6 @@
       ]
     },
     {
-      "headline": "Зоран Ђајић поднео оставку на место посланика Студентске листе",
-      "automatic": true,
-      "reportedAt": "15:34",
-      "sources": [
-        {
-          "label": "Нова — Зоран Ђајић поднео оставку на место посланика Студентске листе",
-          "url": "https://nova.rs/vesti/politika/zoran-djajic-podneo-ostavku-na-mesto-poslanika-studentske-liste/"
-        },
-        {
-          "label": "021 — Зоран Ђајић поднео оставку на место посланика",
-          "url": "https://www.021.rs/info/srbija/464865/zoran-djajic-podneo-ostavku-na-mesto-poslanika"
-        },
-        {
-          "label": "Н1 — Зоран Ђајић поднео оставку на место посланика",
-          "url": "https://n1info.rs/vesti/zoran-djajic-podneo-ostavku-na-mesto-poslanika/"
-        },
-        {
-          "label": "Бета — Зоран Ђајић поднео оставку на функцију посланика",
-          "url": "https://beta.rs/content/257812-zoran-dajic-podneo-ostavku-na-funkciju-poslanika"
-        },
-        {
-          "label": "НИН — Зоран Ђајић поднео оставку на место посланика, огласио се Студентски покрет",
-          "url": "https://nin.rs/politika/vesti/132461/zoran-dajic-podneo-ostavku-na-mesto-poslanika-studentske-liste"
-        },
-        {
-          "label": "Данас — Посланик СЛ Зоран Ђајић потврдио да је поднео оставку",
-          "url": "https://www.danas.rs/vesti/politika/poslanik-sl-zoran-djajic-ostavka/"
-        },
-        {
-          "label": "Време — Зоран Ђајић поднео оставку на место посланика",
-          "url": "https://vreme.com/vesti/poslanik-zoran-djajic-ostavka-studentska-lista-studentski-pokret/"
-        },
-        {
-          "label": "Инсајдер — Зоран Ђајић поднео оставку на функцију народног посланика",
-          "url": "https://insajder.net/prenosimo/zoran-dajic-podneo-ostavku-na-funkciju-narodnog-poslanika"
-        },
-        {
-          "label": "Бета — Вучић најавио потпуну промену потпредседника на изборној скупштини СНС",
-          "url": "https://beta.rs/content/257820-vucic-najavio-potpunu-promenu-potpredsednika-na-izbornoj-skupstini-sns",
-          "reportedDate": "2026-12-16",
-          "reportedAt": "17:40"
-        }
-      ]
-    },
-    {
       "headline": "Избори за студентски парламент Београдског универзитета до 25. јунауара",
       "automatic": true,
       "reportedAt": "15:54",
@@ -1279,7 +1195,16 @@
         {
           "label": "Нова — Избори за студентски парламент Београдског универзитета до 25. јунауара",
           "url": "https://nova.rs/vesti/drustvo/izbori-za-studentski-parlament-beogradskog-univerziteta-do-25-junauara/"
+        },
+        {
+          "label": "Инсајдер — Београдски Универзитет: Избори за студентски парламент до 25. јануара 2027.",
+          "url": "https://insajder.net/prenosimo/beogradski-univerzitet-izbori-za-studentski-parlament-do-25-junauara-2027",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "15:58"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-142whac"
       ]
     },
     {
@@ -1322,17 +1247,6 @@
       ]
     },
     {
-      "headline": "Београдски Универзитет: Избори за студентски парламент до 25. јануара 2027.",
-      "automatic": true,
-      "reportedAt": "15:58",
-      "sources": [
-        {
-          "label": "Инсајдер — Београдски Универзитет: Избори за студентски парламент до 25. јануара 2027.",
-          "url": "https://insajder.net/prenosimo/beogradski-univerzitet-izbori-za-studentski-parlament-do-25-junauara-2027"
-        }
-      ]
-    },
-    {
       "headline": "Посланик Студентске листе Зоран Ђајић поднео оставку, оставци претходило ограђивање студената од његове изјаве",
       "automatic": true,
       "reportedAt": "15:18",
@@ -1346,7 +1260,44 @@
           "url": "https://www.rts.rs/vesti/drustvo/6108072/studentska-lista-zoran-djajic-poslanik-ostavka-objava-iks.html",
           "reportedDate": "2026-12-16",
           "reportedAt": "16:20"
+        },
+        {
+          "label": "Нова — Зоран Ђајић поднео оставку на место посланика Студентске листе",
+          "url": "https://nova.rs/vesti/politika/zoran-djajic-podneo-ostavku-na-mesto-poslanika-studentske-liste/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "15:34"
+        },
+        {
+          "label": "021 — Зоран Ђајић поднео оставку на место посланика",
+          "url": "https://www.021.rs/info/srbija/464865/zoran-djajic-podneo-ostavku-na-mesto-poslanika"
+        },
+        {
+          "label": "Н1 — Зоран Ђајић поднео оставку на место посланика",
+          "url": "https://n1info.rs/vesti/zoran-djajic-podneo-ostavku-na-mesto-poslanika/"
+        },
+        {
+          "label": "Бета — Зоран Ђајић поднео оставку на функцију посланика",
+          "url": "https://beta.rs/content/257812-zoran-dajic-podneo-ostavku-na-funkciju-poslanika"
+        },
+        {
+          "label": "НИН — Зоран Ђајић поднео оставку на место посланика, огласио се Студентски покрет",
+          "url": "https://nin.rs/politika/vesti/132461/zoran-dajic-podneo-ostavku-na-mesto-poslanika-studentske-liste"
+        },
+        {
+          "label": "Данас — Посланик СЛ Зоран Ђајић потврдио да је поднео оставку",
+          "url": "https://www.danas.rs/vesti/politika/poslanik-sl-zoran-djajic-ostavka/"
+        },
+        {
+          "label": "Време — Зоран Ђајић поднео оставку на место посланика",
+          "url": "https://vreme.com/vesti/poslanik-zoran-djajic-ostavka-studentska-lista-studentski-pokret/"
+        },
+        {
+          "label": "Инсајдер — Зоран Ђајић поднео оставку на функцију народног посланика",
+          "url": "https://insajder.net/prenosimo/zoran-dajic-podneo-ostavku-na-funkciju-narodnog-poslanika"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-1pwjbx5"
       ]
     },
     {
@@ -1395,17 +1346,6 @@
       ]
     },
     {
-      "headline": "Чупић са делегацијом Савета Европе о процесу реформи и транзицији",
-      "automatic": true,
-      "reportedAt": "16:36",
-      "sources": [
-        {
-          "label": "РТВ — Чупић са делегацијом Савета Европе о процесу реформи и транзицији",
-          "url": "https://www.rtv.rs/sr_ci/politika/cupic-sa-delegacijom-saveta-evrope-o-procesu-reformi-i-tranziciji_1767105.html"
-        }
-      ]
-    },
-    {
       "headline": "Министарство одбране: Руководство \"Прве искре\" искористило 59 одсто обезбеђених складишних капацитета",
       "automatic": true,
       "reportedAt": "16:38",
@@ -1413,17 +1353,6 @@
         {
           "label": "РТС — Министарство одбране: Руководство \"Прве искре\" искористило 59 одсто обезбеђених складишних капацитета",
           "url": "https://www.rts.rs/vesti/drustvo/6108090/ministarstvo-odbrane-rukovodstvo-prve-iskre-iskoristilo-59-odsto-obezbedjenih-skladisnih-kapaciteta.html"
-        }
-      ]
-    },
-    {
-      "headline": "У потпуности угашен пожар у фабрици \"Прва искра\", ватрогасци остају на терену; мештани могу да уђу у евакуисану зону, осим у део уз Обреновачки пут",
-      "automatic": true,
-      "reportedAt": "17:08",
-      "sources": [
-        {
-          "label": "РТС — У потпуности угашен пожар у фабрици \"Прва искра\", ватрогасци остају на терену; мештани могу да уђу у евакуисану зону, осим у део уз Обреновачки пут",
-          "url": "https://www.rts.rs/vesti/drustvo/6107449/baric-eksplozija-prva-iskra.html"
         }
       ]
     },
@@ -1439,7 +1368,16 @@
         {
           "label": "Влада Србије — Угашен пожар у фабрици „Прва искра“ у Баричу",
           "url": "https://www.srbija.gov.rs/vest/1014450/ugasen-pozar-u-fabrici-prva-iskra-u-baricu.php"
+        },
+        {
+          "label": "РТС — У потпуности угашен пожар у фабрици \"Прва искра\", ватрогасци остају на терену; мештани могу да уђу у евакуисану зону, осим у део уз Обреновачки пут",
+          "url": "https://www.rts.rs/vesti/drustvo/6107449/baric-eksplozija-prva-iskra.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "17:08"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-1agjqfe"
       ]
     },
     {
@@ -1467,7 +1405,23 @@
         {
           "label": "Н1 — Министарство пољопривреде: Ситуација у Баричу стабилна и под контролом, допремљена хране за животиње у Малој Моштаници",
           "url": "https://n1info.rs/vesti/ministarstvo-poljoprivrede-situacija-u-baricu-stabilna-i-pod-kontrolom-dopremljena-hrane-za-zivotinje-u-maloj-mostanici/"
+        },
+        {
+          "label": "Бета — Министарство: На подручју Барича стабилно стање животиња",
+          "url": "https://beta.rs/content/257819-ministarstvo-na-podrucju-barica-stabilno-stanje-zivotinja",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "17:30"
+        },
+        {
+          "label": "Инсајдер — Министарство пољопривреде: Епизоотиолошка ситуација на угроженом подручју Барича стабилна, обезбеђени храна и вода за животиње",
+          "url": "https://insajder.net/prenosimo/ministarstvo-poljoprivrede-epizootioloska-situacija-na-ugrozenom-podrucju-barica-stabilna-obezbedeni-hrana-i-voda-za-zivotinje",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "17:15"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-1rtxf7",
+        "vest-2026-12-16-7ure6v"
       ]
     },
     {
@@ -1558,17 +1512,6 @@
       ]
     },
     {
-      "headline": "Министарство: На подручју Барича стабилно стање животиња",
-      "automatic": true,
-      "reportedAt": "17:30",
-      "sources": [
-        {
-          "label": "Бета — Министарство: На подручју Барича стабилно стање животиња",
-          "url": "https://beta.rs/content/257819-ministarstvo-na-podrucju-barica-stabilno-stanje-zivotinja"
-        }
-      ]
-    },
-    {
       "headline": "Рељановић: Одбор ће покушати да утиче на Министарство да боље информише раднике из Барича и околине о њиховим правима",
       "automatic": true,
       "reportedAt": "17:46",
@@ -1587,7 +1530,16 @@
         {
           "label": "РТС — ДРИ: Уочени пропусти у безбедности и заштити података корисника студентских картица",
           "url": "https://www.rts.rs/vesti/drustvo/6108119/dri-studentske-kartice-bezbednost-zastita-podataka.html"
+        },
+        {
+          "label": "Време — ДРИ: Нико не контролише ко гледа податке студената са студентских картица",
+          "url": "https://vreme.com/vesti/dri-studentske-kartice-zastita-podataka/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "18:03"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-1fc98wv"
       ]
     },
     {
@@ -1598,17 +1550,6 @@
         {
           "label": "РТС — Боцан-Харченко: Русија припрема иницијативу у СБ УН о прекиду кршења резолуције 1244",
           "url": "https://www.rts.rs/vesti/drustvo/6108118/bocan-harcenko-rusija-priprema-inicijativu-u-sb-un-o-prekidu-krsenja-rezolucije-1244.html"
-        }
-      ]
-    },
-    {
-      "headline": "Министарство пољопривреде: Епизоотиолошка ситуација на угроженом подручју Барича стабилна, обезбеђени храна и вода за животиње",
-      "automatic": true,
-      "reportedAt": "17:15",
-      "sources": [
-        {
-          "label": "Инсајдер — Министарство пољопривреде: Епизоотиолошка ситуација на угроженом подручју Барича стабилна, обезбеђени храна и вода за животиње",
-          "url": "https://insajder.net/prenosimo/ministarstvo-poljoprivrede-epizootioloska-situacija-na-ugrozenom-podrucju-barica-stabilna-obezbedeni-hrana-i-voda-za-zivotinje"
         }
       ]
     },
@@ -1631,17 +1572,6 @@
         {
           "label": "Нова — Огласио се Илија Срдановић о оставци Зорана Ђајића",
           "url": "https://nova.rs/vesti/politika/oglasio-se-ilija-srdanovic-o-ostavci-zorana-djajica/"
-        }
-      ]
-    },
-    {
-      "headline": "ДРИ: Нико не контролише ко гледа податке студената са студентских картица",
-      "automatic": true,
-      "reportedAt": "18:03",
-      "sources": [
-        {
-          "label": "Време — ДРИ: Нико не контролише ко гледа податке студената са студентских картица",
-          "url": "https://vreme.com/vesti/dri-studentske-kartice-zastita-podataka/"
         }
       ]
     },
@@ -1717,7 +1647,15 @@
         {
           "label": "Инсајдер — Представници Скупштинског одбора за Косово разговарали са Боцан-Харченком о положају Срба",
           "url": "https://insajder.net/prenosimo/predstavnici-skupstinskog-odbora-za-kosovo-razgovarali-sa-bocan-harcenkom-o-polozaju-srba"
+        },
+        {
+          "label": "Народна скупштина — Председница Одбора за Косово и Метохију састала се са амбасадором Руске Федерације у Србији",
+          "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D1%86%D0%B0_%D0%9E%D0%B4%D0%B1%D0%BE%D1%80%D0%B0_%D0%B7%D0%B0_%D0%9A%D0%BE%D1%81%D0%BE%D0%B2%D0%BE.54417.43.html",
+          "reportedDate": "2026-12-16"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-1yue3b5"
       ]
     },
     {
@@ -1739,16 +1677,6 @@
           "url": "https://nova.rs/vesti/drustvo/produzeno-radno-vreme-granicnih-prelaza-tokom-praznika/",
           "reportedDate": "2026-12-16",
           "reportedAt": "19:02"
-        }
-      ]
-    },
-    {
-      "headline": "Председница Одбора за Косово и Метохију састала се са амбасадором Руске Федерације у Србији",
-      "automatic": true,
-      "sources": [
-        {
-          "label": "Народна скупштина — Председница Одбора за Косово и Метохију састала се са амбасадором Руске Федерације у Србији",
-          "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D1%86%D0%B0_%D0%9E%D0%B4%D0%B1%D0%BE%D1%80%D0%B0_%D0%B7%D0%B0_%D0%9A%D0%BE%D1%81%D0%BE%D0%B2%D0%BE.54417.43.html"
         }
       ]
     },
@@ -1793,6 +1721,12 @@
           "url": "https://nova.rs/vesti/politika/picula-tragedija-u-baricu-mora-biti-temeljno-istrazena-sva-saznanja-bice-u-izvestaju-o-srbiji/",
           "reportedDate": "2026-12-16",
           "reportedAt": "19:29"
+        },
+        {
+          "label": "021 — Пицула о Баричу: Трагедија нас је дубоко потресла, потребна транспарентна истрага",
+          "url": "https://www.021.rs/info/srbija/464883/picula-o-baricu-tragedija-nas-je-duboko-potresla-potrebna-transparentna-istraga",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "19:46"
         }
       ]
     },
@@ -1850,22 +1784,16 @@
           "url": "https://n1info.rs/vesti/rik-doneo-resenja-o-imenovanju-clanova-i-zamenika-clanova-birackih-odbora/"
         },
         {
-          "label": "Н1 — Међусобно пребацивање одговорности након трагедије у Баричу: Ко говори истину о складишним капацитетима?",
-          "url": "https://n1info.rs/vesti/ko-je-odgovoran-za-eksploziv-koji-nije-bio-u-skladistima/",
-          "reportedDate": "2026-12-16",
-          "reportedAt": "19:50"
-        },
-        {
-          "label": "021 — Пицула о Баричу: Трагедија нас је дубоко потресла, потребна транспарентна истрага",
-          "url": "https://www.021.rs/info/srbija/464883/picula-o-baricu-tragedija-nas-je-duboko-potresla-potrebna-transparentna-istraga",
-          "reportedDate": "2026-12-16",
-          "reportedAt": "19:46"
-        },
-        {
           "label": "Данас — РИК донео решења о именовању чланова и заменика чланова бирачких одбора",
           "url": "https://www.danas.rs/vesti/politika/rik-doneo-resenja-o-imenovanju-clanova-i-zamenika-clanova-birackih-odbora/",
           "reportedDate": "2026-12-16",
           "reportedAt": "20:00"
+        },
+        {
+          "label": "Време — РИК именовао бирачке одборе у иностранству и затворима за председничке изборе",
+          "url": "https://vreme.com/izbori-2026/rik-imenovao-biracke-odbore-u-inostranstvu-i-zatvorima-za-predsednicke-izbore/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "20:11"
         }
       ]
     },
@@ -1913,23 +1841,6 @@
       ]
     },
     {
-      "headline": "РИК: Проблеми са попуњавањем бирачких одбора за изборе",
-      "automatic": true,
-      "reportedAt": "20:10",
-      "sources": [
-        {
-          "label": "Бета — РИК: Проблеми са попуњавањем бирачких одбора за изборе",
-          "url": "https://beta.rs/content/257835-rik-problemi-sa-popunjavanjem-birackih-odbora-za-izbore"
-        },
-        {
-          "label": "Време — РИК именовао бирачке одборе у иностранству и затворима за председничке изборе",
-          "url": "https://vreme.com/izbori-2026/rik-imenovao-biracke-odbore-u-inostranstvu-i-zatvorima-za-predsednicke-izbore/",
-          "reportedDate": "2026-12-16",
-          "reportedAt": "20:11"
-        }
-      ]
-    },
-    {
       "headline": "Рељановић: Министарство мора да обавести раднике и послодавце о правима након експлозије у Баричу",
       "automatic": true,
       "reportedAt": "20:21",
@@ -1965,7 +1876,37 @@
           "url": "https://beta.rs/content/257837-cupic-nadam-se-da-cu-23-decembra-imati-ime-mandatara-na-svom-stolu",
           "reportedDate": "2026-12-16",
           "reportedAt": "21:15"
+        },
+        {
+          "label": "Нова — Александар Чупић: \"Очекујем име мандатара 23. децембра на свом столу\"",
+          "url": "https://nova.rs/vesti/politika/cupic-ocekujem-ime-mandatara-23-decembra/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "20:30"
+        },
+        {
+          "label": "Н1 — Чупић: Очекујем име мандатара 23. децембра на свом столу",
+          "url": "https://n1info.rs/vesti/cupic-ocekujem-ime-mandatara-23-decembra-na-svom-stolu/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "20:36"
+        },
+        {
+          "label": "Данас — Александар Чупић: Надам се да ћу 23. децембра ујутру имати име на столу и да ћу моћи да предложим мандатара",
+          "url": "https://www.danas.rs/vesti/politika/mandatar-cupic/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "20:45"
+        },
+        {
+          "label": "021 — Чупић: Име мандатара очекујем на свом столу 23. децембра, након тога следи избор министара",
+          "url": "https://www.021.rs/info/srbija/464893/cupic-ime-mandatara-ocekujem-na-svom-stolu-23-decembra-nakon-toga-sledi-izbor-ministara",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "21:07"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-2fxsy4",
+        "vest-2026-12-16-e7o0ay",
+        "vest-2026-12-16-1xm5xp7",
+        "vest-2026-12-16-1bolbrw"
       ]
     },
     {
@@ -1987,12 +1928,6 @@
         {
           "label": "021 — Представа \"Велики рат\" премијерно 18. децембра у Српском народном позоришту",
           "url": "https://www.021.rs/novi-sad/vesti/464891/predstava-veliki-rat-premijerno-18-decembra-u-srpskom-narodnom-pozoristu"
-        },
-        {
-          "label": "Н1 — Познат план посете Урсуле фон дер Лајен и Марте Кос Србији, планиран састанак са Чупићем",
-          "url": "https://n1info.rs/vesti/poznat-plan-posete-ursule-fon-der-lajen-i-marte-kos-srbiji-planiran-sastanak-sa-cupicem/",
-          "reportedDate": "2026-12-16",
-          "reportedAt": "20:53"
         }
       ]
     },
@@ -2004,7 +1939,16 @@
         {
           "label": "Инсајдер — Поједини чланови РИК-а указали на проблем попуњавања бирачких одбора за председничке изборе",
           "url": "https://insajder.net/prenosimo/rik-imenovao-clanove-birackih-odbora-za-glasanje-u-inostranstvu-i-zatvorima"
+        },
+        {
+          "label": "Бета — РИК: Проблеми са попуњавањем бирачких одбора за изборе",
+          "url": "https://beta.rs/content/257835-rik-problemi-sa-popunjavanjem-birackih-odbora-za-izbore",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "20:10"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-16-gvw9g8"
       ]
     },
     {
@@ -2015,50 +1959,6 @@
         {
           "label": "Н1 — \"Молим вас за мало озбиљности и не намештајте фризуру\": Како је изгледало суочавање власника Пинка са члановима Савета РЕМ-а",
           "url": "https://n1info.rs/vesti/molim-vas-za-malo-ozbiljnosti-i-ne-namestajte-frizuru-kako-je-izgledalo-suocavanje-vlasnika-pinka-sa-clanovima-saveta-rem-a/"
-        }
-      ]
-    },
-    {
-      "headline": "Чупић: Очекујем име мандатара 23. децембра на свом столу",
-      "automatic": true,
-      "reportedAt": "20:36",
-      "sources": [
-        {
-          "label": "Н1 — Чупић: Очекујем име мандатара 23. децембра на свом столу",
-          "url": "https://n1info.rs/vesti/cupic-ocekujem-ime-mandatara-23-decembra-na-svom-stolu/"
-        }
-      ]
-    },
-    {
-      "headline": "Александар Чупић: Надам се да ћу 23. децембра ујутру имати име на столу и да ћу моћи да предложим мандатара",
-      "automatic": true,
-      "reportedAt": "20:45",
-      "sources": [
-        {
-          "label": "Данас — Александар Чупић: Надам се да ћу 23. децембра ујутру имати име на столу и да ћу моћи да предложим мандатара",
-          "url": "https://www.danas.rs/vesti/politika/mandatar-cupic/"
-        }
-      ]
-    },
-    {
-      "headline": "Александар Чупић: \"Очекујем име мандатара 23. децембра на свом столу\"",
-      "automatic": true,
-      "reportedAt": "20:30",
-      "sources": [
-        {
-          "label": "Нова — Александар Чупић: \"Очекујем име мандатара 23. децембра на свом столу\"",
-          "url": "https://nova.rs/vesti/politika/cupic-ocekujem-ime-mandatara-23-decembra/"
-        }
-      ]
-    },
-    {
-      "headline": "Чупић: Име мандатара очекујем на свом столу 23. децембра, након тога следи избор министара",
-      "automatic": true,
-      "reportedAt": "21:07",
-      "sources": [
-        {
-          "label": "021 — Чупић: Име мандатара очекујем на свом столу 23. децембра, након тога следи избор министара",
-          "url": "https://www.021.rs/info/srbija/464893/cupic-ime-mandatara-ocekujem-na-svom-stolu-23-decembra-nakon-toga-sledi-izbor-ministara"
         }
       ]
     },
@@ -2109,6 +2009,49 @@
           "url": "https://n1info.rs/vesti/bratislav-gasic-saslusan-po-nalogu-jtok-a-i-oduzet-mu-je-telefon/",
           "reportedDate": "2026-12-16",
           "reportedAt": "21:15"
+        }
+      ]
+    },
+    {
+      "headline": "Синдикат миграната: Радници на Сајму без приватности, организације не могу да их посете",
+      "automatic": true,
+      "reportedAt": "10:32",
+      "sources": [
+        {
+          "label": "Н1 — Синдикат миграната: Радници на Сајму без приватности, организације не могу да их посете",
+          "url": "https://n1info.rs/vesti/sindikat-migranata-radnici-na-sajmu-bez-privatnosti-organizacije-ne-mogu-da-ih-posete/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "10:32"
+        },
+        {
+          "label": "Нова — Синдикат миграната: Радници на Сајму без приватности, организације не могу да их посете",
+          "url": "https://nova.rs/vesti/drustvo/sindikat-migranata-radnici-na-sajmu-bez-privatnosti-organizacije-ne-mogu-da-ih-posete/"
+        }
+      ]
+    },
+    {
+      "headline": "Вучић најавио потпуну промену потпредседника на изборној скупштини СНС",
+      "automatic": true,
+      "reportedAt": "17:40",
+      "sources": [
+        {
+          "label": "Бета — Вучић најавио потпуну промену потпредседника на изборној скупштини СНС",
+          "url": "https://beta.rs/content/257820-vucic-najavio-potpunu-promenu-potpredsednika-na-izbornoj-skupstini-sns",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "17:40"
+        }
+      ]
+    },
+    {
+      "headline": "Међусобно пребацивање одговорности након трагедије у Баричу: Ко говори истину о складишним капацитетима?",
+      "automatic": true,
+      "reportedAt": "19:50",
+      "sources": [
+        {
+          "label": "Н1 — Међусобно пребацивање одговорности након трагедије у Баричу: Ко говори истину о складишним капацитетима?",
+          "url": "https://n1info.rs/vesti/ko-je-odgovoran-za-eksploziv-koji-nije-bio-u-skladistima/",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "19:50"
         }
       ]
     }

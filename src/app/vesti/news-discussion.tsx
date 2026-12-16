@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  joinThreads,
+  readThreads,
+  type Discussion,
+  type Vote,
+  type Reaction,
+} from "@/lib/news-threads";
+import { useMemo, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import {
@@ -19,7 +26,6 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 
-type Reaction = keyof typeof newsReactions;
 const kinds = Object.keys(newsReactions) as Reaction[];
 
 function ReactionIcon({ icon }: { icon: string }) {
@@ -133,21 +139,6 @@ function ReactionPicker({
     </Popover>
   );
 }
-type Vote = -1 | 0 | 1;
-type Discussion = {
-  total: number;
-  counts: Record<Reaction, number>;
-  mine: Reaction | null;
-  comments?: {
-    id: number;
-    body: string;
-    nickname: string;
-    created: number;
-    own: number;
-    score: number;
-    vote: Vote;
-  }[];
-};
 const endpoint =
   process.env.NODE_ENV === "development"
     ? "http://127.0.0.1:8787/discussion"
@@ -159,25 +150,40 @@ const timestamp = new Intl.DateTimeFormat("sr-Cyrl-RS", {
 });
 
 // The archive can contain thousands of rows. Batch only those near the viewport.
-const listeners = new WeakMap<Element, (summary: Discussion) => void>();
+const listeners = new WeakMap<
+  Element,
+  { ids: string[]; receive: (summary: Discussion) => void }
+>();
 let observer: IntersectionObserver | undefined;
 
 async function loadTotals(rows: Element[]) {
   try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      body: JSON.stringify({
-        action: "totals",
-        token: localStorage.getItem("vesti-discussion"),
-        stories: rows.map((row) => row.id),
-      }),
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!response.ok) return;
-    const totals = await response.json();
-    for (const row of rows) {
-      if (Number.isInteger(totals[row.id]?.total))
-        listeners.get(row)?.(totals[row.id]);
+    const visible = rows
+      .map((row) => listeners.get(row))
+      .filter((listener) => listener !== undefined);
+    const ids = [...new Set(visible.flatMap((listener) => listener.ids))];
+    const totals: Record<string, Discussion> = {};
+    for (let i = 0; i < ids.length; i += 25) {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "totals",
+          token: localStorage.getItem("vesti-discussion"),
+          stories: ids.slice(i, i + 25),
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!response.ok) return;
+      Object.assign(totals, await response.json());
+    }
+    for (const listener of visible) {
+      if (listener.ids.every((id) => Number.isInteger(totals[id]?.total)))
+        listener.receive(
+          joinThreads(
+            listener.ids,
+            listener.ids.map((id) => totals[id]),
+          ),
+        );
     }
   } catch {
     // Leave the count blank when offline. Opening the panel also fetches it.
@@ -186,8 +192,13 @@ async function loadTotals(rows: Element[]) {
 
 export function useNewsDiscussion(
   story: string,
+  mergedIds: string[] | undefined,
   setStoryOpen: (open: boolean) => void,
 ) {
+  const ids = useMemo(
+    () => [...new Set([story, ...(mergedIds ?? [])])],
+    [story, mergedIds],
+  );
   const [expanded, setExpanded] = useState(false);
   const row = useRef<HTMLElement>(null);
   const [data, setData] = useState<Discussion>();
@@ -206,15 +217,16 @@ export function useNewsDiscussion(
       { rootMargin: "200px" },
     );
     // An opened panel may already have received a more recent total.
-    listeners.set(element, (summary) =>
-      setData((current) => current ?? summary),
-    );
+    listeners.set(element, {
+      ids,
+      receive: (summary) => setData((current) => current ?? summary),
+    });
     observer.observe(element);
     return () => {
       observer?.unobserve(element);
       listeners.delete(element);
     };
-  }, []);
+  }, [ids]);
   const [draft, onDraft] = useState("");
   const [discussionOpen, setDiscussionOpen] = useState<boolean>();
   const inlineThread = useRef<HTMLDivElement>(null);
@@ -258,7 +270,7 @@ export function useNewsDiscussion(
   useEffect(() => {
     if (!showComments || updating.current) return;
     let active = true;
-    request(story, "read")
+    readThreads(ids, (id) => request(id, "read"))
       .then((result) => {
         if (active) {
           setData(result);
@@ -274,23 +286,29 @@ export function useNewsDiscussion(
       active = false;
       if (!updating.current) setBusy(false);
     };
-  }, [story, showComments]);
+  }, [ids, showComments]);
 
   async function update(
     action: "comment" | "react" | "delete" | "vote",
     value?: string | number | { id: number; direction: Vote },
+    room = story,
   ) {
     if (busy || updating.current || (action === "react" && data?.mine)) return;
     updating.current = true;
     setBusy(true);
     setError("");
     try {
-      const result = await request(
-        story,
-        action,
-        value,
-        action === "comment" ? nickname?.trim() : undefined,
-      );
+      const result = await readThreads(ids, (id) => request(id, "read"), {
+        room,
+        react: action === "react",
+        send: () =>
+          request(
+            room,
+            action,
+            value,
+            action === "comment" ? nickname?.trim() : undefined,
+          ),
+      });
       setData(result);
       if (action === "react" && expanded && result.mine) setStoryOpen(false);
 
@@ -322,7 +340,7 @@ export function useNewsDiscussion(
   const comments = data?.comments?.map((comment) => (
     <div
       className="news-comment"
-      key={comment.id}
+      key={(comment.room ?? story) + ":" + comment.id}
       data-own={!!comment.own || undefined}
     >
       <div
@@ -344,10 +362,14 @@ export function useNewsDiscussion(
           aria-pressed={comment.vote === 1}
           disabled={busy || !!comment.own}
           onClick={() =>
-            update("vote", {
-              id: comment.id,
-              direction: comment.vote === 1 ? 0 : 1,
-            })
+            update(
+              "vote",
+              {
+                id: comment.id,
+                direction: comment.vote === 1 ? 0 : 1,
+              },
+              comment.room,
+            )
           }
         >
           <ArrowUp strokeWidth={comment.vote === 1 ? 3 : 2} />
@@ -367,10 +389,14 @@ export function useNewsDiscussion(
           aria-pressed={comment.vote === -1}
           disabled={busy || !!comment.own}
           onClick={() =>
-            update("vote", {
-              id: comment.id,
-              direction: comment.vote === -1 ? 0 : -1,
-            })
+            update(
+              "vote",
+              {
+                id: comment.id,
+                direction: comment.vote === -1 ? 0 : -1,
+              },
+              comment.room,
+            )
           }
         >
           <ArrowDown strokeWidth={comment.vote === -1 ? 3 : 2} />
@@ -395,7 +421,7 @@ export function useNewsDiscussion(
               aria-label="Обриши коментар"
               variant="ghost"
               disabled={busy}
-              onClick={() => update("delete", comment.id)}
+              onClick={() => update("delete", comment.id, comment.room)}
             >
               <Trash2 />
             </Button>
@@ -494,55 +520,60 @@ export function useNewsDiscussion(
       )}
       {expanded && commentList()}
       {error && !discussionOpen && <small role="alert">{error}</small>}
-      {discussionOpen !== undefined && createPortal(
-        <Dialog open={discussionOpen} onOpenChange={setDiscussionOpen}>
-          <DialogContent
-            className="news-composer"
-            initialFocus={data?.total === 0 ? "textarea" : "content"}
-            finalFocus={() => writeButton.current}
-          >
-            <DialogTitle>Коментар</DialogTitle>
-            {commentList(true)}
-            {busy && !data?.comments ? (
-              <small role="status">Учитавање коментара…</small>
-            ) : null}
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!wait && draft.trim()) void update("comment", draft.trim());
-              }}
+      {discussionOpen !== undefined &&
+        createPortal(
+          <Dialog open={discussionOpen} onOpenChange={setDiscussionOpen}>
+            <DialogContent
+              className="news-composer"
+              initialFocus={data?.total === 0 ? "textarea" : "content"}
+              finalFocus={() => writeButton.current}
             >
-              <Textarea
-                aria-label="Ваш коментар"
-                placeholder="Ваш коментар…"
-                rows={2}
-                maxLength={500}
-                value={draft}
-                readOnly={busy && !!data?.comments}
-                onChange={(event) => onDraft(event.currentTarget.value)}
-              />
-              {error && <small role="alert">{error}</small>}
-              {wait > 0 && <small>Следећи коментар за {wait} с.</small>}
-              <div className="news-composer-actions">
-                <Input
-                  aria-label="Надимак (опционо)"
-                  placeholder="Гост 247"
-                  autoComplete="nickname"
-                  maxLength={30}
-                  value={nickname ?? ""}
+              <DialogTitle>Коментар</DialogTitle>
+              {commentList(true)}
+              {busy && !data?.comments ? (
+                <small role="status">Учитавање коментара…</small>
+              ) : null}
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!wait && draft.trim())
+                    void update("comment", draft.trim());
+                }}
+              >
+                <Textarea
+                  aria-label="Ваш коментар"
+                  placeholder="Ваш коментар…"
+                  rows={2}
+                  maxLength={500}
+                  value={draft}
                   readOnly={busy && !!data?.comments}
-                  onChange={(event) => setNickname(event.currentTarget.value)}
+                  onChange={(event) => onDraft(event.currentTarget.value)}
                 />
-                <span>{draft.length}/500</span>
-                <Button type="submit" disabled={busy || !!wait || !draft.trim()}>
-                  Објави
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>,
-        document.body,
-      )}
+                {error && <small role="alert">{error}</small>}
+                {wait > 0 && <small>Следећи коментар за {wait} с.</small>}
+                <div className="news-composer-actions">
+                  <Input
+                    aria-label="Надимак (опционо)"
+                    placeholder="Гост 247"
+                    autoComplete="nickname"
+                    maxLength={30}
+                    value={nickname ?? ""}
+                    readOnly={busy && !!data?.comments}
+                    onChange={(event) => setNickname(event.currentTarget.value)}
+                  />
+                  <span>{draft.length}/500</span>
+                  <Button
+                    type="submit"
+                    disabled={busy || !!wait || !draft.trim()}
+                  >
+                    Објави
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>,
+          document.body,
+        )}
     </section>
   );
   return { row, controls, expanded, discussionOpen, onToggle };

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import type { Candidate } from "./news-publisher";
+import { speakerIndex, type Candidate } from "./news-publisher";
 import {
   askEditor,
   EditorRefusal,
@@ -105,6 +105,10 @@ export async function editNews(
       const candidates = recentEvents(data, now)
         .filter((e) => !fresh.includes(e.report))
         .reverse();
+      const resolve = speakerIndex([
+        ...fresh.map((r) => r.headline),
+        ...candidates.map((e) => e.report.headline),
+      ]);
       const rankedContext = candidates
         .map((e) => ({
           e,
@@ -169,7 +173,13 @@ export async function editNews(
           if (
             (target >= 0 && removed.has(dest.report)) ||
             entry.social ||
-            !combine({ date: entry.date, report }, dest, score ?? 0)
+            !combine(
+              { date: entry.date, report },
+              dest,
+              score ?? 0,
+              false,
+              resolve,
+            )
           )
             continue;
           removed.add(report);
