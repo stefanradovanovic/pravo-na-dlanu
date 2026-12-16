@@ -465,6 +465,83 @@
           "url": "https://insajder.net/prenosimo/vlada-na-namenski-racun-za-pomoc-baricu-za-dva-dana-uplaceno-352-miliona-dinara"
         }
       ]
+    },
+    {
+      "headline": "Студенти и посланици се договорили: Мандатар до идуће среде",
+      "automatic": true,
+      "reportedAt": "12:21",
+      "sources": [
+        {
+          "label": "Време — Студенти и посланици се договорили: Мандатар до идуће среде",
+          "url": "https://vreme.com/vesti/studenti-usvojili-novi-model-izbora-kandidata-za-premijera-srbije/"
+        }
+      ]
+    },
+    {
+      "headline": "Повереник: Све институције да поступају са једнаком пажњом према свим жртвама Барича",
+      "automatic": true,
+      "reportedAt": "12:00",
+      "sources": [
+        {
+          "label": "Бета — Повереник: Све институције да поступају са једнаком пажњом према свим жртвама Барича",
+          "url": "https://beta.rs/content/257791-poverenik-sve-institucije-da-postupaju-sa-jednakom-paznjom-prema-svim-zrtvama-barica"
+        }
+      ]
+    },
+    {
+      "headline": "Председник ГО Обреновац: Пожар у Баричу локализован, грађанима дозвољен повратак у део насеља",
+      "automatic": true,
+      "reportedAt": "12:14",
+      "sources": [
+        {
+          "label": "НИН — Председник ГО Обреновац: Пожар у Баричу локализован, грађанима дозвољен повратак у део насеља",
+          "url": "https://nin.rs/drustvo/vesti/132425/predsednik-go-obrenovac-svs-nas-obavestio-da-je-pozar-lokalizovan-i-da-je-bezbedno"
+        }
+      ]
+    },
+    {
+      "headline": "Виши суд одбио тужбени захтев Јеврејске општине Земун против Србије, Београда и Земуна",
+      "automatic": true,
+      "reportedAt": "12:17",
+      "sources": [
+        {
+          "label": "Н1 — Виши суд одбио тужбени захтев Јеврејске општине Земун против Србије, Београда и Земуна",
+          "url": "https://n1info.rs/vesti/visi-sud-odbio-tuzbeni-zahtev-jevrejske-opstine-zemun-protiv-srbije-beograda-i-zemuna/"
+        }
+      ]
+    },
+    {
+      "headline": "Фон дер Лајен и Марта Кос долазе у четвртак у Србију, састаће се са Чупићем - објављен план посете",
+      "automatic": true,
+      "reportedAt": "12:13",
+      "sources": [
+        {
+          "label": "Н1 — Фон дер Лајен и Марта Кос долазе у четвртак у Србију, састаће се са Чупићем - објављен план посете",
+          "url": "https://n1info.rs/vesti/fon-der-lajen-i-marta-kos-dolaze-sutra-u-srbiju-sastace-se-sa-cupicem/"
+        }
+      ]
+    },
+    {
+      "headline": "Студентска листа и студентски покрет до 22. децембра по новом моделу предлажу мандатара",
+      "automatic": true,
+      "reportedAt": "12:26",
+      "sources": [
+        {
+          "label": "021 — Студентска листа и студентски покрет до 22. децембра по новом моделу предлажу мандатара",
+          "url": "https://www.021.rs/info/srbija/464834/studentska-lista-i-studentski-pokret-do-22-decembra-po-novom-modelu-predlazu-mandatara"
+        }
+      ]
+    },
+    {
+      "headline": "Студентска листа и студентски покрет до 22. децембра одлучују о кандидату за премијера",
+      "automatic": true,
+      "reportedAt": "12:14",
+      "sources": [
+        {
+          "label": "РТВ — Студентска листа и студентски покрет до 22. децембра одлучују о кандидату за премијера",
+          "url": "https://www.rtv.rs/sr_ci/politika/studentska-lista-i-studentski-pokret-do-22.-decembra-odlucuju-o-kandidatu-za-premijera_1767011.html"
+        }
+      ]
     }
   ],
   "2026-12-15": [
