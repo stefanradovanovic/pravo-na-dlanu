@@ -26,7 +26,7 @@ import {
   reportCount,
   type TimelineView,
 } from "@/lib/timeline-view";
-import { age, stories, type Story } from "@/lib/news";
+import { age, relatedById, stories, type Story } from "@/lib/news";
 import { normalizePersonName } from "@/lib/search";
 import { LegacyDateLink } from "./legacy-date-link";
 import { NewsControls, type Filter } from "./news-controls";
@@ -184,6 +184,7 @@ function Feed({
         : current,
     [archive, edition, current, ids, pending],
   );
+  const related = useMemo(() => relatedById(all), [all]);
   const visible = useMemo(() => {
     if (!filtering) return current;
     return all.filter((s) => {
@@ -357,7 +358,7 @@ function Feed({
                       )}
                       <NewsStory
                         story={s}
-                        all={all}
+                        others={related.get(s.id) ?? []}
                         read={read.values.includes(s.id)}
                         saved={bookmarks.values.includes(s.id)}
                         fresh={isNew(s)}

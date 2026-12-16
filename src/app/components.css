@@ -646,6 +646,10 @@ h1 + .heading-description:not(:last-child) {
     .ui-tabs-segmented {
       padding: calc(var(--space-1) / 2);
     }
+    .ui-button-icon-xs {
+      inline-size: var(--control-compact-height);
+      min-block-size: var(--control-compact-height);
+    }
     .ui-button-xs,
     .ui-button-sm,
     .ui-tab {

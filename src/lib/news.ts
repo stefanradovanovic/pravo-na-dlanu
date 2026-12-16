@@ -63,32 +63,52 @@ function headlineTerms(headline: string) {
   );
 }
 
-export function related(story: Story, all: Story[]) {
-  const words = headlineTerms(story.headline);
-  if (words.size < 2) return [];
-  return all
-    .filter((s) => s.id !== story.id)
-    .flatMap((s) => {
-      const candidate = headlineTerms(s.headline);
-      let matches = 0;
-      for (const word of candidate) {
-        if (words.has(word)) matches++;
+// Build the disclosure indicators and their links together once per edition.
+export function relatedById(all: Story[]) {
+  const terms = all.map((story) => headlineTerms(story.headline));
+  const byTerm = new Map<string, number[]>();
+  terms.forEach((words, index) => {
+    for (const word of words) {
+      const indexes = byTerm.get(word);
+      if (indexes) indexes.push(index);
+      else byTerm.set(word, [index]);
+    }
+  });
+
+  const result = new Map<string, Story[]>();
+  all.forEach((story, index) => {
+    const words = terms[index];
+    if (words.size < 2) return;
+    const counts = new Map<number, number>();
+    for (const word of words) {
+      for (const other of byTerm.get(word)!) {
+        if (other !== index) counts.set(other, (counts.get(other) ?? 0) + 1);
       }
-      if (matches < 2) return [];
+    }
+    const matches = [];
+    for (const [other, count] of counts) {
+      if (count < 2) continue;
       // Require at least a fifth of the distinct terms across both headlines.
-      const overlap = matches / (words.size + candidate.size - matches);
-      if (overlap < 0.2) return [];
-      return [
-        {
-          story: s,
-          overlap,
-          sharedTopics: s.topics.filter((t) => story.topics.includes(t)).length,
-        },
-      ];
-    })
-    .sort((a, b) => b.overlap - a.overlap || b.sharedTopics - a.sharedTopics)
-    .slice(0, 2)
-    .map((x) => x.story);
+      const overlap = count / (words.size + terms[other].size - count);
+      if (overlap < 0.2) continue;
+      const sharedTopics = all[other].topics.filter((t) =>
+        story.topics.includes(t),
+      ).length;
+      matches.push({ other, overlap, sharedTopics });
+    }
+    matches.sort(
+      (a, b) =>
+        b.overlap - a.overlap ||
+        b.sharedTopics - a.sharedTopics ||
+        a.other - b.other,
+    );
+    if (matches.length)
+      result.set(
+        story.id,
+        matches.slice(0, 2).map(({ other }) => all[other]),
+      );
+  });
+  return result;
 }
 
 const clock = new Intl.DateTimeFormat("sv-SE", {
