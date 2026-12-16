@@ -1242,6 +1242,26 @@
         {
           "label": "Н1 — Зоран Ђајић поднео оставку на место посланика",
           "url": "https://n1info.rs/vesti/zoran-djajic-podneo-ostavku-na-mesto-poslanika/"
+        },
+        {
+          "label": "Бета — Зоран Ђајић поднео оставку на функцију посланика",
+          "url": "https://beta.rs/content/257812-zoran-dajic-podneo-ostavku-na-funkciju-poslanika"
+        },
+        {
+          "label": "НИН — Зоран Ђајић поднео оставку на место посланика, огласио се Студентски покрет",
+          "url": "https://nin.rs/politika/vesti/132461/zoran-dajic-podneo-ostavku-na-mesto-poslanika-studentske-liste"
+        },
+        {
+          "label": "Данас — Посланик СЛ Зоран Ђајић потврдио да је поднео оставку",
+          "url": "https://www.danas.rs/vesti/politika/poslanik-sl-zoran-djajic-ostavka/"
+        },
+        {
+          "label": "Време — Зоран Ђајић поднео оставку на место посланика",
+          "url": "https://vreme.com/vesti/poslanik-zoran-djajic-ostavka-studentska-lista-studentski-pokret/"
+        },
+        {
+          "label": "Инсајдер — Зоран Ђајић поднео оставку на функцију народног посланика",
+          "url": "https://insajder.net/prenosimo/zoran-dajic-podneo-ostavku-na-funkciju-narodnog-poslanika"
         }
       ]
     },
@@ -1253,6 +1273,84 @@
         {
           "label": "Нова — Избори за студентски парламент Београдског универзитета до 25. јунауара",
           "url": "https://nova.rs/vesti/drustvo/izbori-za-studentski-parlament-beogradskog-univerziteta-do-25-junauara/"
+        }
+      ]
+    },
+    {
+      "headline": "Ниш из буџета издваја 40 милиона динара за помоћ Баричу",
+      "automatic": true,
+      "reportedAt": "15:55",
+      "sources": [
+        {
+          "label": "Бета — Ниш из буџета издваја 40 милиона динара за помоћ Баричу",
+          "url": "https://beta.rs/content/257811-nis-iz-budzeta-izdvaja-40-miliona-dinara-za-pomoc-baricu"
+        }
+      ]
+    },
+    {
+      "headline": "Министарство одбране Румуније: Ловац Ф-16 оборио балон код тромеђе са Србијом и Бугарском",
+      "automatic": true,
+      "reportedAt": "16:15",
+      "sources": [
+        {
+          "label": "Бета — Министарство одбране Румуније: Ловац Ф-16 оборио балон код тромеђе са Србијом и Бугарском",
+          "url": "https://beta.rs/content/257814-ministarstvo-odbrane-rumunije-lovac-f-16-oborio-balon-kod-tromede-sa-srbijom-i-bugarskom"
+        }
+      ]
+    },
+    {
+      "headline": "Министарство одбране: Неистина да није дозвољено измештање експлозива из круга фабрике „Прва искра Наменска“ у Баричу",
+      "automatic": true,
+      "reportedAt": "15:46",
+      "sources": [
+        {
+          "label": "Инсајдер — Министарство одбране: Неистина да није дозвољено измештање експлозива из круга фабрике „Прва искра Наменска“ у Баричу",
+          "url": "https://insajder.net/prenosimo/ministarstvo-odbrane-neistina-da-nije-dozvoljeno-izmestanje-eksploziva-iz-kruga-fabrike-prva-iskra-namenska-u-baricu"
+        },
+        {
+          "label": "Бета — Министарство одбране демантује да није дозволило измештање експлозива из Прве искре",
+          "url": "https://beta.rs/content/257813-ministarstvo-odbrane-demantuje-da-nije-dozvolilo-izmestanje-eksploziva-iz-prve-iskre",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "16:15"
+        }
+      ]
+    },
+    {
+      "headline": "Београдски Универзитет: Избори за студентски парламент до 25. јануара 2027.",
+      "automatic": true,
+      "reportedAt": "15:58",
+      "sources": [
+        {
+          "label": "Инсајдер — Београдски Универзитет: Избори за студентски парламент до 25. јануара 2027.",
+          "url": "https://insajder.net/prenosimo/beogradski-univerzitet-izbori-za-studentski-parlament-do-25-junauara-2027"
+        }
+      ]
+    },
+    {
+      "headline": "Посланик Студентске листе Зоран Ђајић поднео оставку, оставци претходило ограђивање студената од његове изјаве",
+      "automatic": true,
+      "reportedAt": "15:18",
+      "sources": [
+        {
+          "label": "РТВ — Посланик Студентске листе Зоран Ђајић поднео оставку, оставци претходило ограђивање студената од његове изјаве",
+          "url": "https://www.rtv.rs/sr_ci/politika/poslanik-studentske-liste-zoran-djajic-podneo-ostavku-ostavci-prethodilo-ogradjivanje-studenata-od-njegove-izjave_1767088.html"
+        },
+        {
+          "label": "РТС — Зоран Ђајић поднео оставку на место народног посланика - после објаве на Иксу због које су реаговали студенти",
+          "url": "https://www.rts.rs/vesti/drustvo/6108072/studentska-lista-zoran-djajic-poslanik-ostavka-objava-iks.html",
+          "reportedDate": "2026-12-16",
+          "reportedAt": "16:20"
+        }
+      ]
+    },
+    {
+      "headline": "Вучић: Никада ме неће убедити да се у Баричу није догодило ништа чудно",
+      "automatic": true,
+      "reportedAt": "16:21",
+      "sources": [
+        {
+          "label": "Данас — Вучић: Никада ме неће убедити да се у Баричу није догодило ништа чудно",
+          "url": "https://www.danas.rs/vesti/politika/vucic-baric/"
         }
       ]
     }
