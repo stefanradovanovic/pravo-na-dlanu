@@ -238,9 +238,9 @@ test("60 local dates including today, cleanup only in the morning, durable excep
     "2026-10-16": [auto],
     "2026-10-17": [auto],
   });
-  for (const now of ["2026-12-15T06:59Z", "2026-12-15T11:00Z"])
+  for (const now of ["2026-12-15T06:54Z", "2026-12-15T11:00Z"])
     assert.equal(cleanArchive(input, new Date(now)).removed, 0);
-  const now = new Date("2026-12-15T07:00Z");
+  const now = new Date("2026-12-15T06:55Z");
   const result = cleanArchive(input, now);
   assert.equal(result.cutoff, "2026-10-16");
   assert.equal(result.removed, 3);

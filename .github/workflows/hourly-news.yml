@@ -3,6 +3,10 @@ run-name: ${{ inputs.publish && (inputs.timer && 'Hourly Vesti · Cloudflare' ||
 on:
   workflow_dispatch:
     inputs:
+      publish_at:
+        description: Scheduled publication time in Unix milliseconds (timer only)
+        type: string
+        default: ""
       timer:
         description: Triggered by the Cloudflare timer
         type: boolean
@@ -80,7 +84,7 @@ jobs:
     needs: check
     if: needs.check.outputs.changed == 'true' && github.ref == 'refs/heads/master' && inputs.publish
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 9
     permissions:
       contents: write
     steps:
@@ -95,7 +99,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- content/political-timeline.json
           git commit -m "Вести · аутоматска допуна проверених извора"
-          git push origin HEAD:master
+      - name: Hold the prepared edition until its scheduled release
+        if: inputs.timer
+        env:
+          PUBLISH_AT: ${{ inputs.publish_at }}
+        run: node scripts/news-release.mjs
+      - name: Publish the edition
+        run: git push origin HEAD:master
 
       - name: Notify visible news tabs
         continue-on-error: true

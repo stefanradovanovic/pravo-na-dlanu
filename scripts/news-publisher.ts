@@ -80,7 +80,7 @@ function officialDate(label: string) {
 export function newsWindow(now: Date) {
   const { date, time } = localClock(now);
   // Recheck until noon in case an early scheduled job is delayed or skipped.
-  const morning = time >= "08:00" && time < "12:00";
+  const morning = time >= "07:55" && time < "12:00";
   const yesterday = new Date(Date.parse(date) - 86400000)
     .toISOString()
     .slice(0, 10);
