@@ -144,6 +144,18 @@
           "url": "https://beta.rs/content/257845-baric-nastavak-pretrage-terena-novi-punkt-za-pomoc-i-restrikcije-vode"
         }
       ]
+    },
+    {
+      "headline": "Ко је дозволио градњу кућа у близини фабрике у Баричу и од чега ће зависити висина одштете",
+      "automatic": true,
+      "reportedAt": "09:12",
+      "sources": [
+        {
+          "label": "РТС — Ко је дозволио градњу кућа у близини фабрике у Баричу и од чега ће зависити висина одштете",
+          "url": "https://www.rts.rs/vesti/drustvo/6108427/baric-kuce-povratak-legalizacija-eksplozija-prva-iskra.html"
+        }
+      ],
+      "summary": "Поједине породичне куће у Баричу изграђене су на мање од 100 метара од ограде фабрике наменске индустрије \"Прва искра – Наменска\", која је разорена у серији експлозија 12. децембра, а међу њима има објеката грађених са дозволама, накнадно легализованих или уписаних у катастар по различитим законским прописима. Консултант за грађевинске дозволе и легализацију Ђорђе Вукотић каже да је минимална безбедносна удаљеност стамбених објеката од складишта експлозивних материја уређена посебним правилником, као и да значајну улогу у контроли испуњености тих услова има Министарство унутрашњих послова. За неке објекте је далеко већа и може да буде до 1.800 метара\", указује Вукотић."
     }
   ],
   "2026-12-16": [
@@ -703,10 +715,17 @@
           "url": "https://nova.rs/vesti/politika/poznat-plan-posete-ursule-fon-der-lajen-i-marte-kos-srbiji/",
           "reportedDate": "2026-12-16",
           "reportedAt": "22:40"
+        },
+        {
+          "label": "Време — Фон дер Лајен и Марта Кос стижу у Београд: Кога ће посетити и о чему ће разговарати с Чупићем",
+          "url": "https://vreme.com/vesti/fon-der-lajen-i-marta-kos-stizu-u-beograd-koga-ce-posetiti-i-o-cemu-ce-razgovarati-s-cupicem/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "08:59"
         }
       ],
       "mergedIds": [
-        "vest-2026-12-16-1sq63jk"
+        "vest-2026-12-16-1sq63jk",
+        "vest-2026-12-17-y1u43a"
       ]
     },
     {
@@ -2086,6 +2105,12 @@
           "url": "https://nin.rs/politika/vesti/132469/cupic-ocekujem-da-23-decembra-bude-poznato-ime-mandatara-za-sastav-nove-vlade",
           "reportedDate": "2026-12-17",
           "reportedAt": "08:26"
+        },
+        {
+          "label": "Инсајдер — Чупић: Надам се да ћу 23. децембра ујутро имати име мандатара на свом столу; Са Фон дер Лајен и Мартом Кос о помоћи Баричу и европским интеграцијама",
+          "url": "https://insajder.net/prenosimo/cupic-nadam-se-da-cu-23-decembra-ujutro-imati-ime-mandatara-na-svom-stolu-sa-fon-der-lajen-i-martom-kos-o-pomoci-baricu-i-evropskim-integracijama",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "08:06"
         }
       ],
       "mergedIds": [
@@ -2094,7 +2119,8 @@
         "vest-2026-12-16-1xm5xp7",
         "vest-2026-12-16-1bolbrw",
         "vest-2026-12-16-17rbxa2",
-        "vest-2026-12-17-di3mrd"
+        "vest-2026-12-17-di3mrd",
+        "vest-2026-12-17-zha6py"
       ]
     },
     {
