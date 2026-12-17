@@ -707,3 +707,65 @@ test("a drop cannot suppress a domestic emergency or cache its rejection, but ma
   assert.equal(merged[date].length, 1);
   assert.equal(merged[date][0].sources.length, 2);
 });
+
+test("a short RSS lead can grow into five distinct, ordered sentences from one article", async () => {
+  const timeline = { [date]: [structuredClone(data[date][0])] };
+  const paragraphs = [
+    excerpt,
+    "У предложеном буџету више новца него претходне године предвиђено је за обнову школа у центру града.",
+    "Обнова ће обухватити и постављање нових прозора и замену система за грејање у три основне школе.",
+    "Директори школа су на седници одбора предложили да радови почну одмах после завршетка наставе.",
+    "Одборници ће о предлогу гласати у петак после расправе о свим амандманима које је поднела опозиција.",
+  ];
+  const html =
+    "<article>" +
+    [...paragraphs, excerpt].map((s) => "<p>" + s + "</p>").join("") +
+    "</article><article><p>Неповезана вест о другој седници скупштине града.</p></article>";
+  const stats = await summarizeNews(
+    timeline,
+    [entries[0]],
+    "key",
+    async (_, init) => {
+      const [[, parts]] = JSON.parse(String(init?.body));
+      assert.deepEqual(
+        parts.map((p: [number, string]) => p[1]),
+        paragraphs,
+      );
+      return Response.json({
+        decision: { sentences: [4, 2, 1, 5, 3] },
+        usage: { neurons: 2.75 },
+        remaining: 1497,
+      });
+    },
+    {
+      now: scanTime,
+      added: [entries[0]],
+      attached: [],
+      download: async () => html,
+    },
+  );
+  assert.equal(timeline[date][0].summary, paragraphs.join(" "));
+  assert.equal(stats.requests, 1);
+  assert.equal(stats.atLeast400, 1);
+  assert.equal(stats.measuredNeurons, 2.75);
+  assert.equal(stats.dailyRemaining, 1497);
+});
+test("a new story keeps a short verified lead if the article and model are unavailable", async () => {
+  const timeline = { [date]: [structuredClone(data[date][0])] };
+  const stats = await summarizeNews(
+    timeline,
+    [entries[0]],
+    "key",
+    async () => assert.fail(),
+    {
+      now: scanTime,
+      added: [entries[0]],
+      attached: [],
+      download: async () => {
+        throw Error("offline");
+      },
+    },
+  );
+  assert.equal(stats.downloadFailed, 1);
+  assert.equal(timeline[date][0].summary, "НИН — " + excerpt);
+});

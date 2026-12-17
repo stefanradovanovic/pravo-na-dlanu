@@ -214,13 +214,44 @@ async function main() {
     key &&
     process.argv.includes("--write") &&
     process.env.VESTI_CAN_PUBLISH === "true"
-  )
-    await summarizeNews(data, entries, key, fetch, {
+  ) {
+    const usage = await summarizeNews(data, entries, key, fetch, {
       now,
       added,
       attached,
       download: (url, source) => download(url, source, true),
     });
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      const {
+        requests = 0,
+        selected = 0,
+        atLeast400 = 0,
+        measuredNeurons = 0,
+        dailyRemaining,
+        excerpt = 0,
+      } = usage;
+      await appendFile(
+        process.env.GITHUB_STEP_SUMMARY,
+        [
+          "### News summaries",
+          "Requests: " +
+            requests +
+            " · Selected: " +
+            selected +
+            " · At least 400 characters: " +
+            atLeast400 +
+            " · Source leads: " +
+            excerpt,
+          "Reported neurons this run: " +
+            measuredNeurons.toFixed(2) +
+            " · Summary budget remaining (UTC day): " +
+            (dailyRemaining ?? "unavailable"),
+          "Requests without usage data: " + (requests - (usage.metered ?? 0)),
+          "",
+        ].join("\n\n"),
+      );
+    }
+  }
   const delta =
     Object.values(hourly).flat().length -
     Object.values(timelineSchema.parse(original)).flat().length +

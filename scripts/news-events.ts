@@ -136,10 +136,11 @@ export async function askEditor(
   if ([400, 401, 403, 413, 429].includes(response.status))
     throw new EditorRefusal("Editor declined " + response.status);
   if (!response.ok) throw Error("Editor unavailable");
-  const { decision, usage } = await response.json();
+  const { decision, usage, remaining } = await response.json();
   return {
     decision: typeof decision === "string" ? JSON.parse(decision) : decision,
     neurons: Number(usage?.neurons) || undefined,
+    remaining: Number.isFinite(remaining) ? (remaining as number) : undefined,
   };
 }
 

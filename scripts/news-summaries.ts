@@ -22,7 +22,7 @@ function validSummary(choices: unknown, parts: string[], headline: string) {
   if (
     !Array.isArray(choices) ||
     choices.length < 2 ||
-    choices.length > 4 ||
+    choices.length > 5 ||
     !choices.every((n) => Number.isInteger(n) && n >= 1 && n <= parts.length)
   )
     return;
@@ -44,7 +44,7 @@ type Scan = {
 };
 
 function lines(text: string) {
-  return Array.from(sentences.segment(text.slice(0, 1800)), ({ segment }) =>
+  return Array.from(sentences.segment(text.slice(0, 3400)), ({ segment }) =>
     segment.trim(),
   ).filter(
     (line) =>
@@ -81,19 +81,24 @@ function articleTexts(html: string) {
   $(
     "script,style,aside,nav,footer,figure,form,blockquote,iframe,article article,[hidden],.related,.comments,.ad",
   ).remove();
-  const results = [
+  const metadata = [
     $('meta[property="og:description"]').attr("content"),
     $('meta[name="description"]').attr("content"),
-    ...$(
-      'article p, [itemprop="articleBody"] p, .entry-content p, .single-news-content-wrapper p, .story-wrapper p, .post-intro-content p, .content.text-dark p',
-    )
-      .slice(0, 4)
-      .map((_, p) => $(p).text())
-      .get(),
   ];
-  return results
+  const scope = $("article").first();
+  const paragraphs = (scope.length ? scope : $("body"))
+    .find(
+      scope.length
+        ? "p"
+        : '[itemprop="articleBody"] p, .entry-content p, .single-news-content-wrapper p, .story-wrapper p, .post-intro-content p, .content.text-dark p',
+    )
+    .slice(0, 12)
+    .map((_, p) => $(p).text())
+    .get();
+  // Keep adjacent article paragraphs together, without repeating the metadata lead.
+  return [...metadata, paragraphs.join(" ")]
     .filter((s): s is string => !!s)
-    .map((s) => cyrillic(s.replace(/\s+/g, " ").trim()).slice(0, 1800));
+    .map((s) => cyrillic(s.replace(/\s+/g, " ").trim()).slice(0, 3400));
 }
 
 export async function summarizeNews(
@@ -146,8 +151,10 @@ export async function summarizeNews(
     let best: { name: string; parts: string[]; primary: boolean } | undefined;
     let fallback = report.summary;
     let reason = "noSourceText";
+    const enough = () =>
+      best && best.parts.length >= 3 && best.parts.join(" ").length >= 400;
     const consider = (name: string, text: string, primary: boolean) => {
-      const parts = lines(text);
+      const parts = [...new Set(lines(text))].slice(0, 18);
       const lead = usableLead(text, headline);
       if (!lead)
         reason =
@@ -160,7 +167,10 @@ export async function summarizeNews(
       if (
         parts.length >= 2 &&
         affinity(headline, parts.join(" ")) >= 2 &&
-        (!best || parts.length > best.parts.length)
+        (!best ||
+          (parts.length >= 3 && best.parts.length < 3) ||
+          (Math.min(3, parts.length) === Math.min(3, best.parts.length) &&
+            parts.join(" ").length > best.parts.join(" ").length))
       )
         best = { name, parts, primary };
     };
@@ -171,7 +181,12 @@ export async function summarizeNews(
       const text = e.summaryText || e.description;
       if (text) consider(e.name, text, i === 0);
     }
-    if (scan && !best && !fallback) {
+    if (
+      scan &&
+      (!fallback || (!stopped && added.has(report.sources[0].url))) &&
+      !enough() &&
+      !(stopped && best)
+    ) {
       for (const [i, link] of report.sources.entries()) {
         if (downloads >= 16 || Date.now() >= deadline) {
           count("deferred");
@@ -190,7 +205,7 @@ export async function summarizeNews(
           const html = await scan.download(link.url, source);
           for (const text of articleTexts(html))
             consider(source.name, text, i === 0);
-          if (fallback || best) break;
+          if (enough() || (stopped && fallback)) break;
         } catch {
           count("downloadFailed");
         }
@@ -200,20 +215,33 @@ export async function summarizeNews(
     if (best && !stopped && Date.now() < deadline) {
       const { name, parts, primary } = best;
       try {
-        const { decision } = await askEditor(
+        count("requests");
+        const { decision, neurons, remaining } = await askEditor(
           "summary",
           [[headline, parts.map((line, i) => [i + 1, line])]],
           key,
           send,
         );
+        if (neurons !== undefined) {
+          count("metered");
+          stats.measuredNeurons = (stats.measuredNeurons ?? 0) + neurons;
+        } else count("unmetered");
+        if (remaining !== undefined) stats.dailyRemaining = remaining;
+        else delete stats.dailyRemaining;
         const summary = validSummary(decision?.sentences, parts, headline);
-        if (summary && (primary || summary.length + name.length + 3 <= 800)) {
+        if (
+          summary &&
+          summary.length > (fallback?.length ?? 0) &&
+          (primary || summary.length + name.length + 3 <= 800)
+        ) {
           report.summary = primary ? summary : name + " — " + summary;
           count("selected");
+          if (summary.length >= 400) count("atLeast400");
           continue;
         }
-        count("invalidSelection");
+        count(summary ? "keptLead" : "invalidSelection");
       } catch (error) {
+        delete stats.dailyRemaining;
         stopped = !(error instanceof SyntaxError);
         count(
           error instanceof EditorRefusal ? error.message : "editorUnavailable",
