@@ -11,14 +11,17 @@ Rows are [id, publication time, curated or published, headline, optional excerpt
 const system =
   grouping +
   `
-Each row is [id, date, source, headline, excerpt or null, standard or review, optional RSS context]. Negative IDs are previously published context only.
+Each row is [id, date, source, headline, excerpt or null, standard or review, optional feed or article context]. Negative IDs are previously published context only.
 For EACH nonnegative ID output exactly one decision. A Serbian ethnic reference alone does not establish a connection to Serbian public affairs.
 Keep concrete Serbian public decisions, elections, statements, civic actions, investigations and legal developments.
-Use RSS context to identify local government, accountability, student and civic initiatives, labor rights and public safety. For review rows require clear evidence of Serbian public interest to keep or merge. Drop uncertain review rows, routine crime, sports, entertainment, ads and unrelated foreign news. Keep uncertain standard rows.
+Prioritize investigations of Serbian public money and state-owned companies, including Telekom Srbija. Keep reporting on their contracts, payments and sponsorships even when the recipient is a celebrity or an entertainer. Distinguish scrutiny of spending from promotional announcements.
+Use article and feed context to identify local government, accountability, student and civic initiatives, labor rights and public safety. For review rows require clear evidence of Serbian public interest to keep or merge. Drop uncertain review rows, routine crime, sports, entertainment, ads and unrelated foreign news. Keep uncertain standard rows.
 Collect ALL reporting of one event under one ID, preferring an already published ID. Never drop a duplicate; merge it directly into the kept ID. Merge only the very same reported action into a previous negative ID or a kept nonnegative ID. Never conflate proposals, decisions, allegations, responses, arrests or different stages.
 List an ID in excerpts only for a neutral factual complete sentence adding useful detail supported by the headline. Reject opinion, accusations, sensationalism and ambiguous quotations.
 In historical, list only nonnegative IDs of lasting national or local milestones: official election results, changes of government or resignations, major protests or student movement milestones, landmark arrests or court outcomes, enacted legislation or constitutional changes. Exclude routine reports, speculation, announcements of meetings and commentary. Use [] if none.
-For each new ID choose "keep", "drop" or "merge" in the corresponding r field. Only for "merge" include one object in merges with the new id, target ID and confidence (integer 95 to 100). Use [] for no merges. The lists excerpts, historical and order contain only new IDs. Order by descending public importance. Do not include previously published context in these lists. Return only JSON.`;
+For each new ID choose "keep", "merge" or the specific drop-* code that explains the rejection in the corresponding r field. Only for "merge" include one object in merges with the new id, target ID and confidence (integer 95 to 100). Use [] for no merges. The lists excerpts, historical and order contain only new IDs. Order by descending public importance. Do not include previously published context in these lists. Return only JSON.`;
+
+const rejectionCodes = ["drop-foreign", "drop-routine-crime", "drop-sports", "drop-entertainment", "drop-advertising", "drop-no-public-interest", "drop-insufficient-evidence"];
 
 export function batchFormat(input) {
   const ids = JSON.parse(input)
@@ -31,7 +34,7 @@ export function batchFormat(input) {
     ...Object.fromEntries(
       ids.map((id) => [
         "r" + id,
-        { type: "string", enum: ["keep", "drop", "merge"] },
+        { type: "string", enum: ["keep", "merge", ...rejectionCodes] },
       ]),
     ),
     merges: {
@@ -72,12 +75,18 @@ export function batchDecision(raw, format, published = new Set()) {
       ? [...new Set(value.filter((id) => ids.includes(id)))]
       : [];
   const excerpts = validIds(obj.excerpts);
+  const reasons = {};
   const rows = [];
   for (const id of ids) {
     const rawValue = obj["r" + id];
     // Some Llama replies include the JSON separator inside the quoted decision.
     if (typeof rawValue !== "string") continue;
     const value = rawValue.trim().replace(/^:\s*/, "");
+    if (rejectionCodes.includes(value)) {
+      reasons[id] = value.slice(5);
+      rows.push([id, "drop", false, 0]);
+      continue;
+    }
     if (value === "keep" || value === "drop") {
       rows.push([id, value, value === "keep" && excerpts.includes(id), 0]);
       continue;
@@ -108,7 +117,7 @@ export function batchDecision(raw, format, published = new Set()) {
   const historical = validIds(obj.historical).filter((id) =>
     rows.some(([i, action]) => i === id && action !== "drop"),
   );
-  return { rows, historical };
+  return { rows, historical, ...(Object.keys(reasons).length ? { reasons } : {}) };
 }
 
 function editorialInput(rows) {

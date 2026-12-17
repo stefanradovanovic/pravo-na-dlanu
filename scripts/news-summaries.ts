@@ -78,6 +78,24 @@ function usableLead(text: string, headline: string) {
   return lead;
 }
 
+export async function investigationContext(
+  entry: Candidate,
+  download: () => Promise<string>,
+) {
+  if ((entry.summaryText?.length ?? 0) >= 480) return;
+  try {
+    const texts = articleTexts(await download());
+    for (const text of texts)
+      if (
+        text.length >
+        (entry.summaryText?.length ?? entry.description?.length ?? 0)
+      )
+        entry.summaryText = text;
+  } catch {
+    console.warn("Using feed context for investigation", entry.url);
+  }
+}
+
 function articleTexts(html: string) {
   const $ = load(html);
   $(
@@ -92,7 +110,7 @@ function articleTexts(html: string) {
     .find(
       scope.length
         ? "p"
-        : '[itemprop="articleBody"] p, .entry-content p, .single-news-content-wrapper p, .story-wrapper p, .post-intro-content p, .content.text-dark p',
+        : '[itemprop="articleBody"] p, .entry-content p, .single-news-content-wrapper p, .story-wrapper p, .post-intro-content p, .content.text-dark p, .single-post .elementor-widget-text-editor p',
     )
     .slice(0, 12)
     .map((_, p) => $(p).text())

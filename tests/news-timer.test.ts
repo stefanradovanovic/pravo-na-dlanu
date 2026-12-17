@@ -487,8 +487,14 @@ test("editor limits choices and isolates untrusted decisions and metadata", () =
   const format = batchFormat("[[0],[1],[2],[-1]]");
   assert.deepEqual(Reflect.get(format.json_schema.properties, "r0").enum, [
     "keep",
-    "drop",
     "merge",
+    "drop-foreign",
+    "drop-routine-crime",
+    "drop-sports",
+    "drop-entertainment",
+    "drop-advertising",
+    "drop-no-public-interest",
+    "drop-insufficient-evidence",
   ]);
   assert.deepEqual(
     format.json_schema.properties.historical.items.enum,
@@ -682,4 +688,19 @@ test("the authenticated budget read counts both UTC pools without inference", as
   const result = await read(token);
   assert.equal(result.status, 200);
   assert.equal((await result.json()).decision.total, 6200);
+});
+
+test("structured rejection reasons remain attached to their candidate", () => {
+  const format = batchFormat("[[0],[1]]");
+  assert.deepEqual(
+    batchDecision({ r0: "keep", r1: "drop-entertainment" }, format),
+    {
+      rows: [
+        [0, "keep", false, 0],
+        [1, "drop", false, 0],
+      ],
+      historical: [],
+      reasons: { "1": "entertainment" },
+    },
+  );
 });

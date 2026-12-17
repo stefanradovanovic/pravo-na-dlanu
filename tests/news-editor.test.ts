@@ -1,6 +1,6 @@
 import { dailyUsage } from "../scripts/news-budget.mjs";
 import { reviewPlan, readUsage } from "../scripts/news-editor";
-import { summarizeNews } from "../scripts/news-summaries";
+import { investigationContext, summarizeNews } from "../scripts/news-summaries";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reconcileNews, recentEvents } from "../scripts/news-events";
@@ -928,7 +928,7 @@ test("emergencies and investigative reports lead routine review candidates", () 
 test("short review context keeps whole words and the original publishable text", async () => {
   const { added, baseline } = reviewFixture(1);
   const detail =
-    "Градски одбор је одлучио да објави износ уговора и имена добављача. ";
+    "Градски одбор је одлучио да објави датум седнице и имена учесника. ";
   const description = excerpt + " " + detail.repeat(3);
   added[0].description = description;
   added[0].summaryText = description;
@@ -1061,4 +1061,70 @@ test("high usage reduces routine review but keeps investigations eligible while 
   const reduced = reviewPlan(baseline, added, dailyUsage(5100, 950));
   assert.deepEqual(reduced.review, [added[0], added[1]]);
   assert.deepEqual(reduced.deferred, [added[2]]);
+});
+
+test("public sponsorship investigations reach review with article context", async () => {
+  const item = {
+    ...entries[0],
+    name: "КРИК",
+    url: "https://www.krik.rs/ugovori/",
+    title: "Telekom sponzorisao pevačicu ugovorima vrednim 2,36 miliona evra",
+    description: undefined,
+    excerpt: undefined,
+    summaryText: undefined,
+  };
+  const { added, data } = addNews({}, [item], "spending");
+  assert.equal(added[0]?.reviewOnly, true);
+  assert.equal(added.length, 1);
+  assert.equal(reviewPriority({ ...item, name: "НИН" }), 1);
+  assert.equal(
+    addNews(
+      data,
+      [
+        {
+          ...item,
+          url: "https://www.krik.rs/koncert/",
+          title: "Privatni sponzor najavio koncert pevačice",
+        },
+      ],
+      1,
+    ).added.length,
+    0,
+  );
+  const text = "Документи о исплатама државног предузећа. ".repeat(8).trim();
+  await investigationContext(
+    added[0],
+    async () =>
+      `<body class="single-post"><div class="elementor-widget-text-editor"><p>${text}</p></div></body>`,
+  );
+  let detail;
+  await editNews(data, added, "key", async (_, init) => {
+    detail = JSON.parse(String(init?.body))[0][6];
+    return Response.json({ decision: { rows: [[0, "keep", false]] } });
+  });
+  assert.equal(detail, text);
+});
+
+test("rejection audit associates reasons with local IDs even after ranking", async (t) => {
+  const { added, baseline } = reviewFixture(2);
+  const log = t.mock.method(console, "log", () => {});
+  await editNews(baseline, added, "key", async () =>
+    Response.json({
+      decision: {
+        rows: [
+          [1, "drop", false, 0],
+          [0, "keep", false, 0],
+        ],
+        reasons: { "1": "advertising" },
+      },
+    }),
+  );
+  const audit = log.mock.calls.find((c) => c.arguments[0] === "News rejection");
+  assert.ok(audit);
+  assert.deepEqual(JSON.parse(audit.arguments[1]), {
+    source: added[1].name,
+    title: added[1].title,
+    url: added[1].url,
+    reason: "advertising",
+  });
 });

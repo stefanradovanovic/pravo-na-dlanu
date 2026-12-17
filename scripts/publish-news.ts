@@ -2,6 +2,8 @@ import { readFile, writeFile, appendFile } from "node:fs/promises";
 import { load } from "cheerio";
 import {
   addNews,
+  investigativeSource,
+  publicSpending,
   emergencyCoverage,
   parseNews,
   articleURL,
@@ -10,7 +12,7 @@ import {
   type Candidate,
 } from "./news-publisher";
 import { cleanArchive } from "./news-retention";
-import { summarizeNews } from "./news-summaries";
+import { investigationContext, summarizeNews } from "./news-summaries";
 import { askEditor, reconcileNews } from "./news-events";
 import { compileTopics, matchTopic } from "./news-topics";
 import {
@@ -60,7 +62,7 @@ async function download(url: string, source: Source, article = false) {
 }
 
 async function collect(source: Source) {
-  const results = parseNews(source, await readFeed(source,download), now);
+  const results = parseNews(source, await readFeed(source, download), now);
   const entries: Candidate[] = [];
   for (const entry of results) {
     if (source.format === "students") {
@@ -132,7 +134,8 @@ async function main() {
   const standard = addNews(
     original,
     eligible.toSorted((a, b) => reviewPriority(a) - reviewPriority(b)),
-    0,
+    // Admit spending investigations before routine headlines fill the cap.
+    key && budget?.mode !== "local" ? "spending" : 0,
     classify,
     30,
   );
@@ -184,6 +187,20 @@ async function main() {
   const rejected: Candidate[] = [];
   const health: EditorialHealth = { editor: "idle" };
   added.sort((a, b) => reviewPriority(a) - reviewPriority(b));
+  if (key && budget?.mode !== "local") {
+    await Promise.all(
+      added.map(async (entry) => {
+        if (!investigativeSource(entry.name) && !publicSpending(entry)) return;
+        const source = selected.find(
+          (s) => s.name === entry.name && articleURL(entry.url, s),
+        );
+        if (source)
+          await investigationContext(entry, () =>
+            download(entry.url, source, true),
+          );
+      }),
+    );
+  }
   const hourly = await editNews(
     retained,
     added,

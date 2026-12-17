@@ -3,6 +3,8 @@ import { normalizePersonName } from "../src/lib/search";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import {
+  investigativeSource,
+  publicSpending,
   emergencyCoverage,
   speakerIndex,
   type Candidate,
@@ -20,6 +22,7 @@ import {
 import { type Timeline, timelineSchema } from "../src/lib/timeline-model";
 
 const decisionSchema = z.strictObject({
+  reasons: z.record(z.string(), z.string().regex(/^[a-z-]{1,40}$/)).optional(),
   historical: z.array(z.int().nonnegative()).max(30).default([]),
   rows: z
     .array(
@@ -54,13 +57,16 @@ function failureReason(error: unknown) {
 // Only the optional review context is shortened. An excerpt can be selected
 // for publication, so always send it verbatim and count it against this limit.
 function reviewDetail(item: Candidate, headline: string) {
-  let text = item.description?.trim();
+  const investigation = investigativeSource(item.name) || publicSpending(item);
+  let text = (
+    investigation ? item.summaryText || item.description : item.description
+  )?.trim();
   if (!text) return null;
   for (const prefix of [item.excerpt, headline]) {
     if (prefix && text.startsWith(prefix))
       text = text.slice(prefix.length).trim();
   }
-  const limit = 160 - (item.excerpt?.length ?? 0);
+  const limit = (investigation ? 480 : 160) - (item.excerpt?.length ?? 0);
   if (!text || limit < 24) return null;
   if (text.length <= limit) return text;
   const end = text.lastIndexOf(" ", limit - 3);
@@ -103,7 +109,8 @@ export function reviewPriority(item: Candidate) {
     /\b(izbor|korupc|protest|blokad|uzbunjivac|javn\w* nabav|ostavk|zloupotreb|pranje novca|optuznic|usvojen\w* zakon|ustavni sud)/.test(
       title,
     ) ||
-    ["КРИК", "БИРН", "ЦИНС", "Пиштаљка", "ВОЈС", "Радар"].includes(item.name)
+    investigativeSource(item.name) ||
+    publicSpending(item)
   )
     return 1;
   return item.reviewOnly ? 3 : 2;
@@ -328,7 +335,7 @@ async function editBatch(
         usage.metered++;
         usage.neurons += neurons;
       }
-      const { rows, historical } = decisionSchema.parse(decision);
+      const { rows, historical, reasons } = decisionSchema.parse(decision);
       const actions = new Map(rows.map(([id, target]) => [id, target]));
       if (
         (!rows.length && !historical.length) ||
@@ -411,6 +418,18 @@ async function editBatch(
         if (!data[date].length) delete data[date];
       }
       timelineSchema.parse(data);
+      for (const entry of drops) {
+        console.log(
+          "News rejection",
+          JSON.stringify({
+            source: entry.name,
+            title: entry.title,
+            url: entry.url,
+            reason:
+              reasons?.[candidatesToReview.indexOf(entry)] ?? "unspecified",
+          }),
+        );
+      }
       rejected.push(...drops);
       usage.decisions += rows.length;
       const complete =

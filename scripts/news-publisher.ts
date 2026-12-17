@@ -295,8 +295,26 @@ export function studentStatement(
   return { ...entry, title: "Студентска листа — " + entry.title, social };
 }
 
+export function investigativeSource(name: string) {
+  return ["КРИК", "БИРН", "ЦИНС", "Пиштаљка", "ВОЈС", "Радар"].includes(name);
+}
+
+export function publicSpending(item: Candidate) {
+  const text = normalizePersonName(
+    [item.title, item.description, item.summaryText?.slice(0, 480)].join(" "),
+  );
+  return (
+    /\b(telekom\b|eps\b|elektroprivred|drzavn\w* (preduzec|kompanij|firm)|javn\w* (preduzec|nov|sredstv|nabav)|budzet|novac gradjana|novcem gradjana)/.test(
+      text,
+    ) &&
+    /\b(ugovor|sponzor|isplat|uplati|platil|potros|trosi|nabav|tender|subvenc|finansir|zloupotreb|milion|korupc)/.test(
+      text,
+    )
+  );
+}
+
 const exclude =
-  /\b(uzivo\b|live\b|blog\b|anketa\b|horoskop|fudbal|kosark|sportsk|tenis|utakmic|rukomet|odbojk|vaterpol|liga sampiona|superlig|evrolig|premijer lig|transfer igrac|rezultat meca|nba\b|derbi\b|golkiper|strelac gola|grand slem|grend slem|promocij|sponzor|oglas\b|rijaliti|estrad|kladionic|celebrit|trac rubrik|crveni tepih|zvezde granda|tv program|nagradna igra|promo kod|kolumna|recept\b|u svetu)/;
+  /\b(uzivo\b|live\b|blog\b|anketa\b|horoskop|fudbal|kosark|sportsk|tenis|utakmic|rukomet|odbojk|vaterpol|liga sampiona|superlig|evrolig|premijer lig|transfer igrac|rezultat meca|nba\b|derbi\b|golkiper|strelac gola|grand slem|grend slem|promocij|oglas\b|rijaliti|estrad|kladionic|celebrit|trac rubrik|crveni tepih|zvezde granda|tv program|nagradna igra|promo kod|kolumna|recept\b|u svetu)/;
 export function words(s: string) {
   return new Set(
     normalizePersonName(s)
@@ -695,7 +713,7 @@ const mediaLabel =
 export function addNews(
   original: Timeline,
   entries: Candidate[],
-  reviewLimit = 0,
+  reviewLimit: number | "spending" = 0,
   classify = matchTopic,
   candidateLimit = Infinity,
 ) {
@@ -728,6 +746,8 @@ export function addNews(
     );
     const normalized = normalizePersonName(headline);
     const official = ["РИК", "ОДИХР"].includes(name);
+    const spending = publicSpending(entry);
+    const sponsorship = /\bsponzor/.test(normalized);
     const topic = classify(normalized);
     if (topic?.mode === "exclude") continue;
     const included = topic?.mode === "include";
@@ -742,6 +762,7 @@ export function addNews(
       headline.length < 18 ||
       headline.length > 210 ||
       /[a-z<>\u202a-\u202e\u2066-\u2069]|\.\.\.|…/i.test(headline) ||
+      (sponsorship && !spending) ||
       exclude.test(normalized)
     )
       continue;
@@ -830,13 +851,15 @@ export function addNews(
     const emergency = emergencyCoverage(entry);
     if (
       additional &&
+      !spending &&
       !included &&
       !publicIssue(normalized, evidence, emergency)
     )
       continue;
     const reviewOnly =
       !entry.social &&
-      ((additional && emergency !== "standard") ||
+      (sponsorship ||
+        (additional && emergency !== "standard") ||
         privateCase ||
         foreign.test(evidence) ||
         (!civicAction &&
@@ -846,13 +869,14 @@ export function addNews(
     if (reviewOnly) {
       const specialist =
         local ||
+        spending ||
         ["БИРН", "КРИК", "ЦИНС", "ЦРТА", "Истиномер"].includes(name) ||
         (name === "Радар" &&
           /^https:\/\/radar\.nova\.rs\/(drustvo|politika|ekonomija)\//.test(
             url,
           ));
       if (
-        !reviewLimit ||
+        (reviewLimit === "spending" ? !spending : !reviewLimit) ||
         !(
           included ||
           additional ||
@@ -863,7 +887,7 @@ export function addNews(
         )
       )
         continue;
-      reviewLimit--;
+      if (typeof reviewLimit === "number") reviewLimit--;
     }
     (data[date] ??= []).push({
       headline,
