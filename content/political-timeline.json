@@ -319,6 +319,39 @@
         }
       ],
       "summary": "Машина — Кровна организација младих Србије (КОМС) одржала је јубиларни, десети Форум омладинске политике под слоганом „Заједно о друштву које желимо да градимо“."
+    },
+    {
+      "headline": "Бауцал: Не заборавимо због чега смо се окупили око Студентског покрета – циљ је демократска Србија, правда и владавина закона",
+      "automatic": true,
+      "reportedAt": "11:04",
+      "sources": [
+        {
+          "label": "Нова — Бауцал: Не заборавимо због чега смо се окупили око Студентског покрета – циљ је демократска Србија, правда и владавина закона",
+          "url": "https://nova.rs/vesti/politika/baucal-ne-zaboravimo-zbog-cega-smo-se-okupili-oko-studentskog-pokreta-cilj-je-demokratska-srbija-pravda-i-vladavina-zakona/"
+        }
+      ]
+    },
+    {
+      "headline": "Студенти замолили грађане за помоћ: \"Тражимо смештај у Обреновцу за труднице, породице са децом, наставнике и хроничне болеснике\"",
+      "automatic": true,
+      "reportedAt": "10:59",
+      "sources": [
+        {
+          "label": "Нова — Студенти замолили грађане за помоћ: \"Тражимо смештај у Обреновцу за труднице, породице са децом, наставнике и хроничне болеснике\"",
+          "url": "https://nova.rs/vesti/drustvo/studenti-zamolili-gradjane-za-pomoc-trazimo-smestaj-u-obrenovcu-za-trudnice-porodice-sa-decom-nastavnike-i-hronicne-bolesnike/"
+        }
+      ]
+    },
+    {
+      "headline": "Канцеларија Вученовић: Фабрика Меи Та у Баричу радила без дозвола, имала 335 тона опасног отпада",
+      "automatic": true,
+      "reportedAt": "11:10",
+      "sources": [
+        {
+          "label": "Бета — Канцеларија Вученовић: Фабрика Меи Та у Баричу радила без дозвола, имала 335 тона опасног отпада",
+          "url": "https://beta.rs/content/257854-kancelarija-vucenovic-fabrika-mei-ta-u-baricu-radila-bez-dozvola-imala-335-tona-opasnog-otpada"
+        }
+      ]
     }
   ],
   "2026-12-16": [
@@ -2181,6 +2214,12 @@
         {
           "label": "Време — Нова: Блокирани рачуни Београдских електрана, Град им дугује 5,4 милијарде динара",
           "url": "https://vreme.com/vesti/nova-blokirani-racuni-beogradske-elektrane-dugovi/"
+        },
+        {
+          "label": "Бета — Блокиран рачун Београдских електрана због вишемилионског дуга Града",
+          "url": "https://beta.rs/content/257853-blokiran-racun-beogradskih-elektrana-zbog-visemilionskog-duga-grada",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "11:00"
         }
       ]
     },
