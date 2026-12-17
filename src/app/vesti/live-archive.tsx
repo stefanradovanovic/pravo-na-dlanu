@@ -6,7 +6,7 @@ import {
   useRef,
   useMemo,
   useState,
-  useSyncExternalStore,
+  startTransition,
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
@@ -46,7 +46,6 @@ import {
 
 type Edition = NonNullable<TimelineView["edition"]>;
 type Snapshot = Pick<TimelineView, "items" | "edition"> & { version?: number };
-const subscribe = () => () => {};
 
 function ArchiveLayout({
   items,
@@ -90,11 +89,11 @@ function ArchiveLayout({
 }
 
 export function LiveArchive(props: Snapshot & { html: string }) {
-  const mounted = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    // Keep the server-rendered stories readable while React yields to header taps.
+    startTransition(() => setMounted(true));
+  }, []);
   const snapshot = useMemo(() => {
     if (!mounted) return;
     const slot = document.querySelector<HTMLElement>(

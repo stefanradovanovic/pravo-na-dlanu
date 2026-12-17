@@ -3,6 +3,27 @@ import { dismissVotingNotice } from "./voting-notice";
 
 test.beforeEach(dismissVotingNotice);
 
+test.describe("early navigation", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("mobile menu works before the news feed arrives", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile);
+    await page.route("**/vesti", async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      const feed = html.indexOf('<main id="main"');
+      expect(feed).toBeGreaterThan(0);
+      await route.fulfill({ response, body: html.slice(0, feed) });
+    });
+    await page.goto("/vesti");
+    await page.locator(".mobile-navigation-trigger").tap();
+    await expect(page.locator("#mobile-site-navigation")).toBeVisible();
+  });
+});
+
 const destinations = [
   { name: "Почетак", href: "/" },
   { name: "Вести", href: "/vesti" },
