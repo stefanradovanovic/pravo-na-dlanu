@@ -124,6 +124,13 @@ export function NewsStory({
       setFallback(url);
     }
   }
+  const footer = (
+    <div className="news-footer">
+      <Sources story={story} />
+      {!expanded && controls}
+    </div>
+  );
+
   return (
     <article
       ref={row}
@@ -151,17 +158,13 @@ export function NewsStory({
             <h4>{story.headline}</h4>
           </summary>
 
+          {expanded && footer}
           {expanded && story.summary && (
             <p className="news-summary">{story.summary}</p>
           )}
           {expanded && <StoryDetails others={others}>{controls}</StoryDetails>}
         </details>
-        {!expanded && (
-          <div className="news-footer">
-            <Sources story={story} />
-            {controls}
-          </div>
-        )}
+        {!expanded && footer}
         <small role="status">{notice}</small>
         {fallback && <a href={fallback}>{fallback}</a>}
       </div>
