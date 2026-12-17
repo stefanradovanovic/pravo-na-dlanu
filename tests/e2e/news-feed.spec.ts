@@ -79,6 +79,18 @@ test("discussion opens independently and preserves a draft across reactions", as
   expect((await existing.boundingBox())!.y).toBeLessThan((await field.boundingBox())!.y);
   await expect(row.locator(".news-details")).toHaveCount(0);
   await field.fill("Текст у припреми");
+  const viewport = page.viewportSize()!;
+  if (viewport.width <= 580) {
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      "content",
+      /interactive-widget=resizes-content/,
+    );
+    // Simulate the remaining layout space with the Android keyboard open.
+    await page.setViewportSize({ ...viewport, height: 360 });
+    await expect(field).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole("button", { name: "Објави" })).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize(viewport);
+  }
   await page.getByRole("textbox", { name: "Надимак" }).fill("Мира");
   await expect(field).toBeVisible();
   await page.keyboard.press("Escape");
