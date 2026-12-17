@@ -40,7 +40,23 @@ jobs:
           git add content/corpus content/registry.json
           if ! git diff --cached --quiet; then
             git commit -m "content: refresh official PIS legal sources"
-            git push
+            # Replay only this validated snapshot if another publisher advanced the branch.
+            for attempt in 1 2 3; do
+              if git push origin "HEAD:$GITHUB_REF"; then
+                exit 0
+              fi
+              if [[ $attempt == 3 ]]; then exit 1; fi
+
+              git fetch --no-tags origin "$GITHUB_REF"
+              tip=$(git rev-parse FETCH_HEAD)
+              if [[ $tip == "$(git rev-parse HEAD)" ]]; then exit 0; fi
+              if [[ $tip == "$(git rev-parse HEAD^)" ]]; then exit 1; fi
+              if ! git diff --quiet HEAD^ "$tip" -- content/corpus content/registry.json; then
+                echo "::error::Legal sources changed upstream. Start a fresh sync."
+                exit 1
+              fi
+              git rebase --onto "$tip" HEAD^
+            done
           fi
       - name: Retain reconciliation and source audit
         if: always()
