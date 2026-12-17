@@ -577,6 +577,7 @@ test("summaries reserve separately and use the small model only when funded", as
           settle(_id: string, amount: number) {
             assert.equal(amount, 7);
             calls.push("settle");
+            return 7;
           },
         };
       },
@@ -608,7 +609,9 @@ test("summaries reserve separately and use the small model only when funded", as
   allowed = true;
   const result = await run();
   assert.equal(result.status, 200);
-  assert.deepEqual(JSON.parse((await result.json()).decision), {
+  const body = await result.json();
+  assert.equal(body.remaining, 1493);
+  assert.deepEqual(JSON.parse(body.decision), {
     sentences: [1, 3],
   });
   assert.deepEqual(calls, ["reserve", "reserve", "run", "settle"]);
@@ -624,7 +627,7 @@ test("daily reservations stop exactly at 1500 for summaries and 8000 for editing
     const kv = { get: store.get.bind(store), put: store.set.bind(store) };
     assert.equal(reserve(kv, "a", limit, summary), true);
     assert.equal(reserve(kv, "b", 1, summary), false);
-    settle(kv, "a", limit - 2);
+    assert.equal(settle(kv, "a", limit - 2), limit - 2);
     assert.equal(reserve(kv, "b", 2, summary), true);
     assert.equal(reserve(kv, "c", 1, summary), false);
   }

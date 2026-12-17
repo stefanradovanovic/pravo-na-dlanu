@@ -34,7 +34,7 @@ export class NewsBudget extends DurableObject {
   }
 
   settle(id, actual) {
-    settle(this.ctx.storage.kv, id, actual);
+    return settle(this.ctx.storage.kv, id, actual);
   }
 }
 

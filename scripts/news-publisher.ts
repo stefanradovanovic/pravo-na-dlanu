@@ -122,7 +122,9 @@ function context(description: string, article = false) {
     $("p,br,div,li,h2,h3").after(" ");
   }
   const text = cyrillic($("body").text().replace(/\s+/g, " ").trim());
-  return text.replace(/[\u202a-\u202e\u2066-\u2069]/g, "").slice(0, 1800);
+  return text
+    .replace(/[\u202a-\u202e\u2066-\u2069]/g, "")
+    .slice(0, article ? 3400 : 1800);
 }
 
 function lead(text: string) {
