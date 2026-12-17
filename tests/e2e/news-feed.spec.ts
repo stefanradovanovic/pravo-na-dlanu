@@ -302,7 +302,7 @@ test("the second mobile headline line spans the full row", async ({ page, isMobi
   expect(lines.remaining).toBeLessThan(20);
 });
 
-test("opening a story preserves the position of each headline line", async ({ page }) => {
+test("opening a story preserves the positions of headline lines and source pills", async ({ page }) => {
   await page.goto("/vesti");
   const headline = page.locator(".news-body h4").first();
   await expect(headline).toBeVisible();
@@ -314,6 +314,10 @@ test("opening a story preserves the position of each headline line", async ({ pa
     const clock = title.closest(".timeline-event")!.querySelector(".timeline-time")!;
     const box = clock.getBoundingClientRect();
     return {
+      pills: Array.from(title.closest(".news-body")!.querySelectorAll(".news-sources a"), link => {
+        const rect = link.getBoundingClientRect();
+        return [rect.left, rect.top - origin, rect.width, rect.height];
+      }),
       lines: Array.from(range.getClientRects(), rect => rect.top - origin),
       clockOffset: box.top - origin,
       clockHeight: box.height,
@@ -332,6 +336,7 @@ test("opening a story preserves the position of each headline line", async ({ pa
   expect(gaps.above).toBeGreaterThanOrEqual(8);
   expect(gaps.below).toBeGreaterThanOrEqual(4);
   const closed = await linePositions();
+  expect(closed.pills.length).toBeGreaterThan(0);
   expect(closed.clockOffset).toBe(0);
   expect(closed.clockHeight).toBe(closed.titleHeight);
   await headline.click();
@@ -356,7 +361,7 @@ test("clicking outside collapses the story and keeps the next story interactive"
   const details = second.locator(".news-details");
   await expect(details).toBeVisible();
   await expect(first.locator(".news-details")).toHaveCount(0);
-  await expect(second.locator(".news-sources")).toHaveCount(0);
+  await expect(second.locator(".news-sources a").first()).toBeVisible();
   await expect(first.locator(".news-sources a").first()).toBeVisible();
   await expect(second.locator(".news-buttons button")).toHaveCount(2);
   if (isMobile) await expect(details).toHaveCSS("animation-name", "none");
@@ -475,7 +480,7 @@ test("news search, follows, bookmarks, deep links and read history", async ({
   const details = row.locator(".news-details");
   await expect(details).not.toContainText("Аутоматски пренет");
   await expect(details.getByRole("button", { name: /^Коментари/ })).toBeVisible();
-  await expect(row.locator(".news-sources")).toHaveCount(0);
+  await expect(source).toBeVisible();
   await expect(row.getByRole("button", { name: "Копирај везу" })).toHaveCount(0);
   await page.evaluate(() => Object.defineProperty(navigator, "share", { value: undefined }));
   await row.getByRole("button", { name: /^Подели/ }).click();
