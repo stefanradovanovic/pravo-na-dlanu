@@ -368,6 +368,12 @@
           "url": "https://n1info.rs/vesti/kancelarija-vucenovic-fabrika-mei-ta-u-baricu-radila-bez-dozvola-imala-335-tona-opasnog-otpada/",
           "reportedDate": "2026-12-17",
           "reportedAt": "11:49"
+        },
+        {
+          "label": "Нова — \"Фабрика Меи Та у Баричу радила без дозвола, имала 335 тона опасног отпада\"",
+          "url": "https://nova.rs/vesti/drustvo/fabrika-mei-ta-u-baricu-radila-bez-dozvola-imala-335-tona-opasnog-otpada/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "12:08"
         }
       ]
     },
@@ -450,6 +456,75 @@
         }
       ],
       "summary": "Инсајдер — У Виши суд у Неготину доведени су Дејан Драгијевић и Срђан Јанковић, оптужени да су 26. марта 2024. године убили двогодишњу девојчицу."
+    },
+    {
+      "headline": "Парламентарна скупштина Савета Европе шаље посматраче на председничке изборе у Србији",
+      "automatic": true,
+      "reportedAt": "12:07",
+      "sources": [
+        {
+          "label": "Н1 — Парламентарна скупштина Савета Европе шаље посматраче на председничке изборе у Србији",
+          "url": "https://n1info.rs/vesti/parlamentarna-skupstina-saveta-evrope-salje-posmatrace-na-predsednicke-izbore-u-srbiji/"
+        },
+        {
+          "label": "Данас — Парламентарна скупштина Савета Европе шаље посматраче на председничке изборе у Србији",
+          "url": "https://www.danas.rs/vesti/politika/parlamentarna-skupstina-saveta-evrope-salje-posmatrace-na-predsednicke-izbore-u-srbiji/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "12:02"
+        }
+      ]
+    },
+    {
+      "headline": "Ивањи: Долазак Урсуле фон дер Лајен израз солидарности са грађанима Србије, али и политичка порука",
+      "automatic": true,
+      "reportedAt": "12:20",
+      "sources": [
+        {
+          "label": "Н1 — Ивањи: Долазак Урсуле фон дер Лајен израз солидарности са грађанима Србије, али и политичка порука",
+          "url": "https://n1info.rs/vesti/ivanji-ursula-fon-der-lajen-poseta-izraz-solidarnosti-sa-gradjanima/"
+        }
+      ]
+    },
+    {
+      "headline": "Фондација Славко Ћурувија: Одбачане дисциплинске пријаве против судија који су донели ослобађајућу пресуду у случају убиства Славка Ћурувије",
+      "automatic": true,
+      "reportedAt": "11:22",
+      "sources": [
+        {
+          "label": "Инсајдер — Фондација Славко Ћурувија: Одбачане дисциплинске пријаве против судија који су донели ослобађајућу пресуду у случају убиства Славка Ћурувије",
+          "url": "https://insajder.net/prenosimo/fondacija-slavko-curuvija-odbacane-disciplinske-prijave-protiv-sudija-koji-su-doneli-oslobadajucu-presudu-u-slucaju-ubistva-slavka-curuvije"
+        }
+      ]
+    },
+    {
+      "headline": "Туча у парламенту у Приштини - Тачи ошамарио посланика Самоопредељења",
+      "automatic": true,
+      "reportedAt": "12:21",
+      "sources": [
+        {
+          "label": "РТС — Туча у парламенту у Приштини - Тачи ошамарио посланика Самоопредељења",
+          "url": "https://www.rts.rs/vesti/politika/6108658/haradinaj-samar-skupstina.html"
+        }
+      ],
+      "summary": "Током свађе посланица Алијансе Тиме Кадијај полила је водом премијера Аљбина Куртија, а неки посланици су напустили своја места и стали у празан простор између клупа за посланике и владиних министара, преносе медији на албанском. У том тренутку, Харадинај је ошамарио Зубу. Салу су напустили и посланици Демократске партије и Демократског савеза, а седница је кратко прекинута."
+    },
+    {
+      "headline": "Туча у Скупштини Косова, Харадинај ударио посланика Самоопредељења, опозиција напустила салу",
+      "automatic": true,
+      "reportedAt": "12:02",
+      "sources": [
+        {
+          "label": "Н1 — Туча у Скупштини Косова, Харадинај ударио посланика Самоопредељења, опозиција напустила салу",
+          "url": "https://n1info.rs/vesti/tuca-u-skupstini-kosova-haradinaj-udario-poslanika-samoopredeljenja-opozicija-napustila-salu/"
+        },
+        {
+          "label": "Инсајдер — Туча у Скупштини Косова: Харадинај ударио посланика Самоопредељења, опозиција напустила седницу",
+          "url": "https://insajder.net/prenosimo/tuca-u-skupstini-kosova-haradinaj-udario-poslanika-samoopredeljenja-opozicija-napustila-sednicu",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "11:46"
+        }
+      ],
+      "summary": "Н1 — У Скупштини Косова дошло је до туче посланика, после чега је опозиција напустила данашње заседање."
     }
   ],
   "2026-12-16": [
