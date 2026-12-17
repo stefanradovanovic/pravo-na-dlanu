@@ -22,6 +22,45 @@ const candidate = {
   time: "14:20",
 };
 
+test("KRIK and Radar investigations can reach review without headline keywords", () => {
+  const base = addNews({}, [candidate]).data;
+  const reports = [
+    {
+      ...candidate,
+      name: sources[12].name,
+      url: "https://www.krik.rs/telekom-ugovori/",
+      title:
+        "Telekom sa Jelenom Karleušom sklopio osam ugovora vrednih 2,36 miliona evra",
+    },
+    {
+      ...candidate,
+      name: sources[26].name,
+      url: "https://radar.nova.rs/drustvo/tragedija-baric-profit-iznad-bezbednosti/",
+      title: "Profit iznad bezbednosti",
+    },
+    {
+      ...candidate,
+      name: sources[26].name,
+      url: "https://radar.nova.rs/ekonomija/dugovanja/",
+      title: "Nezakonito stekli 40 miliona evra, a državi duguju za poreze",
+    },
+  ];
+  assert.equal(addNews(base, reports).added.length, 0);
+  assert.deepEqual(
+    addNews(base, reports, 3).added,
+    reports.map((entry) => ({ ...entry, reviewOnly: true })),
+  );
+  assert.equal(addNews(base, reports, 1).added.length, 1);
+  for (const section of ["kultura-radar", "misljenja", "sport"]) {
+    const url = `https://radar.nova.rs/${section}/tekst/`;
+    assert.equal(addNews(base, [{ ...reports[1], url }], 1).added.length, 0);
+  }
+  for (const report of reports) {
+    const title = "Fudbaleri odigrali poslednju utakmicu sezone";
+    assert.equal(addNews(base, [{ ...report, title }], 1).added.length, 0);
+  }
+});
+
 test("REM coverage enters the standard feed without another domestic keyword", () => {
   const include = compileTopics({
     РЕМ: {
@@ -49,6 +88,7 @@ test("only approved domains and paths, no lookalikes or active URLs", () => {
     29,
     50,
     51,
+    ...Array.from({ length: 9 }, (_, i) => i + 52),
   ]);
   for (const href of [
     "javascript:alert(1)",
@@ -547,4 +587,118 @@ test("major emergencies and response measures qualify while sports and promotion
       0,
       title,
     );
+});
+
+test("additional outlets require public interest and review, except confirmed emergencies", () => {
+  const base = addNews({}, [candidate]).data;
+  for (const id of [52, 53, 54, 55, 56, 57, 58, 59, 60]) {
+    const source = sources[id];
+    const entry = {
+      ...candidate,
+      name: source.name,
+      url: new URL("/tekst", source.url).href,
+      title: "Uzbunjivač otkrio zloupotrebe u javnoj nabavci u Srbiji",
+    };
+    assert.equal(addNews(base, [entry]).added.length, 0);
+    assert.equal(addNews(base, [entry], 1).added[0]?.reviewOnly, true);
+    for (const title of [
+      "Predstava večeras u Studentskom klubu u Kosovskoj Mitrovici",
+      "Policija uklanja nepropisno parkirana vozila",
+      "Fudbaleri Srbije pobedili na utakmici",
+      "Koncert u gradskom parku u Subotici",
+      "Novogodišnja rasprodaja u centru Niša",
+    ]) {
+      assert.equal(
+        addNews(base, [{ ...entry, title }], 1).added.length,
+        0,
+        title,
+      );
+    }
+  }
+  const incoming = {
+    ...candidate,
+    name: sources[55].name,
+    url: "https://www.juznevesti.com/hronika/pozar/",
+    title: "Požar u bolnici u Nišu, evakuisani pacijenti",
+  };
+  assert.equal(addNews(base, [incoming]).added.length, 1);
+  assert.equal(
+    addNews(base, [incoming], 1, compileTopics({ Пожар: { mode: "exclude" } }))
+      .added.length,
+    0,
+  );
+});
+
+test("date-only reports remain available without inventing a time, and off-topic sections stay out", () => {
+  const rss = (url: string, category = "") =>
+    `<rss><channel><item><title>Uzbunjivač prijavio korupciju u Srbiji</title><link>${url}</link><category>${category}</category><pubDate>Tue, 15 Dec 2026 00:00:00 GMT</pubDate></item></channel></rss>`;
+  const feed = rss("https://pistaljka.rs/home/read/1190");
+  const [news] = parseNews(sources[52], feed, now);
+  assert.equal(news.date, candidate.date);
+  assert.equal(news.time, undefined);
+  assert.equal(
+    parseNews(sources[52], feed, new Date("2026-12-16T16:00Z")).length,
+    0,
+  );
+  const early = new Date("2026-12-15T01:00Z");
+  assert.equal(
+    parseNews(sources[59], rss("https://autonomija.info/tekst/", "Stav"), early)
+      .length,
+    0,
+  );
+  assert.equal(
+    parseNews(
+      sources[55],
+      rss("https://www.juznevesti.com/sport/tekst/"),
+      early,
+    ).length,
+    0,
+  );
+});
+
+test("new outlets corroborate the same incident before spending a review slot", () => {
+  for (const [id, headline, title, description] of [
+    [
+      56,
+      "Туча у Скупштини Косова, Харадинај ударио посланика Самоопредељења",
+      "Haradinaj ošamario poslanika Samoopredeljenja, opozicija napustila sednicu",
+      "Sukob u Skupštini Kosova",
+    ],
+    [
+      54,
+      "Пожар на складишту старих гума у Ковину под контролом",
+      "Zapalila se zgrada u Kovinu: Požar u skladištu guma",
+      "",
+    ],
+  ] as const) {
+    const entry = {
+      ...candidate,
+      title,
+      description,
+      name: sources[id].name,
+      url: new URL("/tekst", sources[id].url).href,
+    };
+    const original = {
+      headline,
+      ...(id === 56 ? { automatic: true as const } : {}),
+      sources: [{ label: "НИН — " + headline, url: candidate.url }],
+    };
+    const result = addNews({ [candidate.date]: [original] }, [entry]);
+    assert.deepEqual(result.attached, [entry]);
+    assert.equal(result.added.length, 0);
+    assert.equal(result.data[candidate.date][0].sources.length, 2);
+    assert.deepEqual(addNews(result.data, [entry], 1).data, result.data);
+    if (id === 54) {
+      for (const other of [
+        title.replace("Kovinu", "Beogradu"),
+        title.replace("guma", "hemikalija"),
+      ])
+        assert.equal(
+          addNews({ [candidate.date]: [original] }, [
+            { ...entry, title: other },
+          ]).attached.length,
+          0,
+        );
+    }
+  }
 });

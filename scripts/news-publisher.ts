@@ -1,3 +1,4 @@
+import { additionalPublishers } from "./news-sources";
 import { matchTopic, relevant, civic } from "./news-topics";
 import { load } from "cheerio";
 import { localClock } from "../src/lib/news";
@@ -13,6 +14,7 @@ export type Source = {
   url: string;
   format?: "assembly" | "official" | "odihr" | "birn" | "students" | "rtv";
   paths?: RegExp;
+  dateOnly?: boolean;
 };
 export type Candidate = {
   title: string;
@@ -165,6 +167,18 @@ export function parseNews(source: Source, body: string, now: Date) {
       : item.children("link").first().text();
     const url = link && articleURL(link.trim(), source);
     if (!url) return;
+    if (
+      additionalPublishers.has(source.name) &&
+      item
+        .children("category")
+        .toArray()
+        .some((el) =>
+          /^(sport|kultura|stav|kolumne|zabava|promo|pozivnica|podkast|svet)$/.test(
+            normalizePersonName($(el).text()),
+          ),
+        )
+    )
+      return;
     let date, time, title;
     if (source.format === "rtv") {
       const stamp = item
@@ -210,8 +224,15 @@ export function parseNews(source: Source, body: string, now: Date) {
       const raw = item.children("pubDate").first().text().trim();
       if (!/(?:GMT|UTC|Z|[+-]\d{2}:?\d{2})$/i.test(raw)) return;
       const published = new Date(raw);
-      if (!window.accepts(published)) return;
-      ({ date, time } = localClock(published));
+      // Pištaljka supplies a calendar date at midnight GMT, even for late posts.
+      if (source.dateOnly && raw.endsWith("00:00:00 GMT")) {
+        if (!Number.isFinite(+published) || published > now) return;
+        date = published.toISOString().slice(0, 10);
+        if (!window.acceptsDate(date)) return;
+      } else {
+        if (!window.accepts(published)) return;
+        ({ date, time } = localClock(published));
+      }
       title = item.children("title").first().text();
     }
     const leadText =
@@ -467,17 +488,26 @@ export function articleSlug(
 export function assemblyFight(
   report: Pick<Report, "headline" | "summary" | "sources">,
 ) {
-  const match = normalizePersonName(report.headline).match(
+  const title = normalizePersonName(report.headline);
+  const match = title.match(
     /^tuca u (?:skupstini|parlamentu) (?:kosova|u pristini) (\w+) (?:udario|osamario) poslanika (\w+)\b/,
   );
-  if (!match) return;
+  // Some local reports lead with the actor and put the venue in the lead.
+  const local =
+    match ??
+    (/\b(skupstini kosova|parlamentu u pristini)\b/.test(
+      normalizePersonName(report.summary ?? ""),
+    )
+      ? title.match(/^(\w+) (?:udario|osamario) poslanika (\w+)\b/)
+      : null);
+  if (!local) return;
   const actors = [articleSlug(report), report.summary].map(
     (text) =>
       normalizePersonName(text ?? "").match(
         /\b(\w+) (?:je )?(?:samar|osamario|udario)\b/,
       )?.[1],
   );
-  return { actor: match[1], target: match[2], actors };
+  return { actor: local[1], target: local[2], actors };
 }
 
 export function sameFight(
@@ -620,6 +650,45 @@ export function emergencyCoverage(entry: Candidate) {
   return "standard";
 }
 
+// Require a concrete public issue before spending a review slot on a new
+// regional story. Run this after matching so corroborating links cost no slot.
+function publicIssue(
+  title: string,
+  evidence: string,
+  emergency: ReturnType<typeof emergencyCoverage>,
+) {
+  if (
+    /\b(podkast|konkurs za|nagrad\w* za|pehar|festival|koncert|predstava\b|parkiran\w* vozil|sistem\w* za gasenje|humanitarn|vremensk\w* prognoz)/.test(
+      title,
+    )
+  )
+    return false;
+  return (
+    !!emergency ||
+    relevant(title) ||
+    /\b(uzbunjivac|zloupotreb|namesten\w* tender|pranj\w* novca|javn\w* nabav|javn\w* novc|korupc|pronever|kriminaln\w* grup|ostavk|krivicn\w* prijav|napad\w* na novinar|pretnj\w* novinar|slobod\w* medij|cenzur|izborn\w* nepravilnost|kfor|policijsk\w* operacij|pretres\w* stanova|briselsk\w* dijalog|vanredn\w* situacij)/.test(
+      evidence,
+    )
+  );
+}
+
+// Only link same-day fire reports with the same facility contents and town.
+function warehouseFire(text: string) {
+  if (
+    !/\bpozar\b/.test(text) ||
+    /\b(nov[ia]? |drugi |ponovo |jos jedan |nije |nema )pozar\b/.test(text)
+  )
+    return;
+  const material = text.match(/\bskladist\w* (?:starih |pun\w* )?(\w+)\b/)?.[1];
+  if (!material || /^(u|na|kod|sa|iz|za|i)$/.test(material)) return;
+  const town = [...text.matchAll(/\bu ((?:novom )?[a-z]+u)\b/g)]
+    .map((match) => match[1])
+    .find((place) =>
+      [domestic, places, emergencyPlace].some((pattern) => pattern.test(place)),
+    );
+  if (town) return town + ":" + material;
+}
+
 const mediaLabel =
   /^(?:[\[(]?(?:VIDEO|FOTO|ВИДЕО|ФОТО)[\])]?[\s:–-]+)|(?:\s+[\[(]?(?:VIDEO|FOTO|ВИДЕО|ФОТО)[\])]?)$/gu;
 
@@ -689,6 +758,7 @@ export function addNews(
       sources: links,
       summary: entry.description || entry.excerpt,
     });
+    const fire = warehouseFire(normalized);
     const match = data[date]?.find(
       (x) =>
         matchingHeadline(x.headline, headline, resolve) ||
@@ -698,14 +768,16 @@ export function addNews(
             (fight &&
               sameFight(assemblyFight(x), fight) &&
               compatibleActions(x.headline, headline)))) ||
-        (x.automatic &&
-          x.sources.some((s) =>
-            matchingHeadline(
-              s.label.split(" — ").slice(1).join(" — "),
-              headline,
-              resolve,
-            ),
-          )),
+        ((x.automatic || fire) &&
+          x.sources.some((s) => {
+            const other = s.label.split(" — ").slice(1).join(" — ");
+            return (
+              (x.automatic && matchingHeadline(other, headline, resolve)) ||
+              (fire &&
+                fire === warehouseFire(normalizePersonName(other)) &&
+                compatibleActions(other, headline))
+            );
+          })),
     );
     if (match) {
       const known = new Set(match.sources.map((s) => articleKey(s.url)));
@@ -730,11 +802,18 @@ export function addNews(
       " " +
       normalizePersonName(entry.description ?? entry.excerpt ?? "");
     // A nationality reference in a foreign report does not establish a domestic link.
+    const additional = additionalPublishers.has(name);
     const linked =
       included ||
       domestic.test(evidence.replace(/\bsrpske nacionalnosti\b/g, "")) ||
       places.test(evidence);
-    if (foreign.test(evidence) && !linked && !entry.social) continue;
+    if (
+      (foreign.test(evidence) ||
+        (additional && /\b(senat sad|kongres sad)\b/.test(normalized))) &&
+      !linked &&
+      !entry.social
+    )
+      continue;
     // Named domestic actors and a concrete civic action must both be present.
     const civicAction =
       (/\bstudent\w* u blokadi\b/.test(normalized) &&
@@ -748,9 +827,16 @@ export function addNews(
         /\b(podneo|podnela|prihvacena)\s+ostavk/.test(normalized) &&
         (domestic.test(normalized) || places.test(normalized)));
     const emergency = emergencyCoverage(entry);
+    if (
+      additional &&
+      !included &&
+      !publicIssue(normalized, evidence, emergency)
+    )
+      continue;
     const reviewOnly =
       !entry.social &&
-      (privateCase ||
+      ((additional && emergency !== "standard") ||
+        privateCase ||
         foreign.test(evidence) ||
         (!civicAction &&
           emergency !== "standard" &&
@@ -758,11 +844,17 @@ export function addNews(
             (!local && !domestic.test(normalized)))));
     if (reviewOnly) {
       const specialist =
-        local || ["БИРН", "КРИК", "ЦИНС", "ЦРТА", "Истиномер"].includes(name);
+        local ||
+        ["БИРН", "КРИК", "ЦИНС", "ЦРТА", "Истиномер"].includes(name) ||
+        (name === "Радар" &&
+          /^https:\/\/radar\.nova\.rs\/(drustvo|politika|ekonomija)\//.test(
+            url,
+          ));
       if (
         !reviewLimit ||
         !(
           included ||
+          additional ||
           specialist ||
           emergency ||
           civic(evidence) ||

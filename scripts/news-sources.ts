@@ -1,5 +1,45 @@
 import type { Source } from "./news-publisher";
 
+// These feeds supplement existing stories. New events need editorial approval
+// unless the established emergency rules identify an immediate public risk.
+const additional: Record<number, Source> = {
+  52: {
+    name: "Пиштаљка",
+    url: "https://pistaljka.rs/rss",
+    paths: /^\/home\/read\/\d+\/?$/,
+    dateOnly: true,
+  },
+  53: { name: "ВОЈС", url: "https://voice.org.rs/feed/" },
+  54: {
+    name: "Нова економија",
+    url: "https://novaekonomija.rs/feed",
+    paths: /^\/(vesti-iz-zemlje|price-i-analize|istrazivanja)\//,
+  },
+  55: {
+    name: "Јужне вести",
+    url: "https://www.juznevesti.com/feed/",
+    paths: /^\/(politika|drustvo|ekonomija|hronika|istrazujemo)\//,
+  },
+  56: { name: "КоССев", url: "https://kossev.info/feed/" },
+  57: {
+    name: "Цензоловка",
+    url: "https://www.cenzolovka.rs/feed/",
+    paths:
+      /^\/(drzava-i-mediji|pritisci-i-napadi|vesti|etika|pravna-zastita)\//,
+  },
+  58: { name: "Раскрикавање", url: "https://raskrikavanje.rs/feed/" },
+  59: { name: "Аутономија", url: "https://autonomija.info/feed/" },
+  60: {
+    name: "Маглочистач",
+    url: "https://www.maglocistac.rs/feed",
+    paths:
+      /^\/(subotica|backa-topola|politika|u-fokusu|drustvo|vojvodina|srbija)\//,
+  },
+};
+export const additionalPublishers = new Set(
+  Object.values(additional).map((source) => source.name),
+);
+
 // IDs correspond to editorial source selections. Keep credentials and URL overrides out of the input.
 export const sources: Record<number, Source> = {
   1: {
@@ -94,4 +134,5 @@ export const sources: Record<number, Source> = {
     format: "students",
     paths: /^\/vesti\/[^/]+\/$/,
   },
+  ...additional,
 };
