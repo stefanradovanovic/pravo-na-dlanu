@@ -834,14 +834,44 @@ test("daily orders use all discussions, keeping editor pins above results", asyn
   await expect(rows.first()).toHaveAttribute("data-pinned", "true");
   await expect(rows.first()).toHaveId(feed[4].id);
   await expect(page.getByRole("button", { name: /^Закачи ·/ })).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const layout = () =>
+    page.evaluate(() => {
+      const rect = (selector: string) => {
+        const { x, y, width } = document
+          .querySelector(selector)!
+          .getBoundingClientRect();
+        return { x, y, width };
+      };
+      return [
+        rect(".news-topics"),
+        rect(innerWidth > 900 ? ".page-index-sidebar" : ".timeline-date-bar"),
+        rect("#hronologija"),
+        rect(".timeline-event"),
+        rect(".timeline-month + .timeline-month .timeline-event"),
+      ];
+    });
+  const initialLayout = await layout();
   for (const [name, i] of [
     ["Најпопуларније", 7],
     ["Најновије", 0],
   ] as const) {
     await page.getByRole("button", { name, exact: true }).click();
     await expect(rows.nth(1)).toHaveId(feed[i].id);
+    expect(await layout()).toEqual(initialLayout);
     await expect(page.locator("#" + feed[4].id)).toHaveCount(1);
   }
+
+  await page.getByRole("button", { name: "Најпопуларније" }).click();
+  if (page.viewportSize()!.width <= 900)
+    await page.getByRole("button", { name: "Изабери датум" }).click();
+  const date = page.locator('.page-index:visible a[href^="#dan-"]').first();
+  const href = await date.getAttribute("href");
+  await date.click();
+  await expect(
+    page.getByRole("button", { name: "Најновије", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(href!)).toBeInViewport();
 
   const next = new Date(day + "T12:00:00Z");
   next.setUTCDate(next.getUTCDate() + 1);

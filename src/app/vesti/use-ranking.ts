@@ -40,8 +40,7 @@ export function useRanking(rows: Story[], active: boolean) {
     if (!totals)
       return {
         reports: rows,
-        status:
-          "Број коментара и реакција није доступан. Приказане су најновије вести.",
+        status: "Популарност недоступна · Најновије",
       };
     const scores = new Map(
       rows.map((s) => {
