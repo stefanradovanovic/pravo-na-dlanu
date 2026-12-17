@@ -98,22 +98,23 @@ const { ElectionArchive } = await import("../src/app/izbori/election-archive");
 const { electionEras } = await import("../content/elections/archive");
 const { HallPollControls } = await import("../analytics/hall-polls.jsx");
 const agent = createAgent();
-test("the news controls expose search and topic actions to the UI agent", async () => {
+test("the news controls expose search and ranking actions to the UI agent", async () => {
   const { NewsControls } = await import("../src/app/vesti/news-controls");
   const view = render(
     h(NewsControls, {
       filter: "Све",
       query: "",
-      following: [],
+      latest: true,
+      order: "Најновије",
       saved: 0,
       select: () => {},
       search: () => {},
-      follow: () => {},
+      setOrder: () => {},
     }),
   );
   try {
     await act(async () => {});
-    for (const label of ["Претражи вести", "Пратим", "Сачувано", "Избори"]) {
+    for (const label of ["Претражи вести", "Најновије", "Сачувано", "Најпопуларније"]) {
       assert.ok(
         agent
           .snapshot()

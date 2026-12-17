@@ -41,6 +41,7 @@ import {
   validSiteUsage,
 } from "../src/lib/site-voting-usage.ts";
 
+import { localClock, newsDay } from "../src/lib/news.ts";
 import { topicSettings } from "../scripts/news-topics.ts";
 import defaults from "../scripts/news-topics.json";
 const base = "/admin";
@@ -78,6 +79,27 @@ export async function route(request, env, authorize = allowed) {
       status: 403,
       headers: { "Cache-Control": "no-store" },
     });
+  if (pathname === "/api/news-pins" && request.method === "GET") {
+    return Response.json(await env.ROOM.getByName("site").newsPins(), {
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+  if (pathname === base + "/news-pins") {
+    if (!(await authorize(request, env))) return deny();
+    if (request.method === "GET")
+      return Response.json({editor:true}, {headers:{"Cache-Control":"private, no-store"}});
+    if (request.method !== "POST" ||
+        request.headers.get("Origin") !== origin ||
+        request.headers.get("Content-Type") !== "application/json") return deny();
+    if (Number(request.headers.get("Content-Length")) > 1024)
+      return new Response(null, {status:413});
+    const body = await request.json().catch(() => null);
+    if (typeof body?.id !== "string" || !/^vest-\d{4}-\d{2}-\d{2}-[a-z0-9]{1,7}$/.test(body.id) ||
+        typeof body.pinned !== "boolean" || typeof body.day !== "string")
+      return new Response(null, {status:400});
+    const saved = await env.ROOM.getByName("site").setNewsPin(body.day, body.id, body.pinned);
+    return Response.json(saved, {status:saved ? 200 : 409});
+  }
   if (pathname === base + "/news-topics") {
     if (!["GET", "POST"].includes(request.method) || !(await authorize(request, env))) return deny();
     const room = env.ROOM.getByName("site");
@@ -283,6 +305,22 @@ const worker = {
 };
 
 export class Presence extends DurableObject {
+  newsPins() {
+    const day = newsDay(localClock(new Date()));
+    const saved = this.ctx.storage.kv.get("newsPins");
+    return saved?.day === day ? saved : { day, ids: [] };
+  }
+
+  setNewsPin(day, id, pinned) {
+    const current = this.newsPins();
+    if (day !== current.day) return null;
+    const ids = current.ids.filter(key => key !== id);
+    if (pinned) ids.unshift(id);
+    const next = { day, ids };
+    this.ctx.storage.kv.put("newsPins", next);
+    return next;
+  }
+
   newsTopics() {
     return this.ctx.storage.kv.get("newsTopics") ?? { revision: 0, rules: defaults };
   }

@@ -21,6 +21,7 @@ import { period, statusAt } from "../src/lib/live-voting";
 import { Controls } from "./controls.jsx";
 import { HallPollControls } from "./hall-polls.jsx";
 import { DeputyInbox } from "./deputy-inbox.jsx";
+import { NewsPins } from "./news-pins.jsx";
 import { NewsTopics } from "./news-topics.jsx";
 
 const number = new Intl.NumberFormat("sr-Cyrl-RS");
@@ -295,7 +296,7 @@ function Dashboard() {
           aria-current={news ? "page" : undefined}
         >
           <Newspaper size={16} />
-          Теме вести
+          Вести
         </a>
       </nav>
       <main className="dashboard-main" id="overview">
@@ -308,7 +309,10 @@ function Dashboard() {
           </p>
         )}
         {room.id === "news" ? (
-          <NewsTopics />
+          <>
+            <NewsPins />
+            <NewsTopics />
+          </>
         ) : room.id !== "hours" ? (
           <HallPollControls
             serverNow={settings?.now}

@@ -146,6 +146,29 @@ export function localClock(now: Date) {
   const [date, time] = clock.format(now).split(" ");
   return { date, time };
 }
+export function newsDay({ date, time }: ReturnType<typeof localClock>) {
+  if (time >= "06:00") return date;
+  const previous = new Date(date);
+  previous.setUTCDate(previous.getUTCDate() - 1);
+  return previous.toISOString().slice(0, 10);
+}
+
+export function inNewsDay(story: Story, day: string) {
+  return (
+    newsDay({
+      date: story.date,
+      time: story.reportedAt ?? story.estimatedEventTime ?? "06:00",
+    }) === day
+  );
+}
+
+export function isPinned(story: Story, pins: string[]) {
+  return (
+    pins.includes(story.id) ||
+    !!story.mergedIds?.some((id) => pins.includes(id))
+  );
+}
+
 function minute(value: string) {
   const [h, m] = value.split(":").map(Number);
   return h * 60 + m;

@@ -9,7 +9,7 @@ import {
   type Context,
 } from "../src/lib/vesti-edge";
 import { timelineSchema } from "../src/lib/timeline-model";
-import { newsPreview, relatedById, stories } from "../src/lib/news";
+import { localClock, newsDay, newsPreview, relatedById, stories } from "../src/lib/news";
 import { readingLinks, timelineView } from "../src/lib/timeline-view";
 import { sources } from "../scripts/news-sources";
 import published from "../content/political-timeline.json";
@@ -39,6 +39,17 @@ test("homepage stories can expand to reports outside the latest ten", () => {
     [older.headline],
   );
   assert.equal(preview.related.size, 1);
+});
+
+test("pins reset at 06:00 Serbian time even across DST and month boundaries", () => {
+  for (const [instant, expected] of [
+    ["2027-01-01T04:59Z","2026-12-31"],
+    ["2027-01-01T05:00Z","2027-01-01"],
+    ["2026-03-29T03:59Z","2026-03-28"],
+    ["2026-03-29T04:00Z","2026-03-29"],
+    ["2026-10-25T04:59Z","2026-10-24"],
+    ["2026-10-25T05:00Z","2026-10-25"],
+  ]) assert.equal(newsDay(localClock(new Date(instant))),expected);
 });
 
 test("related news needs more than an isolated word or a shared topic", () => {
