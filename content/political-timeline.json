@@ -251,6 +251,74 @@
           "url": "https://beta.rs/content/257851-javni-prevoz-do-barica-bice-uspostavljen-danas-saopstio-gradski-sekretarijat"
         }
       ]
+    },
+    {
+      "headline": "Трка за мандатара: Ко има подршку пленума, а ко гласове Студентске листе",
+      "automatic": true,
+      "reportedAt": "10:44",
+      "sources": [
+        {
+          "label": "НИН — Трка за мандатара: Ко има подршку пленума, а ко гласове Студентске листе",
+          "url": "https://nin.rs/politika/vesti/132504/ko-ce-biti-kandidat-za-mandatara-soskic-trenutno-u-prednosti"
+        }
+      ]
+    },
+    {
+      "headline": "Скупштина Новог Сада сутра усваја буџет за 2027. годину",
+      "automatic": true,
+      "reportedAt": "10:54",
+      "sources": [
+        {
+          "label": "Данас — Скупштина Новог Сада сутра усваја буџет за 2027. годину",
+          "url": "https://www.danas.rs/vesti/politika/skupstina-novog-sada-sutra-usvaja-budzet-za-2027-godinu/"
+        }
+      ]
+    },
+    {
+      "headline": "Волонтери ОТИС-а међу првима стигли у Барич, шта су затекли на терену",
+      "automatic": true,
+      "reportedAt": "10:36",
+      "sources": [
+        {
+          "label": "РТС — Волонтери ОТИС-а међу првима стигли у Барич, шта су затекли на терену",
+          "url": "https://www.rts.rs/vesti/drustvo/6108524/dragan-bjelic-otis-baaric.html"
+        }
+      ]
+    },
+    {
+      "headline": "Ватрогасне сирене огласиће се у 14х широм Србије: Одавање поште ватрогасцу погинулом у Баричу",
+      "automatic": true,
+      "reportedAt": "10:35",
+      "sources": [
+        {
+          "label": "021 — Ватрогасне сирене огласиће се у 14х широм Србије: Одавање поште ватрогасцу погинулом у Баричу",
+          "url": "https://www.021.rs/novi-sad/vesti/464938/vatrogasne-sirene-oglasice-se-u-14h-sirom-srbije-odavanje-poste-vatrogascu-poginulom-u-baricu"
+        }
+      ]
+    },
+    {
+      "headline": "Удружење Одбрана струке: Високи савет судства постао део проблема, захтевамо оставке чланова",
+      "automatic": true,
+      "reportedAt": "10:00",
+      "sources": [
+        {
+          "label": "Инсајдер — Удружење Одбрана струке: Високи савет судства постао део проблема, захтевамо оставке чланова",
+          "url": "https://insajder.net/prenosimo/udruzenje-odbrana-struke-visoki-savet-sudstva-postao-deo-problema-zahtevamo-ostavke-clanova"
+        }
+      ],
+      "summary": "Инсајдер — Струковно правосудно удружење \"Одбрана струке\" саопштила је данас да је Високи савет судства (ВСС) својим поступањем озбиљно урушио сопствени легитимитет."
+    },
+    {
+      "headline": "Одржан 10. Форум омладинске политике: Млади желе активно да учествују у обликовању друштва",
+      "automatic": true,
+      "reportedAt": "10:50",
+      "sources": [
+        {
+          "label": "Машина — Одржан 10. Форум омладинске политике: Млади желе активно да учествују у обликовању друштва",
+          "url": "https://www.masina.rs/odrzan-10-forum-omladinske-politike-mladi-zele-aktivno-da-ucestvuju-u-oblikovanju-drustva/"
+        }
+      ],
+      "summary": "Машина — Кровна организација младих Србије (КОМС) одржала је јубиларни, десети Форум омладинске политике под слоганом „Заједно о друштву које желимо да градимо“."
     }
   ],
   "2026-12-16": [
@@ -3765,7 +3833,16 @@
         {
           "label": "Бета — Општина Обреновац: Квалитет ваздуха се поправио, остаје препорука да се не пије вода из водовода",
           "url": "https://beta.rs/content/257775-opstina-obrenovac-kvalitet-vazduha-se-popravio-ostaje-preporuka-da-se-ne-pije-voda-iz-vodovoda"
+        },
+        {
+          "label": "Нова — Општина Обреновац: Вода и даље није за пиће",
+          "url": "https://nova.rs/vesti/drustvo/opstina-obrenovac-voda-i-dalje-nije-za-pice/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "10:31"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-17-s2o7mi"
       ]
     },
     {
