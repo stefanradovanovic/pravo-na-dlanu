@@ -2,6 +2,7 @@ import { readFile, writeFile, appendFile } from "node:fs/promises";
 import { load } from "cheerio";
 import {
   addNews,
+  emergencyCoverage,
   parseNews,
   articleURL,
   studentStatement,
@@ -24,9 +25,10 @@ import { normalizePersonName } from "../src/lib/search";
 
 const file = "content/political-timeline.json";
 const now = new Date();
-async function download(url: string, source: Source) {
+async function download(url: string, source: Source, article = false) {
   const response = await fetch(url, {
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(article ? 4000 : 12000),
+    redirect: article ? "error" : "follow",
     headers: {
       "user-agent": "PravoNaDlanu/1.0 (+https://pravonadlanu.com/vesti)",
     },
@@ -116,7 +118,10 @@ async function main() {
   const skipped =
     key && entries.length ? await rejectionCache(key) : new Set<string>();
   const eligible = entries.filter(
-    (e) => e.social || !skipped.has(fingerprint(e)),
+    (e) =>
+      e.social ||
+      !skipped.has(fingerprint(e)) ||
+      emergencyCoverage(e) === "standard",
   );
   const standard = addNews(original, eligible, 0, classify);
   const review = addNews(
@@ -210,7 +215,12 @@ async function main() {
     process.argv.includes("--write") &&
     process.env.VESTI_CAN_PUBLISH === "true"
   )
-    await summarizeNews(data, added, key);
+    await summarizeNews(data, entries, key, fetch, {
+      now,
+      added,
+      attached,
+      download: (url, source) => download(url, source, true),
+    });
   const delta =
     Object.values(hourly).flat().length -
     Object.values(timelineSchema.parse(original)).flat().length +

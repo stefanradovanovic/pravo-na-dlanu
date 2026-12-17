@@ -273,7 +273,7 @@ export function studentStatement(
 }
 
 const exclude =
-  /\b(uzivo\b|live\b|blog\b|anketa\b|horoskop|fudbal|kosark|sportsk|tenis|utakmic|promocij|sponzor|oglas\b|rijaliti|estrad|kladionic|kolumna|recept\b|u svetu)/;
+  /\b(uzivo\b|live\b|blog\b|anketa\b|horoskop|fudbal|kosark|sportsk|tenis|utakmic|rukomet|odbojk|vaterpol|liga sampiona|superlig|evrolig|premijer lig|transfer igrac|rezultat meca|nba\b|derbi\b|golkiper|strelac gola|grand slem|grend slem|promocij|sponzor|oglas\b|rijaliti|estrad|kladionic|celebrit|trac rubrik|crveni tepih|zvezde granda|tv program|nagradna igra|promo kod|kolumna|recept\b|u svetu)/;
 export function words(s: string) {
   return new Set(
     normalizePersonName(s)
@@ -578,10 +578,46 @@ function articleKey(value: string) {
     : host + url.pathname.replace(/\/$/, "") + url.search;
 }
 
+// Require both an incident and evidence of public impact. Names of
+// facilities alone also appear in routine business and sports coverage.
+const incident =
+  /\b(pozar(?:a|i|u|om|e|ima)?\b|zapalil|eksplozij|eksplodir|poplav|zemljotres|klizist|urusav|evakui|evakuacij|(?:curenj[ae]|curi|iscureo|iscurio) (?:gas|amonijak)|kratak spoj|havarij)/;
+const publicImpact =
+  /\b(fabrik|pogon|industrij|skladist|trafostanic|trafo stanic|elektran|krusik|gasovod|amonijak|rudnik|rafiner|skol|bolnic|vrtic|naselj|evakui|evakuacij|bez struje|bez vod|kontaminira|otrovn|opasn\w* materij|vise povreden|poginul|ugrozen\w* stanovn|vanredn|vise kuc|zatvoren put)/;
+const emergencyPlace = /\b(krusik(?:a|u|om)?\b|kovin[au]?\b|prv\w* iskr\w*)/;
+
 const places =
   /\b(nov(?:i|og|om) pazar|obrenov|sapic|nisk|nuns|kreni promeni|novosad|leskov|pancev|zemun|boru\b|loznic|sombor|vrsc|vrsac|pazarsk|kragujev|nislij)/;
 const foreign =
   /\b(predsednik sad|predsednik rusije|americki predsednik|evropski parlament|ukrajin|kijev|plenkovic|tiran[aeiu]\b|albansk|tramp|putin|izrael|gazi\b|finske|nemack|francusk|rusij|britanij|hrvatsk|crne gore|slovenij|madjarsk|bosn|americk)/;
+// Require a concrete incident and a domestic location before overriding
+// an automated rejection. Uncertain locations still need editorial review.
+export function emergencyCoverage(entry: Candidate) {
+  const title = normalizePersonName(entry.title);
+  const evidence =
+    title + " " + normalizePersonName(entry.description ?? entry.excerpt ?? "");
+  if (
+    /\b(vezb[aeiu]\b|simulacij|godisnjic|prevencij|mozda|hipotetick|u slucaju|rizik od)/.test(
+      title,
+    )
+  )
+    return;
+  const response =
+    /\b(otvor\w* (?:telefonsku liniju|punkt|magistral)|magistral\w* (?:ponovo )?otvoren|kvalitet\w* vazduha|kontaminira|evakuisan\w* gradan)/.test(
+      title,
+    ) && /\b(ugrozen|evakui|pomoc|pozar|eksplozij|poplav|baric)/.test(evidence);
+  if (!response && !(incident.test(title) && publicImpact.test(evidence)))
+    return;
+  if (
+    foreign.test(evidence) ||
+    ![domestic, places, emergencyPlace].some((pattern) =>
+      pattern.test(evidence),
+    )
+  )
+    return "review";
+  return "standard";
+}
+
 const mediaLabel =
   /^(?:[\[(]?(?:VIDEO|FOTO|ВИДЕО|ФОТО)[\])]?[\s:–-]+)|(?:\s+[\[(]?(?:VIDEO|FOTO|ВИДЕО|ФОТО)[\])]?)$/gu;
 
@@ -612,7 +648,12 @@ export function addNews(
   const attached: Candidate[] = [];
   for (const entry of entries) {
     const { url, date, time, name } = entry;
-    const headline = cyrillic(entry.title.replace(mediaLabel, "").trim());
+    const headline = cyrillic(
+      entry.title
+        .replace(/&quot;|&#34;/gi, '"')
+        .replace(mediaLabel, "")
+        .trim(),
+    );
     const normalized = normalizePersonName(headline);
     const official = ["РИК", "ОДИХР"].includes(name);
     const topic = classify(normalized);
@@ -704,11 +745,13 @@ export function addNews(
       (/\b(gradonacel|urbanist|odbornik|predsednik opstin)/.test(normalized) &&
         /\b(podneo|podnela|prihvacena)\s+ostavk/.test(normalized) &&
         (domestic.test(normalized) || places.test(normalized)));
+    const emergency = emergencyCoverage(entry);
     const reviewOnly =
       !entry.social &&
       (privateCase ||
         foreign.test(evidence) ||
         (!civicAction &&
+          emergency !== "standard" &&
           ((!official && !included && !relevant(normalized)) ||
             (!local && !domestic.test(normalized)))));
     if (reviewOnly) {
@@ -719,6 +762,7 @@ export function addNews(
         !(
           included ||
           specialist ||
+          emergency ||
           civic(evidence) ||
           (linked && relevant(evidence))
         )
