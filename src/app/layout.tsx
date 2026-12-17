@@ -59,6 +59,7 @@ export default function RootLayout({
         <div className="site-masthead">
           <SiteHeader />
         </div>
+        <MobileNavigation />
         {children}
         <footer className="site-footer">
           <span>© 2026 Право на длану</span>
@@ -71,7 +72,6 @@ export default function RootLayout({
         <div id="site-top-control">
           <BackToTop />
         </div>
-        <MobileNavigation />
       </body>
     </html>
   );
