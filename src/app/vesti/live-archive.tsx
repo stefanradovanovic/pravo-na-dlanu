@@ -21,7 +21,11 @@ import {
   timelineDate,
   type Timeline,
 } from "@/lib/timeline-model";
-import { reportCount, type TimelineView } from "@/lib/timeline-view";
+import {
+  hourHeading,
+  reportCount,
+  type TimelineView,
+} from "@/lib/timeline-view";
 import { useRanking } from "./use-ranking";
 import {
   age,
@@ -54,7 +58,7 @@ function ArchiveLayout({
   html,
 }: {
   items: IndexGroup[];
-  onJump?: () => void;
+  onJump?: (id: string) => void;
   children?: ReactNode;
   html?: string;
 }) {
@@ -155,6 +159,47 @@ class ReadingPosition extends Component<{
   render() {
     return this.props.children;
   }
+}
+
+function DayRows({
+  target,
+  reports,
+  ...props
+}: React.ComponentProps<typeof NewsRows> & { target: string }) {
+  // Anchor the last visible hour to a story so live arrivals don't push it out.
+  const [through, setThrough] = useState("");
+  const more = useRef<HTMLDivElement>(null);
+  const last = reports.findLastIndex(
+    (s) => s.id === through || s.id === target || s.mergedIds?.includes(target),
+  );
+  const next = reports.findIndex((_, i) => i > last && hourHeading(reports, i));
+  const nextId = reports[next]?.id;
+  useEffect(() => {
+    if (!nextId || !more.current || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) startTransition(() => setThrough(nextId));
+      },
+      { rootMargin: "0px 0px 300px" },
+    );
+    observer.observe(more.current);
+    return () => observer.disconnect();
+  }, [nextId]);
+  return (
+    <>
+      <NewsRows
+        {...props}
+        reports={nextId ? reports.slice(0, next) : reports}
+      />
+      {nextId && (
+        <div ref={more} className="flex justify-center py-4">
+          <Button variant="outline" onClick={() => setThrough(nextId)}>
+            Прикажи још
+          </Button>
+        </div>
+      )}
+    </>
+  );
 }
 
 function Feed({
@@ -300,6 +345,18 @@ function Feed({
   useEffect(() => {
     storeList("seen-" + edition.month, [...ids]);
   }, [ids, edition.month]);
+  const [target, setTarget] = useState(() => location.hash.slice(1));
+  const selectedDay =
+    current.find((s) => s.id === target || s.mergedIds?.includes(target))
+      ?.date ??
+    (target.startsWith("dan-") && byDate[target.slice(4)]
+      ? target.slice(4)
+      : months[0]?.days[0]?.date);
+  useEffect(() => {
+    const sync = () => setTarget(location.hash.slice(1));
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   const resolvedHash = useRef<string>("");
   useEffect(() => {
     function open() {
@@ -314,10 +371,9 @@ function Feed({
       }
       if (/^(vest|dan|mesec)-/.test(id)) row.scrollIntoView();
     }
-    if (resolvedHash.current !== location.hash.slice(1)) open();
-    window.addEventListener("hashchange", open);
-    return () => window.removeEventListener("hashchange", open);
-  }, [edition, current]);
+    if (!target) resolvedHash.current = "";
+    else if (resolvedHash.current !== target) open();
+  }, [edition, current, target]);
   function reset() {
     setOrder("Најновије");
     select("Све");
@@ -381,16 +437,16 @@ function Feed({
       </div>
       <ArchiveLayout
         items={index}
-        onJump={
-          ranked
-            ? () => {
-                // The drawer resolves its focus target immediately after this callback.
-                flushSync(() => setOrder("Најновије"));
-              }
-            : undefined
-        }
+        onJump={(id) => {
+          // The drawer resolves its focus target immediately after this callback.
+          flushSync(() => {
+            setOrder("Најновије");
+            setTarget(id);
+          });
+        }}
       >
-        {top}
+        {(filtering || ranked || selectedDay === months[0]?.days[0]?.date) &&
+          top}
         {count === 0 ? (
           <div className="news-empty">
             {filter === "Сачувано" && !bookmarks.values.length
@@ -422,24 +478,34 @@ function Feed({
               className="timeline-month"
               aria-label={m.label}
             >
-              {m.days.map((day) => (
-                <section
-                  key={day.id}
-                  className="timeline-day"
-                  data-index-entry=""
-                  tabIndex={-1}
-                  id={day.id}
-                  aria-labelledby={day.id + "-naslov"}
-                >
-                  <h2 id={day.id + "-naslov"}>
-                    {live && day.date === updated?.date && (
-                      <strong className="news-live">Уживо</strong>
+              {m.days
+                .filter((day) => filtering || day.date === selectedDay)
+                .map((day) => (
+                  <section
+                    key={day.id}
+                    className="timeline-day"
+                    data-index-entry=""
+                    tabIndex={-1}
+                    id={day.id}
+                    aria-labelledby={day.id + "-naslov"}
+                  >
+                    <h2 id={day.id + "-naslov"}>
+                      {live && day.date === updated?.date && (
+                        <strong className="news-live">Уживо</strong>
+                      )}
+                      <time dateTime={day.date}>{timelineDate(day.date)}</time>
+                    </h2>
+                    {filtering ? (
+                      <NewsRows reports={byDate[day.date]} {...rowProps} />
+                    ) : (
+                      <DayRows
+                        target={target}
+                        reports={byDate[day.date]}
+                        {...rowProps}
+                      />
                     )}
-                    <time dateTime={day.date}>{timelineDate(day.date)}</time>
-                  </h2>
-                  <NewsRows reports={byDate[day.date]} {...rowProps} />
-                </section>
-              ))}
+                  </section>
+                ))}
             </section>
           ))}
         {!ranked && !filtering && (

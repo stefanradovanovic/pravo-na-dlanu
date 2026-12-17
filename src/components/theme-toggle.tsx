@@ -13,6 +13,22 @@ function isDarkTheme() {
   );
 }
 
+let restoreTransitions = 0;
+
+function applyTheme(theme: string | null) {
+  const root = document.documentElement;
+  // Avoid starting a color animation on every control in long feeds.
+  root.dataset.changingTheme = "";
+  if (theme === "dark" || theme === "light") root.dataset.theme = theme;
+  else delete root.dataset.theme;
+  cancelAnimationFrame(restoreTransitions);
+  restoreTransitions = requestAnimationFrame(() => {
+    restoreTransitions = requestAnimationFrame(() => {
+      delete root.dataset.changingTheme;
+    });
+  });
+}
+
 function subscribeToTheme(onChange: () => void) {
   const root = document.documentElement;
   const systemTheme = window.matchMedia(darkThemeQuery);
@@ -22,9 +38,7 @@ function subscribeToTheme(onChange: () => void) {
   function syncStoredTheme(event: StorageEvent) {
     if (event.key !== themeStorageKey && event.key !== null) return;
     if (event.storageArea !== window.localStorage) return;
-    const theme = event.storageArea.getItem(themeStorageKey);
-    if (theme === "dark" || theme === "light") root.dataset.theme = theme;
-    else delete root.dataset.theme;
+    applyTheme(event.storageArea.getItem(themeStorageKey));
   }
 
   systemTheme.addEventListener("change", onChange);
@@ -48,7 +62,7 @@ export function ThemeToggle() {
       aria-pressed={dark ?? undefined}
       onClick={() => {
         const theme = isDarkTheme() ? "light" : "dark";
-        document.documentElement.dataset.theme = theme;
+        applyTheme(theme);
         try {
           window.localStorage.setItem(themeStorageKey, theme);
         } catch {

@@ -149,6 +149,18 @@ export function readingLinks(sources: Report["sources"]) {
   return `<ul aria-label="Извори">${sourceLinks(sources, false)}</ul>`;
 }
 
+// Keep the full archive for readers without JS, without mounting every row
+// while the interactive feed loads.
+function initialRows(rows: string[], end: number) {
+  if (end < 0 || end >= rows.length) return rows.join("");
+  return (
+    rows.slice(0, end).join("") +
+    "<noscript>" +
+    rows.slice(end).join("") +
+    "</noscript>"
+  );
+}
+
 export function timelineView(data: Timeline, selection: string) {
   const months = archiveMonths(data);
   const print = selection === "stampa";
@@ -174,13 +186,13 @@ export function timelineView(data: Timeline, selection: string) {
     .map(
       ({ id, label, days }) =>
         `<section id="${id}" class="timeline-month" aria-label="${label}">` +
-        days
-          .map(
-            (day) =>
+        initialRows(
+          days.map(
+            (day, dayIndex) =>
               `<section id="${day.id}" class="timeline-day" data-index-entry="" tabindex="-1" aria-labelledby="${day.id}-naslov">
  <h2 id="${day.id}-naslov"><time datetime="${day.date}">${timelineDate(day.date)}</time></h2>` +
-              data[day.date]
-                .map(
+              initialRows(
+                data[day.date].map(
                   (
                     { headline, reportedAt, estimatedEventTime, sources },
                     i,
@@ -203,11 +215,17 @@ export function timelineView(data: Timeline, selection: string) {
                       "</div></article>"
                     );
                   },
-                )
-                .join("") +
+                ),
+                print || dayIndex
+                  ? -1
+                  : data[day.date].findIndex(
+                      (_, i, rows) => !!hourHeading(rows, i),
+                    ),
+              ) +
               "</section>",
-          )
-          .join("") +
+          ),
+          print ? -1 : 1,
+        ) +
         "</section>",
     )
     .join("");
