@@ -178,6 +178,79 @@
           "url": "https://n1info.rs/vesti/glavas-gradska-komisija-za-procenu-stete-u-baricu-na-terenu-od-ponedeljka/"
         }
       ]
+    },
+    {
+      "headline": "РИК именовао чланове и заменике чланова одбора на бирачким местима у иностранству",
+      "automatic": true,
+      "reportedAt": "09:57",
+      "sources": [
+        {
+          "label": "НИН — РИК именовао чланове и заменике чланова одбора на бирачким местима у иностранству",
+          "url": "https://nin.rs/politika/vesti/132485/utvrdena-biracka-mesta-u-inostranstvu-za-predsednicke-izbore"
+        }
+      ]
+    },
+    {
+      "headline": "Покрајински посланик ЗЛФ о несрећи у Баричу: Хуманитарна помоћ да што пре стигне до оних којима је намењена",
+      "automatic": true,
+      "reportedAt": "10:17",
+      "sources": [
+        {
+          "label": "Данас — Покрајински посланик ЗЛФ о несрећи у Баричу: Хуманитарна помоћ да што пре стигне до оних којима је намењена",
+          "url": "https://www.danas.rs/vesti/politika/pokrajinski-poslanik-zlf-o-nesreci-u-baricu-humanitarna-pomoc-da-sto-pre-stigne-do-onih-kojima-je-namenjena/"
+        }
+      ]
+    },
+    {
+      "headline": "Сретеновић о посети Фон дер Лајен и Кос: Србији је сада потребна конкретна помоћ ЕУ, а не идеолошке расправе о екологији",
+      "automatic": true,
+      "reportedAt": "10:25",
+      "sources": [
+        {
+          "label": "РТС — Сретеновић о посети Фон дер Лајен и Кос: Србији је сада потребна конкретна помоћ ЕУ, а не идеолошке расправе о екологији",
+          "url": "https://www.rts.rs/vesti/politika/6108500/fon-der-lajen-kos-poseta-srbija-baric.html"
+        }
+      ],
+      "summary": "Станислав Сретеновић из Института за савремену историју сматра да посета европских званичница долази у тренутку дубоког бола и шока због трагедије у којој је страдало 15 људи. Истиче да она, осим политичког, има и лични и хуманистички значај, јер подразумева непосредан контакт са људима којима је помоћ потребна. Најпре збринути људе, а затим процењивати еколошке последице Када је реч о конкретној помоћи Баричу, Сретеновић наглашава да је најважније да стручни тимови изађу на терен, процене штету и утврде шта је становништву неопходно."
+    },
+    {
+      "headline": "ЦЛС: Градска власт дугује Београдским електранама 5,5 милијарди динара",
+      "automatic": true,
+      "reportedAt": "10:14",
+      "sources": [
+        {
+          "label": "Машина — ЦЛС: Градска власт дугује Београдским електранама 5,5 милијарди динара",
+          "url": "https://www.masina.rs/cls-gradska-vlast-duguje-beogradskim-elektranama-55-milijardi-dinara/"
+        }
+      ]
+    },
+    {
+      "headline": "Ватрогасне сирене данас широм Србије, колеге одају почаст страдалом Владимиру Гарићу",
+      "automatic": true,
+      "reportedAt": "10:11",
+      "sources": [
+        {
+          "label": "Н1 — Ватрогасне сирене данас широм Србије, колеге одају почаст страдалом Владимиру Гарићу",
+          "url": "https://n1info.rs/vesti/vatrogasne-sirene-danas-sirom-srbije-kolege-odaju-pocast-stradalom-vladimiru-garicu/"
+        },
+        {
+          "label": "Време — Ватрогасци сиренама одају почаст колеги страдалом у Баричу",
+          "url": "https://vreme.com/drustvo/vatrogasci-sirenama-odaju-pocast-vladimiru-garicu-stradalom-u-baricu/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "10:06"
+        }
+      ]
+    },
+    {
+      "headline": "Јавни превоз до Барича биће успостављен данас, саопштио Градски секретаријат",
+      "automatic": true,
+      "reportedAt": "10:05",
+      "sources": [
+        {
+          "label": "Бета — Јавни превоз до Барича биће успостављен данас, саопштио Градски секретаријат",
+          "url": "https://beta.rs/content/257851-javni-prevoz-do-barica-bice-uspostavljen-danas-saopstio-gradski-sekretarijat"
+        }
+      ]
     }
   ],
   "2026-12-16": [
