@@ -196,10 +196,10 @@ export function timelineView(data: Timeline, selection: string) {
                       (hour
                         ? `<h3 class="timeline-hour">${reportedAt || estimatedEventTime ? `<span>${label}</span>` : label}</h3>`
                         : "") +
-                      `<article class="timeline-event">${reportTime(reportedAt, estimatedEventTime)}<div>` +
+                      `<article class="timeline-event">${reportTime(reportedAt, estimatedEventTime)}` +
                       (print
-                        ? title + links
-                        : `<details><summary>${title}</summary>${links}</details>`) +
+                        ? "<div>" + title + links
+                        : `<div class="news-body"><details><summary>${title}</summary>${links}</details>`) +
                       "</div></article>"
                     );
                   },
