@@ -19,7 +19,7 @@ export class NewsBudget extends DurableObject {
     const now = Date.now();
     const saved = kv.get("rejections") ?? {};
     const recent = Object.entries(saved).filter(
-      ([, time]) => time > now - 36 * 3600000,
+      ([, time]) => time > now - 48 * 3600000,
     );
     const next = Object.fromEntries(
       [...recent, ...hashes.map((hash) => [hash, now])].slice(-1000),
@@ -29,8 +29,12 @@ export class NewsBudget extends DurableObject {
     return Object.keys(next);
   }
 
-  reserve(id, ceiling, summary = false) {
-    return reserve(this.ctx.storage.kv, id, ceiling, summary);
+  spent() {
+    return this.ctx.storage.kv.get("budget")?.spent ?? 0;
+  }
+
+  reserve(id, ceiling, summary = false, critical = false) {
+    return reserve(this.ctx.storage.kv, id, ceiling, summary, critical);
   }
 
   settle(id, actual) {

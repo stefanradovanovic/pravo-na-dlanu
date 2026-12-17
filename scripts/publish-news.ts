@@ -15,11 +15,13 @@ import { askEditor, reconcileNews } from "./news-events";
 import { compileTopics, matchTopic } from "./news-topics";
 import {
   editNews,
+  reviewPriority,
+  readUsage,
   fingerprint,
   rejectionCache,
   type EditorialHealth,
 } from "./news-editor";
-import { sources } from "./news-sources";
+import { sources, readFeed } from "./news-sources";
 import { timelineSchema } from "../src/lib/timeline-model";
 import { normalizePersonName } from "../src/lib/search";
 
@@ -58,7 +60,7 @@ async function download(url: string, source: Source, article = false) {
 }
 
 async function collect(source: Source) {
-  const results = parseNews(source, await download(source.url, source), now);
+  const results = parseNews(source, await readFeed(source,download), now);
   const entries: Candidate[] = [];
   for (const entry of results) {
     if (source.format === "students") {
@@ -115,6 +117,8 @@ async function main() {
   const classify = key
     ? compileTopics((await askEditor("topics", [], key, fetch)).decision)
     : matchTopic;
+  const budget = key ? await readUsage(key) : undefined;
+  if (budget) console.log("News budget before scan", JSON.stringify(budget));
   const skipped =
     key && entries.length ? await rejectionCache(key) : new Set<string>();
   const eligible = entries.filter(
@@ -123,14 +127,25 @@ async function main() {
       !skipped.has(fingerprint(e)) ||
       emergencyCoverage(e) === "standard",
   );
-  const standard = addNews(original, eligible, 0, classify);
+  // During a surge admit urgent reports first. Continue matching additional
+  // sources after the candidate cap instead of failing the entire edition.
+  const standard = addNews(
+    original,
+    eligible.toSorted((a, b) => reviewPriority(a) - reviewPriority(b)),
+    0,
+    classify,
+    30,
+  );
   const review = addNews(
     standard.data,
-    eligible.sort((a, b) =>
-      (b.date + (b.time ?? "")).localeCompare(a.date + (a.time ?? "")),
+    eligible.sort(
+      (a, b) =>
+        reviewPriority(a) - reviewPriority(b) ||
+        (b.date + (b.time ?? "")).localeCompare(a.date + (a.time ?? "")),
     ),
     key ? Math.max(0, 30 - standard.added.length) : 0,
     classify,
+    30 - standard.added.length,
   );
   const baseline = review.data;
   const added = [...standard.added, ...review.added],
@@ -168,6 +183,7 @@ async function main() {
   console.log("Retention", JSON.stringify({ removed, marked, cutoff }));
   const rejected: Candidate[] = [];
   const health: EditorialHealth = { editor: "idle" };
+  added.sort((a, b) => reviewPriority(a) - reviewPriority(b));
   const hourly = await editNews(
     retained,
     added,
@@ -176,7 +192,21 @@ async function main() {
     now,
     rejected,
     health,
+    budget,
   );
+  if (health.usage && process.env.GITHUB_STEP_SUMMARY) {
+    const { requests, metered, neurons, decisions, candidates } = health.usage;
+    await appendFile(
+      process.env.GITHUB_STEP_SUMMARY,
+      [
+        "### Editorial review",
+        "Decisions " + decisions + " / " + candidates,
+        "Requests " + requests + " · Missing usage " + (requests - metered),
+        "Reported editing neurons " + neurons.toFixed(2),
+        "",
+      ].join("\n\n"),
+    );
+  }
   const unavailable = batch.filter((r) => r.status === "rejected").length;
   console.log(
     "Editorial status",
@@ -197,12 +227,20 @@ async function main() {
   )
     await rejectionCache(key, rejected);
   const morning = process.env.VESTI_RECONCILE === "true";
+  const changed = added.some((e) =>
+    hourly[e.date]?.some((r) => r.sources[0].url === e.url),
+  );
+  const compare =
+    (changed || (morning && process.env.VESTI_CAN_PUBLISH !== "true")) &&
+    (!budget ||
+      (budget.mode === "normal" &&
+        budget.routineRemaining > (health.usage?.neurons ?? 0)));
   const data =
     morning || added.length || attached.length
       ? await reconcileNews(
           hourly,
           now,
-          key,
+          compare ? key : undefined,
           fetch,
           morning
             ? undefined
@@ -212,6 +250,7 @@ async function main() {
       : hourly;
   if (
     key &&
+    (changed || attached.length || morning) &&
     process.argv.includes("--write") &&
     process.env.VESTI_CAN_PUBLISH === "true"
   ) {
@@ -219,6 +258,7 @@ async function main() {
       now,
       added,
       attached,
+      budget,
       download: (url, source) => download(url, source, true),
     });
     if (process.env.GITHUB_STEP_SUMMARY) {
@@ -250,6 +290,30 @@ async function main() {
           "",
         ].join("\n\n"),
       );
+    }
+  }
+  if (key && budget) {
+    const after = await readUsage(key);
+    if (after) {
+      console.log("News budget after scan", JSON.stringify(after));
+      if (process.env.GITHUB_STEP_SUMMARY)
+        await appendFile(
+          process.env.GITHUB_STEP_SUMMARY,
+          [
+            "### Daily news AI usage (UTC)",
+            "Charged or reserved " +
+              after.total +
+              " of 9,000 neurons · " +
+              after.mode,
+            "Routine editing left " +
+              after.routineRemaining +
+              " · Emergency reserve left " +
+              after.reserveRemaining +
+              " · Summaries left " +
+              after.summaryRemaining,
+            "",
+          ].join("\n\n"),
+        );
     }
   }
   const delta =

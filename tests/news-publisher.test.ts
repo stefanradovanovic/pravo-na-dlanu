@@ -10,7 +10,7 @@ import {
 } from "../scripts/news-publisher";
 import { cleanArchive, isMilestone } from "../scripts/news-retention";
 import { timelineSchema } from "../src/lib/timeline-model";
-import { sources } from "../scripts/news-sources";
+import { sources, readFeed } from "../scripts/news-sources";
 import { stories, age, localClock } from "../src/lib/news";
 
 const now = new Date("2026-12-15T14:00:00Z");
@@ -701,4 +701,40 @@ test("new outlets corroborate the same incident before spending a review slot", 
         );
     }
   }
+});
+
+test("temporary feed outages retry once without retrying a rate limit or invalid content", async () => {
+  for (const [error, expected] of [
+    [new TypeError("network"), 2],
+    [new Error("HTTP 503"), 2],
+    [new Error("HTTP 429"), 1],
+    [new Error("Response exceeds size limit"), 1],
+  ] as const) {
+    let calls = 0;
+    await assert.rejects(
+      readFeed(
+        sources[17],
+        async (url) => {
+          assert.equal(url, sources[17].url);
+          calls++;
+          throw error;
+        },
+        0,
+      ),
+      error,
+    );
+    assert.equal(calls, expected);
+  }
+  let attempt = 0;
+  assert.equal(
+    await readFeed(
+      sources[17],
+      async () => {
+        if (!attempt++) throw new Error("HTTP 502");
+        return "feed";
+      },
+      0,
+    ),
+    "feed",
+  );
 });

@@ -1,4 +1,4 @@
-import { summaryLimit } from "./news-budget.mjs";
+import { summaryLimit, dailyUsage } from "./news-budget.mjs";
 import { notifications } from "./news-notifications.mjs";
 import { discussion, removeComment } from "./news-discussion.mjs";
 // Deploy as pnd-vesti-editor. Only the digest of the GitHub secret is bound here.
@@ -291,7 +291,7 @@ const worker = {
     }
     if (
       request.method !== "POST" ||
-      !["/summary", "/edit", "/reconcile", "/published", "/health", "/rejections", "/topics", "/remove-comment"].includes(
+      !["/summary", "/edit", "/reconcile", "/published", "/health", "/rejections", "/topics", "/budget", "/remove-comment"].includes(
         path,
       )
     )
@@ -309,6 +309,16 @@ const worker = {
     ).join("");
     if (hex !== env.KEY_HASH) return new Response(null, { status: 403 });
     if (path === "/remove-comment") return removeComment(request, env);
+    if (path === "/budget") {
+      const day = new Date().toISOString().slice(0, 10);
+      const [editing, summaries] = await Promise.all([
+        env.NEWS_BUDGET.getByName(day).spent(),
+        env.NEWS_BUDGET.getByName("summary-" + day).spent(),
+      ]);
+      return Response.json({ decision: dailyUsage(editing, summaries) }, {
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
     if (path === "/topics") {
       const { rules } = await env.DASHBOARD.getByName("site").newsTopics();
       return Response.json({ decision: rules }, { headers: { "Cache-Control": "no-store" } });
@@ -402,7 +412,8 @@ const worker = {
     const day = new Date().toISOString().slice(0, 10);
     const budget = env.NEWS_BUDGET.getByName(summary ? "summary-" + day : day);
     const id = crypto.randomUUID();
-    if (!(await budget.reserve(id, ceiling, summary)))
+    const critical = path === "/edit" && request.headers.get("X-Vesti-Critical") === "1";
+    if (!(await budget.reserve(id, ceiling, summary, critical)))
       return new Response("Daily news AI budget reached", { status: 429 });
     const result = await env.AI.run(
       summary
