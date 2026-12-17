@@ -95,6 +95,9 @@ h1 + .heading-description:not(:last-child) {
       border-color var(--motion-duration-feedback) ease,
       color var(--motion-duration-feedback) ease;
   }
+  :root[data-changing-theme] .ui-button {
+    transition: none;
+  }
   .ui-button svg,
   .ui-select-trigger svg {
     width: var(--control-icon-size);

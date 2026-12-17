@@ -4,6 +4,31 @@ import { relatedById, stories } from "../../src/lib/news";
 import { newsReactions } from "../../src/lib/news-reactions.mjs";
 import data from "../../content/political-timeline.json" with { type: "json" };
 
+test("news loads older hours on scroll and switches days without stacking them", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/vesti");
+  await expect(page.locator(".news-comment-link").first()).toBeVisible();
+  const days = page.locator(".timeline-day[id]");
+  await expect(days).toHaveCount(1);
+  const rows = days.locator(".timeline-event");
+  const initial = await rows.count();
+  const theme = page.getByRole("button", { name: "Тамна тема" });
+  await theme.click();
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).not.toHaveAttribute("data-changing-theme", "");
+  await page.getByRole("button", { name: "Прикажи још", exact: true }).scrollIntoViewIfNeeded();
+  await expect.poll(() => rows.count()).toBeGreaterThan(initial);
+  if (page.viewportSize()!.width <= 900)
+    await page.getByRole("button", { name: "Изабери датум" }).click();
+  const previous = page.locator('.page-index:visible a[href^="#dan-"]').nth(1);
+  const href = await previous.getAttribute("href");
+  await previous.click();
+  await expect(days).toHaveCount(1);
+  await expect(days).toHaveId(href!.slice(1));
+});
+
 test("an empty discussion opens the composer directly and publishes once", async ({ page }) => {
   const posts: string[] = [];
   await page.route("**/discussion", async route => {
@@ -279,7 +304,7 @@ test("news controls and the archive keep touch targets on mobile", async ({
 test("the second mobile headline line spans the full row", async ({ page, isMobile }) => {
   test.skip(!isMobile);
   await page.goto("/vesti");
-  const headline = page.locator(".news-body h4").first();
+  const headline = page.locator(".timeline-event[id] .news-body h4").first();
   await expect(headline).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const lines = await headline.evaluate((title) => {
@@ -302,7 +327,7 @@ test("the second mobile headline line spans the full row", async ({ page, isMobi
 
 test("opening a story preserves the positions of headline lines and source pills", async ({ page }) => {
   await page.goto("/vesti");
-  const headline = page.locator(".news-body h4").first();
+  const headline = page.locator(".timeline-event[id] .news-body h4").first();
   await expect(headline).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const linePositions = () => headline.evaluate((title) => {
@@ -384,15 +409,17 @@ test("a related link reopens its target even when the URL already points to it",
   const month = all[0].date.slice(0, 7);
   const current = all.filter((story) => story.date.startsWith(month));
   const matches = relatedById(current);
-  const source = current.find((story) => matches.has(story.id))!;
+  const source = current.find((story) => matches.get(story.id)?.[0]?.date === story.date)!;
   const solo = current.find((story) => !story.summary && !matches.has(story.id))!;
-  await page.goto("/vesti");
+  await page.goto("/vesti#" + solo.id);
   const row = page.locator("#" + source.id);
   const activate = isMobile ? "tap" : "click";
   const single = page.locator("#" + solo.id);
+  await expect(single.locator(".news-details")).toBeVisible();
+  await single.locator("summary")[activate]();
   await expect(single.locator(".news-comment-link")).toBeVisible();
   await expect(single.locator("h4")).toBeVisible();
-  await expect(single.locator("summary svg")).toBeVisible();
+  await expect(single.locator("summary h4")).toBeVisible();
   await single.locator("summary")[activate]();
   await expect(single.locator(".news-detail-bar").getByRole("button", { name: /^Коментари/ })).toBeVisible();
   await single.locator("summary")[activate]();
@@ -413,8 +440,11 @@ test("a related link reopens its target even when the URL already points to it",
     new URL("/vesti#" + solo.id, page.url()).href,
   );
   await expect(single.locator(".news-related")).toHaveCount(0);
-  await expect(row.locator("summary svg")).toBeVisible();
-  await row.locator("summary svg")[activate]();
+  await page.goto("/vesti#" + source.id);
+  await expect(row.locator(".news-details")).toBeVisible();
+  await row.locator("summary")[activate]();
+  await expect(row.locator("summary h4")).toBeVisible();
+  await row.locator("summary h4")[activate]();
   const link = row.locator(".news-related a").first();
   await expect(link).toBeVisible();
   const hash = await link.evaluate((a: HTMLAnchorElement) => a.hash);
