@@ -617,11 +617,11 @@ test("summaries reserve separately and use the small model only when funded", as
   assert.deepEqual(calls, ["reserve", "reserve", "run", "settle"]);
 });
 
-test("daily reservations stop exactly at 1500 for summaries and 8000 for editing", async () => {
+test("daily reservations stop exactly at 1500 for summaries and 6000 for routine editing", async () => {
   const { reserve, settle } = await import("../scripts/news-budget.mjs");
   for (const [summary, limit] of [
     [true, 1500],
-    [false, 8000],
+    [false, 6000],
   ] as const) {
     const store = new Map();
     const kv = { get: store.get.bind(store), put: store.set.bind(store) };
@@ -631,4 +631,55 @@ test("daily reservations stop exactly at 1500 for summaries and 8000 for editing
     assert.equal(reserve(kv, "b", 2, summary), true);
     assert.equal(reserve(kv, "c", 1, summary), false);
   }
+});
+
+test("only critical edits can use the emergency reserve and open charges count", async () => {
+  const { reserve, settle, dailyUsage } =
+    await import("../scripts/news-budget.mjs");
+  const store = new Map();
+  const kv = { get: store.get.bind(store), put: store.set.bind(store) };
+  assert.ok(reserve(kv, "ordinary", 6000));
+  assert.equal(reserve(kv, "ordinary2", 1), false);
+  assert.ok(reserve(kv, "urgent", 1500, false, true));
+  assert.equal(reserve(kv, "urgent2", 1, false, true), false);
+  assert.equal(settle(kv, "urgent", 300), 6300);
+  assert.equal(reserve(kv, "ordinary3", 1), false);
+  assert.ok(reserve(kv, "urgent3", 1200, false, true));
+  assert.deepEqual(dailyUsage(7500, 1500), {
+    editing: 7500,
+    summaries: 1500,
+    total: 9000,
+    mode: "local",
+    routineRemaining: 0,
+    summaryRemaining: 0,
+    reserveRemaining: 0,
+  });
+  assert.equal(dailyUsage(5000, 999).mode, "normal");
+  assert.equal(dailyUsage(5000, 1000).mode, "reduced");
+  assert.equal(dailyUsage(6000, 1500).mode, "priority");
+});
+test("the authenticated budget read counts both UTC pools without inference", async () => {
+  const token = "a".repeat(64);
+  const env = {
+    KEY_HASH: Buffer.from(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)),
+    ).toString("hex"),
+    NEWS_BUDGET: {
+      getByName: (name: string) => ({
+        spent: () => (name.startsWith("summary-") ? 300 : 5900),
+      }),
+    },
+  };
+  const read = (key: string) =>
+    worker.fetch(
+      new Request("https://example.org/budget", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + key },
+      }),
+      env,
+    );
+  assert.equal((await read("b".repeat(64))).status, 403);
+  const result = await read(token);
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).decision.total, 6200);
 });

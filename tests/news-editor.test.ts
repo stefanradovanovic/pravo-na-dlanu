@@ -1,8 +1,16 @@
+import { dailyUsage } from "../scripts/news-budget.mjs";
+import { reviewPlan, readUsage } from "../scripts/news-editor";
 import { summarizeNews } from "../scripts/news-summaries";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reconcileNews, recentEvents } from "../scripts/news-events";
-import { editNews, fingerprint, rejectionCache } from "../scripts/news-editor";
+import {
+  editNews,
+  fingerprint,
+  rejectionCache,
+  reviewPriority,
+  type EditorialHealth,
+} from "../scripts/news-editor";
 import {
   addNews,
   newsWindow,
@@ -768,4 +776,289 @@ test("a new story keeps a short verified lead if the article and model are unava
   );
   assert.equal(stats.downloadFailed, 1);
   assert.equal(timeline[date][0].summary, "НИН — " + excerpt);
+});
+
+function reviewFixture(count: number) {
+  const added: Candidate[] = Array.from({ length: count }, (_, i) => ({
+    ...entries[0],
+    title: "Скупштина Београда о предлогу буџета за округ " + i,
+    url: "https://nin.rs/politika/report-" + i,
+    reviewOnly: true,
+    description: "Извештај о раду одбора. ".repeat(11),
+  }));
+  const baseline: Timeline = {
+    [date]: added.map(({ title, url }) => ({
+      headline: title,
+      automatic: true,
+      sources: [{ label: "НИН", url }],
+    })),
+  };
+  return { added, baseline };
+}
+
+test("all 29 stories fit successive bounded batches with local IDs and metered totals", async () => {
+  const { added, baseline } = reviewFixture(29);
+  for (const [i, item] of added.entries()) {
+    item.excerpt = excerpt.repeat(3);
+    item.title = baseline[date][i].headline =
+      item.title + " детаљи расправе".repeat(9);
+  }
+  const seen = new Set<string>();
+  const health: EditorialHealth = { editor: "idle" };
+  let calls = 0;
+  const result = await editNews(
+    baseline,
+    added,
+    "key",
+    async (_, init) => {
+      calls++;
+      const body = String(init?.body);
+      assert.ok(Buffer.byteLength(body) <= 9000);
+      const rows = JSON.parse(body) as [number, string, string, string][];
+      const current = rows.filter(([id]) => id >= 0);
+      assert.ok(current.length > 0 && current.length <= 10);
+      assert.ok(Buffer.byteLength(JSON.stringify(current)) <= 7000);
+      for (const [id, , , title] of rows) assert.equal(seen.has(title), id < 0);
+      current.forEach(([id, , , title], i) => {
+        assert.equal(id, i);
+        seen.add(title);
+      });
+      return Response.json({
+        decision: { rows: current.map(([id]) => [id, "keep", false]) },
+        usage: { neurons: 7.5 },
+      });
+    },
+    new Date("2026-12-14T15:00Z"),
+    [],
+    health,
+  );
+  assert.equal(seen.size, 29);
+  assert.equal(result[date].length, 29);
+  assert.ok(calls > 3);
+  assert.equal(health.editor, "reviewed");
+  assert.deepEqual(health.usage, {
+    requests: calls,
+    metered: calls,
+    neurons: calls * 7.5,
+    decisions: 29,
+    candidates: 29,
+  });
+});
+
+test("later batches may attach to earlier decisions, never to unreviewed stories", async () => {
+  const { added, baseline } = reviewFixture(11);
+  for (const item of added) delete item.description;
+  added[10].title = baseline[date][10].headline = added[9].title;
+  let calls = 0;
+  const result = await editNews(
+    baseline,
+    added,
+    "key",
+    async (_, init) => {
+      const rows = JSON.parse(String(init?.body)) as [
+        number,
+        string,
+        string,
+        string,
+      ][];
+      const current = rows.filter(([id]) => id >= 0);
+      if (++calls === 1)
+        return Response.json({
+          decision: { rows: current.map(([id]) => [id, "keep", false]) },
+        });
+      const target = rows.find(
+        ([id, , , title]) => id < 0 && title === added[9].title,
+      );
+      assert.ok(target);
+      return Response.json({ decision: { rows: [[0, target[0], false, 99]] } });
+    },
+    new Date("2026-12-14T15:00Z"),
+  );
+  assert.equal(calls, 2);
+  assert.equal(result[date].length, 10);
+  assert.equal(result[date][9].sources[1].url, added[10].url);
+});
+
+test("budget refusal stops requests and preserves prior decisions and standard fallback", async () => {
+  const { added, baseline } = reviewFixture(29);
+  for (const item of added) delete item.description;
+  added[28].reviewOnly = false;
+  let calls = 0;
+  const health: EditorialHealth = { editor: "idle" };
+  const rejected: Candidate[] = [];
+  const result = await editNews(
+    baseline,
+    added,
+    "key",
+    async (_, init) => {
+      if (++calls > 1) return new Response(null, { status: 429 });
+      const rows = JSON.parse(String(init?.body)) as [number][];
+      return Response.json({
+        decision: {
+          rows: rows.map(([id]) => [id, id === 0 ? "drop" : "keep", false]),
+        },
+        usage: { neurons: 11 },
+      });
+    },
+    new Date("2026-12-14T15:00Z"),
+    rejected,
+    health,
+  );
+  assert.equal(calls, 2);
+  assert.equal(health.editor, "partial");
+  assert.equal(health.usage?.neurons, 11);
+  assert.deepEqual(rejected, [added[0]]);
+  assert.deepEqual(
+    result[date].map((r) => r.sources[0].url),
+    [...added.slice(1, 10), added[28]].map((e) => e.url),
+  );
+});
+
+test("emergencies and investigative reports lead routine review candidates", () => {
+  const routine = { ...entries[0], reviewOnly: true };
+  const urgent = {
+    ...routine,
+    title: "Пожар у болници у Нишу, евакуација пацијената",
+  };
+  const investigation = { ...routine, name: "КРИК" };
+  assert.ok(reviewPriority(urgent) < reviewPriority(investigation));
+  assert.ok(reviewPriority(investigation) < reviewPriority(routine));
+});
+
+test("short review context keeps whole words and the original publishable text", async () => {
+  const { added, baseline } = reviewFixture(1);
+  const detail =
+    "Градски одбор је одлучио да објави износ уговора и имена добављача. ";
+  const description = excerpt + " " + detail.repeat(3);
+  added[0].description = description;
+  added[0].summaryText = description;
+  const before = structuredClone(added);
+  let prompt: string[] | undefined;
+  const result = await editNews(baseline, added, "key", async (_, init) => {
+    prompt = JSON.parse(String(init?.body))[0];
+    return Response.json({ decision: { rows: [[0, "keep", true]] } });
+  });
+  assert.ok(prompt);
+  assert.equal(prompt[3], added[0].title);
+  assert.equal(prompt[4], excerpt);
+  assert.ok(prompt[6].startsWith(detail.trim()));
+  assert.ok(prompt[6].endsWith("..."));
+  assert.ok(
+    detail.repeat(3).startsWith(prompt[6].replace(/\.\.\.$/, "") + " "),
+  );
+  assert.ok(prompt[4].length + prompt[6].length <= 160);
+  assert.deepEqual(added, before);
+  assert.equal(result[date][0].summary, "НИН — " + excerpt);
+});
+
+test("ordinary decisions cannot ride on a critical batch and no approval is invented", async () => {
+  const { added, baseline } = reviewFixture(3);
+  added[0].title = baseline[date][0].headline = "Пожар у болници у Нишу";
+  added[0].reviewOnly = false;
+  added[1].name = "КРИК";
+  const status: EditorialHealth = { editor: "idle" };
+  const flags: string[] = [];
+  const result = await editNews(
+    baseline,
+    added,
+    "key",
+    async (_, init) => {
+      flags.push(
+        new Headers(init?.headers).get("X-Vesti-Critical") ?? "routine",
+      );
+      assert.equal(
+        JSON.parse(String(init?.body)).filter((r: number[]) => r[0] >= 0)
+          .length,
+        1,
+      );
+      return flags.length === 1
+        ? Response.json({
+            decision: { rows: [[0, "drop", false]] },
+            usage: { neurons: 7 },
+          })
+        : new Response(null, { status: 429 });
+    },
+    new Date(),
+    [],
+    status,
+    dailyUsage(5600, 500),
+  );
+  assert.deepEqual(flags, ["1", "routine"]);
+  assert.equal(result[date].length, 1);
+  assert.equal(result[date][0].headline, added[0].title);
+  assert.equal(status.editor, "partial");
+  const reserve = reviewPlan(baseline, added, dailyUsage(6300, 1450));
+  assert.deepEqual(reserve.review, [added[0]]);
+  const local = await editNews(
+    baseline,
+    added,
+    "key",
+    async () => assert.fail(),
+    new Date(),
+    [],
+    status,
+    dailyUsage(7500, 1500),
+  );
+  assert.equal(local[date].length, 1);
+  assert.equal(status.usage, undefined);
+});
+test("budget telemetry and existing long summaries do not require generation", async () => {
+  const budget = await readUsage("key", async (url) => {
+    assert.ok(String(url).endsWith("/budget"));
+    return Response.json({ decision: { editing: 5300, summaries: 900 } });
+  });
+  assert.equal(budget?.mode, "reduced");
+  const report = { ...data[date][0], summary: excerpt.repeat(7) };
+  const stats = await summarizeNews(
+    { [date]: [report] },
+    candidates,
+    "key",
+    async () => assert.fail(),
+    {
+      budget,
+      now: scanTime,
+      added: candidates,
+      attached: [],
+      download: async () => assert.fail(),
+    },
+  );
+  assert.equal(stats.requests, undefined);
+  assert.equal(report.summary, excerpt.repeat(7));
+});
+
+test("a surge keeps the urgent story and attaches corroboration even at capacity", () => {
+  const emergency = {
+    ...entries[0],
+    title: "Пожар у болници у Нишу, пацијенти евакуисани",
+  };
+  const more = [
+    entries[0],
+    emergency,
+    { ...emergency, url: entries[1].url, name: "Н1" },
+  ];
+  more[0] = { ...entries[0], url: entries[2].url };
+  const result = addNews(
+    {},
+    more.sort((a, b) => reviewPriority(a) - reviewPriority(b)),
+    0,
+    undefined,
+    1,
+  );
+  assert.deepEqual(result.added, [emergency]);
+  assert.equal(result.data[date].length, 1);
+  assert.equal(result.data[date][0].sources.length, 2);
+  const baseline = addNews(result.data, [more[2]], 0, undefined, 0);
+  assert.equal(baseline.added.length, 0);
+});
+test("high usage reduces routine review but keeps investigations eligible while funded", () => {
+  const { added, baseline } = reviewFixture(3);
+  added[0].name = "КРИК";
+  added[1].reviewOnly = false;
+  assert.deepEqual(
+    reviewPlan(baseline, added, dailyUsage(4400, 500)).review,
+    added,
+  );
+  const reduced = reviewPlan(baseline, added, dailyUsage(5100, 950));
+  assert.deepEqual(reduced.review, [added[0], added[1]]);
+  assert.deepEqual(reduced.deferred, [added[2]]);
 });

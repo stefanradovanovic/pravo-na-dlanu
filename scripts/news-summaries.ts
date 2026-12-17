@@ -1,3 +1,4 @@
+import { reviewPriority, type NewsUsage } from "./news-editor";
 import { load } from "cheerio";
 import { normalizePersonName } from "../src/lib/search";
 import { sources } from "./news-sources";
@@ -37,6 +38,7 @@ function validSummary(choices: unknown, parts: string[], headline: string) {
 }
 
 type Scan = {
+  budget?: NewsUsage;
   now: Date;
   added: Candidate[];
   attached: Candidate[];
@@ -120,7 +122,7 @@ export async function summarizeNews(
     stats[reason] = (stats[reason] ?? 0) + 1;
   };
   let retries = 0;
-  let stopped = false,
+  let stopped = scan?.budget?.summaryRemaining === 0,
     downloads = 0;
   const recent = scan
     ? recentEvents(data, scan.now).reverse()
@@ -132,15 +134,21 @@ export async function summarizeNews(
   const missing = recent.filter(
     ({ report: r }) =>
       !protectedStory(r) &&
-      (!r.summary || added.has(r.sources[0].url)) &&
+      (!r.summary || (r.summary.length < 400 && added.has(r.sources[0].url))) &&
       (scan || priority(r)),
   );
   const offset =
     scan && missing.length
       ? Math.floor(+scan.now / 1800000) % missing.length
       : 0;
+  const rank = (r: Report) => {
+    const entry = rss.get(r.sources[0].url);
+    return entry && priority(r) ? reviewPriority(entry) : 4;
+  };
   const queue = [...missing.slice(offset), ...missing.slice(0, offset)].sort(
-    (a, b) => Number(priority(b.report)) - Number(priority(a.report)),
+    (a, b) =>
+      Number(priority(b.report)) - Number(priority(a.report)) ||
+      rank(a.report) - rank(b.report),
   );
   for (const { report } of queue) {
     if (!priority(report) && ++retries > 16) {
@@ -212,7 +220,14 @@ export async function summarizeNews(
       }
     }
     if (fallback) report.summary = fallback;
-    if (best && !stopped && Date.now() < deadline) {
+    // Keep full article input for summaries. Spend less on background retries
+    // once the day is busy, retaining verified leads for the other reports.
+    const mode = scan?.budget?.mode ?? "normal";
+    const funded =
+      mode === "normal" ||
+      (mode === "reduced" && priority(report)) ||
+      (mode === "priority" && rank(report) <= 1);
+    if (best && funded && !stopped && Date.now() < deadline) {
       const { name, parts, primary } = best;
       try {
         count("requests");

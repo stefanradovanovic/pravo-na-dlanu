@@ -113,10 +113,11 @@ export function combine(
 export class EditorRefusal extends Error {}
 
 export async function askEditor(
-  path: "summary" | "edit" | "reconcile" | "rejections" | "topics",
+  path: "budget" | "summary" | "edit" | "reconcile" | "rejections" | "topics",
   input: unknown[][],
   key: string,
   send: typeof fetch,
+  critical = false,
 ) {
   const response = await send(
     "https://pnd-vesti-editor.almostlogical-stefan.workers.dev/" + path,
@@ -125,11 +126,16 @@ export async function askEditor(
       redirect: "error",
       headers: {
         Authorization: "Bearer " + key,
+        ...(critical && path === "edit" ? { "X-Vesti-Critical": "1" } : {}),
         "Content-Type": "application/json",
       },
       body: JSON.stringify(input),
       signal: AbortSignal.timeout(
-        path === "rejections" ? 5000 : path === "summary" ? 10000 : 45000,
+        path === "rejections" || path === "budget"
+          ? 5000
+          : path === "summary"
+            ? 10000
+            : 45000,
       ),
     },
   );

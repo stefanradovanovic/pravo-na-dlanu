@@ -136,3 +136,24 @@ export const sources: Record<number, Source> = {
   },
   ...additional,
 };
+
+export async function readFeed(
+  source: Source,
+  download: (url: string, source: Source) => Promise<string>,
+  delay = 1000,
+) {
+  try {
+    return await download(source.url, source);
+  } catch (error) {
+    if (!(
+      error instanceof TypeError ||
+      (error instanceof Error &&
+        (error.name === "TimeoutError" ||
+          /^HTTP (408|500|502|503|504)$/.test(error.message)))
+    ))
+      throw error;
+    console.warn("Retrying unavailable news feed", source.name);
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    return download(source.url, source);
+  }
+}

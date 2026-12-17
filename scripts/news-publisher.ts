@@ -697,6 +697,7 @@ export function addNews(
   entries: Candidate[],
   reviewLimit = 0,
   classify = matchTopic,
+  candidateLimit = Infinity,
 ) {
   const data = structuredClone(original);
   const urls = new Set(
@@ -796,7 +797,7 @@ export function addNews(
       attached.push(entry);
       continue;
     }
-    if (titles.has(normalized)) continue;
+    if (added.length >= candidateLimit || titles.has(normalized)) continue;
     const evidence =
       normalized +
       " " +
