@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowRight, Bookmark, Share2, Pin, PinOff } from "lucide-react";
 import { useNewsDiscussion } from "./news-discussion";
 import { Button } from "@/components/ui/button";
@@ -103,11 +104,23 @@ export function NewsStory({
         )
       )
         return;
-      if (details.current) details.current.open = false;
+      if (!details.current) return;
+      const headline = path.find(
+        (node): node is HTMLElement =>
+          node instanceof HTMLElement && node.matches(".timeline-event summary"),
+      );
+      const top = headline?.getBoundingClientRect().top;
+      details.current.open = false;
+      if (headline && top !== undefined) {
+        // Restore the collapsed footer before measuring how far the headline moved.
+        flushSync(() => onToggle(false));
+        const delta = headline.getBoundingClientRect().top - top;
+        if (delta) window.scrollBy({ top: delta, behavior: "instant" });
+      }
     }
     document.addEventListener("click", closeOutside, true);
     return () => document.removeEventListener("click", closeOutside, true);
-  }, [expanded, discussionOpen, row, story.id]);
+  }, [expanded, discussionOpen, row, story.id, onToggle]);
 
   async function share() {
     const url = new URL("/vesti#" + story.id, location.origin).href;

@@ -428,6 +428,11 @@
   flex-shrink: 0;
   width: var(--space-3);
   height: var(--space-3);
+  border-radius: var(--space-1);
+}
+/* Nova's opaque favicon has white corners outside the red mark. */
+.news-sources img[src="/news-icons/nova.rs.png"] {
+  border-radius: 50%;
 }
 .timeline-event .news-sources a.ui-button-outline,
 .timeline-event .news-sources a.ui-button-outline:hover {

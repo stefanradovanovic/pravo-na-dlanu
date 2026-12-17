@@ -355,10 +355,14 @@ test("clicking outside collapses the story and keeps the next story interactive"
   await expect(first.locator(".news-comment-link")).toBeVisible();
   await first.locator("summary")[activate]();
   await expect(first.locator(".news-details")).toBeVisible();
-  await second.locator("summary")[activate]();
+  const headline = second.locator("summary");
+  await headline.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const before = (await headline.boundingBox())!.y;
+  await headline[activate]();
   const details = second.locator(".news-details");
   await expect(details).toBeVisible();
   await expect(first.locator(".news-details")).toHaveCount(0);
+  expect(Math.abs((await headline.boundingBox())!.y - before)).toBeLessThanOrEqual(1);
   await expect(second.locator(".news-sources a").first()).toBeVisible();
   await expect(first.locator(".news-sources a").first()).toBeVisible();
   await expect(second.locator(".news-buttons button")).toHaveCount(2);
