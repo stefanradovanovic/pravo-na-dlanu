@@ -244,6 +244,12 @@
           "url": "https://nin.rs/drustvo/vesti/132497/srbija-danas-odaje-pocast-vatrogascu-vladimiru-garicu-stradalom-u-baricu",
           "reportedDate": "2026-12-17",
           "reportedAt": "11:53"
+        },
+        {
+          "label": "Нова — Ватрогасци широм Србије одаће почаст колеги који је страдао у Баричу, огласиће се сирене",
+          "url": "https://nova.rs/vesti/drustvo/vatrogasci-sirom-srbije-odace-pocast-kolegi-koji-je-stradao-u-baricu-oglasice-se-sirene/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "12:33"
         }
       ]
     },
@@ -482,6 +488,12 @@
         {
           "label": "Н1 — Ивањи: Долазак Урсуле фон дер Лајен израз солидарности са грађанима Србије, али и политичка порука",
           "url": "https://n1info.rs/vesti/ivanji-ursula-fon-der-lajen-poseta-izraz-solidarnosti-sa-gradjanima/"
+        },
+        {
+          "label": "Данас — Ивањи: Долазак Урсуле фон дер Лајен израз солидарности са грађанима Србије, али и политичка порука",
+          "url": "https://www.danas.rs/vesti/politika/ivanji-dolazak-ursule-fon-der-lajen-izraz-solidarnosti-sa-gradjanima-srbije-ali-i-politicka-poruka/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "12:44"
         }
       ]
     },
@@ -522,9 +534,78 @@
           "url": "https://insajder.net/prenosimo/tuca-u-skupstini-kosova-haradinaj-udario-poslanika-samoopredeljenja-opozicija-napustila-sednicu",
           "reportedDate": "2026-12-17",
           "reportedAt": "11:46"
+        },
+        {
+          "label": "021 — Туча у Скупштини Косова, Харадинај ударио посланика Самоопредељења",
+          "url": "https://www.021.rs/info/srbija/464956/video-tuca-u-skupstini-kosova-haradinaj-udario-poslanika-samoopredeljenja",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "12:28"
+        },
+        {
+          "label": "Време — Туча у Скупштини Косова: Харадинај ударио посланика Самоопредељења (видео)",
+          "url": "https://vreme.com/vesti/tuca-u-skupstini-kosova-haradinaj-udario-poslanika-samoopredeljenja/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "12:33"
         }
       ],
-      "summary": "Н1 — У Скупштини Косова дошло је до туче посланика, после чега је опозиција напустила данашње заседање."
+      "summary": "Н1 — У Скупштини Косова дошло је до туче посланика, после чега је опозиција напустила данашње заседање.",
+      "mergedIds": [
+        "vest-2026-12-17-u17noc"
+      ]
+    },
+    {
+      "headline": "Арсић: Студентска листа фокусирана на теме које не могу да буду замена за радна места и раст стандарда",
+      "automatic": true,
+      "reportedAt": "12:40",
+      "sources": [
+        {
+          "label": "021 — Арсић: Студентска листа фокусирана на теме које не могу да буду замена за радна места и раст стандарда",
+          "url": "https://www.021.rs/info/srbija/464951/arsic-studentska-lista-fokusirana-na-teme-koje-ne-mogu-da-budu-zamena-za-radna-mesta-i-rast-standarda"
+        }
+      ]
+    },
+    {
+      "headline": "Влада усвојила Уредбу о издавању доплатне марке \"Недеља Црвеног крста\" за јачање капацитета за деловање у несрећама",
+      "automatic": true,
+      "reportedAt": "12:51",
+      "sources": [
+        {
+          "label": "Н1 — Влада усвојила Уредбу о издавању доплатне марке \"Недеља Црвеног крста\" за јачање капацитета за деловање у несрећама",
+          "url": "https://n1info.rs/vesti/vlada-usvojila-uredbu-o-izdavanju-doplatne-marke-nedelja-crvenog-krsta-za-jacanje-kapaciteta-za-delovanje-u-nesrecama/"
+        }
+      ]
+    },
+    {
+      "headline": "Издавање доплатне поштанске марке за јачање одговора Црвеног крста на несреће",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Влада Србије — Издавање доплатне поштанске марке за јачање одговора Црвеног крста на несреће",
+          "url": "https://www.srbija.gov.rs/vest/1014486/izdavanje-doplatne-postanske-marke-za-jacanje-odgovora-crvenog-krsta-na-nesrece.php"
+        }
+      ]
+    },
+    {
+      "headline": "Измењене линије превоза до Барича, грађанима саветовано да не користе воће и поврће из башта",
+      "automatic": true,
+      "reportedAt": "12:25",
+      "sources": [
+        {
+          "label": "Машина — Измењене линије превоза до Барича, грађанима саветовано да не користе воће и поврће из башта",
+          "url": "https://www.masina.rs/izmenjene-linije-prevoza-do-barica-gradanima-savetovano-da-ne-koriste-voce-i-povrce-iz-basta/"
+        }
+      ]
+    },
+    {
+      "headline": "Бауцал: Не заборавимо шта нас је окупило, циљ је демократска Србија",
+      "automatic": true,
+      "reportedAt": "12:39",
+      "sources": [
+        {
+          "label": "021 — Бауцал: Не заборавимо шта нас је окупило, циљ је демократска Србија",
+          "url": "https://www.021.rs/info/srbija/464954/baucal-ne-zaboravimo-sta-nas-je-okupilo-cilj-je-demokratska-srbija"
+        }
+      ]
     }
   ],
   "2026-12-16": [
