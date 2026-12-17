@@ -101,6 +101,47 @@
         {
           "label": "Н1 — Никола Јовановић: Градска власт систематски уништава Београдске електране",
           "url": "https://n1info.rs/vesti/nikola-jovanovic-gradska-vlast-sistematski-unistava-beogradske-elektrane/"
+        },
+        {
+          "label": "Нова — Никола Јовановић: Градска власт систематски уништава Београдске електране",
+          "url": "https://nova.rs/vesti/politika/nikola-jovanovic-gradska-vlast-sistematski-unistava-beogradske-elektrane/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "08:39"
+        }
+      ]
+    },
+    {
+      "headline": "Могу ли помиловања бити поништена – адвокат Ћорда: Нико није изнад закона, кључно питање је поштовање процедура",
+      "automatic": true,
+      "reportedAt": "08:33",
+      "sources": [
+        {
+          "label": "РТС — Могу ли помиловања бити поништена – адвокат Ћорда: Нико није изнад закона, кључно питање је поштовање процедура",
+          "url": "https://www.rts.rs/vesti/politika/6108412/mogu-li-pomilovanja-biti-ponistena--advokat-corda-niko-nije-iznad-zakona-kljucno-pitanje-je-postovanje-procedura.html"
+        }
+      ],
+      "summary": "Министар правде у техничком мандату Ненад Вујић поручио је на седници скупштинског Одбора за правосуђе да одлуке о помиловањима доноси искључиво председник Републике, као и да је Министарство поступило у складу са законом у случају 49 помиловања чију је законитост део стручне јавности довео у питање. Адвокат Стефан Ћорда указује на то да ни после излагања министра нису отклоњене све недоумице, о чему сведочи и захтев скупштинског Одбора за достављање целокупне документације о помиловањима. Сагласан је са министром да је одлука председника Републике о помиловању коначан правни акт против којег не постоји могућност жалбе, али наглашава да то не искључује обавезу поштовања законом прописаног поступка – претходно достављених мишљења суда и Министарства правде."
+    },
+    {
+      "headline": "На рачун Црвеног крста за Барич уплаћено око милијарду и 415 милиона динара; рекордан одзив грађана Лесковца за давање крви",
+      "automatic": true,
+      "reportedAt": "08:07",
+      "sources": [
+        {
+          "label": "РТС — На рачун Црвеног крста за Барич уплаћено око милијарду и 415 милиона динара; рекордан одзив грађана Лесковца за давање крви",
+          "url": "https://www.rts.rs/vesti/drustvo/6108414/na-racun-crvenog-krsta-za-baric-uplaceno-oko-milijardu-i-415-miliona-dinara-rekordan-odziv-gradjana-leskovca-za-davanje-krvi.html"
+        }
+      ],
+      "summary": "На наменски рачун који је Србија отворила ради прикупљања новчаних средстава за помоћ грађанима погођеним несрећом у Баричу за два дана је уплаћено 352.542.829,50 динара, саопштила је Влада Србије. Према подацима Министарства финансија, ова средства уплатило је око 9.200 грађана и правних лица. Управа за трезор Министарства финансија отворила је у понедељак, 14. децембра, након одлуке Владе Србије у техничком мандату, наменски рачун за прикупљање новчаних средстава намењених за помоћ грађанима Барича."
+    },
+    {
+      "headline": "Барич: Наставак претраге терена, нови пункт за помоћ и рестрикције воде",
+      "automatic": true,
+      "reportedAt": "08:40",
+      "sources": [
+        {
+          "label": "Бета — Барич: Наставак претраге терена, нови пункт за помоћ и рестрикције воде",
+          "url": "https://beta.rs/content/257845-baric-nastavak-pretrage-terena-novi-punkt-za-pomoc-i-restrikcije-vode"
         }
       ]
     }
@@ -1845,7 +1886,16 @@
           "url": "https://www.021.rs/info/srbija/464883/picula-o-baricu-tragedija-nas-je-duboko-potresla-potrebna-transparentna-istraga",
           "reportedDate": "2026-12-16",
           "reportedAt": "19:46"
+        },
+        {
+          "label": "Н1 — Пицула: Трагедија у Баричу тест владавине права, нова сазнања ући ће у извештај о Србији",
+          "url": "https://n1info.rs/vesti/picula-tragedija-u-baricu-test-vladavine-prava-nova-saznanja-uci-ce-u-izvestaj-o-srbiji/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "08:50"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-17-c0jh61"
       ]
     },
     {
@@ -2030,6 +2080,12 @@
           "url": "https://www.slobodnaevropa.org/a/srbija-cupic-mandatar-vlada/33922271.html",
           "reportedDate": "2026-12-16",
           "reportedAt": "21:25"
+        },
+        {
+          "label": "НИН — Чупић о формирању нове владе: Надам се да ћу 23. децембра ујутру имати име мандатара на свом столу",
+          "url": "https://nin.rs/politika/vesti/132469/cupic-ocekujem-da-23-decembra-bude-poznato-ime-mandatara-za-sastav-nove-vlade",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "08:26"
         }
       ],
       "mergedIds": [
@@ -2037,7 +2093,8 @@
         "vest-2026-12-16-e7o0ay",
         "vest-2026-12-16-1xm5xp7",
         "vest-2026-12-16-1bolbrw",
-        "vest-2026-12-16-17rbxa2"
+        "vest-2026-12-16-17rbxa2",
+        "vest-2026-12-17-di3mrd"
       ]
     },
     {
@@ -2158,6 +2215,12 @@
           "url": "https://insajder.net/prenosimo/tok-gasic-saslusan-u-slucaju-eksplozije-u-baricu-oduzet-mu-telefon-radi-vestacenja-i-pretresa",
           "reportedDate": "2026-12-16",
           "reportedAt": "21:27"
+        },
+        {
+          "label": "НИН — Братислав Гашић саслушан због експлозија у Баричу, тужилаштво наложило одузимање телефона",
+          "url": "https://nin.rs/drustvo/vesti/132479/bratislav-gasic-saslusan-zbog-eksplozija-u-baricu-oduzet-mu-mobilni-telefon",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "08:01"
         }
       ]
     },
