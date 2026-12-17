@@ -346,7 +346,16 @@
         {
           "label": "Нова — Бауцал: Не заборавимо због чега смо се окупили око Студентског покрета – циљ је демократска Србија, правда и владавина закона",
           "url": "https://nova.rs/vesti/politika/baucal-ne-zaboravimo-zbog-cega-smo-se-okupili-oko-studentskog-pokreta-cilj-je-demokratska-srbija-pravda-i-vladavina-zakona/"
+        },
+        {
+          "label": "021 — Бауцал: Не заборавимо шта нас је окупило, циљ је демократска Србија",
+          "url": "https://www.021.rs/info/srbija/464954/baucal-ne-zaboravimo-sta-nas-je-okupilo-cilj-je-demokratska-srbija",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "12:39"
         }
+      ],
+      "mergedIds": [
+        "vest-2026-12-17-o2vp58"
       ]
     },
     {
@@ -509,18 +518,6 @@
       ]
     },
     {
-      "headline": "Туча у парламенту у Приштини - Тачи ошамарио посланика Самоопредељења",
-      "automatic": true,
-      "reportedAt": "12:21",
-      "sources": [
-        {
-          "label": "РТС — Туча у парламенту у Приштини - Тачи ошамарио посланика Самоопредељења",
-          "url": "https://www.rts.rs/vesti/politika/6108658/haradinaj-samar-skupstina.html"
-        }
-      ],
-      "summary": "Током свађе посланица Алијансе Тиме Кадијај полила је водом премијера Аљбина Куртија, а неки посланици су напустили своја места и стали у празан простор између клупа за посланике и владиних министара, преносе медији на албанском. У том тренутку, Харадинај је ошамарио Зубу. Салу су напустили и посланици Демократске партије и Демократског савеза, а седница је кратко прекинута."
-    },
-    {
       "headline": "Туча у Скупштини Косова, Харадинај ударио посланика Самоопредељења, опозиција напустила салу",
       "automatic": true,
       "reportedAt": "12:02",
@@ -546,11 +543,18 @@
           "url": "https://vreme.com/vesti/tuca-u-skupstini-kosova-haradinaj-udario-poslanika-samoopredeljenja/",
           "reportedDate": "2026-12-17",
           "reportedAt": "12:33"
+        },
+        {
+          "label": "РТС — Туча у парламенту у Приштини - Тачи ошамарио посланика Самоопредељења",
+          "url": "https://www.rts.rs/vesti/politika/6108658/haradinaj-samar-skupstina.html",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "12:21"
         }
       ],
       "summary": "Н1 — У Скупштини Косова дошло је до туче посланика, после чега је опозиција напустила данашње заседање.",
       "mergedIds": [
-        "vest-2026-12-17-u17noc"
+        "vest-2026-12-17-u17noc",
+        "vest-2026-12-17-2p00ya"
       ]
     },
     {
@@ -593,17 +597,6 @@
         {
           "label": "Машина — Измењене линије превоза до Барича, грађанима саветовано да не користе воће и поврће из башта",
           "url": "https://www.masina.rs/izmenjene-linije-prevoza-do-barica-gradanima-savetovano-da-ne-koriste-voce-i-povrce-iz-basta/"
-        }
-      ]
-    },
-    {
-      "headline": "Бауцал: Не заборавимо шта нас је окупило, циљ је демократска Србија",
-      "automatic": true,
-      "reportedAt": "12:39",
-      "sources": [
-        {
-          "label": "021 — Бауцал: Не заборавимо шта нас је окупило, циљ је демократска Србија",
-          "url": "https://www.021.rs/info/srbija/464954/baucal-ne-zaboravimo-sta-nas-je-okupilo-cilj-je-demokratska-srbija"
         }
       ]
     }
