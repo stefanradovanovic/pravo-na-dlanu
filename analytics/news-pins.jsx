@@ -12,29 +12,29 @@ export function NewsPins() {
   const [query, search] = useState("");
   const [busy, setBusy] = useState(true);
   const [message, notify] = useState("");
-  async function refresh() {
-    try {
-      const [current, feed] = await Promise.all(
-        ["/api/news-pins", "/vesti/feed.json"].map(async (path) => {
-          const response = await fetch(path, { cache: "no-store" });
-          if (!response.ok) throw Error();
-          return response.json();
-        }),
-      );
-      setPins(current);
-      setRows(
-        stories(
-          Object.fromEntries(
-            Object.entries(feed).filter(([date]) => date >= current.day),
+  function refresh() {
+    return Promise.all(
+      ["/api/news-pins", "/vesti/feed.json"].map(async (path) => {
+        const response = await fetch(path, { cache: "no-store" });
+        if (!response.ok) throw Error();
+        return response.json();
+      }),
+    )
+      .then(([current, feed]) => {
+        setPins(current);
+        setRows(
+          stories(
+            Object.fromEntries(
+              Object.entries(feed).filter(([date]) => date >= current.day),
+            ),
           ),
-        ),
-      );
-      notify("");
-    } catch {
-      notify("Учитавање није успело. Покушајте поново.");
-    } finally {
-      setBusy(false);
-    }
+        );
+        notify("");
+      })
+      .catch(() => {
+        notify("Учитавање није успело. Покушајте поново.");
+      })
+      .finally(() => setBusy(false));
   }
   useEffect(() => {
     void refresh();
