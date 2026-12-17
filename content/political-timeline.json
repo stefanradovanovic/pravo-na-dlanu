@@ -238,6 +238,12 @@
           "url": "https://vreme.com/drustvo/vatrogasci-sirenama-odaju-pocast-vladimiru-garicu-stradalom-u-baricu/",
           "reportedDate": "2026-12-17",
           "reportedAt": "10:06"
+        },
+        {
+          "label": "НИН — Ватрогасци широм Србије одаће данас почаст страдалом колеги, огласиће се сирене",
+          "url": "https://nin.rs/drustvo/vesti/132497/srbija-danas-odaje-pocast-vatrogascu-vladimiru-garicu-stradalom-u-baricu",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "11:53"
         }
       ]
     },
@@ -271,6 +277,12 @@
         {
           "label": "Данас — Скупштина Новог Сада сутра усваја буџет за 2027. годину",
           "url": "https://www.danas.rs/vesti/politika/skupstina-novog-sada-sutra-usvaja-budzet-za-2027-godinu/"
+        },
+        {
+          "label": "Нова — Скупштина Новог Сада сутра усваја буџет за 2027. годину",
+          "url": "https://nova.rs/vesti/politika/skupstina-novog-sada-sutra-usvaja-budzet-za-2027-godinu/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "11:48"
         }
       ]
     },
@@ -350,8 +362,94 @@
         {
           "label": "Бета — Канцеларија Вученовић: Фабрика Меи Та у Баричу радила без дозвола, имала 335 тона опасног отпада",
           "url": "https://beta.rs/content/257854-kancelarija-vucenovic-fabrika-mei-ta-u-baricu-radila-bez-dozvola-imala-335-tona-opasnog-otpada"
+        },
+        {
+          "label": "Н1 — Канцеларија Вученовић: Фабрика Меи Та у Баричу радила без дозвола, имала 335 тона опасног отпада",
+          "url": "https://n1info.rs/vesti/kancelarija-vucenovic-fabrika-mei-ta-u-baricu-radila-bez-dozvola-imala-335-tona-opasnog-otpada/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "11:49"
         }
       ]
+    },
+    {
+      "headline": "Конгрес Влаха Србије подржава председничког кандидата Радомира Саичића",
+      "automatic": true,
+      "reportedAt": "11:32",
+      "sources": [
+        {
+          "label": "Нова — Конгрес Влаха Србије подржава председничког кандидата Радомира Саичића",
+          "url": "https://nova.rs/vesti/politika/kongres-vlaha-srbije-podrzava-predsednickog-kandidata-radomira-saicica/"
+        }
+      ]
+    },
+    {
+      "headline": "Нови ДСС: Потребно усвојити државни програм помоћи за Барич",
+      "automatic": true,
+      "reportedAt": "11:53",
+      "sources": [
+        {
+          "label": "Данас — Нови ДСС: Потребно усвојити државни програм помоћи за Барич",
+          "url": "https://www.danas.rs/vesti/politika/novi-dss-potrebno-usvojiti-drzavni-program-pomoci-za-baric/"
+        }
+      ]
+    },
+    {
+      "headline": "Полиција није поступила у 89 предмета напада на новинаре током 2026. године",
+      "automatic": true,
+      "reportedAt": "11:51",
+      "sources": [
+        {
+          "label": "Машина — Полиција није поступила у 89 предмета напада на новинаре током 2026. године",
+          "url": "https://www.masina.rs/policija-nije-postupila-u-89-predmeta-napada-na-novinare-tokom-2026-godine/"
+        }
+      ],
+      "summary": "Подаци о поступању институција у случајевима напада на новинаре показују озбиљне проблеме у процесуирању ових случајева, посебно када је реч о раду полиције. Тужилац Врховног јавног тужилаштва Бранко Стаменковић оценио је резултате као поражавајуће, посебно указујући на велики број предмета у којима полиција још није поступила."
+    },
+    {
+      "headline": "Стаменковић: Поражавајуће је да новинари морају да размисле пре него што крену да раде свој посао",
+      "automatic": true,
+      "reportedAt": "11:39",
+      "sources": [
+        {
+          "label": "РТС — Стаменковић: Поражавајуће је да новинари морају да размисле пре него што крену да раде свој посао",
+          "url": "https://www.rts.rs/vesti/drustvo/6108607/stamenkovic-porazavajuce-je-da-novinari-moraju-da-razmisle-pre-nego-sto-krenu-da-rade-svoj-posao.html"
+        }
+      ]
+    },
+    {
+      "headline": "УНС тражи да надлежни пронађу нападача на зграду у којој се налазе Данас и Нова",
+      "automatic": true,
+      "reportedAt": "11:35",
+      "sources": [
+        {
+          "label": "Н1 — УНС тражи да надлежни пронађу нападача на зграду у којој се налазе Данас и Нова",
+          "url": "https://n1info.rs/vesti/uns-trazi-da-nadlezni-pronadju-napadaca-na-zgradu-u-kojoj-se-nalaze-danas-i-nova/"
+        }
+      ]
+    },
+    {
+      "headline": "Синдикат Музеја Југославије поново ступа у штрајк од 17. децембра",
+      "automatic": true,
+      "reportedAt": "11:02",
+      "sources": [
+        {
+          "label": "Машина — Синдикат Музеја Југославије поново ступа у штрајк од 17. децембра",
+          "url": "https://www.masina.rs/sindikat-muzeja-jugoslavije-ponovo-stupa-u-strajk-od-17-decembra/"
+        }
+      ],
+      "summary": "Из синдиката наводе да управа Музеја није адекватно одговорила на захтеве запослених због којих су претходно организовани штрајкови 3. новембра и 1. децембра. Упозорења пред отказ двојици колега оцењују као притисак на запослене због њиховог активног и континуираног синдикалног ангажмана, навели су у опису објаве на Инстаграму. Због изостанка одговора управе на њихове захтеве, као и упозорења пред отказ која су добиле њихове колеге, синдикална организација најавила је нови штрајк, који почиње 17. децембра."
+    },
+    {
+      "headline": "Наставља се судски поступак за убиство двогодишње девојчице у Бору",
+      "automatic": true,
+      "reportedAt": "10:39",
+      "sources": [
+        {
+          "label": "Инсајдер — Наставља се судски поступак за убиство двогодишње девојчице у Бору",
+          "url": "https://insajder.net/prenosimo/nastavlja-se-sudski-postupak-za-ubistvo-dvogodisnje-devojcice-u-boru"
+        }
+      ],
+      "summary": "Инсајдер — У Виши суд у Неготину доведени су Дејан Драгијевић и Срђан Јанковић, оптужени да су 26. марта 2024. године убили двогодишњу девојчицу."
     }
   ],
   "2026-12-16": [
@@ -2035,6 +2133,12 @@
           "label": "Народна скупштина — Председница Одбора за Косово и Метохију састала се са амбасадором Руске Федерације у Србији",
           "url": "https://www.parlament.gov.rs/%D0%9F%D1%80%D0%B5%D0%B4%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D1%86%D0%B0_%D0%9E%D0%B4%D0%B1%D0%BE%D1%80%D0%B0_%D0%B7%D0%B0_%D0%9A%D0%BE%D1%81%D0%BE%D0%B2%D0%BE.54417.43.html",
           "reportedDate": "2026-12-16"
+        },
+        {
+          "label": "Нова — Туча посланика у Скупштини Косова, опозиција напустила седницу: Рамуш Харадинај ударио посланика владајућег Самоопредељења",
+          "url": "https://nova.rs/vesti/politika/tuca-poslanika-u-skupstini-kosova-opozicija-napustila-sednicu-ramus-haradinaj-udario-poslanika-vladajuceg-samoopredeljenja/",
+          "reportedDate": "2026-12-17",
+          "reportedAt": "11:47"
         }
       ],
       "mergedIds": [
