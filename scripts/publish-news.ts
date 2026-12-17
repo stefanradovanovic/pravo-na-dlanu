@@ -202,6 +202,7 @@ async function main() {
           morning
             ? undefined
             : new Set([...added, ...attached].map((e) => e.url)),
+          new Map(added.map((e) => [e.url, e.description || e.excerpt || ""])),
         )
       : hourly;
   if (

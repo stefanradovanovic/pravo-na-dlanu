@@ -9,6 +9,10 @@ import {
   compatibleActions,
   conflictingClaims,
   matchingHeadline,
+  sameQuoteExcerpt,
+  articleSlug,
+  assemblyFight,
+  sameFight,
   speakerIndex,
   words,
 } from "./news-publisher";
@@ -146,19 +150,30 @@ const pairs = z.strictObject({
 });
 
 // Run before the optional model pass so a refusal cannot undo exact matches.
-function collapseClaims(input: Timeline, now: Date) {
+function collapseClaims(
+  input: Timeline,
+  now: Date,
+  isNew: (row: EventRow) => boolean,
+) {
   const data = structuredClone(input);
-  const recent = recentEvents(data, now);
+  const recent = recentEvents(data, now).sort(
+    (a, b) => Number(isNew(a)) - Number(isNew(b)),
+  );
   const resolve = speakerIndex(recent.map((e) => e.report.headline));
   let changed = false;
   const kept: EventRow[] = [];
+  const fights = new Map(recent.map((e) => [e, assemblyFight(e.report)]));
   for (const row of recent) {
     const { report, date } = row;
     if (protectedStory(report)) continue;
-    const match = kept.find((e) =>
-      matchingHeadline(e.report.headline, report.headline, resolve, true),
+    const match = kept.find(
+      (e) =>
+        matchingHeadline(e.report.headline, report.headline, resolve, true) ||
+        (date === e.date &&
+          (sameFight(fights.get(e), fights.get(row)) ||
+            sameQuoteExcerpt(e.report.headline, report.headline, resolve))),
     );
-    if (match && combine(row, match, 100, true, resolve)) {
+    if (match && combine(row, match, 100, !isNew(row), resolve)) {
       changed = true;
       data[date] = data[date].filter((r) => r !== report);
       if (!data[date].length) delete data[date];
@@ -173,8 +188,10 @@ export async function reconcileNews(
   key?: string,
   send = fetch,
   freshUrls?: Set<string>,
+  descriptions = new Map<string, string>(),
 ) {
-  baseline = collapseClaims(baseline, now);
+  const isNew = (row: EventRow) => descriptions.has(row.report.sources[0].url);
+  baseline = collapseClaims(baseline, now, isNew);
   if (!key) return baseline;
   try {
     const data = structuredClone(baseline);
@@ -184,6 +201,22 @@ export async function reconcileNews(
     // The regular scan only sends likely pairs involving a new source. The
     // morning pass may compare all recent rows, including dissimilar wording.
     const tokens = recent.map((e) => words(e.report.headline));
+    // Use context to nominate a pair for review, never as a merge decision.
+    const context = recent.map(({ report }) => {
+      const detail =
+        descriptions.get(report.sources[0].url) || report.summary || "";
+      const text = [detail.slice(0, 240), articleSlug(report).slice(0, 120)]
+        .filter(Boolean)
+        .join(" | ");
+      return { text, terms: words(text) };
+    });
+    const extra = new Map<EventRow, string>();
+    function supported(i: number, j: number) {
+      const hits = [...tokens[i]].filter(
+        (t) => tokens[j].has(t) || context[j].terms.has(t),
+      ).length;
+      return hits >= 4 && hits >= tokens[i].size * 0.65;
+    }
     const resolve = speakerIndex(recent.map((e) => e.report.headline));
     const eligible = new Map<EventRow, Set<EventRow>>();
     const scores = new Map<EventRow, number>();
@@ -193,10 +226,13 @@ export async function reconcileNews(
       for (const [j, right] of recent.entries()) {
         if (i === j || (!freshUrls && j < i)) continue;
         const common = [...tokens[i]].filter((t) => tokens[j].has(t)).length;
-        if (
-          freshUrls &&
-          (common < 3 ||
-            common < Math.min(tokens[i].size, tokens[j].size) * 0.5 ||
+        if (freshUrls) {
+          const close =
+            common >= 3 &&
+            common >= Math.min(tokens[i].size, tokens[j].size) * 0.5;
+          if (!close && (common < 2 || !(supported(i, j) || supported(j, i))))
+            continue;
+          if (
             conflictingClaims(
               left.report.headline,
               right.report.headline,
@@ -206,9 +242,14 @@ export async function reconcileNews(
               left.report.headline,
               right.report.headline,
               true,
-            ))
-        )
-          continue;
+            )
+          )
+            continue;
+          if (!close) {
+            extra.set(left, context[i].text);
+            extra.set(right, context[j].text);
+          }
+        }
         for (const [a, b] of [
           [left, right],
           [right, left],
@@ -228,6 +269,8 @@ export async function reconcileNews(
     const input: unknown[][] = [];
     for (const row of ranked) {
       const item = contextRow(row, batch.length);
+      const detail = extra.get(row);
+      if (detail) item.push(detail);
       if (Buffer.byteLength(JSON.stringify([...input, item])) > 16000) break;
       batch.push(row);
       input.push(item);
@@ -249,10 +292,11 @@ export async function reconcileNews(
       if (score < minimum) continue;
       let from = batch[left],
         to = batch[right];
-      // Always prefer the curated entry, otherwise retain the earlier edition.
+      // Keep curated stories first, then published IDs, then the earlier edition.
       if (
         protectedStory(from.report) ||
-        (!protectedStory(to.report) && stamp(from) < stamp(to))
+        (!protectedStory(to.report) &&
+          (isNew(from) !== isNew(to) ? isNew(to) : stamp(from) < stamp(to)))
       )
         [from, to] = [to, from];
       if (
@@ -262,7 +306,7 @@ export async function reconcileNews(
       )
         continue;
       if (freshUrls && !eligible.get(from)?.has(to)) continue;
-      if (combine(from, to, score, true, resolve)) {
+      if (combine(from, to, score, !isNew(from), resolve)) {
         removed.add(from.report);
         targets.add(to.report);
       }

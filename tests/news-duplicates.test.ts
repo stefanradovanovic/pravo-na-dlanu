@@ -30,6 +30,90 @@ function collect(titles: string[]) {
     () => ({ mode: "include", name: "Тест", pattern: /.*/ }),
   ).data[day];
 }
+test("shortened quotes and corroborated reports add sources without replacing published stories", () => {
+  for (const [original, title, url] of [
+    [
+      "Бауцал: Не заборавимо због чега смо се окупили око Студентског покрета – циљ је демократска Србија, правда и владавина закона",
+      "Бауцал: Не заборавимо шта нас је окупило, циљ је демократска Србија",
+      "https://example.org/quote",
+    ],
+    [
+      "Туча у Скупштини Косова, Харадинај ударио посланика Самоопредељења, опозиција напустила салу",
+      "Туча у парламенту у Приштини - Тачи ошамарио посланика Самоопредељења",
+      "https://example.org/haradinaj-samar-skupstina.html",
+    ],
+  ]) {
+    const existing = collect([original])[0];
+    const incoming = { title, date: day, time: "18:40", name: "Извор", url };
+    const result = addNews({ [day]: [existing] }, [incoming]);
+    assert.deepEqual(result.added, []);
+    assert.deepEqual(result.attached, [incoming]);
+    assert.equal(result.data[day].length, 1);
+    const [story] = result.data[day];
+    assert.deepEqual(
+      { ...story, sources: story.sources.slice(0, 1) },
+      existing,
+    );
+    assert.equal(story.sources[1].reportedAt, "18:40");
+    assert.deepEqual(addNews(result.data, [incoming]).data, result.data);
+  }
+});
+
+test("context nominates paraphrases for review and preserves the published ID", async () => {
+  const original = "Град Београд обнавља школска дворишта на Врачару";
+  const later = "Нова игралишта за децу на Врачару, Београд финансира радове";
+  const reports = collect([original, later]);
+  reports[1].reportedAt = "18:00";
+  const url = reports[1].sources[0].url;
+  const data = { [day]: reports };
+  const review = (confidence: number) =>
+    reconcileNews(
+      data,
+      now,
+      "key",
+      async (_, init) => {
+        assert.match(String(init?.body), /школска дворишта/);
+        return Response.json({ decision: { pairs: [[0, 1, confidence]] } });
+      },
+      new Set([url]),
+      new Map([[url, "Град Београд обнавља школска дворишта на Врачару."]]),
+    );
+  assert.deepEqual(await review(94), data);
+  const result = await review(99);
+  assert.equal(result[day].length, 1);
+  assert.equal(result[day][0].headline, original);
+  assert.equal(result[day][0].sources[1].url, url);
+  assert.equal(result[day][0].mergedIds, undefined);
+});
+
+test("assembly fight coverage needs corroboration when the named actors differ", async () => {
+  const first =
+    "Туча у Скупштини Косова, Харадинај ударио посланика Самоопредељења, опозиција напустила салу";
+  const later =
+    "Туча у парламенту у Приштини - Тачи ошамарио посланика Самоопредељења";
+  const reports = collect([first, later]);
+  const data = { [day]: reports };
+  assert.deepEqual(await reconcileNews(data, now), data);
+  reports[1].sources[0].url =
+    "https://www.rts.rs/vesti/politika/6108658/haradinaj-samar-skupstina.html";
+  const result = await reconcileNews(data, now);
+  assert.equal(result[day].length, 1);
+  assert.equal(result[day][0].headline, first);
+  assert.equal(result[day][0].sources[1].reportedAt, "20:31");
+  assert.deepEqual(result[day][0].mergedIds, [
+    stories({ [day]: [reports[1]] })[0].id,
+  ]);
+  assert.deepEqual(await reconcileNews(result, now), result);
+  for (const other of [
+    later.replace("Приштини", "Београду"),
+    later.replace("Самоопредељења", "опозиције"),
+    later.replace("ошамарио", "није ошамарио"),
+    "Реакције на тучу у парламенту у Приштини",
+  ]) {
+    reports[1].headline = other;
+    assert.deepEqual(await reconcileNews(data, now), data);
+  }
+});
 test("outlet wording, speaker aliases and word order preserve one dated statement", () => {
   for (const rows of [quotes, quotes.toReversed()]) {
     const result = collect([...rows, separate]);

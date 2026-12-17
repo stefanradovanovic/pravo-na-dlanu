@@ -2,7 +2,11 @@ import { matchTopic, relevant, civic } from "./news-topics";
 import { load } from "cheerio";
 import { localClock } from "../src/lib/news";
 import { normalizePersonName } from "../src/lib/search";
-import { timelineSchema, type Timeline } from "../src/lib/timeline-model";
+import {
+  timelineSchema,
+  type Timeline,
+  type Report,
+} from "../src/lib/timeline-model";
 
 export type Source = {
   name: string;
@@ -443,6 +447,82 @@ export function conflictingClaims(
   return !!(x || y) && x !== y;
 }
 
+export function articleSlug(
+  report: Pick<Report, "headline" | "summary" | "sources">,
+) {
+  return (
+    URL.parse(report.sources[0].url)
+      ?.pathname.split("/")
+      .filter(Boolean)
+      .pop()
+      ?.replace(/\.html?$/i, "")
+      .replace(/[-_]+/g, " ") ?? ""
+  );
+}
+
+// A headline can disagree with the original article slug. Only
+// use that evidence inside a specific incident, never as a global name alias.
+export function assemblyFight(
+  report: Pick<Report, "headline" | "summary" | "sources">,
+) {
+  const match = normalizePersonName(report.headline).match(
+    /^tuca u (?:skupstini|parlamentu) (?:kosova|u pristini) (\w+) (?:udario|osamario) poslanika (\w+)\b/,
+  );
+  if (!match) return;
+  const actors = [articleSlug(report), report.summary].map(
+    (text) =>
+      normalizePersonName(text ?? "").match(
+        /\b(\w+) (?:je )?(?:samar|osamario|udario)\b/,
+      )?.[1],
+  );
+  return { actor: match[1], target: match[2], actors };
+}
+
+export function sameFight(
+  a: ReturnType<typeof assemblyFight>,
+  b: ReturnType<typeof assemblyFight>,
+) {
+  if (!a || !b || a.target !== b.target) return false;
+  return (
+    a.actor === b.actor ||
+    a.actors.includes(b.actor) ||
+    b.actors.includes(a.actor)
+  );
+}
+
+// A shorter quotation may paraphrase the opening and end at the first
+// complete point. Require matching language on both sides of the break.
+export function sameQuoteExcerpt(
+  a: string,
+  b: string,
+  resolve: (s: string) => string,
+) {
+  const left = attributedClaim(a),
+    right = attributedClaim(b);
+  if (!left || !right || resolve(left.speaker) !== resolve(right.speaker))
+    return false;
+  const [short, long] = [left, right].sort(
+    (x, y) => x.tail.length - y.tail.length,
+  );
+  const tail = normalizePersonName(short.tail);
+  if (
+    tail.split(" ").length < 4 ||
+    !(normalizePersonName(long.tail) + " ").startsWith(tail + " ")
+  )
+    return false;
+  const opening = short.clause.split(" ").slice(0, 2).join(" ");
+  if (!long.clause.startsWith(opening + " ")) return false;
+  const terms = (text: string) => [...words(text)].filter((t) => t.length >= 5);
+  const x = terms(short.clause),
+    y = terms(long.clause);
+  const smaller = x.length <= y.length ? x : y;
+  return (
+    smaller.length >= 2 &&
+    smaller.every((t) => x.includes(t) && y.includes(t)) &&
+    compatibleActions(a, b)
+  );
+}
+
 export function matchingHeadline(
   a: string,
   b: string,
@@ -561,9 +641,20 @@ export function addNews(
       { label: name + " — " + headline, url },
       ...(entry.social ?? []),
     ];
+    const fight = assemblyFight({
+      headline,
+      sources: links,
+      summary: entry.description || entry.excerpt,
+    });
     const match = data[date]?.find(
       (x) =>
         matchingHeadline(x.headline, headline, resolve) ||
+        (x.automatic &&
+          !entry.social &&
+          (sameQuoteExcerpt(x.headline, headline, resolve) ||
+            (fight &&
+              sameFight(assemblyFight(x), fight) &&
+              compatibleActions(x.headline, headline)))) ||
         (x.automatic &&
           x.sources.some((s) =>
             matchingHeadline(

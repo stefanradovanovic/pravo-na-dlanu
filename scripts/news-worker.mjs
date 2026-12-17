@@ -6,7 +6,7 @@ Compare WHO did WHAT to whom, place, timing, and outcome, even if Serbian headli
 const reconcile =
   grouping +
   `
-Rows are [id, publication time, curated or published, headline]. Return ONLY {"pairs":[[duplicateID,survivingID,confidence]]}. Prefer a curated survivor, otherwise the earliest. Never remove a curated item. Group all duplicates directly into one survivor, no chains. Return {"pairs":[]} if none.`;
+Rows are [id, publication time, curated or published, headline, optional excerpt or URL wording]. Context can clarify paraphrases but may be stale. Require matching actions and keep conflicting accounts separate. Return ONLY {"pairs":[[duplicateID,survivingID,confidence]]}. Prefer a curated survivor, otherwise the earliest. Never remove a curated item. Group all duplicates directly into one survivor, no chains. Return {"pairs":[]} if none.`;
 const system =
   grouping +
   `
