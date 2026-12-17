@@ -171,6 +171,21 @@ For local testing run npm run dev -- --port 8787 here and npm run dev -- --hostn
 127.0.0.1 --port 3000 in apps/3d. Run node apps/3d/check-chat.mjs from the root.
 The loopback Worker bypasses Access for testing. Never publish local.mjs.
 
+## Daily news pins
+
+Open `/admin#news` to pin or unpin a headline. The feed and homepage also
+show pin controls when `GET /admin/news-pins` verifies the dashboard owner.
+The public `GET /api/news-pins` returns the current Serbian news day and
+story IDs only. Writes go through the protected dashboard route and are
+rejected if the day changed since the page loaded. The day starts at
+06:00 in Europe/Belgrade.
+
+Deploy the dashboard Worker with its new public route before publishing
+the site. For local editing run the site on 127.0.0.1:3000 and the local
+dashboard on 127.0.0.1:8788. The local entry emulates owner access. Run
+the local discussion Worker on port 8787 for popularity totals, as
+described in [the discussion guide](../docs/news-discussion.md).
+
 ## News collection
 
 Open /admin#news to manage headline rules. The standard and review

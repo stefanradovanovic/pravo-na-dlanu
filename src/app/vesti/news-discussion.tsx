@@ -156,34 +156,41 @@ const listeners = new WeakMap<
 >();
 let observer: IntersectionObserver | undefined;
 
+export async function fetchTotals(ids: string[], signal?: AbortSignal) {
+  const totals: Record<string, Discussion> = {};
+  for (let i = 0; i < ids.length; i += 25) {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "totals",
+        token: localStorage.getItem("vesti-discussion"),
+        stories: ids.slice(i, i + 25),
+      }),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(12000)])
+        : AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw Error();
+    Object.assign(totals, await response.json());
+  }
+  if (!ids.every((id) => Number.isInteger(totals[id]?.total))) throw Error();
+  return totals;
+}
+
 async function loadTotals(rows: Element[]) {
   try {
     const visible = rows
       .map((row) => listeners.get(row))
       .filter((listener) => listener !== undefined);
     const ids = [...new Set(visible.flatMap((listener) => listener.ids))];
-    const totals: Record<string, Discussion> = {};
-    for (let i = 0; i < ids.length; i += 25) {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        body: JSON.stringify({
-          action: "totals",
-          token: localStorage.getItem("vesti-discussion"),
-          stories: ids.slice(i, i + 25),
-        }),
-        signal: AbortSignal.timeout(12000),
-      });
-      if (!response.ok) return;
-      Object.assign(totals, await response.json());
-    }
+    const totals = await fetchTotals(ids);
     for (const listener of visible) {
-      if (listener.ids.every((id) => Number.isInteger(totals[id]?.total)))
-        listener.receive(
-          joinThreads(
-            listener.ids,
-            listener.ids.map((id) => totals[id]),
-          ),
-        );
+      listener.receive(
+        joinThreads(
+          listener.ids,
+          listener.ids.map((id) => totals[id]),
+        ),
+      );
     }
   } catch {
     // Leave the count blank when offline. Opening the panel also fetches it.

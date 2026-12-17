@@ -2,7 +2,96 @@ import { useEffect, useState, useRef } from "react";
 import { timelineSchema, type Timeline } from "@/lib/timeline-model";
 import { newsConnection } from "./news-connection";
 import { z } from "zod";
-import { localClock } from "@/lib/news";
+import { toggleNewsPin, type NewsPins } from "@/lib/news-pins";
+import { localClock, newsDay, type Story } from "@/lib/news";
+
+const emptyPins: string[] = [];
+const pinOrigin =
+  process.env.NODE_ENV === "development" ? "http://127.0.0.1:8788" : "";
+const editorUrl = pinOrigin + "/admin/news-pins";
+
+export function useNewsPins(
+  now: ReturnType<typeof localClock>,
+  enabled = true,
+) {
+  const day = newsDay(now);
+  const [editor, setEditor] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    async function check() {
+      try {
+        const response = await fetch(editorUrl, {
+          cache: "no-store",
+          redirect: "manual",
+        });
+        setEditor(response.ok && (await response.json()).editor === true);
+      } catch {
+        setEditor(false);
+      }
+    }
+    void check();
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [enabled]);
+  const [pins, setPins] = useState<NewsPins>();
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    const url = pinOrigin + "/api/news-pins";
+    async function update() {
+      if (document.hidden) return;
+      try {
+        const response = await fetch(url, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (Array.isArray(data?.ids) && !controller.signal.aborted)
+          setPins((previous) =>
+            previous?.day === data.day &&
+            previous?.ids.join() === data.ids.join()
+              ? previous
+              : data,
+          );
+      } catch {
+        /* Retain the last known pins until the day changes. */
+      }
+    }
+    void update();
+    const timer = setInterval(update, 60000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [enabled, day]);
+  const ids = enabled && pins?.day === day ? pins.ids : emptyPins;
+  async function toggle(story: Story) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      setPins(await toggleNewsPin(editorUrl, story, { day, ids }));
+    } catch {
+      setError(
+        "Измена није успела. Проверите пријаву на контролној табли и освежите страницу.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return {
+    ids,
+    toggle: editor && pins?.day === day ? toggle : undefined,
+    error,
+    busy,
+    day,
+  };
+}
 
 // Keep live delivery open for the midnight edition and its retries.
 function publicationOpen(time: string) {
@@ -64,13 +153,17 @@ export function useArchive(
   latest: boolean,
   initial: Timeline,
   initialVersion: number | undefined,
+  initialMonth?: string,
 ) {
   const [full, setFull] = useState(false);
   const [archive, setArchive] = useState<Timeline>();
   const [now, setNow] = useState(() => localClock(new Date()));
   const [failed, setFailed] = useState(false);
   const edition = useRef(initialVersion ?? 0);
-  const loadNow = requested && !full && !failed;
+  // Until 06:00 on the first of a month, the news day spans two archives.
+  const spansMonths =
+    latest && initialMonth && newsDay(now).slice(0, 7) < initialMonth;
+  const loadNow = (requested || !!spansMonths) && !full && !failed;
   useEffect(() => {
     const controller = new AbortController();
     let busy = false;

@@ -254,19 +254,17 @@ test("news controls and the archive keep touch targets on mobile", async ({
   expect(tick.clearance).toBeGreaterThanOrEqual(2);
   expect(Math.abs(tick.offset)).toBeLessThan(1);
   const search = page.getByRole("searchbox", { name: "Претражи вести" });
-  const follow = page.getByRole("button", { name: "Пратим", exact: true });
+  await expect(page.getByRole("button", { name: "Пратим", exact: true })).toHaveCount(0);
   const saved = page.getByRole("button", { name: "Сачувано", exact: true });
-  const topic = page.getByRole("button", { name: "Све", exact: true });
+  const newest = page.getByRole("button", { name: "Најновије", exact: true });
   await expect(search).toHaveCSS("font-size", isMobile ? "16px" : "14px");
-  for (const control of [search, follow, saved]) {
+  for (const control of [search, saved]) {
     await expect(control).toHaveCSS("height", "36px");
   }
   if (phone) {
-    for (const button of [follow, saved]) {
-      await expect(button).toHaveCSS("width", "36px");
-    }
+    await expect(saved).toHaveCSS("width", "36px");
   }
-  await expect(topic).toHaveCSS("height", isMobile ? "30px" : "32px");
+  await expect(newest).toHaveCSS("height", isMobile ? "30px" : "32px");
   if (isMobile) {
     await page.getByRole("button", { name: "Изабери датум" }).click();
   }
@@ -426,7 +424,7 @@ test("a related link reopens its target even when the URL already points to it",
   await expect(target.locator(".news-details")).toBeVisible({ timeout: 2000 });
 });
 
-test("news search, follows, bookmarks, deep links and read history", async ({
+test("news search, bookmarks, deep links and read history", async ({
   page,
   isMobile,
   context,
@@ -442,11 +440,6 @@ test("news search, follows, bookmarks, deep links and read history", async ({
     await expect(page.getByRole("article").first()).toBeVisible();
   }
   await search.fill("");
-  await page.getByRole("button", { name: "Избори", exact: true }).click();
-  await page.getByRole("button", { name: /Прати тему/ }).click();
-  await page.getByRole("button", { name: "Пратим", exact: true }).click();
-  await expect(page.getByText("Теме које пратиш · Избори")).toBeVisible();
-  await page.getByRole("button", { name: "Прикажи све" }).click();
   const row = page.locator(".timeline-event:has(summary)").first();
   await row.getByRole("button", { name: /Сачувај вест/ }).click();
   await expect(page.getByText("Вест је сачувана.")).toBeVisible();
@@ -799,66 +792,63 @@ test("overnight search still loads the archive on demand", async ({ page }) => {
   expect([statuses, feeds]).toEqual([0, 1]);
 });
 
-test("following offers push only on request and removing the last topic turns it off", async ({
+test("daily orders use all discussions, keeping editor pins above results", async ({
   page,
-  baseURL,
 }) => {
-  const updates: string[][] = [];
-  await page.route("https://pravonadlanu.com/**", async (route) => {
-    const url = new URL(route.request().url());
-    await route.fulfill({
-      response: await route.fetch({ url: baseURL + url.pathname + url.search }),
-    });
-  });
-  await page.routeWebSocket(
-    "wss://pnd-vesti-editor.almostlogical-stefan.workers.dev/live",
-    () => {},
+  const feed = stories(timelineSchema.parse(data));
+  const day = feed[0].date;
+  await page.clock.setFixedTime(new Date(day + "T19:00:00Z"));
+  await page.route("**/api/news-pins", (route) =>
+    route.fulfill({
+      json: { day, ids: [feed[4].id] },
+      headers: { "Access-Control-Allow-Origin": "*" },
+    }),
   );
-  await page.route("**/notifications", async (route) => {
-    const request = route.request();
-    if (request.method() === "POST")
-      updates.push(JSON.parse(request.postData()!).topics);
-    await route.fulfill({
-      body: "test",
-      headers: { "Access-Control-Allow-Origin": "https://pravonadlanu.com" },
-    });
-  });
-  await page.addInitScript(() => {
-    const sub = { endpoint: "test", unsubscribe: async () => true };
-    const registration = {
-      pushManager: {
-        subscribe: async () => sub,
-        getSubscription: async () => sub,
-      },
-    };
-    Object.defineProperty(navigator, "serviceWorker", {
-      value: {
-        ready: Promise.resolve(registration),
-        getRegistration: async () => registration,
-        register: async () => registration,
-      },
-    });
-    Object.defineProperty(window, "Notification", {
-      value: {
-        permission: "default",
-        requestPermission: async () => {
-          Object.defineProperty(Notification, "permission", {
-            value: "granted",
-          });
-          return "granted";
+  await page.route("**/admin/news-pins", (route) =>
+    route.fulfill({ status: 403 }),
+  );
+  await page.route("**/discussion", (route) => {
+    const { stories: ids } = route.request().postDataJSON();
+    const json = Object.fromEntries(
+      ids.map((id: string) => [
+        id,
+        {
+          total: id === feed[6].id ? 12 : id === feed[7].id ? 9 : 0,
+          counts: {
+            support: id === feed[5].id ? 13 : id === feed[7].id ? 8 : 0,
+          },
+          mine: null,
         },
-      },
+      ]),
+    );
+    return route.fulfill({
+      json,
+      headers: { "Access-Control-Allow-Origin": "*" },
     });
   });
-  await page.goto("https://pravonadlanu.com/vesti");
-  await page.getByRole("button", { name: "Избори", exact: true }).click();
-  await page.getByRole("button", { name: /Прати тему/ }).click();
-  expect(await page.evaluate(() => Notification.permission)).toBe("default");
-  expect(updates).toEqual([]);
-  await page.getByRole("button", { name: "Укључи обавештења" }).click();
+  await page.goto("/vesti");
   await expect(
-    page.getByRole("button", { name: "Искључи обавештења" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /Пратим тему/ }).click();
-  await expect.poll(() => updates).toEqual([["Избори"], []]);
+    page.getByRole("group", { name: "Редослед вести" }).getByRole("button"),
+  ).toHaveCount(2);
+  const rows = page.locator(".timeline-event");
+  await expect(rows.first()).toHaveAttribute("data-pinned", "true");
+  await expect(rows.first()).toHaveId(feed[4].id);
+  await expect(page.getByRole("button", { name: /^Закачи ·/ })).toHaveCount(0);
+  for (const [name, i] of [
+    ["Најпопуларније", 7],
+    ["Најновије", 0],
+  ] as const) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(rows.nth(1)).toHaveId(feed[i].id);
+    await expect(page.locator("#" + feed[4].id)).toHaveCount(1);
+  }
+
+  const next = new Date(day + "T12:00:00Z");
+  next.setUTCDate(next.getUTCDate() + 1);
+  await page.clock.setFixedTime(next);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(page.locator("[data-pinned]")).toHaveCount(0);
+  await expect(rows.first()).toHaveId(feed[0].id);
 });

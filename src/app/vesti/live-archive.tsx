@@ -21,14 +21,23 @@ import {
   type Timeline,
 } from "@/lib/timeline-model";
 import { reportCount, type TimelineView } from "@/lib/timeline-view";
-import { age, relatedById, stories, type Story } from "@/lib/news";
+import { useRanking } from "./use-ranking";
+import {
+  age,
+  inNewsDay,
+  isPinned,
+  relatedById,
+  stories,
+  type Story,
+} from "@/lib/news";
 import { normalizePersonName } from "@/lib/search";
 import { LegacyDateLink } from "./legacy-date-link";
-import { NewsControls, type Filter } from "./news-controls";
+import { NewsControls, type Filter, type Order } from "./news-controls";
 import { NewsRows } from "./news-story";
 import {
   loadList,
   storeList,
+  useNewsPins,
   useList,
   useReadingMarker,
   useArchive,
@@ -156,6 +165,8 @@ function Feed({
 }) {
   const [query, search] = useState("");
   const [filter, select] = useState<Filter>("Све");
+  const [order, setOrder] = useState<Order>("Најновије");
+  const ranked = order !== "Најновије";
   const terms = normalizePersonName(query);
   const filtering = !!terms || filter !== "Све";
   const { archive, full, now, failed } = useArchive(
@@ -163,10 +174,11 @@ function Feed({
     initial.latest,
     initial.data,
     version,
+    initial.month,
   );
   const bookmarks = useList("saved"),
-    following = useList("topics"),
     read = useList("read");
+  const pins = useNewsPins(now, initial.latest);
   const [previous] = useState(() => new Set(loadList("seen-" + initial.month)));
   const [notice, notify] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -198,27 +210,41 @@ function Feed({
     [archive, current],
   );
   const related = useMemo(() => relatedById(all), [all]);
-  const visible = useMemo(() => {
-    if (!filtering) return current;
-    return all.filter((s) => {
-      if (!terms.split(" ").every((t) => s.search.includes(t))) return false;
-      if (filter === "Сачувано")
-        return [s.id, ...(s.mergedIds ?? [])].some((id) =>
+  const candidates = useMemo(() => {
+    if (ranked) return all.filter((s) => inNewsDay(s, pins.day));
+    return filtering ? all : current;
+  }, [all, current, ranked, filtering, pins.day]);
+  const ranking = useRanking(candidates, ranked);
+  const { pinned, visible } = useMemo(() => {
+    const words = terms.split(" ");
+    function matches(s: Story) {
+      if (!filtering) return true;
+      if (!words.every((t) => s.search.includes(t))) return false;
+      return (
+        filter !== "Сачувано" ||
+        [s.id, ...(s.mergedIds ?? [])].some((id) =>
           bookmarks.values.includes(id),
-        );
-      if (filter === "Пратим")
-        return s.topics.some((t) => following.values.includes(t));
-      return filter === "Све" || s.topics.includes(filter);
-    });
+        )
+      );
+    }
+    return {
+      pinned: pins.ids.length
+        ? all.filter((s) => isPinned(s, pins.ids) && matches(s))
+        : [],
+      visible: ranking.reports.filter(
+        (s) => !isPinned(s, pins.ids) && matches(s),
+      ),
+    };
   }, [
     terms,
     filtering,
-    current,
-    all,
     filter,
     bookmarks.values,
-    following.values,
+    pins.ids,
+    all,
+    ranking.reports,
   ]);
+  const count = pinned.length + visible.length;
   const byDate = useMemo(() => {
     const result: Record<string, Story[]> = {};
     for (const s of visible) (result[s.date] ??= []).push(s);
@@ -226,7 +252,7 @@ function Feed({
   }, [visible]);
   const months = useMemo(() => archiveMonths(byDate), [byDate]);
   const index = useMemo(() => {
-    if (!filtering && edition === initial) return items;
+    if (!filtering && !pinned.length && edition === initial) return items;
     const list: IndexGroup[] = months.map(({ id, label, days }, i) => ({
       id,
       label,
@@ -244,11 +270,21 @@ function Feed({
         if (item.href && !list.some((m) => m.id === item.id)) list.push(item);
     }
     return list;
-  }, [filtering, months, byDate, items, archive, edition, initial, full]);
+  }, [
+    pinned.length,
+    filtering,
+    months,
+    byDate,
+    items,
+    archive,
+    edition,
+    initial,
+    full,
+  ]);
   const currentIndex = index.findIndex(
     (group) => group.id === "mesec-" + edition.month,
   );
-  const updated = visible.find((s) => s.reportedAt);
+  const updated = current.find((s) => s.reportedAt);
   const elapsed = updated && age(updated, now);
   const live =
     edition.latest && !failed && elapsed !== undefined && elapsed < 60;
@@ -277,19 +313,38 @@ function Feed({
     return () => window.removeEventListener("hashchange", open);
   }, [edition, current]);
   function reset() {
+    setOrder("Најновије");
     select("Све");
     search("");
   }
+  const rowProps = {
+    related,
+    read: read.values,
+    saved: bookmarks.values,
+    isNew,
+    save,
+    markRead: read.toggle,
+    pins,
+  };
+  const top = pinned.length > 0 && (
+    <section className="timeline-month">
+      <div className="timeline-day">
+        <h2>Закачене вести</h2>
+        <NewsRows reports={pinned} ranked {...rowProps} />
+      </div>
+    </section>
+  );
   return (
     <ReadingPosition archive={archive}>
       {edition.latest && <LegacyDateLink />}
       <NewsControls
         {...{ query, search, filter, select }}
-        following={following.values}
-        follow={following.toggle}
+        order={order}
+        setOrder={setOrder}
+        latest={initial.latest}
         saved={bookmarks.values.length}
       />
-      {(read.temporary || bookmarks.temporary || following.temporary) && (
+      {(read.temporary || bookmarks.temporary) && (
         <p>
           Чување у прегледачу није доступно. Измене важе до затварања странице.
         </p>
@@ -299,11 +354,22 @@ function Feed({
           Провера нових вести тренутно није доступна.
         </p>
       )}
+      {pins.error && <p role="alert">{pins.error}</p>}
+      {ranked && (
+        <p className="news-results" role="status">
+          Збир коментара и реакција · Од 06:00 до 06:00 (српско време){" "}
+          {ranking.status}
+        </p>
+      )}
       {filtering && (
         <div className="news-results">
           <span aria-live="polite">
-            {reportCount(visible.length)}
-            {full ? " у архиви" : " у овом месецу"}
+            {reportCount(count)}
+            {ranked
+              ? " у дневном избору"
+              : full
+                ? " у архиви"
+                : " у овом месецу"}
           </span>
           <Button variant="link" size="sm" onClick={reset}>
             Прикажи све
@@ -313,66 +379,71 @@ function Feed({
       <div className="news-confirmation" role="status">
         {notice}
       </div>
-      {visible.length === 0 ? (
+      {count === 0 ? (
         <div className="news-empty">
-          {filter === "Пратим" && !following.values.length
-            ? "Изабери тему и притисни „Прати тему“ да би овде видео њене вести."
-            : filter === "Сачувано" && !bookmarks.values.length
-              ? "Означи вест обележивачем да би је сачувао у овом прегледачу."
-              : "Нема вести за овај избор."}
+          {filter === "Сачувано" && !bookmarks.values.length
+            ? "Означи вест обележивачем да би је сачувао у овом прегледачу."
+            : "Нема вести за овај избор."}
         </div>
       ) : null}
-      <ArchiveLayout items={index}>
-        {months.map((m) => (
-          <section
-            id={m.id}
-            key={m.id}
-            className="timeline-month"
-            aria-label={m.label}
-          >
-            {m.days.map((day) => (
-              <section
-                key={day.id}
-                className="timeline-day"
-                data-index-entry=""
-                tabIndex={-1}
-                id={day.id}
-                aria-labelledby={day.id + "-naslov"}
-              >
-                <h2 id={day.id + "-naslov"}>
-                  {live && day.date === updated?.date && (
-                    <strong className="news-live">Уживо</strong>
-                  )}
-                  <time dateTime={day.date}>{timelineDate(day.date)}</time>
-                </h2>
-                <NewsRows
-                  reports={byDate[day.date]}
-                  related={related}
-                  read={read.values}
-                  saved={bookmarks.values}
-                  isNew={isNew}
-                  save={save}
-                  markRead={read.toggle}
-                />
-              </section>
-            ))}
-          </section>
-        ))}
-        {!filtering && (
-          <nav className="timeline-archive-links" aria-label="Архива вести">
-            {index.map((m, i) =>
-              m.href && Math.abs(currentIndex - i) === 1 ? (
-                <a key={m.id} href={m.href}>
-                  {m.label}
-                </a>
-              ) : null,
-            )}
-            {/* Cloudflare replaces the printed HTML on a document request. */}
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href="/vesti/stampa">Све вести за штампу</a>
-          </nav>
-        )}
-      </ArchiveLayout>
+      {ranked ? (
+        <div id="hronologija">
+          {top}
+          {visible.length > 0 && (
+            <section className="timeline-month">
+              <div className="timeline-day">
+                <h2>{order}</h2>
+                <NewsRows reports={visible} ranked {...rowProps} />
+              </div>
+            </section>
+          )}
+        </div>
+      ) : (
+        <ArchiveLayout items={index}>
+          {top}
+          {months.map((m) => (
+            <section
+              id={m.id}
+              key={m.id}
+              className="timeline-month"
+              aria-label={m.label}
+            >
+              {m.days.map((day) => (
+                <section
+                  key={day.id}
+                  className="timeline-day"
+                  data-index-entry=""
+                  tabIndex={-1}
+                  id={day.id}
+                  aria-labelledby={day.id + "-naslov"}
+                >
+                  <h2 id={day.id + "-naslov"}>
+                    {live && day.date === updated?.date && (
+                      <strong className="news-live">Уживо</strong>
+                    )}
+                    <time dateTime={day.date}>{timelineDate(day.date)}</time>
+                  </h2>
+                  <NewsRows reports={byDate[day.date]} {...rowProps} />
+                </section>
+              ))}
+            </section>
+          ))}
+          {!filtering && (
+            <nav className="timeline-archive-links" aria-label="Архива вести">
+              {index.map((m, i) =>
+                m.href && Math.abs(currentIndex - i) === 1 ? (
+                  <a key={m.id} href={m.href}>
+                    {m.label}
+                  </a>
+                ) : null,
+              )}
+              {/* Cloudflare replaces the printed HTML on a document request. */}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a href="/vesti/stampa">Све вести за штампу</a>
+            </nav>
+          )}
+        </ArchiveLayout>
+      )}
     </ReadingPosition>
   );
 }

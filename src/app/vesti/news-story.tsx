@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ArrowRight, Bookmark, Share2 } from "lucide-react";
+import { ArrowRight, Bookmark, Share2, Pin, PinOff } from "lucide-react";
 import { useNewsDiscussion } from "./news-discussion";
 import { Button } from "@/components/ui/button";
-import type { Story } from "@/lib/news";
+import type { useNewsPins } from "./use-news";
+import { isPinned, type Story } from "@/lib/news";
 import { hourHeading, readingLinks, reportTime } from "@/lib/timeline-view";
 
 // A repeated link to the same story does not fire hashchange.
@@ -63,6 +64,7 @@ export function NewsStory({
   save,
   opened,
   fresh,
+  pins,
 }: {
   story: Story;
   others: Story[];
@@ -71,7 +73,10 @@ export function NewsStory({
   save: () => void;
   opened: () => void;
   fresh: boolean;
+  pins?: ReturnType<typeof useNewsPins>;
 }) {
+  const pinned = !!pins && isPinned(story, pins.ids);
+  const canPin = !!pins?.toggle && (story.date >= pins.day || pinned);
   const details = useRef<HTMLDetailsElement>(null);
   const { row, controls, expanded, discussionOpen, onToggle } =
     useNewsDiscussion(story.id, story.mergedIds, (open) => {
@@ -136,6 +141,8 @@ export function NewsStory({
       ref={row}
       id={story.id}
       className="timeline-event"
+      data-editor={canPin || undefined}
+      data-pinned={pinned || undefined}
       data-read={read || undefined}
       data-new={fresh || undefined}
     >
@@ -146,6 +153,14 @@ export function NewsStory({
         }}
       />
       <div className="news-body">
+        {pinned && (
+          <strong
+            className="inline-flex items-center gap-1 text-primary"
+            title="До 06:00 (српско време)"
+          >
+            <Pin size={14} /> Закачено
+          </strong>
+        )}
         <details
           ref={details}
           onToggle={(e) => {
@@ -169,6 +184,20 @@ export function NewsStory({
         {fallback && <a href={fallback}>{fallback}</a>}
       </div>
       <div className="news-buttons">
+        {canPin && (
+          <Button
+            size="icon-xs"
+            aria-label={(pinned ? "Откачи" : "Закачи") + " · " + story.headline}
+            variant="ghost"
+            disabled={pins.busy}
+            aria-pressed={pinned}
+            title={pinned ? "Откачи" : "Закачи до 06:00 (српско време)"}
+            onClick={() => pins.toggle?.(story)}
+          >
+            {pinned ? <PinOff /> : <Pin />}
+          </Button>
+        )}
+
         <Button
           size="icon-xs"
           variant="ghost"
@@ -204,8 +233,12 @@ export function NewsRows({
   isNew,
   save,
   markRead,
+  pins,
+  ranked,
 }: {
   reports: Story[];
+  pins?: ReturnType<typeof useNewsPins>;
+  ranked?: boolean;
   related: Map<string, Story[]>;
   read: string[];
   saved: string[];
@@ -216,7 +249,7 @@ export function NewsRows({
   return (
     <>
       {reports.map((s, i, reports) => {
-        const hour = hourHeading(reports, i);
+        const hour = !ranked && hourHeading(reports, i);
         const ids = [s.id, ...(s.mergedIds ?? [])];
         const wasRead = ids.some((id) => read.includes(id));
         return (
@@ -232,6 +265,7 @@ export function NewsRows({
             )}
             <NewsStory
               key={s.mergedIds?.join(",")}
+              pins={pins}
               story={s}
               others={related.get(s.id) ?? []}
               read={wasRead}
