@@ -468,3 +468,83 @@ test("timed broadcast bans match by decision even with a reason and passive voic
     assert.equal(collect(title, other).attached.length, 0, other);
   }
 });
+
+test("emergency reports at public facilities enter the domestic news scan", () => {
+  for (const title of [
+    "Manji požar na trafo-stanici u krugu Krušika",
+    "VIDEO: Izbio manji požar na trafostanici u Krušiku",
+    "Požar u fabrici &quot;Krušik&quot; u Valjevu, vatrogasci na terenu",
+    'Кратак спој на трафо-станици у близини фабрике "Крушик", ватрогасци нису морали да интервенишу',
+    "Eksplozija u industrijskoj zoni u Kovinu",
+    "У Нишу због поплаве евакуисани становници насеља",
+    "Požar u bolnici u Novom Sadu",
+  ]) {
+    const result = addNews({}, [{ ...candidate, title }]);
+    assert.equal(result.added.length, 1, title);
+    assert.doesNotMatch(result.data[candidate.date][0].headline, /куот/);
+  }
+});
+test("emergency routing respects exclusions, unrelated fires and uncertain location", () => {
+  const base = addNews({}, [candidate]).data;
+  const incoming = { ...candidate, url: candidate.url + "-other" };
+  for (const title of [
+    "Пожар у стану у Ваљеву, мања материјална штета",
+    "Вежба евакуације у фабрици у Ваљеву",
+    "Пожар у фабрици у Немачкој",
+    "Фабрика Крушик представила план производње",
+  ]) {
+    assert.equal(
+      addNews(base, [{ ...incoming, title }], 30).added.length,
+      0,
+      title,
+    );
+  }
+  const title = "Пожар у индустријској зони, евакуисано насеље";
+  assert.equal(
+    addNews(base, [{ ...incoming, title }], 30).added[0].reviewOnly,
+    true,
+  );
+  assert.equal(
+    addNews(
+      base,
+      [{ ...incoming, title: "Пожар у фабрици Крушик у Ваљеву" }],
+      30,
+      compileTopics({ Крушик: { mode: "exclude" } }),
+    ).added.length,
+    0,
+  );
+});
+
+test("major emergencies and response measures qualify while sports and promotions stay out", () => {
+  const initial = addNews({}, [candidate]).data;
+  const source = { ...candidate, url: candidate.url + "-additional" };
+  for (const title of [
+    "Густ црни дим у индустријској зони код Ковина, запалило се складиште гума",
+    "Ковин најавио ванредну контролу квалитета ваздуха због пожара",
+    "После експлозија у Баричу воће и поврће потенцијално контаминирани",
+    "Град Београд отворио телефонску линију за смештај угрожених из Барича",
+  ])
+    assert.equal(
+      addNews(initial, [{ ...source, title }]).added.length,
+      1,
+      title,
+    );
+  for (const title of [
+    "Влада Србије честитала ватерполистима освајање титуле",
+    "Евролига у Београду, одржана седница управе",
+    "Srbija domaćin finala rukometnog prvenstva",
+    "Лига шампиона у Београду, познат резултат меча",
+    "Избор победника ријалитија у Србији",
+    "Nagradna igra za posetioce fabrike u Valjevu",
+    "Хороскоп за грађане Србије после избора",
+  ])
+    assert.equal(
+      addNews(initial, [{ ...source, title }], 30, () => ({
+        mode: "include",
+        pattern: /.*/,
+        name: "Све",
+      })).added.length,
+      0,
+      title,
+    );
+});

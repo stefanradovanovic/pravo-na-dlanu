@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { speakerIndex, type Candidate } from "./news-publisher";
+import {
+  emergencyCoverage,
+  speakerIndex,
+  type Candidate,
+} from "./news-publisher";
 import {
   askEditor,
   EditorRefusal,
@@ -151,6 +155,8 @@ export async function editNews(
         const entry = added[id],
           report = fresh[id];
         if (target === "drop") {
+          if (!entry.reviewOnly && emergencyCoverage(entry) === "standard")
+            continue;
           if (
             entry.reviewOnly ||
             (!entry.social && !report.historical && report.sources.length === 1)

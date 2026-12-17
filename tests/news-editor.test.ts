@@ -561,3 +561,149 @@ test("invalid sentence selections and short inputs fall back to source text", as
   assert.equal(calls, 0);
   assert.equal(timeline[date][0].summary, "НИН — " + excerpt);
 });
+
+const scanTime = new Date("2026-12-15T08:00:00Z");
+test("a later source fills a missing summary from one complete sentence without another story", async () => {
+  const report = structuredClone(data[date][0]);
+  const lead =
+    "Скупштина Београда расправљаће о буџету, а одборници ће размотрити и предлог да се издвоји додатни новац за школе.";
+  const other = {
+    ...entries[1],
+    name: "Н1",
+    url: "https://n1info.rs/vesti/izvestaj/",
+    excerpt: undefined,
+    summaryText: lead,
+  };
+  report.sources.push({ url: other.url, label: "Н1 — " + other.title });
+  const timeline = { [date]: [report] };
+  const before = structuredClone(report);
+  const stats = await summarizeNews(
+    timeline,
+    [other],
+    "key",
+    async () => assert.fail(),
+    {
+      now: scanTime,
+      added: [],
+      attached: [other],
+      download: async () => assert.fail(),
+    },
+  );
+  assert.equal(stats.excerpt, 1);
+  assert.deepEqual(report, { ...before, summary: "Н1 — " + lead });
+});
+
+test("retries use only approved article URLs and reject clipped leads, ads and repeated headlines", async () => {
+  const r = structuredClone(data[date][0]);
+  r.sources.unshift({
+    url: "https://nin.rs.evil.org/politika/1",
+    label: "НИН",
+  });
+  const timeline = {
+    [date]: [
+      r,
+      { ...r, automatic: undefined },
+      { ...r, summary: "Постојећи сажетак." },
+    ],
+  };
+  const downloads: string[] = [];
+  const scan = {
+    now: scanTime,
+    added: [],
+    attached: [],
+    download: async (url: string) => {
+      downloads.push(url);
+      return (
+        '<meta property="og:description" content="Скупштина Београда о предлогу буџета…"><article><aside><p>' +
+        excerpt +
+        "</p></aside><p>" +
+        r.headline +
+        ".</p></article>"
+      );
+    },
+  };
+  const send = async () => assert.fail();
+  const stats = await summarizeNews(timeline, [], "key", send, scan);
+  assert.equal(stats.unapprovedSource, 1);
+  assert.equal(r.summary, undefined);
+  assert.deepEqual(downloads, [entries[0].url]);
+  await summarizeNews(timeline, [], "key", send, {
+    ...scan,
+    download: async () =>
+      "<article><p>Skupština Beograda će na sednici u petak razmatrati predlog budžeta.</p></article>",
+  });
+  assert.equal(r.summary, "НИН — " + excerpt);
+  assert.equal(timeline[date][1].summary, undefined);
+  assert.equal(timeline[date][2].summary, "Постојећи сажетак.");
+  await summarizeNews(timeline, [], "key", send, scan);
+  assert.equal(downloads.length, 1);
+});
+
+test("article failures leave room for another outlet and limit the retry batch", async () => {
+  const r = structuredClone(data[date][0]);
+  r.sources.push({ url: entries[1].url, label: "НИН" });
+  const timeline = { [date]: [r] };
+  const stats = await summarizeNews(timeline, [], "key", fetch, {
+    now: scanTime,
+    added: [],
+    attached: [],
+    download: async (url) => {
+      if (url === entries[0].url) throw Error("timeout");
+      return '<meta name="description" content="' + excerpt + '">';
+    },
+  });
+  assert.equal(stats.downloadFailed, 1);
+  assert.equal(r.summary, "НИН — " + excerpt);
+  const old = Array.from({ length: 20 }, () => structuredClone(data[date][0]));
+  let requests = 0;
+  const counts = await summarizeNews({ [date]: old }, [], "key", fetch, {
+    now: scanTime,
+    added: [],
+    attached: [],
+    download: async () => {
+      requests++;
+      return "";
+    },
+  });
+  assert.equal(requests, 16);
+  assert.equal(counts.retryDeferred, 4);
+});
+
+test("a drop cannot suppress a domestic emergency or cache its rejection, but matching reports can merge", async () => {
+  const candidates = [
+    { ...entries[0], title: "Мањи пожар на трафостаници у кругу Крушика" },
+    {
+      ...entries[1],
+      title: "Пожар код Крушика у Ваљеву, на терену су ватрогасци",
+      description: "Пожар на трафостаници код фабрике у Ваљеву.",
+    },
+  ];
+  const result = addNews({}, candidates);
+  assert.equal(result.added.length, 2);
+  const rejected: Candidate[] = [];
+  const kept = await editNews(
+    result.data,
+    result.added,
+    "key",
+    reply([
+      [0, "drop", false],
+      [1, "drop", false],
+    ]),
+    now,
+    rejected,
+  );
+  assert.equal(kept[date].length, 2);
+  assert.deepEqual(rejected, []);
+  const merged = await editNews(
+    result.data,
+    result.added,
+    "key",
+    reply([
+      [0, "keep", false],
+      [1, 0, false, 99],
+    ]),
+    now,
+  );
+  assert.equal(merged[date].length, 1);
+  assert.equal(merged[date][0].sources.length, 2);
+});
