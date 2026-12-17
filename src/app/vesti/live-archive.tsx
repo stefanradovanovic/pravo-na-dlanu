@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import {
   PageIndex,
   PageIndexDrawer,
@@ -49,15 +50,18 @@ const subscribe = () => () => {};
 
 function ArchiveLayout({
   items,
+  onJump,
   children,
   html,
 }: {
   items: IndexGroup[];
+  onJump?: () => void;
   children?: ReactNode;
   html?: string;
 }) {
   const index = {
     items,
+    onJump,
     contentId: "hronologija",
     barId: "izbor-datuma",
     title: "Изабери датум",
@@ -215,7 +219,7 @@ function Feed({
     return filtering ? all : current;
   }, [all, current, ranked, filtering, pins.day]);
   const ranking = useRanking(candidates, ranked);
-  const { pinned, visible } = useMemo(() => {
+  const { pinned, chronological, visible } = useMemo(() => {
     const words = terms.split(" ");
     function matches(s: Story) {
       if (!filtering) return true;
@@ -227,13 +231,14 @@ function Feed({
         )
       );
     }
+    const include = (s: Story) => !isPinned(s, pins.ids) && matches(s);
+    const chronological = (filtering ? all : current).filter(include);
     return {
+      chronological,
       pinned: pins.ids.length
         ? all.filter((s) => isPinned(s, pins.ids) && matches(s))
         : [],
-      visible: ranking.reports.filter(
-        (s) => !isPinned(s, pins.ids) && matches(s),
-      ),
+      visible: ranked ? ranking.reports.filter(include) : chronological,
     };
   }, [
     terms,
@@ -242,14 +247,16 @@ function Feed({
     bookmarks.values,
     pins.ids,
     all,
+    current,
+    ranked,
     ranking.reports,
   ]);
   const count = pinned.length + visible.length;
   const byDate = useMemo(() => {
     const result: Record<string, Story[]> = {};
-    for (const s of visible) (result[s.date] ??= []).push(s);
+    for (const s of chronological) (result[s.date] ??= []).push(s);
     return result;
-  }, [visible]);
+  }, [chronological]);
   const months = useMemo(() => archiveMonths(byDate), [byDate]);
   const index = useMemo(() => {
     if (!filtering && !pinned.length && edition === initial) return items;
@@ -355,12 +362,6 @@ function Feed({
         </p>
       )}
       {pins.error && <p role="alert">{pins.error}</p>}
-      {ranked && (
-        <p className="news-results" role="status">
-          Збир коментара и реакција · Од 06:00 до 06:00 (српско време){" "}
-          {ranking.status}
-        </p>
-      )}
       {filtering && (
         <div className="news-results">
           <span aria-live="polite">
@@ -379,29 +380,43 @@ function Feed({
       <div className="news-confirmation" role="status">
         {notice}
       </div>
-      {count === 0 ? (
-        <div className="news-empty">
-          {filter === "Сачувано" && !bookmarks.values.length
-            ? "Означи вест обележивачем да би је сачувао у овом прегледачу."
-            : "Нема вести за овај избор."}
-        </div>
-      ) : null}
-      {ranked ? (
-        <div id="hronologija">
-          {top}
-          {visible.length > 0 && (
-            <section className="timeline-month">
-              <div className="timeline-day">
-                <h2>{order}</h2>
-                <NewsRows reports={visible} ranked {...rowProps} />
-              </div>
-            </section>
-          )}
-        </div>
-      ) : (
-        <ArchiveLayout items={index}>
-          {top}
-          {months.map((m) => (
+      <ArchiveLayout
+        items={index}
+        onJump={
+          ranked
+            ? () => {
+                // The drawer resolves its focus target immediately after this callback.
+                flushSync(() => setOrder("Најновије"));
+              }
+            : undefined
+        }
+      >
+        {top}
+        {count === 0 ? (
+          <div className="news-empty">
+            {filter === "Сачувано" && !bookmarks.values.length
+              ? "Означи вест обележивачем да би је сачувао у овом прегледачу."
+              : "Нема вести за овај избор."}
+          </div>
+        ) : null}
+        {ranked && visible.length > 0 && (
+          <section className="timeline-month">
+            <div className="timeline-day">
+              <h2
+                aria-live="polite"
+                title={
+                  ranking.status ??
+                  "Збир коментара и реакција · Од 06:00 до 06:00 (српско време)"
+                }
+              >
+                {ranking.status ?? "Најпопуларније · од 06:00"}
+              </h2>
+              <NewsRows reports={visible} ranked {...rowProps} />
+            </div>
+          </section>
+        )}
+        {!ranked &&
+          months.map((m) => (
             <section
               id={m.id}
               key={m.id}
@@ -428,22 +443,21 @@ function Feed({
               ))}
             </section>
           ))}
-          {!filtering && (
-            <nav className="timeline-archive-links" aria-label="Архива вести">
-              {index.map((m, i) =>
-                m.href && Math.abs(currentIndex - i) === 1 ? (
-                  <a key={m.id} href={m.href}>
-                    {m.label}
-                  </a>
-                ) : null,
-              )}
-              {/* Cloudflare replaces the printed HTML on a document request. */}
-              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-              <a href="/vesti/stampa">Све вести за штампу</a>
-            </nav>
-          )}
-        </ArchiveLayout>
-      )}
+        {!ranked && !filtering && (
+          <nav className="timeline-archive-links" aria-label="Архива вести">
+            {index.map((m, i) =>
+              m.href && Math.abs(currentIndex - i) === 1 ? (
+                <a key={m.id} href={m.href}>
+                  {m.label}
+                </a>
+              ) : null,
+            )}
+            {/* Cloudflare replaces the printed HTML on a document request. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/vesti/stampa">Све вести за штампу</a>
+          </nav>
+        )}
+      </ArchiveLayout>
     </ReadingPosition>
   );
 }
