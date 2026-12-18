@@ -410,14 +410,14 @@ test("Hall voting enforces the hourly lock and publishes and finishes independen
     admin.getByRole("button", { name: "Паузирај гласање" }),
   ).toBeVisible();
   const poll = await getCurrent();
-  await admin.getByText("Обавештење", {exact:true}).click();
-  await admin
-    .getByLabel("Текст за ЛЦД екран")
-    .fill(hallInitialTicker + " · Пробна анкета");
-  await admin.getByRole("button", { name: "Сачувај текст" }).click();
-  await expect(
-    admin.getByRole("button", { name: "Сачувај текст" }),
-  ).toBeDisabled();
+  await expect(admin.getByText("Обавештење", { exact: true })).toHaveCount(0);
+  await expect(admin.getByLabel("Текст за ЛЦД екран")).toHaveCount(0);
+  await admin.getByRole("button", { name: "Измени питање" }).click();
+  const question = poll.question + " · Пробна анкета";
+  await admin.getByLabel("Питање", { exact: true }).fill(question);
+  await admin.getByRole("button", { name: "Сачувај питање" }).click();
+  await expect(admin.getByRole("combobox", { name: "Анкета", exact: true })).toContainText(question);
+  expect((await getCurrent()).ticker).toBe(hallInitialTicker);
 
   const hallPage = await page.context().newPage();
   const credential = randomUUID();

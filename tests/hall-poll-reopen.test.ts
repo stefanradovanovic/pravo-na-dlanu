@@ -25,7 +25,7 @@ function fixture(room: PollRoom = "hall", currentId = "poll") {
   };
   const publication = { _id: "publication", pollId: currentId };
   const other = { _id: "other", status: "finished", endsAt: undefined };
-  const totals = { counts: [7, 3] };
+  const totals = { _id: "totals", counts: [7, 3] };
   const writes: string[] = [];
   const jobs: { dueAt: number; args: object }[] = [];
   const ctx = {
@@ -45,7 +45,10 @@ function fixture(room: PollRoom = "hall", currentId = "poll") {
       }),
       patch: async (table: string, id: string, data: object) => {
         writes.push(table);
-        Object.assign(id === poll._id ? poll : publication, data);
+        Object.assign(
+          id === poll._id ? poll : id === totals._id ? totals : publication,
+          data,
+        );
       },
     },
     scheduler: {
@@ -63,6 +66,70 @@ function fixture(room: PollRoom = "hall", currentId = "poll") {
 }
 
 for (const room of ["hall", "office"] as const) {
+  test(`${room}: editing the question keeps votes and independent LCD messages`, async () => {
+    for (const status of ["draft", "open", "paused", "finished"]) {
+      const f = fixture(room);
+      f.poll.status = status;
+      if (status === "open") f.poll.ticker = f.poll.question;
+      const before = structuredClone(f.poll);
+      const edit = (question: string) =>
+        Reflect.get(manage, "_handler")(f.ctx, {
+          room,
+          command: {
+            operation: "question",
+            pollId: before._id,
+            revision: before.revision,
+            question,
+          },
+        });
+      for (const invalid of ["  ", "a".repeat(201)]) {
+        assert.equal((await edit(invalid)).status, "invalid");
+      }
+      assert.equal((await edit("  Ново питање?  ")).status, "ok");
+      assert.equal((await edit("Застарело питање")).status, "conflict");
+      assert.deepEqual(f.poll, {
+        ...before,
+        question: "Ново питање?",
+        ticker: status === "open" ? "Ново питање?" : before.ticker,
+        revision: before.revision + 1,
+      });
+      assert.deepEqual(f.writes, ["hallPolls"]);
+    }
+  });
+
+  test(`${room}: resetting clears pending, published and hidden votes without changing poll timing`, async () => {
+    for (const status of ["open", "paused", "finished"]) {
+      const f = fixture(room);
+      f.poll.status = status;
+      if (status === "open") f.poll.nextRefreshAt = 12345;
+      Object.assign(f.poll.options[1], { hidden: true });
+      f.totals.counts = [10, 5];
+      const before = structuredClone(f.poll);
+      const reset = () =>
+        Reflect.get(manage, "_handler")(f.ctx, {
+          room,
+          command: {
+            operation: "reset-votes",
+            pollId: before._id,
+            revision: before.revision,
+          },
+        });
+      assert.equal((await reset()).status, "ok");
+      assert.deepEqual(f.totals.counts, [0, 0]);
+      assert.deepEqual(f.poll, {
+        ...before,
+        options: before.options.map((option) => ({ ...option, votes: 0 })),
+        revision: before.revision + 1,
+        resultsVersion: before.resultsVersion + 1,
+        refreshedAt: f.poll.refreshedAt,
+        ticker: status === "finished" ? before.question : before.ticker,
+        winnerIds: [],
+      });
+      assert.equal((await reset()).status, "conflict");
+      assert.deepEqual(f.writes, ["hallPollTotals", "hallPolls"]);
+    }
+  });
+
   test(`${room}: reopening retains votes and the original opening, clears the outcome and restarts publication`, async () => {
     const f = fixture(room);
     const before = structuredClone(f.poll);

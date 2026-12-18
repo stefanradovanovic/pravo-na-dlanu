@@ -62,10 +62,10 @@ const deputyOptions = members.map(({ id, name }) => ({
   value: id,
   label: name,
 }));
-const officeCardOptions = [
+const cardOptions = [
   ...officeCandidatePresets.map(({ id, label }) => ({ value: id, label })),
   ...deputyOptions,
-];
+].sort((a, b) => a.label.localeCompare(b.label, "sr-Cyrl"));
 const photoErrorMessage =
   "Фотографију није могуће обрадити. Изаберите другу слику.";
 
@@ -104,47 +104,44 @@ async function encodePortrait(file) {
   }
 }
 
-async function optionPayload({ label, cardId, photo }, office) {
-  const preset =
-    office && officeCandidatePresets.find(({ id }) => id === cardId);
+async function optionPayload({ label, cardId, photo }) {
+  if (!cardId || cardId === "text")
+    return {
+      label,
+      ...(photo && { portraitJpeg: await encodePortrait(photo) }),
+    };
+  const preset = officeCandidatePresets.find(({ id }) => id === cardId);
   if (preset) return { label: preset.label, presetId: preset.id };
-  return {
-    label,
-    ...(cardId && { deputyId: cardId }),
-    ...(office &&
-      !cardId &&
-      photo && { portraitJpeg: await encodePortrait(photo) }),
-  };
+  return { label, deputyId: cardId };
 }
 
 function PollOptionFields({
   option,
   change,
-  office,
   title,
   suffix = "",
   usedIds,
   disabled,
 }) {
   const { label, cardId } = option;
-  const customLabel = office ? "Нова картица" : "Текстуална опција";
-  const cardOptions = office ? officeCardOptions : deputyOptions;
+  const customLabel = "Нова картица";
+  const selection = cardId ?? (usedIds ? null : "text");
   return (
     <>
       <Field>
         <FieldLabel>{title}</FieldLabel>
         <Select
-          value={cardId ?? "text"}
+          value={selection}
           onValueChange={(value) =>
             change({
-              cardId: value === "text" ? undefined : (value ?? undefined),
+              cardId: value ?? undefined,
             })
           }
           items={[{ value: "text", label: customLabel }, ...cardOptions]}
           disabled={disabled}
         >
           <SelectTrigger>
-            <SelectValue />
+            <SelectValue placeholder="Изаберите посланика или кандидата" />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
             <SelectItem value="text">{customLabel}</SelectItem>
@@ -160,10 +157,10 @@ function PollOptionFields({
           </SelectContent>
         </Select>
       </Field>
-      {!cardId && (
+      {selection === "text" && (
         <Field>
           <FieldLabel>
-            {office ? "Име кандидата" : "Назив опције"}
+            Име кандидата
             {suffix}
           </FieldLabel>
           <Input
@@ -175,7 +172,7 @@ function PollOptionFields({
           />
         </Field>
       )}
-      {office && !cardId && (
+      {selection === "text" && (
         <Field>
           <FieldLabel>Фотографија кандидата{suffix} (необавезно)</FieldLabel>
           <Input
@@ -190,7 +187,7 @@ function PollOptionFields({
   );
 }
 
-function PollForm({ now, busy, create, office }) {
+function PollForm({ now, busy, create }) {
   const [form, setForm] = useState(blankForm);
   const [time, setTime] = useState(() => ({
     date: votingDate(now),
@@ -223,9 +220,7 @@ function PollForm({ now, busy, create, office }) {
         setEncoding(true);
         let options;
         try {
-          options = await Promise.all(
-            form.options.map((option) => optionPayload(option, office)),
-          );
+          options = await Promise.all(form.options.map(optionPayload));
         } catch {
           setPhotoError(photoErrorMessage);
           return;
@@ -247,30 +242,28 @@ function PollForm({ now, busy, create, office }) {
           setForm(blankForm());
       }}
     >
-      {!office && (
-        <div className="line dashboard-actions">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => {
-              setForm({
-                ...blankForm(),
-                question: "Ко ће бити премијер Републике Србије?",
-                ticker: hallInitialTicker,
-                options: candidateIds.map((cardId, key) => ({
-                  key,
-                  cardId,
-                  label: "",
-                })),
-              });
-              setNextKey(4);
-            }}
-          >
-            Учитај предлог за премијера
-          </Button>
-        </div>
-      )}
+      <div className="line dashboard-actions">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={() => {
+            setForm({
+              ...blankForm(),
+              question: "Ко ће бити премијер Републике Србије?",
+              ticker: hallInitialTicker,
+              options: candidateIds.map((cardId, key) => ({
+                key,
+                cardId,
+                label: "",
+              })),
+            });
+            setNextKey(4);
+          }}
+        >
+          Учитај предлог за премијера
+        </Button>
+      </div>
       <Field>
         <FieldLabel>Питање</FieldLabel>
         <Input
@@ -306,8 +299,7 @@ function PollForm({ now, busy, create, office }) {
           <PollOptionFields
             option={option}
             change={(values) => updateOption(option.key, values)}
-            office={office}
-            title={`${office ? "Картица" : "Опција"} ${index + 1}`}
+            title={`Картица ${index + 1}`}
             suffix={` ${index + 1}`}
           />
           <Button
@@ -320,7 +312,7 @@ function PollForm({ now, busy, create, office }) {
               })
             }
           >
-            {office ? "Уклони кандидата" : "Уклони опцију"} {index + 1}
+            Уклони кандидата {index + 1}
           </Button>
         </div>
       ))}
@@ -333,7 +325,7 @@ function PollForm({ now, busy, create, office }) {
             setNextKey(nextKey + 1);
           }}
         >
-          {office ? "Додај кандидата" : "Додај опцију"}
+          Додај кандидата
         </Button>
       </div>
       <h3>Време гласања</h3>
@@ -369,7 +361,7 @@ function PollForm({ now, busy, create, office }) {
   );
 }
 
-function RoomCards({ poll, published, busy, save, office }) {
+function RoomCards({ poll, published, busy, save }) {
   const [option, setOption] = useState({ label: "" });
   const [encoding, setEncoding] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -377,20 +369,33 @@ function RoomCards({ poll, published, busy, save, office }) {
   const full = visible >= hallPollMaxOptions;
   const disabled = busy || encoding;
   const usedIds = new Set(
-    poll.options.map(({ deputyId, presetId }) => presetId ?? deputyId),
+    poll.options
+      .filter(({ hidden }) => !hidden)
+      .map(({ deputyId, presetId }) => presetId ?? deputyId),
   );
   const command = (operation, args) =>
     save({ operation, pollId: poll.id, revision: poll.revision, ...args });
 
   async function addCard(event) {
     event.preventDefault();
-    if (disabled || full || (!option.cardId && !option.label.trim())) return;
+    if (disabled || full || !option.cardId) return;
     const form = event.currentTarget;
     setPhotoError("");
     setEncoding(true);
     try {
-      const payload = await optionPayload(option, office);
-      if (await command("add-card", { option: payload })) {
+      const hidden = poll.options.find(
+        (card) =>
+          card.hidden && (card.presetId ?? card.deputyId) === option.cardId,
+      );
+      const saved = hidden
+        ? await command("set-card-visibility", {
+            optionId: hidden.id,
+            visible: true,
+          })
+        : await command("add-card", {
+            option: await optionPayload(option),
+          });
+      if (saved) {
         form.reset();
         setOption({ label: "" });
       }
@@ -447,13 +452,12 @@ function RoomCards({ poll, published, busy, save, office }) {
           change={(values) =>
             setOption((previous) => ({ ...previous, ...values }))
           }
-          office={office}
           title="Картица за додавање"
           usedIds={usedIds}
           disabled={disabled || full}
         />
         <div className="line dashboard-actions">
-          <Button type="submit" disabled={disabled || full}>
+          <Button type="submit" disabled={disabled || full || !option.cardId}>
             Додај картицу
           </Button>
         </div>
@@ -467,10 +471,109 @@ function RoomCards({ poll, published, busy, save, office }) {
   );
 }
 
-function PollSettings({ now, poll, currentId, busy, save, office }) {
-  const [ticker, setTicker] = useState(poll.ticker);
+function PollPicker({ poll, polls, select, busy, save }) {
+  const [editing, setEditing] = useState(false);
+  if (editing)
+    return (
+      <PollQuestionEditor
+        value={poll.question}
+        busy={busy}
+        cancel={() => setEditing(false)}
+        save={(question) =>
+          save({
+            operation: "question",
+            pollId: poll.id,
+            revision: poll.revision,
+            question,
+          })
+        }
+      />
+    );
+  return (
+    <div className="poll-picker">
+      <Field>
+        <FieldLabel>Анкета</FieldLabel>
+        <Select
+          value={poll.id}
+          onValueChange={select}
+          disabled={busy}
+          items={polls.map((item) => ({
+            value: item.id,
+            label: pollLabel(item),
+          }))}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={false}>
+            {polls.map((item) => (
+              <SelectItem key={item.id} value={item.id}>
+                {pollLabel(item)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+
+      <Button
+        variant="outline"
+        aria-label="Измени питање"
+        disabled={busy}
+        onClick={() => setEditing(true)}
+      >
+        Измени
+      </Button>
+    </div>
+  );
+}
+
+function PollQuestionEditor({ value, busy, save, cancel }) {
+  const [text, setText] = useState(value);
+  const trimmed = text.trim();
+  const disabled = busy || !trimmed || trimmed === value;
+  return (
+    <form
+      className="hall-poll-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!disabled) void save(trimmed);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !busy) cancel();
+      }}
+    >
+      <Field>
+        <FieldLabel>Питање</FieldLabel>
+        <Input
+          autoFocus
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          maxLength={hallPollTextLimit}
+          disabled={busy}
+          required
+        />
+      </Field>
+      <div className="line">
+        <Button type="submit" disabled={disabled}>
+          Сачувај питање
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy}
+          onClick={cancel}
+        >
+          Одустани
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function PollSettings({ now, poll, currentId, busy, save }) {
   const [minutes, setMinutes] = useState(String(poll.refreshMinutes));
-  const [confirmFinish, setConfirmFinish] = useState(false);
+  const [confirmation, setConfirmation] = useState(null);
+  const resetting = confirmation === "reset-votes";
   const [form, setForm] = useState(() => ({
     date: votingDate(poll.scheduledAt ?? now),
     start: poll.scheduledAt ? localTime(poll.scheduledAt) : "18:00",
@@ -483,9 +586,8 @@ function PollSettings({ now, poll, currentId, busy, save, office }) {
     save({ operation, pollId: poll.id, revision: poll.revision, ...args });
   return (
     <div className="hall-poll-form">
-      <h3>{poll.question}</h3>
       <p>
-        {office && published && poll.status === "draft"
+        {published && poll.status === "draft"
           ? "Картице су приказане · Гласање још није отворено"
           : statusLabel[poll.status]}
       </p>
@@ -543,7 +645,7 @@ function PollSettings({ now, poll, currentId, busy, save, office }) {
             Поново отвори гласање
           </Button>
         )}
-        {office && !published && poll.status === "draft" && (
+        {!published && poll.status === "draft" && (
           <Button
             variant="outline"
             disabled={busy}
@@ -575,10 +677,19 @@ function PollSettings({ now, poll, currentId, busy, save, office }) {
             >
               Објави пресек сада
             </Button>
-            <Button disabled={busy} onClick={() => setConfirmFinish(true)}>
+            <Button disabled={busy} onClick={() => setConfirmation("finish")}>
               Објави победника и заврши
             </Button>
           </>
+        )}
+        {poll.status !== "draft" && (
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => setConfirmation("reset-votes")}
+          >
+            Ресетуј гласање
+          </Button>
         )}
       </div>
       {poll.status === "finished" && (
@@ -646,39 +757,20 @@ function PollSettings({ now, poll, currentId, busy, save, office }) {
           </form>
         )}
       </details>
-      <details>
-        <summary>Обавештење</summary>{" "}
-        <form
-          className="hall-poll-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void command("ticker", { ticker });
-          }}
-        >
-          <Field>
-            <FieldLabel>Текст за ЛЦД екран</FieldLabel>
-            <Input
-              value={ticker}
-              onChange={(event) => setTicker(event.target.value)}
-              maxLength={hallPollTextLimit}
-              required
-            />
-          </Field>
-          <Button
-            type="submit"
-            variant="outline"
-            disabled={busy || !ticker.trim() || ticker.trim() === poll.ticker}
-          >
-            Сачувај текст
-          </Button>
-        </form>
-      </details>{" "}
-      <Dialog open={confirmFinish} onOpenChange={setConfirmFinish}>
+      <Dialog
+        open={confirmation !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmation(null);
+        }}
+      >
         <DialogContent>
-          <DialogTitle>Завршити гласање?</DialogTitle>
+          <DialogTitle>
+            {resetting ? "Ресетовати гласање?" : "Завршити гласање?"}
+          </DialogTitle>
           <DialogDescription>
-            Коначан резултат ће укључити све примљене гласове и приказати исход
-            на ЛЦД екрану.
+            {resetting
+              ? `Сви гласови у анкети „${poll.question}“ биће трајно обрисани, укључујући необјављене гласове и гласове за уклоњене картице. Ограничење од једног гласа на сат остаје на снази.`
+              : "Коначан резултат ће укључити све примљене гласове и приказати исход на ЛЦД екрану."}
           </DialogDescription>
           <div className="line dashboard-actions">
             <DialogClose render={<Button variant="outline" />}>
@@ -687,10 +779,11 @@ function PollSettings({ now, poll, currentId, busy, save, office }) {
             <Button
               disabled={busy}
               onClick={async () => {
-                if (await command("finish")) setConfirmFinish(false);
+                if (confirmation && (await command(confirmation)))
+                  setConfirmation(null);
               }}
             >
-              Објави и заврши
+              {resetting ? "Ресетуј гласање" : "Објави и заврши"}
             </Button>
           </div>
         </DialogContent>
@@ -813,9 +906,11 @@ export function HallPollControls({ room = "hall", serverNow }) {
           ? command.operation === "add-card" || command.visible
             ? "Картица је додата."
             : "Картица је уклоњена."
-          : command.timing
-            ? "Гласање је заказано."
-            : "Промена је сачувана.",
+          : command.operation === "reset-votes"
+            ? "Гласање је ресетовано."
+            : command.timing
+              ? "Гласање је заказано."
+              : "Промена је сачувана.",
       );
       return true;
     } catch {
@@ -860,38 +955,21 @@ export function HallPollControls({ room = "hall", serverNow }) {
           >
             {creating ? "Затвори образац" : "Нова анкета"}
           </Button>
-          {creating && (
-            <PollForm now={now} busy={busy} create={save} office={office} />
-          )}
+          {creating && <PollForm now={now} busy={busy} create={save} />}
           {!creating && poll && (
             <>
-              <Field>
-                <FieldLabel>Анкета</FieldLabel>
-                <Select
-                  value={poll.id}
-                  onValueChange={setSelectedId}
-                  items={state.polls.map((item) => ({
-                    value: item.id,
-                    label: pollLabel(item),
-                  }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent alignItemWithTrigger={false}>
-                    {state.polls.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>
-                        {pollLabel(item)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
+              <PollPicker
+                key={"picker:" + poll.id + ":" + poll.revision}
+                poll={poll}
+                polls={state.polls}
+                select={setSelectedId}
+                busy={busy}
+                save={save}
+              />
               <RoomCards
                 key={poll.id}
                 poll={poll}
                 published={poll.id === state.currentId}
-                office={office}
                 busy={busy}
                 save={save}
               />
@@ -900,7 +978,6 @@ export function HallPollControls({ room = "hall", serverNow }) {
                 key={poll.id + ":" + poll.revision}
                 poll={poll}
                 currentId={state.currentId}
-                office={office}
                 busy={busy}
                 save={save}
               />

@@ -45,10 +45,7 @@ try {
     await page.getByLabel("Питање", { exact: true }).fill(question);
     for (const i of [1, 2])
       await page
-        .getByLabel(
-          (room === "hall" ? "Назив опције " : "Име кандидата ") + i,
-          { exact: true },
-        )
+        .getByLabel("Име кандидата " + i, { exact: true })
         .fill("Избор " + i);
     await page.locator("input[type=date]").fill(local.slice(0, 10));
     for (const [name, minute] of [

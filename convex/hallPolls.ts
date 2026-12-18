@@ -217,18 +217,13 @@ function candidateKey(label: string) {
   return label.normalize("NFKC").toLocaleLowerCase("sr");
 }
 
-function readCandidate(
-  room: PollRoom,
-  option: HallPollOptionInput,
-  index: number,
-) {
+function readCandidate(option: HallPollOptionInput, index: number) {
   const preset = officeCandidatePresets.find(
     ({ id }) => id === option.presetId,
   );
   if (
     option.presetId !== undefined &&
-    (room !== "office" ||
-      !preset ||
+    (!preset ||
       option.deputyId !== undefined ||
       option.portraitJpeg !== undefined)
   )
@@ -242,7 +237,7 @@ function readCandidate(
   const portrait =
     option.portraitJpeg === undefined
       ? undefined
-      : room === "office" && option.deputyId === undefined
+      : option.deputyId === undefined
         ? readPortrait(option.portraitJpeg)
         : null;
   if (portrait === null) return null;
@@ -446,7 +441,7 @@ export const manage = internalMutation({
       const keys = new Set<string>();
       const candidates = [];
       for (const option of command.options) {
-        const candidate = readCandidate(room, option, candidates.length);
+        const candidate = readCandidate(option, candidates.length);
         if (!candidate) return { status: "invalid" as const };
         const key = candidateKey(candidate.label);
         if (keys.has(key)) return { status: "invalid" as const };
@@ -494,7 +489,21 @@ export const manage = internalMutation({
       if (poll.revision !== command.revision)
         return { status: "conflict" as const };
       const revision = poll.revision + 1;
-      if (command.operation === "set-card-visibility") {
+      if (command.operation === "reset-votes" && poll.status !== "draft") {
+        const total = await totals(ctx, poll._id);
+        const counts = poll.options.map(() => 0);
+        if (total) await ctx.db.patch("hallPollTotals", total._id, { counts });
+        else
+          await ctx.db.insert("hallPollTotals", { pollId: poll._id, counts });
+        await ctx.db.patch("hallPolls", poll._id, {
+          options: poll.options.map((option) => ({ ...option, votes: 0 })),
+          winnerIds: [],
+          ...(poll.status === "finished" && { ticker: poll.question }),
+          resultsVersion: (poll.resultsVersion ?? 0) + 1,
+          refreshedAt: Date.now(),
+          revision,
+        });
+      } else if (command.operation === "set-card-visibility") {
         const card = poll.options.find(({ id }) => id === command.optionId);
         if (!card) return { status: "invalid" as const };
         const hidden = !command.visible;
@@ -513,11 +522,7 @@ export const manage = internalMutation({
           });
         }
       } else if (command.operation === "add-card") {
-        const candidate = readCandidate(
-          room,
-          command.option,
-          poll.options.length,
-        );
+        const candidate = readCandidate(command.option, poll.options.length);
         if (
           !candidate ||
           poll.options.filter(({ hidden }) => !hidden).length >=
@@ -539,6 +544,15 @@ export const manage = internalMutation({
           await ctx.db.insert("hallPollTotals", { pollId: poll._id, counts });
         await ctx.db.patch("hallPolls", poll._id, {
           options: [...poll.options, option],
+          revision,
+        });
+      } else if (command.operation === "question") {
+        const question = command.question.trim();
+        if (!question || question.length > hallPollTextLimit)
+          return { status: "invalid" as const };
+        await ctx.db.patch("hallPolls", poll._id, {
+          question,
+          ...(poll.ticker === poll.question && { ticker: question }),
           revision,
         });
       } else if (command.operation === "ticker") {
@@ -569,7 +583,7 @@ export const manage = internalMutation({
       } else if (
         poll.status === "draft" &&
         (command.operation === "open" ||
-          (room === "office" && command.operation === "show-candidates"))
+          command.operation === "show-candidates")
       ) {
         if (command.operation === "open" && poll.scheduledAt)
           return { status: "conflict" as const };

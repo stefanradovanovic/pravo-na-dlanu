@@ -91,10 +91,16 @@ export const adminCommand = v.union(
       v.literal("pause"),
       v.literal("resume"),
       v.literal("reopen"),
+      v.literal("reset-votes"),
       v.literal("finish"),
       v.literal("publish"),
     ),
     ...adminTarget,
+  }),
+  v.object({
+    operation: v.literal("question"),
+    ...adminTarget,
+    question: v.string(),
   }),
   v.object({
     operation: v.literal("ticker"),

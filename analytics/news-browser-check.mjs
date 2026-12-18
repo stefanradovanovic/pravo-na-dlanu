@@ -10,10 +10,18 @@ try {
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
   await page.goto(url);
-  await page.getByRole("link", { name: "Вести" }).click();
+  const picker = page.getByRole("combobox", { name: "Просторија" });
+  assert.equal(await page.getByRole("link", { name: "Вести" }).count(), 0);
+  await picker.click();
+  await page.getByRole("option", { name: "Вести" }).click();
+  await page.waitForURL(url + "#news");
   const button = (name) => page.getByRole("button", { name, exact: true });
   const rem = button("РЕМ");
   await rem.waitFor();
+  assert.equal(
+    await page.getByRole("region", { name: "Закачене вести" }).count(),
+    0,
+  );
   const pinEndpoint = url + "/news-pins";
   const publicPins = origin + "/api/news-pins";
   const { day } = await (await page.request.get(publicPins)).json();
@@ -74,6 +82,7 @@ try {
   await page.getByText(/Сачувано\./).waitFor();
   await page.reload();
   await rem.waitFor();
+  assert.equal(await picker.innerText(), "Вести");
   assert.equal(await rem.getAttribute("aria-pressed"), "false");
   const stale = await page.request.post(endpoint, {
     headers: { Origin: origin },

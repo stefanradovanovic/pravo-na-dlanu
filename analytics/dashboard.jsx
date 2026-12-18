@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight,
   Gauge,
-  Newspaper,
   Scale,
   Users,
   Vote,
@@ -21,20 +20,18 @@ import { period, statusAt } from "../src/lib/live-voting";
 import { Controls } from "./controls.jsx";
 import { HallPollControls } from "./hall-polls.jsx";
 import { DeputyInbox } from "./deputy-inbox.jsx";
-import { NewsPins } from "./news-pins.jsx";
 import { NewsTopics } from "./news-topics.jsx";
 
 const number = new Intl.NumberFormat("sr-Cyrl-RS");
 const analyticsUrl =
   "https://analytics.google.com/analytics/web/#/a335039124p567197254/realtime/pages";
 const rooms = [
-  { id: "hours", label: "Велика сала", icon: Scale },
-  { id: "hall-polls", label: "Централни хол", icon: Users },
-  { id: "office-polls", label: "Кабинет председника", icon: Vote },
-  { id: "news", label: "Вести", icon: Newspaper },
+  { id: "hours", label: "Велика сала" },
+  { id: "hall-polls", label: "Централни хол" },
+  { id: "office-polls", label: "Кабинет председника" },
+  { id: "news", label: "Вести" },
 ];
-const assemblyRooms = rooms.filter(({ id }) => id !== "news");
-const roomOptions = assemblyRooms.map(({ id, label }) => ({
+const roomOptions = rooms.map(({ id, label }) => ({
   value: id,
   label,
 }));
@@ -269,17 +266,17 @@ function Dashboard() {
         </div>
         <div className="room-picker">
           <Select
-            value={news ? null : room.id}
+            value={room.id}
             items={roomOptions}
             onValueChange={(id) => {
               if (id) navigate(id);
             }}
           >
             <SelectTrigger aria-label="Просторија">
-              <SelectValue placeholder="Скупштина" />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
-              {assemblyRooms.map(({ id, label }) => (
+              {rooms.map(({ id, label }) => (
                 <SelectItem key={id} value={id}>
                   {label}
                 </SelectItem>
@@ -287,17 +284,6 @@ function Dashboard() {
             </SelectContent>
           </Select>
         </div>
-        <a
-          className={buttonVariants({
-            variant: news ? "secondary" : "ghost",
-            size: "sm",
-          })}
-          href="#news"
-          aria-current={news ? "page" : undefined}
-        >
-          <Newspaper size={16} />
-          Вести
-        </a>
       </nav>
       <main className="dashboard-main" id="overview">
         <p>Контролна табла · {news ? "Уредништво" : "Скупштина"}</p>
@@ -309,10 +295,7 @@ function Dashboard() {
           </p>
         )}
         {room.id === "news" ? (
-          <>
-            <NewsPins />
-            <NewsTopics />
-          </>
+          <NewsTopics />
         ) : room.id !== "hours" ? (
           <HallPollControls
             serverNow={settings?.now}
