@@ -66,6 +66,34 @@ function fixture(room: PollRoom = "hall", currentId = "poll") {
 }
 
 for (const room of ["hall", "office"] as const) {
+  test(`${room}: the professor and deputy remain distinct in saved polls`, async () => {
+    const f = fixture(room);
+    Object.assign(f.poll.options[0], {
+      presetId: "milos-pavlovic-fdu",
+      label: "Милош Павловић (ФДУ)",
+    });
+    Object.assign(f.poll.options[1], {
+      deputyId: "1586",
+      label: "Павловић Милош",
+    });
+    const result = await f.reopen();
+    assert.deepEqual(
+      result.data.polls[0].options.map(({ label }: { label: string }) => label),
+      ["Проф. Милош Павловић", "Павловић Милош"],
+    );
+    const duplicate = await Reflect.get(manage, "_handler")(f.ctx, {
+      room,
+      command: {
+        operation: "add-card",
+        pollId: f.poll._id,
+        revision: f.poll.revision,
+        option: { presetId: "milos-pavlovic-fdu", label: "" },
+      },
+    });
+    assert.equal(duplicate.status, "invalid");
+    assert.deepEqual(f.totals.counts, [7, 3]);
+  });
+
   test(`${room}: editing the question keeps votes and independent LCD messages`, async () => {
     for (const status of ["draft", "open", "paused", "finished"]) {
       const f = fixture(room);

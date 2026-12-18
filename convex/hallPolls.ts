@@ -51,6 +51,16 @@ function publication(ctx: QueryCtx, room: PollRoom) {
     .unique();
 }
 
+const presetsById = new Map(
+  officeCandidatePresets.map((preset) => [preset.id, preset]),
+);
+
+function optionLabel(option: HallPollOptionInput) {
+  return (
+    (option.presetId && presetsById.get(option.presetId)?.label) || option.label
+  );
+}
+
 async function pollView(
   ctx: QueryCtx,
   poll: Doc<"hallPolls">,
@@ -70,13 +80,17 @@ async function pollView(
     status: poll.status,
     options: await Promise.all(
       options.map(async ({ portraitId, ...option }) => {
-        const preset = officeCandidatePresets.find(
-          ({ id }) => id === option.presetId,
-        );
+        const preset = option.presetId
+          ? presetsById.get(option.presetId)
+          : undefined;
         const portraitUrl =
           preset?.portraitUrl ??
           (portraitId && (await ctx.storage.getUrl(portraitId)));
-        return { ...option, ...(portraitUrl && { portraitUrl }) };
+        return {
+          ...option,
+          label: preset?.label ?? option.label,
+          ...(portraitUrl && { portraitUrl }),
+        };
       }),
     ),
     resultsVersion: poll.resultsVersion ?? 0,
@@ -120,6 +134,7 @@ async function publishedOptions(ctx: QueryCtx, poll: Doc<"hallPolls">) {
   const counts = (await totals(ctx, poll._id))?.counts;
   return poll.options.map((option, i) => ({
     ...option,
+    label: optionLabel(option),
     votes: counts?.[i] ?? option.votes,
   }));
 }
@@ -218,9 +233,7 @@ function candidateKey(label: string) {
 }
 
 function readCandidate(option: HallPollOptionInput, index: number) {
-  const preset = officeCandidatePresets.find(
-    ({ id }) => id === option.presetId,
-  );
+  const preset = option.presetId ? presetsById.get(option.presetId) : undefined;
   if (
     option.presetId !== undefined &&
     (!preset ||
@@ -528,8 +541,9 @@ export const manage = internalMutation({
           poll.options.filter(({ hidden }) => !hidden).length >=
             hallPollMaxOptions ||
           poll.options.some(
-            ({ label }) =>
-              candidateKey(label) === candidateKey(candidate.label),
+            (option) =>
+              candidateKey(optionLabel(option)) ===
+              candidateKey(candidate.label),
           )
         )
           return { status: "invalid" as const };

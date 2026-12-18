@@ -52,16 +52,16 @@ export const officeCandidatePresets = [
     id: "milos-pavlovic-fdu",
     givenName: "Милош",
     surname: "Павловић",
-    qualifier: "ФДУ",
+    honorific: "Проф.",
     birthDate: "1960",
     city: "Београд",
     occupation: "Професор ФДУ и редитељ",
     affiliation: "Студентска листа",
   },
-].map(({ id, givenName, surname, qualifier, ...details }) => ({
+].map(({ id, givenName, surname, ...details }) => ({
   id,
   ...details,
-  label: `${givenName} ${surname}` + (qualifier ? ` (${qualifier})` : ""),
+  label: [details.honorific, givenName, surname].filter(Boolean).join(" "),
   portraitName: `${surname} ${givenName}`,
   portraitUrl: `/assembly/office-candidates/${id}.webp`,
 }));
