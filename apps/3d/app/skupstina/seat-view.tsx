@@ -1152,7 +1152,7 @@ export function SeatView({
                 <li key={id}>
                   {name}
                   {preset &&
-                    ` · Старост: ${candidateAge(preset.birthDate)} · ${preset.city} · ${preset.occupation} · ${preset.affiliation}`}
+                    ` · Старост: ${candidateAge(preset)} · ${preset.city} · ${preset.occupation} · ${preset.affiliation}`}
                   {` · Ранг: ${hallRanking.find((row) => row.id === id)?.place ?? "—"} · Гласова: ${ratingNumber.format(votes)}`}
                 </li>
               ))}

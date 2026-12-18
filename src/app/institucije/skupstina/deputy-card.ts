@@ -149,12 +149,17 @@ export function paintCardBack(ctx: CanvasRenderingContext2D, brand: string) {
 }
 
 const numberFormat = new Intl.NumberFormat("sr-Cyrl-RS");
-export function candidateAge(birthDate: string) {
+export function candidateAge({
+  birthDate,
+  birthYear,
+}: Pick<PortraitCard, "birthDate" | "birthYear">) {
+  if (!birthDate && !birthYear) return undefined;
   const today = new Date(belgradeTimeAsUtc(Date.now()))
     .toISOString()
     .slice(0, 10);
-  const yearDifference =
-    Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4));
+  const year = Number(today.slice(0, 4));
+  if (!birthDate) return birthYear ? year - birthYear : undefined;
+  const yearDifference = year - Number(birthDate.slice(0, 4));
   return yearDifference - (today.slice(5) < birthDate.slice(5) ? 1 : 0);
 }
 
@@ -319,11 +324,7 @@ export function paintAssemblyPortraitCard(
     ctx.fillText(value, x, y);
   }
   ctx.textAlign = "center";
-  const age = member.birthDate
-    ? candidateAge(member.birthDate)
-    : member.birthYear
-      ? new Date().getFullYear() - member.birthYear
-      : undefined;
+  const age = candidateAge(member);
   const ageBaseline = 68;
   const captionBaseline = 80;
   const cityCenter = 160;

@@ -29,6 +29,7 @@ export function paintHallCard(
         name: candidate.preset.portraitName,
         honorific: candidate.preset.honorific,
         birthDate: candidate.preset.birthDate,
+        birthYear: candidate.preset.birthYear,
         city: candidate.preset.city,
         occupation: candidate.preset.occupation,
         affiliation: candidate.preset.affiliation,
