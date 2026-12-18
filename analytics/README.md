@@ -115,7 +115,7 @@ not change archived rankings, profile publication thresholds or the schedule.
 
 ## Central Hall polls
 
-The Central Hall and President’s Office share the same poll controls. Both accept custom cards with optional photos, sitting deputies and the four preset candidates. **Прикажи картице** displays a draft before voting opens. The prime-minister preset fills in the four candidate cards and the initial LCD announcement. Only one poll can be published at a time. Open polls remain open until paused or finished. A custom LCD message can be set when creating the poll.
+The Central Hall and President’s Office share the same poll controls. Both accept custom cards with optional photos, sitting deputies and preset candidates. **Прикажи картице** displays a draft before voting opens. The prime-minister preset fills in the four candidate cards and the initial LCD announcement. Only one poll can be published at a time. Open polls remain open until paused or finished. A custom LCD message can be set when creating the poll.
 
 Hall votes use the same browser credential and Turnstile identity as Assembly votes, with a separate rolling 60-minute browser and network lock across Hall polls. Vote totals are published every 15 minutes by default. The dashboard can change the interval or publish immediately. Finishing publishes all accepted votes and announces the highest total, including any tied winners.
 

@@ -48,10 +48,20 @@ export const officeCandidatePresets = [
     occupation: "Лекар и политичар",
     affiliation: "Ми – снага народа",
   },
-].map(({ id, givenName, surname, ...details }) => ({
+  {
+    id: "milos-pavlovic-fdu",
+    givenName: "Милош",
+    surname: "Павловић",
+    qualifier: "ФДУ",
+    birthDate: "1960",
+    city: "Београд",
+    occupation: "Професор ФДУ и редитељ",
+    affiliation: "Студентска листа",
+  },
+].map(({ id, givenName, surname, qualifier, ...details }) => ({
   id,
   ...details,
-  label: `${givenName} ${surname}`,
+  label: `${givenName} ${surname}` + (qualifier ? ` (${qualifier})` : ""),
   portraitName: `${surname} ${givenName}`,
   portraitUrl: `/assembly/office-candidates/${id}.webp`,
 }));
