@@ -523,6 +523,76 @@
           "url": "https://n1info.rs/vesti/obrenovac-raspored-cisterni-sa-pijacom-vodom-u-baricu-i-maloj-mostanici/"
         }
       ]
+    },
+    {
+      "headline": "Вучић и шест нових потпредседника: Тигрово око оданих бораца",
+      "automatic": true,
+      "reportedAt": "10:28",
+      "sources": [
+        {
+          "label": "Време — Вучић и шест нових потпредседника: Тигрово око оданих бораца",
+          "url": "https://vreme.com/vesti/vucic-novi-potpredsednici-sns-stanic-stankovic-dragovic/"
+        }
+      ]
+    },
+    {
+      "headline": "Одређен притвор за 13 осумњичених да су незаконито стекли 40 милиона евра",
+      "automatic": true,
+      "reportedAt": "10:03",
+      "sources": [
+        {
+          "label": "РТС — Одређен притвор за 13 осумњичених да су незаконито стекли 40 милиона евра",
+          "url": "https://www.rts.rs/vesti/hronika/6109314/odredjen-pritvor-za-13-osumnjicenih-da-su-nezakonito-stekli-40-miliona-evra.html"
+        },
+        {
+          "label": "НИН — Одређен притвор за 13 осумњичених да су незаконито стекли 40 милиона евра",
+          "url": "https://nin.rs/drustvo/vesti/132599/pritvor-za-13-osumnjicenih-u-istrazi-o-pranju-novca-i-kupovini-luksuznih-nekretnina",
+          "reportedDate": "2026-12-18",
+          "reportedAt": "09:35"
+        },
+        {
+          "label": "Инсајдер — Виши суд у Београду одредио притвор за 13 осумњичених да су прањем новца незаконито стекли 40 милиона евра",
+          "url": "https://insajder.net/prenosimo/visi-sud-u-beogradu-odredio-pritvor-za-13-osumnjicenih-da-su-pranjem-novca-nezakonito-stekli-40-miliona-evra",
+          "reportedDate": "2026-12-18",
+          "reportedAt": "09:25"
+        }
+      ],
+      "summary": "Инсајдер — Виши суд у Београду одредио је притвор до 30 дана за 13 осумњичених да су прањем новца у сектору информационих технологија незаконито стекли око четири и по милијарде динара, односно око 40 милиона евра."
+    },
+    {
+      "headline": "Мићин: Води се велика хајка против мене и људи у градским управама",
+      "automatic": true,
+      "reportedAt": "10:07",
+      "sources": [
+        {
+          "label": "021 — Мићин: Води се велика хајка против мене и људи у градским управама",
+          "url": "https://www.021.rs/novi-sad/vesti/465050/micin-vodi-se-velika-hajka-protiv-mene-i-ljudi-u-gradskim-upravama"
+        }
+      ],
+      "summary": "021 — Градоначелник Новог Сада Жарко Мићин каже да се тренутно води \"велика хајка\" против њега и људи у градским управама."
+    },
+    {
+      "headline": "Београд у покрету: Проблеми Електрана само врх леденог брега, комунална предузећа дугују више од 33 милијарде динара",
+      "automatic": true,
+      "reportedAt": "10:40",
+      "sources": [
+        {
+          "label": "Н1 — Београд у покрету: Проблеми Електрана само врх леденог брега, комунална предузећа дугују више од 33 милијарде динара",
+          "url": "https://n1info.rs/vesti/beograd-u-pokretu-komunalna-preduzeca-duguju-vise-od-33-milijarde-dinara/"
+        }
+      ],
+      "summary": "Предложени буџет Београда за 2027. годину износи 193 милијарде динара, што је за око 22 милијарде мање од овогодишњег буџета након четвртог ребаланса. Градска комунална предузећа налазе се у озбиљним финансијским проблемима и дугују добављачима више од 33 милијарде динара. Он је додао да запослени у комуналним делатностима представљају кичму система функционисања Београда, али да су, како је оценио, и они данас жртве неодговорног управљања градским финансијама."
+    },
+    {
+      "headline": "Ауто-школе у блокади због пада система МУП-а, саобраћајни инжењер тражи да пређу у надлежност Министарства просвете",
+      "automatic": true,
+      "reportedAt": "10:54",
+      "sources": [
+        {
+          "label": "Јужне вести — Ауто-школе у блокади због пада система МУП-а, саобраћајни инжењер тражи да пређу у надлежност Министарства просвете",
+          "url": "https://www.juznevesti.com/drustvo/auto-skole-u-blokadi-zbog-pada-sistema-mup-a-saobracajni-inzenjer-trazi-da-predju-u-nadleznost-ministarstva-prosvete/"
+        }
+      ]
     }
   ],
   "2026-12-17": [
