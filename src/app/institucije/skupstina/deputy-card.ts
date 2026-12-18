@@ -27,7 +27,7 @@ export type ChamberCard = DeputyCard | typeof balconyGuest;
 type PortraitCard = Pick<
   DeputyCard,
   "id" | "name" | "birthYear" | "city" | "occupation" | "office" | "affiliation"
-> & { birthDate?: string };
+> & { birthDate?: string; honorific?: string };
 
 export function isDeputyCard(card: ChamberCard): card is DeputyCard {
   return "affiliation" in card;
@@ -367,7 +367,10 @@ export function paintAssemblyPortraitCard(
   const nameOffset = titleLines.length === 2 ? 5 : 0;
   const titleLineHeight = 7;
   const firstTitleBaseline = 193 - (titleLines.length - 1) * titleLineHeight;
-  const givenName = given.toLocaleUpperCase("sr");
+  const givenName = [member.honorific, given]
+    .filter(Boolean)
+    .join(" ")
+    .toLocaleUpperCase("sr");
   const surname = family.toLocaleUpperCase("sr");
   const surnameBaseline = 181 - nameOffset;
   label(surname, 96, surnameBaseline, 23, 162);
