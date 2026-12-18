@@ -115,9 +115,13 @@ not change archived rankings, profile publication thresholds or the schedule.
 
 ## Central Hall polls
 
-The **Анкете у Централном холу** section creates drafts with text options or sitting deputies. The prime-minister preset fills in the four candidate cards and the initial LCD announcement. Only one poll can be published at a time. Open polls remain open until paused or finished. The LCD text can be edited independently.
+The Central Hall and President’s Office share the same poll controls. Both accept custom cards with optional photos, sitting deputies and the four preset candidates. **Прикажи картице** displays a draft before voting opens. The prime-minister preset fills in the four candidate cards and the initial LCD announcement. Only one poll can be published at a time. Open polls remain open until paused or finished. A custom LCD message can be set when creating the poll.
 
 Hall votes use the same browser credential and Turnstile identity as Assembly votes, with a separate rolling 60-minute browser and network lock across Hall polls. Vote totals are published every 15 minutes by default. The dashboard can change the interval or publish immediately. Finishing publishes all accepted votes and announces the highest total, including any tied winners.
+
+Choose **Измени** beside the poll selector. **Сачувај питање** updates the selected poll without changing votes. The LCD follows the change when its text matches the previous question.
+
+**Ресетуј гласање** clears published and pending votes for the selected poll, including hidden cards, after confirmation. It preserves the schedule, status and hourly limits in both rooms.
 
 Use **Поново отвори гласање** on a finished poll to continue it with the same votes and hourly locks. This clears the winner announcement, restores the question on the LCD, and removes the previous closing time. Finish the reopened poll manually. Another open or paused poll in the same room must finish first. The Office uses the same action independently.
 
@@ -173,7 +177,7 @@ The loopback Worker bypasses Access for testing. Never publish local.mjs.
 
 ## Daily news pins
 
-Open `/admin#news` to pin or unpin a headline. The feed and homepage also
+The dashboard manages collection topics. The feed and homepage
 show pin controls when `GET /admin/news-pins` verifies the dashboard owner.
 The public `GET /api/news-pins` returns the current Serbian news day and
 story IDs only. Writes go through the protected dashboard route and are

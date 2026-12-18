@@ -3,8 +3,6 @@ import { route } from "./worker.mjs";
 export { Presence, AssemblyChat } from "./worker.mjs";
 const worker = {
   async fetch(request, env) {
-    if (new URL(request.url).pathname === "/vesti/feed.json")
-      return fetch("http://127.0.0.1:3000/vesti/feed.json");
     if (
       new URL(request.url).pathname === "/admin/news-pins" &&
       request.headers.get("Origin") === "http://127.0.0.1:3000" &&

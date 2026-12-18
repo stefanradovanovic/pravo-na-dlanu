@@ -114,6 +114,7 @@ export type HallPollCommand =
         | "pause"
         | "resume"
         | "reopen"
+        | "reset-votes"
         | "finish"
         | "publish";
       pollId: string;
@@ -137,6 +138,12 @@ export type HallPollCommand =
       pollId: string;
       revision: number;
       refreshMinutes: number;
+    }
+  | {
+      operation: "question";
+      pollId: string;
+      revision: number;
+      question: string;
     }
   | { operation: "ticker"; pollId: string; revision: number; ticker: string };
 

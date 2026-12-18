@@ -157,6 +157,13 @@ body {
   gap: var(--space-2);
 }
 
+.poll-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+}
+
 .dashboard-deputy-picker {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
@@ -592,9 +599,6 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.dashboard-toolbar a {
-  flex: none;
-}
 .dashboard-main .dashboard-metrics {
   margin-top: 0;
 }
@@ -646,8 +650,8 @@ body {
   .dashboard-toolbar .dashboard-brand {
     display: none;
   }
-  .dashboard-toolbar {
-    justify-content: space-between;
+  .dashboard-toolbar .room-picker {
+    width: 100%;
   }
   .dashboard-main .dashboard-metrics {
     grid-template-columns: 1fr;
