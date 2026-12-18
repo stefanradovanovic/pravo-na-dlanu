@@ -69,7 +69,7 @@ export function hallPollCandidates(
         deputy: deputy(deputyId),
         preset,
         // Refresh cached portraits when preset artwork changes.
-        portraitUrl: preset ? `${preset.portraitUrl}?v=5` : portraitUrl,
+        portraitUrl: preset ? `${preset.portraitUrl}?v=6` : portraitUrl,
       };
     });
   return candidateIds.flatMap((id) => {

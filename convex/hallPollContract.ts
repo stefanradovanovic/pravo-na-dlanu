@@ -53,10 +53,10 @@ export const officeCandidatePresets = [
     givenName: "Милош",
     surname: "Павловић",
     honorific: "Проф.",
-    birthDate: "1960",
+    birthYear: 1960,
     city: "Београд",
-    occupation: "Професор ФДУ и редитељ",
-    affiliation: "Студентска листа",
+    occupation: "Редовни професор на Факултету драмских уметности у Београду",
+    affiliation: "Студентска листа – Студенти побеђују",
   },
 ].map(({ id, givenName, surname, ...details }) => ({
   id,
