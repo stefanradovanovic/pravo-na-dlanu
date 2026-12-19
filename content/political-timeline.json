@@ -69,6 +69,36 @@
           "url": "https://vreme.com/vesti/baric-eksplozija-identifikovano-cetrnaest-zrtava-mup/"
         }
       ]
+    },
+    {
+      "headline": "Вукадиновић: Председнички избори важни за демократску смену власти, излазност и даље неизвесна",
+      "automatic": true,
+      "reportedAt": "08:51",
+      "sources": [
+        {
+          "label": "РТС — Вукадиновић: Председнички избори важни за демократску смену власти, излазност и даље неизвесна",
+          "url": "https://www.rts.rs/vesti/politika/6110237/vukadinovic-predsednicki-izbori-vazni-za-demokratsku-smenu-vlasti-izlaznost-i-dalje-neizvesna.html"
+        }
+      ],
+      "summary": "РТС — И пре трагедије у Баричу председнички избори нису добијали много простора у медијима."
+    },
+    {
+      "headline": "Недељу дана од експлозије у Баричу: Троје деце и даље у болници, девојчица на респиратору",
+      "automatic": true,
+      "reportedAt": "08:49",
+      "sources": [
+        {
+          "label": "021 — Недељу дана од експлозије у Баричу: Троје деце и даље у болници, девојчица на респиратору",
+          "url": "https://www.021.rs/info/srbija/465143/nedelju-dana-od-eksplozije-u-baricu-troje-dece-i-dalje-u-bolnici-devojcica-na-respiratoru"
+        },
+        {
+          "label": "Н1 — Троје деце повређене у Баричу и даље у Тиршовој, једна девојчица у тешком стању",
+          "url": "https://n1info.rs/vesti/troje-dece-povredjene-u-baricu-i-dalje-u-tirsovoj-jedna-devojcica-u-teskom-stanju/",
+          "reportedDate": "2026-12-19",
+          "reportedAt": "08:47"
+        }
+      ],
+      "summary": "Н1 — На Универзитетској дечјој клиници у Тиршовој и даље се лечи троје деце повређене у експлозијама у Баричу. Једна девојчица је у тешком општем стању и на механичкој вентилацији, док је двоје пацијената стабилно, каже за РТС директор клинике Синиша Дучић. Додаје да је већина хоспитализованих пацијената имала лакше повреде и да су након опоравка отпуштени кући, док је један пацијент због природе повреда премештен на ОРЛ клинику."
     }
   ],
   "2026-12-18": [
