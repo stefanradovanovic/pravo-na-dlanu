@@ -201,6 +201,13 @@ export default function AboutPage() {
       <section>
         <h2>Отворен пројекат</h2>
         <p>
+          Апликацију је развио{" "}
+          <a className="text-link" href="https://stefanradovanovic.com/">
+            Стефан Радовановић
+          </a>
+          .
+        </p>
+        <p>
           Next.js, shadcn/ui и Markdown, без базе и CMS-а. Исправке треба да
           садрже извор, публикацију и опис разлике. Изворни код и извештај о
           обухвату доступни су у репозиторијуму.
