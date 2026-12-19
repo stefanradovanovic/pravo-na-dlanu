@@ -96,6 +96,12 @@
           "url": "https://n1info.rs/vesti/troje-dece-povredjene-u-baricu-i-dalje-u-tirsovoj-jedna-devojcica-u-teskom-stanju/",
           "reportedDate": "2026-12-19",
           "reportedAt": "08:47"
+        },
+        {
+          "label": "Нова — Директор Тиршове: Једна девојчица у тешком стању, троје деце повређене у Баричу и даље у овој клиници",
+          "url": "https://nova.rs/vesti/drustvo/direktor-tirsove-troje-dece-povredjene-u-baricu-i-dalje-u-tirsovoj-jedna-devojcica-u-teskom-stanju/",
+          "reportedDate": "2026-12-19",
+          "reportedAt": "10:50"
         }
       ],
       "summary": "Н1 — На Универзитетској дечјој клиници у Тиршовој и даље се лечи троје деце повређене у експлозијама у Баричу. Једна девојчица је у тешком општем стању и на механичкој вентилацији, док је двоје пацијената стабилно, каже за РТС директор клинике Синиша Дучић. Додаје да је већина хоспитализованих пацијената имала лакше повреде и да су након опоравка отпуштени кући, док је један пацијент због природе повреда премештен на ОРЛ клинику."
@@ -108,6 +114,12 @@
         {
           "label": "Н1 — БИРН: СНС није пријавио Агенцији 12 милиона динара за предизборне спотове на РТВ, нити их је платио",
           "url": "https://n1info.rs/vesti/birn-sns-nije-prijavio-agenciji-12-miliona-dinara-za-predizborne-spotove-na-rtv-niti-ih-je-platio/"
+        },
+        {
+          "label": "Данас — БИРН: СНС није пријавио Агенцији 12 милиона динара за предизборне спотове на РТВ, нити их је платио",
+          "url": "https://www.danas.rs/vesti/politika/birn-sns-nije-prijavio-agenciji-12-miliona-dinara-za-predizborne-spotove-na-rtv-niti-ih-je-platio/",
+          "reportedDate": "2026-12-19",
+          "reportedAt": "10:51"
         }
       ],
       "summary": "Н1 — Предизборне спотове Српске напредне странке за парламентарне изборе 2026."
@@ -144,6 +156,12 @@
         {
           "label": "Нова — Вукадиновић: Председнички избори у сенци парламентарних, Вучић преусмерава тему",
           "url": "https://nova.rs/vesti/politika/vukadinovic-predsednicki-izbori-u-senci-parlamentarnih-vucic-preusmerava-temu/"
+        },
+        {
+          "label": "021 — Вукадиновић: Председнички избори у сенци парламентарних, Вучић преусмерава тему",
+          "url": "https://www.021.rs/info/srbija/465150/vukadinovic-predsednicki-izbori-u-senci-parlamentarnih-vucic-preusmerava-temu",
+          "reportedDate": "2026-12-19",
+          "reportedAt": "10:37"
         }
       ],
       "summary": "Такође је навео да би већа пажња медија и заједнички наступ представника Студентске листе, будућег кандидата за премијера, и председничког кандидата Радомира Стајчића могли да утичу на повећање излазности. Говорећи о позиву председника СНС Александра Вучића да присталице те странке не изађу на председничке изборе, рекао је да се ради о покушају да се политички губитак претвори у предност."
@@ -197,6 +215,12 @@
         {
           "label": "Н1 — Србија после Вучића: Борба за слободу медија тек почиње",
           "url": "https://n1info.rs/vesti/srbija-posle-vucica-borba-za-slobodu-medija-tek-pocinje/"
+        },
+        {
+          "label": "Бета — Србија после Вучића: Борба за слободу медија тек почиње",
+          "url": "https://beta.rs/content/257994-srbija-posle-vucica-borba-za-slobodu-medija-tek-pocinje",
+          "reportedDate": "2026-12-19",
+          "reportedAt": "10:30"
         }
       ]
     },
@@ -220,8 +244,38 @@
         {
           "label": "Нова — Дроновима снимљено подручје Барича, од понедељка пријављивање и попис штете",
           "url": "https://nova.rs/vesti/drustvo/dronovima-snimljeno-podrucje-barica-od-ponedeljka-prijavljivanje-i-popis-stete/"
+        },
+        {
+          "label": "Бета — Попис штете и пријављивање од понедељка: Дроновима снимљено погођено подручје",
+          "url": "https://beta.rs/content/257992-popis-stete-i-prijavljivanje-od-ponedeljka-dronovima-snimljeno-pogodeno-podrucje",
+          "reportedDate": "2026-12-19",
+          "reportedAt": "10:25"
+        }
+      ],
+      "summary": "Подели вест: Градски секретар за послове одбране, ванредних ситуација и координацију Дарко Главаш навео је данас да су у Хали 3 Београдског сајма смештене 92 особе из Барича, међу којима је осморо деце, док у Хали 2, у којој су смештени страни држављани, и даље бораве 282 особе. Утврђене су и трасе кретања комисија, које ће од понедељка кренути у процену штете и безбедности објеката. Градској управи јавили су се и Инжењерска комора Србије и Грађевински факултет, који су понудили додатних 250 људи који ће се налазити у стручно-оперативном тиму и комисијама\", навео је Главаш."
+    },
+    {
+      "headline": "Нови ред вожње Србијавоза изазвао неред и гнев",
+      "automatic": true,
+      "reportedAt": "10:41",
+      "sources": [
+        {
+          "label": "Време — Нови ред вожње Србијавоза изазвао неред и гнев",
+          "url": "https://vreme.com/vesti/novi-red-voznje-srbijavoza-bg-voz-batajnica-ovca-soko/"
         }
       ]
+    },
+    {
+      "headline": "Стевандић након посете Београду: Сарадња Србије и Српске биће још боља",
+      "automatic": true,
+      "reportedAt": "10:38",
+      "sources": [
+        {
+          "label": "НИН — Стевандић након посете Београду: Сарадња Србије и Српске биће још боља",
+          "url": "https://nin.rs/politika/vesti/132682/stevandic-odnosi-srpske-i-srbije-vise-nego-bratski-nema-nedoumica-u-saradnji"
+        }
+      ],
+      "summary": "НИН — Стевандић је рекао да захваљује Чупићу што је најавио да ће у будућности бити и других састанака влада и нових председника Србије и Српске."
     }
   ],
   "2026-12-18": [
