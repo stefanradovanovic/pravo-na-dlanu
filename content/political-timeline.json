@@ -191,6 +191,12 @@
         {
           "label": "Нова — Објављен извештај о имовини Александра Чупића: Оспорена тврдња о седам станова",
           "url": "https://nova.rs/vesti/politika/objavljen-izvestaj-o-imovini-aleksandra-cupica-osporena-tvrdnja-o-sedam-stanova/"
+        },
+        {
+          "label": "Бета — Објављен извештај о имовини Александра Чупића, оспорена тврдња о седам станова",
+          "url": "https://beta.rs/content/258032-objavljen-izvestaj-o-imovini-aleksandra-cupica-osporena-tvrdnja-o-sedam-stanova",
+          "reportedDate": "2026-12-20",
+          "reportedAt": "12:30"
         }
       ]
     },
@@ -220,6 +226,12 @@
           "url": "https://insajder.net/prenosimo/cupic-prijavio-imovinu-agenciji-za-sprecavanje-korupcije",
           "reportedDate": "2026-12-20",
           "reportedAt": "11:33"
+        },
+        {
+          "label": "РТВ — Чупић пријавио имовину Агенцији за борбу против корупције",
+          "url": "https://www.rtv.rs/sr_ci/politika/cupic-prijavio-imovinu-agenciji-za-borbu-protiv-korupcije_1768027.html",
+          "reportedDate": "2026-12-20",
+          "reportedAt": "11:29"
         }
       ],
       "summary": "РТС — Према подацима Агенције за спречавање корупције, Александар Чупић је пријавио имовину 17. децембра, а у овом тренутку нема информација да ли ће паузирати професуру на Саобраћајном факултету и није наведено ни да ли тамо прима новчану надокнаду."
@@ -465,8 +477,51 @@
         {
           "label": "НИН — Запаљен аутомобил шефице одборничке групе Српске напредне странке у Севојну",
           "url": "https://nin.rs/politika/vesti/132748/zapaljen-automobil-odbornice-srpske-napredne-stranke-u-sevojnu"
+        },
+        {
+          "label": "РТВ — У Севојну запаљен аутомобил шефици одборничке групе СНС-а Александри Ршумовић Јекнић",
+          "url": "https://www.rtv.rs/sr_ci/politika/u-sevojnu-zapaljen-automobil-sefici-odbornicke-grupe-sns-a-aleksandri-rsumovic-jeknic_1768031.html",
+          "reportedDate": "2026-12-20",
+          "reportedAt": "11:47"
         }
-      ]
+      ],
+      "summary": "РТВ — Шефици одборничке групе Српске напредне странке у Севојну Александри Ршумовић Јекнић синоћ је запаљен ауто. Како су форензичари утврдили, на ауту је разбијено стакло и убачена је запаљива направа. Случај је предат Јавном тужилаштву Ужице."
+    },
+    {
+      "headline": "Влада Србије донела решење о престанку мандата в. д. директора \"Железница Србије\" Горана Аџића",
+      "automatic": true,
+      "reportedAt": "12:45",
+      "sources": [
+        {
+          "label": "РТС — Влада Србије донела решење о престанку мандата в. д. директора \"Железница Србије\" Горана Аџића",
+          "url": "https://www.rts.rs/vesti/drustvo/6110634/vlada-srbije-donela-resenje-o-prestanku-mandata-v-d-direktora-zeleznica-srbije-gorana-adzica.html"
+        }
+      ],
+      "summary": "РТС — Влада Србије донела је решење о престанку функције вршиоца дужности генералног директора Привредног друштва \"Железнице Србије\" Горану Аџићу, објављено је у Службеном гласнику."
+    },
+    {
+      "headline": "Богољуб Карић: Мојих првих десет потеза као председника Србије",
+      "automatic": true,
+      "reportedAt": "12:20",
+      "sources": [
+        {
+          "label": "Бета — Богољуб Карић: Мојих првих десет потеза као председника Србије",
+          "url": "https://beta.rs/content/258031-bogoljub-karic-mojih-prvih-deset-poteza-kao-predsednika-srbije"
+        }
+      ],
+      "summary": "Ауторски текст Богољуба КарићаСрбија нема више времена за чекање.Време је за конкретна дела. Не кандидујем се да бих добио функцију, већ да бих искуство стечено током више од пола века рада у Србији и свету ставио у службу наше државе и сваког њеног грађанина. У првих 100 дана, по ступању на дужност председника Републике Србије, покренућу следеће иницијативе: 1."
+    },
+    {
+      "headline": "СНС одборници у Београду се одрекли накнада у корист страдалих у Баричу",
+      "automatic": true,
+      "reportedAt": "12:46",
+      "sources": [
+        {
+          "label": "Нова — СНС одборници у Београду се одрекли накнада у корист страдалих у Баричу",
+          "url": "https://nova.rs/vesti/politika/sns-odbornici-u-beogradu-se-odrekli-naknada-u-korist-stradalih-u-baricu/"
+        }
+      ],
+      "summary": "Нова — Подели вест: Шеф одборничке групе \"Александар Вучић – Београд сутра\" у Скупштини града Београда Александар Мирковић изјавио је данас да су се одборници одрекли накнада у корист страдалих у Баричу."
     }
   ],
   "2026-12-19": [
