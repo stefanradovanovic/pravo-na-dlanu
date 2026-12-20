@@ -495,6 +495,12 @@
           "url": "https://n1info.rs/vesti/rts-zapaljen-automobil-sefice-poslanicke-grupe-sns-u-sevojnu/",
           "reportedDate": "2026-12-20",
           "reportedAt": "14:51"
+        },
+        {
+          "label": "021 — РТС: Запаљен аутомобил шефице посланичке групе СНС у Севојну",
+          "url": "https://www.021.rs/info/srbija/465331/rts-zapaljen-automobil-sefice-poslanicke-grupe-sns-u-sevojnu",
+          "reportedDate": "2026-12-20",
+          "reportedAt": "15:09"
         }
       ],
       "summary": "РТВ — Шефици одборничке групе Српске напредне странке у Севојну Александри Ршумовић Јекнић синоћ је запаљен ауто. Како су форензичари утврдили, на ауту је разбијено стакло и убачена је запаљива направа. Случај је предат Јавном тужилаштву Ужице."
@@ -690,6 +696,12 @@
         {
           "label": "Нова — Хаџи Ненад Маричић напустио седницу Скупштине града Београда: Овако је образложио тај потез",
           "url": "https://nova.rs/vesti/politika/hadzi-nenad-maricic-napustio-sednicu-skupstine-grada-beograda/"
+        },
+        {
+          "label": "Време — Маричић напустио седницу Скупштине Београда због буџета за културу",
+          "url": "https://vreme.com/kultura/maricic-napustio-sednicu-skupstine-beograda-budzet-kultura/",
+          "reportedDate": "2026-12-20",
+          "reportedAt": "15:04"
         }
       ],
       "summary": "Нова — Подели вест: Хаџи Ненад Маричић напустио је седницу Скупштине града Београда након говора у којем је критиковао предлог буџета за 2027. годину, оцењујући да се њиме значајно смањују издвајања за културу, културну продукцију и уметничко стваралаштво."
@@ -757,6 +769,54 @@
           "url": "https://nova.rs/vesti/politika/burna-rasprava-u-skupstini-beograda-deca-sede-u-jaknama-milioni-za-vrtice-nestali-iz-budzetskih-planova-a-dug-za-grejanje-premasio-pet-milijardi/"
         }
       ]
+    },
+    {
+      "headline": "Скупштина града усвојила четврти ребаланс буџета за 2026. и буџет за 2027. годину",
+      "automatic": true,
+      "reportedAt": "14:59",
+      "sources": [
+        {
+          "label": "Н1 — Скупштина града усвојила четврти ребаланс буџета за 2026. и буџет за 2027. годину",
+          "url": "https://n1info.rs/vesti/budzet-grada-beograda-2027-rebalans-budzeta-2026/"
+        },
+        {
+          "label": "Нова економија — Скупштина Београда усвојила ребаланс буџета за 2026. и буџет за 2027.",
+          "url": "https://novaekonomija.rs/vesti-iz-zemlje/skupstina-beograda-usvojila-rebalans-budzeta-za-2026-i-budzet-za-2027",
+          "reportedDate": "2026-12-20",
+          "reportedAt": "15:05"
+        }
+      ],
+      "summary": "Нова економија — Скупштина Београда усвојила је данас четврти ребаланс буџета за 2026. и буџет за 2027. годину."
+    },
+    {
+      "headline": "Београд усвојио буџет за 2027. од 208,8 милијарди динара, опозиција критиковала расподелу новца",
+      "automatic": true,
+      "reportedAt": "10:13",
+      "sources": [
+        {
+          "label": "НИН — Београд усвојио буџет за 2027. од 208,8 милијарди динара, опозиција критиковала расподелу новца",
+          "url": "https://nin.rs/politika/vesti/132732/usvojeni-rebalans-budzeta-beograda-i-budzet-za-2027-godinu"
+        }
+      ],
+      "summary": "НИН — Опозициони одборници критиковали су издвајања за инвестиције и културу, док је власт бранила буџет социјалним мерама."
+    },
+    {
+      "headline": "Скупштина Београда: Промене у управи Атељеа 212 и градских предузећа",
+      "automatic": true,
+      "reportedAt": "15:20",
+      "sources": [
+        {
+          "label": "Бета — Скупштина Београда: Промене у управи Атељеа 212 и градских предузећа",
+          "url": "https://beta.rs/content/258041-skupstina-beograda-promene-u-upravi-ateljea-212-i-gradskih-preduzeca"
+        },
+        {
+          "label": "Нова — Скупштина Београда разрешила Љубишу Ристић дужности в.д. директора Атељеа 212: Именовани и остали директори на период од пола године",
+          "url": "https://nova.rs/vesti/politika/skupstina-beograda-razresila-ljubisu-ristic-duznosti-vd-direktora-ateljea-212-imenovani-i-ostali-direktori-na-period-od-pola-godine/",
+          "reportedDate": "2026-12-20",
+          "reportedAt": "15:21"
+        }
+      ],
+      "summary": "Бета — Скупштина града Београда разрешила је данас Љубишу Ристића дужности в. д. директора Атељеа 212 због истека мандата, а за нову в.д. директорку именована је досадашња помоћница директора за послове продукције и маркетинга овог позоришта Јелена Фатић."
     }
   ],
   "2026-12-19": [
