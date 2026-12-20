@@ -102,6 +102,12 @@
         {
           "label": "Нова — Главаш: Девет трафо станица у Баричу уништено, део мештана можда сутра добије струју",
           "url": "https://nova.rs/vesti/drustvo/glavas-devet-trafo-stanica-u-baricu-unisteno-deo-mestana-mozda-sutra-dobije-struju/"
+        },
+        {
+          "label": "Бета — Барич експлозија: Девет трафо станица уништено, део насеља и даље црвена зона",
+          "url": "https://beta.rs/content/258025-baric-eksplozija-devet-trafo-stanica-unisteno-deo-naselja-i-dalje-crvena-zona",
+          "reportedDate": "2026-12-20",
+          "reportedAt": "10:30"
         }
       ],
       "summary": "Нова — Подели вест: Дарко Главаш, секретар за послове одбране, ванредне ситуације и координацију града Београда, рекао је да у Баричу девет трафо станица потпуно уништено од последица експлозије у фабрици \"Прва искра\" и да се и данас ради на њиховом оспособљавању."
@@ -167,6 +173,17 @@
         {
           "label": "НИН — Девети дан од трагедије у Баричу: За процену штете се пријавило 450 инжењера",
           "url": "https://nin.rs/drustvo/vesti/132730/eksplozija-uz-prvoj-iskri-u-baricu"
+        }
+      ]
+    },
+    {
+      "headline": "Објављен извештај о имовини Александра Чупића: Оспорена тврдња о седам станова",
+      "automatic": true,
+      "reportedAt": "10:28",
+      "sources": [
+        {
+          "label": "Нова — Објављен извештај о имовини Александра Чупића: Оспорена тврдња о седам станова",
+          "url": "https://nova.rs/vesti/politika/objavljen-izvestaj-o-imovini-aleksandra-cupica-osporena-tvrdnja-o-sedam-stanova/"
         }
       ]
     }
