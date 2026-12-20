@@ -519,6 +519,12 @@
           "url": "https://insajder.net/prenosimo/vlada-u-tehnickom-mandatu-donela-resenje-o-prestanku-duznosti-vd-direktora-zeleznice-srbije-goranu-adzicu",
           "reportedDate": "2026-12-20",
           "reportedAt": "13:10"
+        },
+        {
+          "label": "021 — В.д. директор \"Железница Србије\" Горан Аџић разрешен дужности",
+          "url": "https://www.021.rs/info/srbija/465335/vd-direktor-zeleznica-srbije-goran-adzic-razresen-duznosti",
+          "reportedDate": "2026-12-20",
+          "reportedAt": "15:45"
         }
       ],
       "summary": "РТС — Влада Србије донела је решење о престанку функције вршиоца дужности генералног директора Привредног друштва \"Железнице Србије\" Горану Аџићу, објављено је у Службеном гласнику."
@@ -631,6 +637,12 @@
         {
           "label": "РТС — Чупић закаозао консултације са правницима о обављању функције председника после 27. децембра",
           "url": "https://www.rts.rs/vesti/politika/6110644/cupic-zakaozao-konsultacije-sa-pravnicima-o-obavljanju-funkcije-predsednika-posle-27-decembra.html"
+        },
+        {
+          "label": "НИН — Ко ће обављати функцију председника после 27. децембра: Чупић заказао консултације са правницима",
+          "url": "https://nin.rs/politika/vesti/132765/cupic-zakazao-konsultacije-o-obavljanju-funkcije-predsednika-posle-27-decembra",
+          "reportedDate": "2026-12-20",
+          "reportedAt": "15:52"
         }
       ],
       "summary": "Како се наводи у саопштењу, на састанак су позване судије Уставног суда, као и професори уставног права на државним правним факултетима у Републици Србији. Устава Републике Србије гласи \"Председник Народне скупштине може да замењује председника Републике најдуже три месеца\". Што практично значи да функцију председника Републике по Уставу може да обавља председник Народне скупштине најдуже три месеца."
@@ -814,9 +826,39 @@
           "url": "https://nova.rs/vesti/politika/skupstina-beograda-razresila-ljubisu-ristic-duznosti-vd-direktora-ateljea-212-imenovani-i-ostali-direktori-na-period-od-pola-godine/",
           "reportedDate": "2026-12-20",
           "reportedAt": "15:21"
+        },
+        {
+          "label": "021 — Љубиша Ристић разрешен са места в.д. директора Атељеа 212",
+          "url": "https://www.021.rs/info/srbija/465334/ljubisa-ristic-razresen-sa-mesta-vd-direktora-ateljea-212",
+          "reportedDate": "2026-12-20",
+          "reportedAt": "15:38"
         }
       ],
       "summary": "Бета — Скупштина града Београда разрешила је данас Љубишу Ристића дужности в. д. директора Атељеа 212 због истека мандата, а за нову в.д. директорку именована је досадашња помоћница директора за послове продукције и маркетинга овог позоришта Јелена Фатић."
+    },
+    {
+      "headline": "Усвојен овогодишњи четврти ребаланс буџета Града Београда и буџет за 2027. годину",
+      "automatic": true,
+      "reportedAt": "14:58",
+      "sources": [
+        {
+          "label": "Инсајдер — Усвојен овогодишњи четврти ребаланс буџета Града Београда и буџет за 2027. годину",
+          "url": "https://insajder.net/prenosimo/usvojen-ovogodisnji-cetvrti-rebalans-budzeta-grada-beograda-i-budzet-za-2027-godinu"
+        }
+      ],
+      "summary": "Инсајдер — Одборници Скупштине града усвојили су, на данашњој седници, ребаланс буџета Града Београда за ову годину у укупном износу од 233,4 милијарди динара и буџет Града Београда за 2027. годину у укупном износу од 208,8 милијарди динара."
+    },
+    {
+      "headline": "Ко одговара за податке ученика у електронском дневнику и када ће систем поново радити без проблема",
+      "automatic": true,
+      "reportedAt": "15:26",
+      "sources": [
+        {
+          "label": "НИН — Ко одговара за податке ученика у електронском дневнику и када ће систем поново радити без проблема",
+          "url": "https://nin.rs/drustvo/vesti/132764/problemi-sa-elektronskim-dnevnikom-otvorili-pitanje-bezbednosti-podataka-ucenika"
+        }
+      ],
+      "summary": "НИН — У електронском дневнику налазе се лични подаци ученика и родитеља, а отворено је и питање одговорности за њихову заштиту."
     }
   ],
   "2026-12-19": [
