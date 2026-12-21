@@ -3165,8 +3165,33 @@
         {
           "label": "Бета — Закон почиње да важи и за моћнике СНС, да ли судбина Вучевића чека и Вучића",
           "url": "https://beta.rs/content/258110-zakon-pocinje-da-vazi-i-za-mocnike-sns-da-li-sudbina-vucevica-ceka-i-vucica"
+        },
+        {
+          "label": "Н1 — ФАЗ: Закон почиње да важи и за моћнике СНС, да ли судбина Вучевића чека и Вучића",
+          "url": "https://n1info.rs/vesti/faz-zakon-pocinje-da-vazi-i-za-mocnike-sns-da-li-sudbina-vucevica-ceka-i-vucica/",
+          "reportedDate": "2026-12-21",
+          "reportedAt": "21:55"
+        },
+        {
+          "label": "Нова — ФАЗ: Закон почиње да важи и за моћнике СНС, да ли судбина Вучевића чека и Вучића",
+          "url": "https://nova.rs/vesti/politika/faz-zakon-pocinje-da-vazi-i-za-mocnike-sns-da-li-sudbina-vucevica-ceka-i-vucica/",
+          "reportedDate": "2026-12-21",
+          "reportedAt": "21:58"
         }
-      ]
+      ],
+      "summary": "Н1 — Хапшење бившег премијера Србије из Српске напредне странке Милоша Вучевића показује да тужилаштво више не штеди бившу власт, па се поставља питање да ли таква судбина очекује и донедавног председника Србије Александра Вучића, пише данас дневник Франкфуртер алгемајне цајтунг (ФАЗ)."
+    },
+    {
+      "headline": "Чупић остаје в.д. председника до ступања на дужност новог",
+      "automatic": true,
+      "reportedAt": "21:52",
+      "sources": [
+        {
+          "label": "021 — Чупић остаје в.д. председника до ступања на дужност новог",
+          "url": "https://www.021.rs/info/srbija/465479/cupic-ostaje-vd-predsednika-do-stupanja-na-duznost-novog"
+        }
+      ],
+      "summary": "021 — До ступања на дужност новог председника државе, ту надлежност наставља да врши председник Народне скупштине Србије."
     }
   ],
   "2026-12-20": [
