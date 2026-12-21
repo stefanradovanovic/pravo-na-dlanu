@@ -113,6 +113,18 @@
           "url": "https://www.021.rs/novi-sad/vesti/465389/uhapseni-milos-vucevic-i-slobodan-milic-bocara",
           "reportedDate": "2026-12-21",
           "reportedAt": "08:35"
+        },
+        {
+          "label": "Данас — Последња званична изјава Милоша Вучевића пре хапшења",
+          "url": "https://www.danas.rs/vesti/politika/milos-vucevic-hapsenje/",
+          "reportedDate": "2026-12-21",
+          "reportedAt": "09:04"
+        },
+        {
+          "label": "Нова — Случај \"Боцара\" из Новог Сада или како се Вучевићев саветник претворио у милионера: Ко је Слободан Милић који је данас ухапшен заједно са бившим премијером Србије",
+          "url": "https://nova.rs/vesti/politika/slucaj-bocara-iz-novog-sada-ili-kako-se-vucevicev-savetnik-pretvorio-u-milionera-ko-je-slobodan-milic-koji-je-danas-uhapsen-zajedno-sa-bivsim-premijerom-srbije/",
+          "reportedDate": "2026-12-21",
+          "reportedAt": "09:03"
         }
       ],
       "historical": true,
@@ -129,6 +141,84 @@
         }
       ],
       "summary": "Инсајдер — Градски завод за јавно здравље (ГЗЈЗ) саопштио је да се за данас планира наставак ванредног испитивања квалитета воде за пиће из водоводног система Обреновца и Београда, реке Саве, као и наставак контроле квалитета ваздуха у оквиру циљаног испитивања."
+    },
+    {
+      "headline": "ВЈТ у Новом Саду: Ухапшено девет особа због трговине утицајем, злоупотребе положаја, прања новца и пореске утаје, међу њима и бивши градоначелник Новог Сада",
+      "automatic": true,
+      "reportedAt": "08:33",
+      "sources": [
+        {
+          "label": "Инсајдер — ВЈТ у Новом Саду: Ухапшено девет особа због трговине утицајем, злоупотребе положаја, прања новца и пореске утаје, међу њима и бивши градоначелник Новог Сада",
+          "url": "https://insajder.net/drustvo/vjt-u-novom-sadu-uhapseno-devet-osoba-zbog-trgovine-uticajem-zloupotrebe-polozaja-pranja-novca-i-poreske-utaje-medu-njima-i-bivsi-gradonacelnik-novog-sada"
+        },
+        {
+          "label": "Радио Слободна Европа — Ухапшен бивши премијер Србије Милош Вучевић, саопштило Тужилаштво",
+          "url": "https://www.slobodnaevropa.org/a/srbija-hapsenje-vucevic/33924879.html",
+          "reportedDate": "2026-12-21",
+          "reportedAt": "09:09"
+        },
+        {
+          "label": "Аутономија — У Новом Саду ухапшено девет особа због корупције, међу њима и Милош Вучевић",
+          "url": "https://autonomija.info/u-novom-sadu-uhapseno-devet-osoba-zbog-korupcije-medju-njima-i-milos-vucevic/",
+          "reportedDate": "2026-12-21",
+          "reportedAt": "08:56"
+        },
+        {
+          "label": "КоССев — Ухапшен Милош Вучевић и још осам особа",
+          "url": "https://kossev.info/uhapsen-milos-vucevic-i-jos-osam-osoba/",
+          "reportedDate": "2026-12-21",
+          "reportedAt": "09:10"
+        },
+        {
+          "label": "Време — Милош Вучевић ухапшен са још осам особа",
+          "url": "https://vreme.com/vesti/milos-vucevic-hapsenje-novi-sad-eksproprijacija-slobodan-milic-bocara/",
+          "reportedDate": "2026-12-21",
+          "reportedAt": "08:43"
+        },
+        {
+          "label": "Н1 — Ухапшен Милош Вучевић и још осам особа",
+          "url": "https://n1info.rs/vesti/uhapsen-milos-vucevic/",
+          "reportedDate": "2026-12-21",
+          "reportedAt": "08:31"
+        }
+      ],
+      "historical": true,
+      "summary": "Радио Слободна Европа — Тужилаштво у Новом Саду саопштило је да је у понедељак ухапшено девет људи, међу којима бивши премијер Србије Милош Вучевић, због кривичних дела трговина утицајем, злоупотреба службеног положаја, прање новца и пореска утаја."
+    },
+    {
+      "headline": "За шта тужилаштво терети Вучевића: Милионска корист и саобраћајница која никада није изграђена",
+      "automatic": true,
+      "reportedAt": "09:06",
+      "sources": [
+        {
+          "label": "НИН — За шта тужилаштво терети Вучевића: Милионска корист и саобраћајница која никада није изграђена",
+          "url": "https://nin.rs/politika/vesti/132798/za-sta-se-sumnjici-milos-vucevic-tuzilastvo-objavilo-detalje-istrage"
+        }
+      ],
+      "summary": "НИН — Тужилаштво сумњичи Вучевића да је као градоначелник Новог Сада подстрекао незакониту експропријацију земљишта."
+    },
+    {
+      "headline": "После борбе за промене, ми нећемо опет у „четири зида“",
+      "automatic": true,
+      "reportedAt": "09:01",
+      "sources": [
+        {
+          "label": "Време — После борбе за промене, ми нећемо опет у „четири зида“",
+          "url": "https://vreme.com/drustvo/kvir-zajednica-studentski-protesti-diskriminacija-marina-petrovic-jilih/"
+        }
+      ]
+    },
+    {
+      "headline": "Јовановић (ЦЛС): Кредитно задужење ГСП-а достигло готово 25 милијарди динара",
+      "automatic": true,
+      "reportedAt": "09:00",
+      "sources": [
+        {
+          "label": "Бета — Јовановић (ЦЛС): Кредитно задужење ГСП-а достигло готово 25 милијарди динара",
+          "url": "https://beta.rs/content/258060-jovanovic-cls-kreditno-zaduzenje-gsp-a-dostiglo-gotovo-25-milijardi-dinara"
+        }
+      ],
+      "summary": "Директор Центра за локалну самоуправу (ЦЛС) Никола Јовановић изјавио је данас да ће укупно кредитно задужење ЈКП ГСП \"Београд\" на крају 2026. године достићи готово 25 милијарди динара. Јовановић је истакао да ће ГСП кредит за набавку 25 трамваја отплаћивати до 2041. године, оценивши да ће грађани Београда последице, како је навео, прескупе набавке плаћати још најмање 14 година. Према његовим речима, са новим трамвајима постоје велики технички проблеми, а њихово одржавање није транспарентно, додајући да поједини трамваји од пристизања уопште не излазе у саобраћај, док скоро половина од укупно 25 купљених возила и даље није на улицама."
     }
   ],
   "2026-12-20": [
