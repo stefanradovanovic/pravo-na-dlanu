@@ -68,6 +68,67 @@
           "url": "https://vreme.com/drustvo/baric-procena-stete-ostecene-kuce-inzenjeri/"
         }
       ]
+    },
+    {
+      "headline": "Брнабић: Вакуум власти у Србији угрожава безбедност грађана",
+      "automatic": true,
+      "reportedAt": "08:37",
+      "sources": [
+        {
+          "label": "НИН — Брнабић: Вакуум власти у Србији угрожава безбедност грађана",
+          "url": "https://nin.rs/politika/vesti/132787/brnabic-i-canak-o-bezbednosti-u-srbiji-postoji-ogroman-vakuum-vlasti"
+        }
+      ],
+      "summary": "НИН — Брнабић и Чанак сагласни да у Србији постоји вакуум власти и да је безбедност угрожена."
+    },
+    {
+      "headline": "Поједине улице у Новом Саду без воде због хаварије",
+      "automatic": true,
+      "reportedAt": "08:34",
+      "sources": [
+        {
+          "label": "021 — Поједине улице у Новом Саду без воде због хаварије",
+          "url": "https://www.021.rs/novi-sad/servisne-informacije/465390/pojedine-ulice-u-novom-sadu-bez-vode-zbog-havarije"
+        }
+      ],
+      "summary": "021 — Поједине улице у Новом Саду немају воде због хаварије."
+    },
+    {
+      "headline": "Ухапшен бивши градоначелник Новог Сада Милош Вучевић и још осам осумњичених за корупцију",
+      "automatic": true,
+      "reportedAt": "08:40",
+      "sources": [
+        {
+          "label": "РТС — Ухапшен бивши градоначелник Новог Сада Милош Вучевић и још осам осумњичених за корупцију",
+          "url": "https://www.rts.rs/vesti/hronika/6110917/uhapsen-bivsi-gradonacelnik-novog-sada-milos-vucevic-i-jos-osam-osumnjicenih-za-korupciju.html"
+        },
+        {
+          "label": "Бета — Хапшење у Новом Саду: Милош Вучевић и још осам особа ухапшени због корупције",
+          "url": "https://beta.rs/content/258058-hapsenje-u-novom-sadu-milos-vucevic-i-jos-osam-osoba-uhapseni-zbog-korupcije",
+          "reportedDate": "2026-12-21",
+          "reportedAt": "08:45"
+        },
+        {
+          "label": "021 — Ухапшени Милош Вучевић и Слободан Милић Боцара",
+          "url": "https://www.021.rs/novi-sad/vesti/465389/uhapseni-milos-vucevic-i-slobodan-milic-bocara",
+          "reportedDate": "2026-12-21",
+          "reportedAt": "08:35"
+        }
+      ],
+      "historical": true,
+      "summary": "РТС — Више јавно тужилаштво у Новом Саду саопштило је да су по налогу Посебног одељења за сузбијање корупције ухапшени М."
+    },
+    {
+      "headline": "Градски завод за јавно здравље: Наставља се испитивање воде у Обреновцу и мониторинг квалитета ваздуха",
+      "automatic": true,
+      "reportedAt": "08:11",
+      "sources": [
+        {
+          "label": "Инсајдер — Градски завод за јавно здравље: Наставља се испитивање воде у Обреновцу и мониторинг квалитета ваздуха",
+          "url": "https://insajder.net/prenosimo/gradski-zavod-za-javno-zdravlje-nastavlja-se-ispitivanje-vode-u-obrenovcu-i-monitoring-kvaliteta-vazduha"
+        }
+      ],
+      "summary": "Инсајдер — Градски завод за јавно здравље (ГЗЈЗ) саопштио је да се за данас планира наставак ванредног испитивања квалитета воде за пиће из водоводног система Обреновца и Београда, реке Саве, као и наставак контроле квалитета ваздуха у оквиру циљаног испитивања."
     }
   ],
   "2026-12-20": [
@@ -685,6 +746,11 @@
         {
           "label": "Влада Србије — Наставак активности МУП-а на заштити и подршци становништву у Баричу",
           "url": "https://www.srbija.gov.rs/vest/1014813/nastavak-aktivnosti-mup-a-na-zastiti-i-podrsci-stanovnistvu-u-baricu.php"
+        },
+        {
+          "label": "Влада Србије — МУП наставља активности на заштити становништва и имовине у Баричу",
+          "url": "https://www.srbija.gov.rs/vest/1014891/mup-nastavlja-aktivnosti-na-zastiti-stanovnistva-i-imovine-u-baricu.php",
+          "reportedDate": "2026-12-21"
         }
       ]
     },
