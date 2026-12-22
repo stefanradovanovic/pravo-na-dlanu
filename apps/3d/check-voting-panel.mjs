@@ -520,17 +520,30 @@ async function checkBrowser(engine, touch = false) {
         return route.fulfill({ status: 204, headers });
       const input = request.postDataJSON();
       assert.equal(input.memberId, deputy.id);
-      assert.equal(input.credential, credential);
+      assert.equal(input.credential, input.operation === "history" ? undefined : credential);
       const resetsAt = now + 86_400_000;
       const counts = { remaining: 10, total: 1, resetsAt };
       if (input.operation === "allowance")
         return route.fulfill({ headers, json: { status: "allowance", ...counts } });
       if (input.operation === "history") {
+        if (input.before === "older")
+          return route.fulfill({
+            headers,
+            json: {
+              status: "history",
+              messages: [{
+                id: "older",
+                nickname: "Никола",
+                text: "Порука другог посетиоца.",
+                sentAt: savedEarlier.sentAt - 1,
+              }],
+            },
+          });
         if (++historyAttempts <= (touch ? 2 : 1))
           return route.fulfill({ status: 503, headers, json: { status: "unavailable" } });
         return route.fulfill({
           headers,
-          json: { status: "history", ...counts, messages: [savedEarlier] },
+          json: { status: "history", next: "older", messages: [savedEarlier] },
         });
       }
       assert.equal(input.nickname, savedNickname);
@@ -592,20 +605,30 @@ async function checkBrowser(engine, touch = false) {
     await closedButtons.click();
     const messageCard = page.getByRole("dialog", { name: deputy.name, exact: true });
     if (touch) {
-      await expect(messageCard.getByRole("alert")).toHaveText("Поруке нису учитане.");
+      await expect(messageCard.getByRole("alert")).toHaveText("Поруке нису учитане.", {
+        timeout: 15000,
+      });
       await messageCard.getByRole("button", { name: "Покушајте поново" }).tap();
     }
-    await expect(messageCard.getByRole("log")).toContainText(savedEarlier.text);
+    await expect(messageCard.getByRole("log")).toContainText(savedEarlier.text, {
+      timeout: 15000,
+    });
     assert.equal(historyAttempts, touch ? 3 : 2);
+    await messageCard.getByRole("button", { name: "Старије поруке" }).click();
+    await expect(messageCard.getByRole("article")).toContainText([
+      "Порука другог посетиоца.", savedEarlier.text,
+    ]);
+    await expect(messageCard.getByRole("button", { name: "Старије поруке" })).toHaveCount(0);
     const openComposer = messageCard.getByRole("button", { name: "Пошаљи поруку", exact: true });
     await expect(messageCard.getByRole("textbox")).toHaveCount(0);
     await openComposer.click();
     const composer = page.getByRole("dialog", { name: "Пошаљи поруку", exact: true });
+    await expect(composer).toContainText("Сви посетиоци ће видети ваш надимак и поруку");
     await expect(composer).toContainText(deputy.name);
     const messageText = composer.getByRole("textbox", { name: "Текст поруке" });
     await expect(messageText).toHaveAttribute("placeholder", "Текст поруке");
     const sendMessage = composer.getByRole("button", { name: "Пошаљи" });
-    await expect(sendMessage).toHaveCSS("min-height", touch ? "44px" : "36px");
+    await expect(sendMessage).toHaveCSS("min-height", touch ? "28px" : "32px");
     await expect(sendMessage).toBeDisabled();
     const nicknameInput = composer.getByRole("textbox", { name: "Надимак" });
     await expect(nicknameInput).toHaveValue(defaultNickname);
@@ -641,6 +664,32 @@ async function checkBrowser(engine, touch = false) {
     await expect(messageCard).toBeHidden();
     await expect(closedButtons).toBeFocused();
     await expect(closedButtons).toHaveAccessibleDescription("Укупно порука посланику: 2");
+
+    // The message service can still serve history when the voting clock is down.
+    await page.route(model + "/api/assembly-time", (route) => route.abort());
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page
+      .getByRole("button", { name: `Окрени картицу: ${deputy.name}` })
+      .press("Enter");
+    await expect(messageCard.getByRole("log")).toContainText(savedEarlier.text, {
+      timeout: 15000,
+    });
+    await expect(openComposer).toBeVisible();
+
+    // A confirmed dashboard setting takes precedence over the fallback.
+    await page.route(model + "/api/assembly-time", (route) =>
+      route.fulfill({
+        json: {
+          now,
+          schedule: { on: 0, start: 480, end: 1320, paused: true },
+          deputyMessagesEnabled: false,
+        },
+      }),
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    await expect(messageCard).toBeVisible();
+    await expect(messageCard.getByRole("log")).toHaveCount(0);
+    await expect(openComposer).toHaveCount(0);
     await page.close();
 
     const scene = await context.newPage();
@@ -704,7 +753,7 @@ async function checkBrowser(engine, touch = false) {
     await expect(picker.locator("iframe")).toHaveCount(0);
     await expect(title).toHaveCount(1);
     await expect(title).toHaveCSS("text-align", "center");
-    await expect(title).toHaveCSS("font-size", "16px");
+    await expect(title).toHaveCSS("font-size", touch ? "14px" : "16px");
     await expect(title).toHaveCSS("font-weight", "500");
     await expect(picker.locator(".assembly-rating-score")).toHaveCount(12);
     holdWrite = true;

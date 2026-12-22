@@ -66,8 +66,11 @@ test("deputy messages enforce both daily quotas and keep live history separate f
       kv: {
         get: (key: string) => values.get(key),
         put: (key: string, value: unknown) => values.set(key, value),
-        list: ({ prefix }: { prefix: string }) =>
-          [...values].filter(([key]) => key.startsWith(prefix)),
+        list: ({ prefix, reverse }: { prefix: string; reverse?: boolean }) => {
+          const rows = [...values].filter(([key]) => key.startsWith(prefix))
+            .sort(([a], [b]) => a < b ? -1 : 1);
+          return reverse ? rows.reverse() : rows;
+        },
       },
       transactionSync: <T>(operation: () => T) => operation(),
     },
@@ -158,10 +161,10 @@ test("deputy messages enforce both daily quotas and keep live history separate f
   assert.equal(afterSending.total, 2);
   assert.equal(afterSending.contactedToday, true);
   assert.equal((await allowance(deputies[1])).contactedToday, false);
-  assert.deepEqual(
-    (await result(submit(deputies[0], { operation: "history" }))).messages,
-    [{ id: requestId, nickname: "Мина", text: "Пробна порука.", sentAt: now }],
-  );
+  const thread = (await result(submit(deputies[0], { operation: "history" }))).messages;
+  assert.equal(thread[0].text, "Ранија пробна порука.");
+  assert.deepEqual(thread[1], accepted.message);
+  assert.equal(thread.length, 2);
   assert.deepEqual(
     (await result(submit(deputies[1], { operation: "history" }))).messages,
     [],
@@ -175,7 +178,7 @@ test("deputy messages enforce both daily quotas and keep live history separate f
         }),
       )
     ).messages,
-    [],
+    thread,
   );
   assert.equal(
     await status(submit(deputies[0], { ip: "192.0.2.2" })),
@@ -217,6 +220,7 @@ test("deputy messages enforce both daily quotas and keep live history separate f
 
   now += 1;
   values.set("deputyMessagesEnabled", false);
+  assert.equal(await status(submit(deputies[0], { operation: "history" })), "unavailable");
   assert.equal(await status(submit(deputies[0])), "unavailable");
   assert.deepEqual(await allowance(), { status: "unavailable" });
   values.set("deputyMessagesEnabled", true);
@@ -231,7 +235,7 @@ test("deputy messages enforce both daily quotas and keep live history separate f
   assert.equal(history.contactedToday, true);
   assert.deepEqual(
     history.messages.map(({ sentAt }: { sentAt: number }) => sentAt),
-    [now - 1, now],
+    [now - 86_400_001, now - 1, now - 1, now],
   );
   assert.equal(history.messages.at(-1).nickname, "Гост");
 
@@ -288,7 +292,7 @@ test("deputy messages enforce both daily quotas and keep live history separate f
   const otherBrowser = await result(
     submit(deputy, { ...liveHistory, credential: crypto.randomUUID() }),
   );
-  assert.deepEqual(otherBrowser.messages, []);
+  assert.deepEqual(otherBrowser.messages, [saved.message]);
   assert.equal(otherBrowser.total, 1);
   assert.equal(otherBrowser.contactedToday, true);
 
@@ -415,6 +419,38 @@ test("the owner inbox pages all messages and per-deputy messages, including exis
     sentAt: Date.now(),
   });
   assert.equal(refreshed.messages.filter(({ id }) => id === submission.requestId).length, 1);
+
+  const readCard = (before?: string) =>
+    route(new Request(deputyMessageOrigin + deputyMessagePath, {
+      method: "POST",
+      headers: {
+        Origin: "https://3d.pravonadlanu.com",
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": "192.0.2.4",
+      },
+      body: JSON.stringify({
+        operation: "history", term: directory.term, memberId: deputy, before,
+      }),
+    }), env);
+  assert.equal((await readCard(page.next)).status, 400);
+  assert.equal((await (await readCard()).json()).indexing, true);
+  const messages: DeputyMessage[] = [];
+  let before: string | undefined;
+  do {
+    const batch = await (await readCard(before)).json();
+    assert.equal(batch.status, "history");
+    assert.equal(batch.contactedToday, undefined);
+    assert.equal(batch.remaining, undefined);
+    assert.ok(batch.messages.length <= 25);
+    if (batch.next) assert.match(batch.next, /^\d{16}:[a-f0-9-]{36}$/);
+    messages.unshift(...batch.messages);
+    before = batch.next;
+  } while (before);
+  assert.deepEqual(messages.map(({ text }) => text),
+    Array.from({ length: 102 }, (_, index) => `Порука ${index}`));
+  assert.equal(new Set(messages.map(({ id }) => id)).size, 102);
+  assert.deepEqual(Object.keys(messages[0]).sort(), ["id", "sentAt", "text"]);
+  assert.notEqual(messages.at(-1)?.id, page.messages[0].id);
 });
 
 test("authenticated publication updates broadcast once and never move viewers backwards", async (t) => {

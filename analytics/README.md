@@ -141,6 +141,19 @@ rules enabled in the web stream. The Google tag measures the first page load.
 The site reports subsequent client-side navigation, so enhanced measurement
 stays disabled.
 
+## Deputy messages
+
+When **Пријем порука** is enabled, everyone visiting a deputy's card can read
+that deputy's messages, including messages saved before the public history
+was introduced. The first reads index existing messages in batches of 100.
+The card loads the newest 25 first and offers **Старије поруке** for earlier
+pages. Reopening the card fetches the latest page.
+
+The public history request needs no browser credential. It returns a public
+message ID, nickname (when present), text and send time. The owner inbox and
+its pagination keys stay private. Turning off messages blocks both public
+reads and submissions without deleting saved messages.
+
 ## Assembly chat
 
 The 3D rooms share the single SQLite-backed AssemblyChat object named assembly.
