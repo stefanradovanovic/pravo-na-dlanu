@@ -26,7 +26,7 @@ test("only early editions wait and invalid targets fail closed", () => {
     assert.throws(() => releaseDelay(bad, target));
 });
 
-test("the UTC timer covers all 33 editions across DST changes", async () => {
+test("the UTC timer covers all 17 hourly editions across DST changes", async () => {
   const config = JSON.parse(readFileSync("scripts/wrangler.jsonc", "utf8"));
   assert.deepEqual(config.triggers.crons, ["55 5 * * *", "*/5 6-23 * * *"]);
   for (const [day, first] of [
@@ -38,7 +38,7 @@ test("the UTC timer covers all 33 editions across DST changes", async () => {
     const midnight = Date.parse(day + "T00:00Z");
     const opening = midnight + first * 3600000;
     const slots: number[] = [];
-    for (let m = 355; m < 1440; m += 30) {
+    for (let m = 355; m < 1440; m += 60) {
       const time = midnight + m * 60000;
       await dispatchNews(time, "test", async (url, init) => {
         assert.match(String(url), /hourly-news.yml\/dispatches$/);
@@ -64,7 +64,7 @@ test("the UTC timer covers all 33 editions across DST changes", async () => {
     }
     assert.deepEqual(
       slots,
-      Array.from({ length: 33 }, (_, i) => opening + i * 1800000),
+      Array.from({ length: 17 }, (_, i) => opening + i * 3600000),
     );
   }
 });
@@ -140,14 +140,14 @@ test("the first successful publisher ends retries, even if no headline changed",
   assert.equal(await tick(2), "busy");
   runs[1] = published;
   assert.equal(await tick(3), "complete");
-  for (let i = 4; i < 6; i++) assert.equal(await tick(i), "complete");
+  for (let i = 4; i < 12; i++) assert.equal(await tick(i), "complete");
   assert.equal(calls.filter((c) => c === "post").length, 1);
   assert.equal(calls.filter((c) => c === "get").length, 4);
   assert.equal(
     (await env.VESTI.get("vesti-last-success-v1")).completed,
     Date.parse(published.updated_at),
   );
-  assert.equal(await tick(6), "dispatched");
+  assert.equal(await tick(12), "dispatched");
 });
 test("missed and failed attempts retry at five-minute intervals, at most three times per edition", async () => {
   const { runs, tick, calls, targets } = fixture();
@@ -160,7 +160,8 @@ test("missed and failed attempts retry at five-minute intervals, at most three t
   assert.equal(await tick(5), "exhausted");
   assert.equal(calls.filter((c) => c === "post").length, 3);
   assert.deepEqual(targets, Array(3).fill(start + interval));
-  assert.equal(await tick(6), "dispatched");
+  assert.equal(await tick(6), "exhausted");
+  assert.equal(await tick(12), "dispatched");
 });
 test("failed lookup does not dispatch blindly or change the last success", async () => {
   const { env, runs, tick } = fixture();
@@ -180,11 +181,11 @@ test("failed lookup does not dispatch blindly or change the last success", async
   );
 });
 
-test("33 scans and one morning review run even without readers", async () => {
+test("17 hourly scans and one morning review run even without readers", async () => {
   const { runs, tick, reviews } = fixture();
   for (let n = 0; n < 198; n++) {
     const now = start + n * interval;
-    if (n % 6 !== 0) {
+    if (n % 12 !== 0) {
       assert.equal(await tick(n), "complete");
       continue;
     }
@@ -196,7 +197,7 @@ test("33 scans and one morning review run even without readers", async () => {
       updated_at: new Date(now + 40000).toISOString(),
     });
   }
-  assert.equal(reviews.length, 33);
+  assert.equal(reviews.length, 17);
   assert.equal(reviews[0], true);
   assert.equal(reviews.filter(Boolean).length, 1);
   assert.equal(await tick(198), "closed");

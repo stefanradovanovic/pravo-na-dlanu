@@ -165,16 +165,15 @@ async function pulse(env, completed, changed, patch, health) {
 // GitHub is authoritative for queued, running and completed publications.
 // KV also counts dispatch requests that never made it into GitHub's run list.
 const lead = 5 * 60_000;
-const period = 30 * 60_000;
+const period = 60 * 60_000;
 
 // Retries belong to the original edition, including those after midnight.
 function publication(time) {
   if (!Number.isFinite(time)) return;
   const target = Math.floor((time + lead) / period) * period;
   const hour = Number(clock.format(target));
-  const onHour = target % 3600000 === 0;
-  if (hour >= 8 || (hour === 0 && onHour))
-    return { target, reconcile: hour === 8 && onHour };
+  if (hour >= 8 || (hour === 0 && time + lead - target < 30 * 60_000))
+    return { target, reconcile: hour === 8 };
 }
 
 export async function checkHour(scheduledTime, env, send = fetch) {

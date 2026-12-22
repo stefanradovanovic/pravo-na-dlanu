@@ -104,15 +104,16 @@ test("published and configured sources have local icons", () => {
   }
 });
 
-test("compact source names distinguish reports and preserve full print labels", () => {
+test("each story links each publisher once and keeps every article in print", () => {
   const reports = timelineSchema.parse({
     "2026-12-15": [
       {
         ...event,
         sources: [
           { label: 'РТС — "Први"', url: "https://www.rts.rs/1" },
-          { label: "РТС · Други", url: "https://example.org/2" },
+          { label: "РТС · Други", url: "https://www.rts.rs/2" },
           { label: "Саопштење", url: "https://example.org/3" },
+          { label: "Ртс — Трећи", url: "https://www.rts.rs/4" },
         ],
       },
     ],
@@ -125,10 +126,12 @@ test("compact source names distinguish reports and preserve full print labels", 
     timelineView(reports, "stampa")!.html,
     /<img|Прочитајте вест/,
   );
-  assert.match(html, /title="РТС — &quot;Први&quot;".*?>РТС 1<\/a>/);
-  assert.match(html, />РТС 2<\/a>/);
+  assert.match(html, /title="РТС — &quot;Први&quot;".*?>РТС<\/a>/);
+  assert.match(html, /href="https:\/\/www\.rts\.rs\/1"/);
+  assert.doesNotMatch(html, /Други|Трећи/);
   assert.match(html, />Саопштење<\/a>/);
   assert.match(timelineView(reports, "stampa")!.html, />РТС · Други<\/a>/);
+  assert.match(timelineView(reports, "stampa")!.html, />Ртс — Трећи<\/a>/);
 });
 
 test("estimates sort with publication times and remain visibly distinct", () => {
