@@ -31,7 +31,7 @@ type State = ReturnType<typeof statusAt> & {
   schedule: LiveSchedule;
   notice: string;
   welcomeNotice: AssemblyWelcomeNotice | null;
-  deputyMessagesEnabled: boolean;
+  deputyMessagesEnabled: boolean | undefined;
 };
 const listeners = new Set<() => void>();
 let schedule: LiveSchedule = defaultSchedule,
@@ -101,7 +101,7 @@ function update() {
     schedule,
     notice,
     welcomeNotice,
-    deputyMessagesEnabled: deputyMessagesEnabled ?? false,
+    deputyMessagesEnabled,
     checking: pending || unavailable,
   };
   if (pending || unavailable) {

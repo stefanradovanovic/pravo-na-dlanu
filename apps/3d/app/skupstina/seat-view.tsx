@@ -321,13 +321,14 @@ export function SeatView({
   const countdownId = useId();
   const tickerNoticeId = useId();
   const voting = useVotingWindow();
-  const messagesEnabled = voting?.deputyMessagesEnabled === true;
   const [deputyCardController] = useState(() => createDialogController<unknown, unknown>());
   const { remaining, total, contactedToday, acceptCounts } = useDeputyMessageCounts(
-    messagesEnabled,
+    voting !== null && voting.deputyMessagesEnabled !== false,
     term,
     deputy?.id,
   );
+  // Only an enabled message service returns a total, including zero.
+  const messagesEnabled = voting?.deputyMessagesEnabled ?? (total !== undefined);
   const welcomeNotice = voting?.welcomeNotice;
   const votingEndsAt =
     !assemblyVotingPaused && voting?.open ? voting.until : undefined;

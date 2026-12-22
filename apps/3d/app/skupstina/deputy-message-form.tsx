@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -68,43 +69,10 @@ function subscribeToPreviewLimit(onChange: () => void) {
   return () => window.removeEventListener("popstate", onChange);
 }
 
-const sampleMessages: DeputyMessage[] = [
-  {
-    id: "sample-1",
-    nickname: "Мина",
-    text: "Можете ли да објавите дневни ред за наредну седницу?",
-    sentAt: Date.UTC(2026, 11, 8, 8, 12),
-  },
-  {
-    id: "sample-2",
-    nickname: "Никола",
-    text: "Где могу да прочитам предлоге о којима ће се расправљати? Било би корисно да материјали буду на једном месту.",
-    sentAt: Date.UTC(2026, 11, 8, 12, 5),
-  },
-  {
-    id: "sample-3",
-    nickname: "Јелена",
-    text: "Да ли грађани могу да присуствују седници и како се пријављују?",
-    sentAt: Date.UTC(2026, 11, 9, 9, 24),
-  },
-  {
-    id: "sample-4",
-    nickname: "Мина",
-    text: "Када ће бити доступан записник са последње седнице? Занима ме како су посланици гласали о предлогу.",
-    sentAt: Date.UTC(2026, 11, 9, 14, 32),
-  },
-  {
-    id: "sample-5",
-    nickname: "Бојан",
-    text: "Предлажем да се уз сваки предлог објави кратко објашњење написано језиком разумљивим грађанима.",
-    sentAt: Date.UTC(2026, 11, 10, 9, 15),
-  },
-];
-
 async function requestDeputyMessages(
   input:
     | { operation: "allowance"; term: number; memberId: string }
-    | { operation: "history"; term: number; memberId: string }
+    | { operation: "history"; term: number; memberId: string; before?: string }
     | {
         term: number;
         memberId: string;
@@ -116,9 +84,9 @@ async function requestDeputyMessages(
 ) {
   const local = localAssemblyPreview();
   const origin = local ? `http://${localAssemblyWorker}` : deputyMessageOrigin;
-  const credential = await (local
-    ? guestCredential()
-    : voterCredentialStore.get());
+  const credential = "operation" in input && input.operation === "history"
+    ? undefined
+    : await (local ? guestCredential() : voterCredentialStore.get());
   const timeout = AbortSignal.timeout(8000);
   const response = await fetch(origin + deputyMessagePath, {
     method: "POST",
@@ -247,7 +215,8 @@ export function useDeputyMessageForm(
   const [historyStatus, setHistoryStatus] = useState<
     "loading" | "loaded" | "error"
   >("loading");
-  const [historyRequest, setHistoryRequest] = useState(0);
+  const [historyRequest, setHistoryRequest] = useState<{ before?: string }>({});
+  const [nextPage, setNextPage] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<DeputyMessageStatus | null>(
     null,
   );
@@ -271,13 +240,18 @@ export function useDeputyMessageForm(
     async function loadHistory(retry: boolean) {
       try {
         const result = await requestDeputyMessages(
-          { operation: "history", term, memberId },
+          { operation: "history", term, memberId, before: historyRequest.before },
           controller.signal,
         );
         if (controller.signal.aborted) return;
         if (result?.status !== "history" || !Array.isArray(result.messages))
           throw new Error("Deputy message history unavailable");
+        if (result.indexing) {
+          retryTimer = window.setTimeout(() => void loadHistory(true), 300);
+          return;
+        }
         acceptCounts(result);
+        setNextPage(result.next ?? null);
         mergeHistory(result.messages);
         setHistoryStatus("loaded");
       } catch {
@@ -335,15 +309,15 @@ export function useDeputyMessageForm(
     message,
     history,
     historyStatus,
-    reloadHistory() {
+    nextPage,
+    reloadHistory(before?: string) {
+      if (!before) {
+        setHistory([]);
+        setNextPage(null);
+      }
       setHistoryStatus("loading");
-      setHistoryRequest((request) => request + 1);
+      setHistoryRequest({ before });
     },
-    showSamples:
-      active &&
-      memberId === "1487" &&
-      localAssemblyPreview() &&
-      !history.length,
     sending,
     feedback,
     submitMessage,
@@ -406,7 +380,8 @@ export function DeputyMessageThread({
   const composeButton = useRef<HTMLButtonElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const followsLatest = useRef(true);
-  const messages = form.showSamples ? sampleMessages : form.history;
+  const messages = form.history;
+  const previousHeight = useRef<number | null>(null);
   useEffect(() => {
     const element = log.current;
     if (!element) return;
@@ -417,9 +392,16 @@ export function DeputyMessageThread({
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    followsLatest.current = true;
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  useLayoutEffect(() => {
+    const element = log.current;
+    if (!element) return;
+    if (previousHeight.current !== null) {
+      element.scrollTop += element.scrollHeight - previousHeight.current;
+      previousHeight.current = null;
+    } else {
+      followsLatest.current = true;
+      element.scrollTop = element.scrollHeight;
+    }
   }, [messages]);
 
   useEffect(() => {
@@ -433,7 +415,7 @@ export function DeputyMessageThread({
         ref={log}
         className="assembly-deputy-message-log"
         role="log"
-        aria-label="Поруке"
+        aria-label="Јавне поруке"
         tabIndex={messages.length ? 0 : -1}
         onScroll={(event) => {
           const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
@@ -441,6 +423,39 @@ export function DeputyMessageThread({
         }}
       >
         <div className="assembly-deputy-message-list">
+          {form.nextPage && form.historyStatus !== "error" && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={form.historyStatus === "loading"}
+              onClick={() => {
+                if (!log.current || !form.nextPage) return;
+                log.current.focus({ preventScroll: true });
+                previousHeight.current = log.current.scrollHeight;
+                followsLatest.current = false;
+                form.reloadHistory(form.nextPage);
+              }}
+            >
+              {form.historyStatus === "loading" ? "Учитавање порука…" : "Старије поруке"}
+            </Button>
+          )}
+          {form.historyStatus === "error" && (
+            <>
+              <p className="assembly-deputy-message-empty" role="alert">
+                Поруке нису учитане.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  log.current?.focus({ preventScroll: true });
+                  form.reloadHistory(form.nextPage ?? undefined);
+                }}
+              >
+                Покушајте поново
+              </Button>
+            </>
+          )}
           {messages.map(({ id, nickname, text, sentAt }) => (
             <article className="assembly-deputy-message-entry" key={id}>
               <header className="assembly-deputy-message-meta">
@@ -459,25 +474,8 @@ export function DeputyMessageThread({
           )}
           {!messages.length && form.historyStatus === "loaded" && (
             <p className="assembly-deputy-message-empty">
-              Нема порука повезаних са овим прегледачем.
+              Још нема порука за овог посланика.
             </p>
-          )}
-          {!form.showSamples && form.historyStatus === "error" && (
-            <>
-              <p className="assembly-deputy-message-empty" role="alert">
-                Поруке нису учитане.
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  log.current?.focus({ preventScroll: true });
-                  form.reloadHistory();
-                }}
-              >
-                Покушајте поново
-              </Button>
-            </>
           )}
         </div>
       </div>
@@ -545,6 +543,9 @@ export function DeputyMessageThread({
                 if (await form.submitMessage(event)) setComposing(false);
               }}
             >
+              <p className="ui-field-description">
+                Сви посетиоци ће видети ваш надимак и поруку на картици посланика.
+              </p>
               <Field invalid={form.invalidNickname}>
                 <FieldLabel>Надимак</FieldLabel>
                 <Input

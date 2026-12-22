@@ -23,6 +23,7 @@ const livePrefix = "deputy-message:";
 const inboxPageSize = 25;
 const inboxIndexBatchSize = 100;
 const inboxCursorPattern = /^\d{16}:[a-z0-9-]{1,64}:\d{1,16}:[a-z0-9-]{1,36}$/;
+const publicCursorPattern = /^\d{16}:[a-f0-9-]{36}$/;
 
 function inboxPrefix(prefix, memberId) {
   return memberId === null
@@ -35,9 +36,19 @@ function inboxOrderKey(historyPrefix, historyKey, sentAt) {
   return `${timestamp}:${historyKey.slice(historyPrefix.length)}`;
 }
 
-function indexInboxBatch(kv, prefix, allDeputies) {
-  const progressKey =
-    prefix + (allDeputies ? "inbox-recent-index" : "inbox-index");
+// Public cursors must never contain the browser hash used by the owner inbox.
+function indexPublicMessage(kv, prefix, memberId, historyKey, sentAt) {
+  const idKey = prefix + "public-id:" + historyKey;
+  const existing = kv.get(idKey);
+  if (existing) return existing;
+  const id = crypto.randomUUID();
+  kv.put(idKey, id);
+  kv.put(`${prefix}public:${memberId}:${String(sentAt).padStart(16, "0")}:${id}`, historyKey);
+  return id;
+}
+
+function indexInboxBatch(kv, prefix, index) {
+  const progressKey = prefix + index + "-index";
   const progress = kv.get(progressKey);
   if (progress === true) return false;
 
@@ -55,10 +66,14 @@ function indexInboxBatch(kv, prefix, allDeputies) {
       return true;
     }
     const [, memberId] = key.slice(historyPrefix.length).split(":");
-    const indexKey =
-      inboxPrefix(prefix, allDeputies ? null : memberId) +
-      inboxOrderKey(historyPrefix, key, message.sentAt);
-    if (!kv.get(indexKey)) kv.put(indexKey, key);
+    if (index === "public") {
+      indexPublicMessage(kv, prefix, memberId, key, message.sentAt);
+    } else {
+      const indexKey =
+        inboxPrefix(prefix, index === "inbox-recent" ? null : memberId) +
+        inboxOrderKey(historyPrefix, key, message.sentAt);
+      if (!kv.get(indexKey)) kv.put(indexKey, key);
+    }
     last = key;
     count++;
   }
@@ -77,21 +92,26 @@ export function deputyInboxQuery(searchParams) {
   return { memberId, before };
 }
 
+function inboxPage(kv, prefix, before) {
+  const entries = Array.from(kv.list({
+    prefix,
+    ...(before && { end: prefix + before }),
+    reverse: true,
+    limit: inboxPageSize + 1,
+  }));
+  const page = entries.slice(0, inboxPageSize);
+  const next = entries.length > inboxPageSize ? page.at(-1)[0].slice(prefix.length) : null;
+  return { page, next };
+}
+
 export function listDeputyInbox(storage, { memberId, before }, local) {
   const prefix = local ? previewPrefix : livePrefix;
   return storage.transactionSync(() => {
     const { kv } = storage;
-    const indexing = indexInboxBatch(kv, prefix, memberId === null);
-    const indexPrefix = inboxPrefix(prefix, memberId);
-    const entries = Array.from(
-      kv.list({
-        prefix: indexPrefix,
-        ...(before && { end: indexPrefix + before }),
-        reverse: true,
-        limit: inboxPageSize + 1,
-      }),
+    const indexing = indexInboxBatch(
+      kv, prefix, memberId === null ? "inbox-recent" : "inbox",
     );
-    const page = entries.slice(0, inboxPageSize);
+    const { page, next } = inboxPage(kv, inboxPrefix(prefix, memberId), before);
     return {
       messages: page.map(([, historyKey]) => {
         const message = kv.get(historyKey);
@@ -101,13 +121,26 @@ export function listDeputyInbox(storage, { memberId, before }, local) {
           .split(":");
         return { ...message, memberId: recipient };
       }),
-      next:
-        entries.length > inboxPageSize
-          ? page.at(-1)[0].slice(indexPrefix.length)
-          : null,
+      next,
       indexing,
     };
   });
+}
+
+function publicMessage(id, { nickname, text, sentAt }) {
+  return { id, nickname, text, sentAt };
+}
+
+function publicHistory(kv, prefix, memberId, before) {
+  if (indexInboxBatch(kv, prefix, "public"))
+    return { indexing: true, messages: [] };
+  const { page, next } = inboxPage(kv, `${prefix}public:${memberId}:`, before);
+  return {
+    next,
+    messages: page.reverse().map(([key, historyKey]) =>
+      publicMessage(key.slice(key.lastIndexOf(":") + 1), kv.get(historyKey)),
+    ),
+  };
 }
 
 function initializePreviewTotals(kv, historyPrefix, totalPrefix) {
@@ -195,10 +228,14 @@ export async function deputyMessageRoute(request, env) {
   } catch {
     return new Response(null, { status: 400, headers });
   }
-  if (typeof input?.credential !== "string" || !uuid.test(input.credential))
+  const readAllowance = input?.operation === "allowance";
+  const readHistory = input?.operation === "history";
+  const anonymous = readHistory && input.credential === undefined;
+  if (!anonymous && (typeof input?.credential !== "string" || !uuid.test(input.credential)))
     return new Response(null, { status: 400, headers });
-  const readAllowance = input.operation === "allowance";
-  const readHistory = input.operation === "history";
+  if (readHistory && input.before !== undefined &&
+      (typeof input.before !== "string" || !publicCursorPattern.test(input.before)))
+    return new Response(null, { status: 400, headers });
   if (
     (!readAllowance || input.memberId !== undefined) &&
     (input.term !== directory.term || !memberIds.has(input.memberId))
@@ -216,7 +253,7 @@ export async function deputyMessageRoute(request, env) {
   )
     return new Response(null, { status: 400, headers });
 
-  const [browser, network] = await Promise.all([
+  const [browser, network] = anonymous ? [] : await Promise.all([
     digest(input.credential),
     digest(ip),
   ]);
@@ -229,6 +266,7 @@ export async function deputyMessageRoute(request, env) {
     network,
     memberId: input.memberId,
     readAllowance,
+    ...(readHistory && { before: input.before }),
     ...(readAllowance || readHistory
       ? {}
       : {
@@ -270,6 +308,15 @@ export function recordDeputyMessage(storage, now, submission, local) {
     const { kv } = storage;
     if (kv.get("deputyMessagesEnabled") === false)
       return { status: "unavailable" };
+    if (local) initializePreviewTotals(kv, historyPrefix, totalPrefix);
+    const totalKey = totalPrefix + memberId;
+    const total = kv.get(totalKey) ?? 0;
+    const history = () => ({
+      status: "history",
+      total,
+      ...publicHistory(kv, prefix, memberId, submission.before),
+    });
+    if (!browser) return history();
     const [browserEntries, networkEntries] = keys.map((key) => {
       const record = kv.get(key);
       return record?.day === day ? record.entries : [];
@@ -279,28 +326,20 @@ export function recordDeputyMessage(storage, now, submission, local) {
       Math.max(browserEntries.length, networkEntries.length);
     if (memberId === undefined)
       return { status: "allowance", remaining, resetsAt };
-    if (local) initializePreviewTotals(kv, historyPrefix, totalPrefix);
-    const totalKey = totalPrefix + memberId;
-    const total = kv.get(totalKey) ?? 0;
     const contactedToday = [...browserEntries, ...networkEntries].some(
       (entry) => entry.memberId === memberId,
     );
     const counts = { remaining, resetsAt, total, contactedToday };
     if (readAllowance) return { status: "allowance", ...counts };
+    if (message === undefined) return { ...history(), ...counts };
     const memberHistory = `${historyPrefix}${browser}:${memberId}:`;
-    if (message === undefined)
-      return {
-        status: "history",
-        ...counts,
-        messages: Array.from(kv.list({ prefix: memberHistory }), ([, entry]) =>
-          entry,
-        ).sort((a, b) => a.sentAt - b.sentAt),
-      };
     const historyKey = memberHistory + requestId;
-    const previous =
-      kv.get(historyKey) ?? (local ? kv.get(memberHistory + day) : undefined);
-    if (previous?.id === requestId)
-      return { status: "accepted", ...counts, message: previous };
+    const previousKey = local && !kv.get(historyKey) ? memberHistory + day : historyKey;
+    const previous = kv.get(previousKey);
+    if (previous?.id === requestId) {
+      const id = indexPublicMessage(kv, prefix, memberId, previousKey, previous.sentAt);
+      return { status: "accepted", ...counts, message: publicMessage(id, previous) };
+    }
     if (contactedToday) return { status: "already-contacted", ...counts };
     if (remaining <= 0) return { status: "daily-limit", ...counts };
 
@@ -309,6 +348,7 @@ export function recordDeputyMessage(storage, now, submission, local) {
     kv.put(keys[0], { day, entries: [...browserEntries, entry] });
     kv.put(keys[1], { day, entries: [...networkEntries, entry] });
     kv.put(historyKey, saved);
+    const id = indexPublicMessage(kv, prefix, memberId, historyKey, now);
     const order = inboxOrderKey(historyPrefix, historyKey, now);
     kv.put(inboxPrefix(prefix, memberId) + order, historyKey);
     kv.put(inboxPrefix(prefix, null) + order, historyKey);
@@ -319,7 +359,7 @@ export function recordDeputyMessage(storage, now, submission, local) {
       remaining: remaining - 1,
       total: total + 1,
       contactedToday: true,
-      message: saved,
+      message: publicMessage(id, saved),
     };
   });
 }
