@@ -178,6 +178,12 @@
           "url": "https://vreme.com/drustvo/baric-evrodzast-stize-timovi-popisuju-stetu-procenjuju-bezbednost-objekata/",
           "reportedDate": "2026-12-22",
           "reportedAt": "07:22"
+        },
+        {
+          "label": "Инсајдер — Попис оштећења после експлозије: Ово су подручја и улице које обилазе стручни тимови у Баричу, Мислођину и Малој Моштаници",
+          "url": "https://insajder.net/prenosimo/popis-ostecenja-posle-eksplozije-ovo-su-podrucja-i-ulice-koje-obilaze-strucni-timovi-u-baricu-mislodininu-i-maloj-mostanici",
+          "reportedDate": "2026-12-22",
+          "reportedAt": "16:42"
         }
       ],
       "summary": "Време — У Баричу, на Умки, у Мислођину и Малој Моштаници стручни тимови за попис штете и процену безбедности објеката раде у пуном саставу. Почиње и процедура пријаве штете на Чукарици и у општини Обреновац. И даље је строго забрањен приступ црвеној зони, која се налази на левој страни Барича, из правца Обреновца ка Београду."
@@ -2085,6 +2091,80 @@
         }
       ],
       "summary": "Машина — Студенти и њихови професори, који су показали да желе и могу да учествују у доношењу важних одлука, треба да добију трајно место у политичком животу Србије, сматра Марко Петрушев."
+    },
+    {
+      "headline": "Хоће ли Србија до поноћи добити име новог мандатара?",
+      "automatic": true,
+      "reportedAt": "17:16",
+      "sources": [
+        {
+          "label": "021 — Хоће ли Србија до поноћи добити име новог мандатара?",
+          "url": "https://www.021.rs/info/srbija/465517/hoce-li-srbija-do-ponoci-dobiti-ime-novog-mandatara"
+        }
+      ]
+    },
+    {
+      "headline": "Пут до кандидата за мандатара: Хоће ли Александар Чупић имати име будећег примијера на столу 23. децембра",
+      "automatic": true,
+      "reportedAt": "17:19",
+      "sources": [
+        {
+          "label": "Нова — Пут до кандидата за мандатара: Хоће ли Александар Чупић имати име будећег примијера на столу 23. децембра",
+          "url": "https://nova.rs/vesti/politika/put-do-kandidata-za-mandatara-hoce-li-aleksandar-cupic-imati-ime-budeceg-primijera-na-stolu-23-decembra/"
+        }
+      ],
+      "summary": "Нова — Подели вест: Избор кандидата за мандатара нове Владе Србије прошао је кроз неколико промена модела одлучивања, неслагања између Студентског покрета и кандидата са Студентске листе, састанке и враћање појединих имена у трку за премијерску функцију."
+    },
+    {
+      "headline": "Делови Вождовца и Барајева остају без воде: Познато када почињу радови",
+      "automatic": true,
+      "reportedAt": "17:10",
+      "sources": [
+        {
+          "label": "НИН — Делови Вождовца и Барајева остају без воде: Познато када почињу радови",
+          "url": "https://nin.rs/drustvo/vesti/132939/vodovod-najavio-radove-bez-vode-delovi-vozdovca-i-barajeva"
+        }
+      ],
+      "summary": "НИН — Поједини делови Вождовца и Барајева биће без воде због планираних радова на водоводној мрежи."
+    },
+    {
+      "headline": "Трећа седница Одбора за заштиту животне средине",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Народна скупштина — Трећа седница Одбора за заштиту животне средине",
+          "url": "https://www.parlament.gov.rs/%D0%A2%D1%80%D0%B5%D1%9B%D0%B0_%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D1%86%D0%B0_%D0%9E%D0%B4%D0%B1%D0%BE%D1%80%D0%B0_%D0%B7%D0%B0_%D0%B7%D0%B0%D1%88%D1%82%D0%B8%D1%82%D1%83.54535.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Шошкић: Ако вечерас буде изабран мандатар, верујем да би брзо могао да формира владу",
+      "automatic": true,
+      "reportedAt": "16:32",
+      "sources": [
+        {
+          "label": "Инсајдер — Шошкић: Ако вечерас буде изабран мандатар, верујем да би брзо могао да формира владу",
+          "url": "https://insajder.net/prenosimo/soskic-ako-veceras-bude-izabran-mandatar-verujem-da-bi-brzo-mogao-da-formira-vladu"
+        },
+        {
+          "label": "РТВ — Шошкић: Ако вечерас буде изабран мандатар, верујем да би брзо могао да формира владу",
+          "url": "https://www.rtv.rs/sr_ci/politika/soskic-ako-veceras-bude-izabran-mandatar-verujem-da-bi-brzo-mogao-da-formira-vladu_1768571.html",
+          "reportedDate": "2026-12-22",
+          "reportedAt": "15:09"
+        }
+      ],
+      "summary": "Инсајдер — Посланик \"Студентске листе\" Дејан Шошкић изјавио је да би мандатар, уколико вечерас буде изабран, врло брзо могао да формира Владу Србије."
+    },
+    {
+      "headline": "Одбор прихватио извештај министарке: Синдикати једина замерка Милици Ђурђевић Стаменковски",
+      "automatic": true,
+      "reportedAt": "16:58",
+      "sources": [
+        {
+          "label": "НИН — Одбор прихватио извештај министарке: Синдикати једина замерка Милици Ђурђевић Стаменковски",
+          "url": "https://nin.rs/drustvo/vesti/132944/usvojena-informacija-o-ministarstvu-za-rad-zaposljavanje-boracka-i-socijalna-pitanja"
+        }
+      ]
     }
   ],
   "2026-12-21": [
