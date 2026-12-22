@@ -142,6 +142,12 @@
           "url": "https://www.danas.rs/vesti/politika/plenum-pravni-fakultet-studentki-pokret/",
           "reportedDate": "2026-12-22",
           "reportedAt": "08:46"
+        },
+        {
+          "label": "Нова — Огласили се студенти које је Пленум Правног факултета искључио из Студентског покрета: Лазар и Александар тврде да је све почело током процеса вета ректора Ђокића",
+          "url": "https://nova.rs/vesti/politika/oglasili-se-studenti-koje-je-plenum-pravnog-fakulteta-iskljucio-iz-studentskog-pokreta-lazar-i-aleksandar-tvrde-da-je-sve-pocelo-tokom-procesa-veta-rektora-djokica/",
+          "reportedDate": "2026-12-22",
+          "reportedAt": "09:05"
         }
       ],
       "summary": "Нова — Подели вест: Пленум студената Правног факултета Универзитета у Београду огласио се саопштењем путем друштвених мрежа у којем наводи, да су два студента искључена из рада Пленума, а самим тим и из Студентског покрета."
@@ -214,6 +220,12 @@
           "url": "https://n1info.rs/vesti/gogic-ime-mandatara-ne-znaci-i-skori-izbor-vlade-zamor-drustva/",
           "reportedDate": "2026-12-22",
           "reportedAt": "08:40"
+        },
+        {
+          "label": "Нова — Гогић: Име мандатара не значи и скори избор владе, дошло је до великог замора друштва",
+          "url": "https://nova.rs/vesti/politika/gogic-ime-mandatara-ne-znaci-i-skori-izbor-vlade-doslo-je-do-velikog-zamora-drustva/",
+          "reportedDate": "2026-12-22",
+          "reportedAt": "09:47"
         }
       ],
       "summary": "НИН — Александар Бауцал огласио се након синоћњег састанка, поручивши да је заједнички успех важнији од функција."
@@ -358,9 +370,51 @@
           "url": "https://insajder.net/prenosimo/crveni-krst-srbije-prikupio-192-milijarde-dinara-pomoci-za-ugrozene-u-baricu",
           "reportedDate": "2026-12-22",
           "reportedAt": "08:55"
+        },
+        {
+          "label": "Маглочистач — Црвени крст Србије прикупио 1,92 милијарде динара хуманитарне помоћи за Барич",
+          "url": "https://www.maglocistac.rs/u-fokusu/crveni-krst-srbije-prikupio-192-milijarde-dinara-humanitarne-pomoci-za-baric",
+          "reportedDate": "2026-12-22",
+          "reportedAt": "09:34"
         }
       ],
       "summary": "Црвени крст Србије до сада је прикупио милијарду и 920 милиона динара за помоћ угроженим мештанима Барича, изјавио је данас председник те организације Драган Радовановић. Он је за РТС рекао да је подељено 560 тона хуманитарне помоћи, додајући да је у току припрема за расподелу новчаних средстава, која ће ускоро почети. Истакао је да је неопходно утврдити праведне критеријуме на основу процене штете и угрожености становништва."
+    },
+    {
+      "headline": "Истанбулска конвенција у Србији важи 13 година, а судије је готово не користе",
+      "automatic": true,
+      "reportedAt": "09:38",
+      "sources": [
+        {
+          "label": "Н1 — Истанбулска конвенција у Србији важи 13 година, а судије је готово не користе",
+          "url": "https://n1info.rs/vesti/istanbulska-konvencija-u-srbiji-vazi-13-godina-a-sudije-je-gotovo-ne-koriste/"
+        }
+      ],
+      "summary": "Србија је 2013. била међу првих десет земаља које су ратификовале Истанбулску конвенцију. Као потврђени међународни уговор, она је у хијерархији прописа изнад закона. У судницама се то, међутим, готово не види."
+    },
+    {
+      "headline": "Правно тумачење: Како Чупић и после истека рока од три месеца остаје в. д. председника",
+      "automatic": true,
+      "reportedAt": "09:32",
+      "sources": [
+        {
+          "label": "Време — Правно тумачење: Како Чупић и после истека рока од три месеца остаје в. д. председника",
+          "url": "https://vreme.com/vesti/cupic-ostaje-v-d-predsednika-posle-isteka-tromesecnog-roka/"
+        }
+      ],
+      "summary": "Време — До ступања на дужност новог председника државе, надлежности председника Републике наставиће да обавља председник Народне скупштине Србије Александар Чупић, саопштено је после стручног састанка који је сазвао Чупић."
+    },
+    {
+      "headline": "И даље на снази ванредна ситуација у Обреновци и Чукарици, у петак и суботу чартер летови за стране раднике",
+      "automatic": true,
+      "reportedAt": "09:25",
+      "sources": [
+        {
+          "label": "Н1 — И даље на снази ванредна ситуација у Обреновци и Чукарици, у петак и суботу чартер летови за стране раднике",
+          "url": "https://n1info.rs/vesti/i-dalje-na-snazi-vanredna-situacija-u-obrenovci-i-cukarici-za-vikend-carter-letovi-za-strane-radnike/"
+        }
+      ],
+      "summary": "Н1 — Ванредна ситуација коју је Градски штаб за ванредне ситуације прогласио у општинама Обреновац и Чукарица, након експлозија у Баричу, и даље је на снази."
     }
   ],
   "2026-12-21": [
@@ -475,6 +529,12 @@
         {
           "label": "021 — Поједине улице у Новом Саду без воде због хаварије",
           "url": "https://www.021.rs/novi-sad/servisne-informacije/465390/pojedine-ulice-u-novom-sadu-bez-vode-zbog-havarije"
+        },
+        {
+          "label": "021 — Делови Новог Сада без воде због хаварија",
+          "url": "https://www.021.rs/novi-sad/servisne-informacije/465513/delovi-novog-sada-bez-vode-zbog-havarija",
+          "reportedDate": "2026-12-22",
+          "reportedAt": "09:45"
         }
       ],
       "summary": "021 — Поједине улице у Новом Саду немају воде због хаварије."
@@ -1595,6 +1655,12 @@
         {
           "label": "Јужне вести — Бивши инспектор БИА Звездановић поднео кривичну пријаву против Гашића, Вулина и Орлића – сумња на прислушкивање грађана и у становима",
           "url": "https://www.juznevesti.com/drustvo/bivsi-inspektor-bia-zvezdanovic-podneo-krivicnu-prijavu-protiv-gasica-vulina-i-orlica-sumnja-na-prisluskivanje-gradjana-i-u-stanovima/"
+        },
+        {
+          "label": "Н1 — Бивши инспектор БИА поднео кривичну пријаву против више директора ове агенције и њихових сарадника због прислушкивања",
+          "url": "https://n1info.rs/vesti/bivsi-inspektor-bia-podneo-krivicnu-prijavu-protiv-vise-direktora-ove-agencije-i-njihovih-saradnika-zbog-prisluskivanja/",
+          "reportedDate": "2026-12-22",
+          "reportedAt": "09:31"
         }
       ],
       "summary": "Јужне вести — Бивши инспектор БИА Милан Звездановић поднео је Јавном тужилаштву за организовани криминал кривичну пријаву против Братислава Гашића, Александра Вулина и Владимира Орлића због сумње да је БИА, док су они били на челу, незаконито прислушкивала критичаре власти унутар њихових станова."
@@ -3684,6 +3750,16 @@
         }
       ],
       "summary": "Н1 — Мијат Костић из организације Нови трећи пут оценио је за Н1 да је врло могуће да период транзиције власти у Србији, када имамо владу у техничком мандату и конституисану Скупштину, покушавају да искористе и домаћи и страни актери како би остварили сопствене интересе."
+    },
+    {
+      "headline": "Одржан састанак са члановима Комисије за ревизију, верификацију и контролу тачности и ажурирања бирачког списка",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Народна скупштина — Одржан састанак са члановима Комисије за ревизију, верификацију и контролу тачности и ажурирања бирачког списка",
+          "url": "https://www.parlament.gov.rs/%D0%9E%D0%B4%D1%80%D0%B6%D0%B0%D0%BD_%D1%81%D0%B0%D1%81%D1%82%D0%B0%D0%BD%D0%B0%D0%BA_%D1%81%D0%B0_%D1%87%D0%BB%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D0%BC%D0%B0.54520.43.html"
+        }
+      ]
     }
   ],
   "2026-12-20": [
