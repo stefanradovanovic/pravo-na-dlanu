@@ -123,19 +123,19 @@ function sourceLinks(
   sources: Timeline[string][number]["sources"],
   print: boolean,
 ) {
-  const names = sources.map(({ label }) => label.split(/ [—·] /, 1)[0]);
+  const seen = new Set<string>();
   return sources
-    .map(({ url, label }, index) => {
-      const name = names[index];
-      const repeated = names.indexOf(name) !== names.lastIndexOf(name);
-      const number = repeated
-        ? " " + names.slice(0, index + 1).filter((item) => item === name).length
-        : "";
-      const text = print ? label : name + number;
+    .map(({ url, label }) => {
+      const text = print ? label : label.split(/ [—·] /, 1)[0].trim();
+      if (!print) {
+        const publisher = text.toLocaleLowerCase("sr");
+        if (seen.has(publisher)) return "";
+        seen.add(publisher);
+      }
       const detail =
         text === label
           ? ""
-          : ` title="${escape(label)}" aria-label="${escape(number ? text + " · " + label : label)}"`;
+          : ` title="${escape(label)}" aria-label="${escape(label)}"`;
       const icon = print ? "" : sourceIcon(url);
       const style = print
         ? ""

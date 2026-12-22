@@ -621,11 +621,14 @@ async function checkBrowser(engine, touch = false) {
     await expect(messageCard.getByRole("button", { name: "Старије поруке" })).toHaveCount(0);
     const openComposer = messageCard.getByRole("button", { name: "Пошаљи поруку", exact: true });
     await expect(messageCard.getByRole("textbox")).toHaveCount(0);
-    await openComposer.click();
+    if (touch) await openComposer.tap();
+    else await openComposer.click();
     const composer = page.getByRole("dialog", { name: "Пошаљи поруку", exact: true });
     await expect(composer).toContainText("Сви посетиоци ће видети ваш надимак и поруку");
     await expect(composer).toContainText(deputy.name);
     const messageText = composer.getByRole("textbox", { name: "Текст поруке" });
+    if (touch) await messageText.tap();
+    else await messageText.click();
     await expect(messageText).toHaveAttribute("placeholder", "Текст поруке");
     const sendMessage = composer.getByRole("button", { name: "Пошаљи" });
     await expect(sendMessage).toHaveCSS("min-height", touch ? "28px" : "32px");
@@ -668,12 +671,20 @@ async function checkBrowser(engine, touch = false) {
     // The message service can still serve history when the voting clock is down.
     await page.route(model + "/api/assembly-time", (route) => route.abort());
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page
-      .getByRole("button", { name: `Окрени картицу: ${deputy.name}` })
-      .press("Enter");
+    const portraitButton = page.getByRole("button", { name: `Окрени картицу: ${deputy.name}` });
+    await portraitButton.press("Enter");
     await expect(messageCard.getByRole("log")).toContainText(savedEarlier.text, {
       timeout: 15000,
     });
+    await expect(openComposer).toBeVisible();
+
+    const savedText = messageCard.getByText(savedEarlier.text);
+    if (touch) await savedText.tap();
+    else await savedText.click();
+    await expect(messageCard).toBeHidden();
+    await expect(portraitButton).toBeFocused();
+    if (touch) await portraitButton.tap();
+    else await portraitButton.click();
     await expect(openComposer).toBeVisible();
 
     // A confirmed dashboard setting takes precedence over the fallback.
@@ -690,6 +701,10 @@ async function checkBrowser(engine, touch = false) {
     await expect(messageCard).toBeVisible();
     await expect(messageCard.getByRole("log")).toHaveCount(0);
     await expect(openComposer).toHaveCount(0);
+    if (touch) await messageCard.tap();
+    else await messageCard.click();
+    await expect(messageCard).toBeHidden();
+    await expect(portraitButton).toBeFocused();
     await page.close();
 
     const scene = await context.newPage();

@@ -215,6 +215,15 @@ export function DeputyCardBack({
         className="assembly-deputy-card-dialog"
         showCloseButton={false}
         initialFocus="content"
+        onClick={(event) => {
+          const target = event.target;
+          if (
+            target instanceof Element &&
+            target.closest("button, .ui-dialog, .ui-overlay") === event.currentTarget &&
+            !window.getSelection()?.toString()
+          )
+            controller.close();
+        }}
       >
         <div className="assembly-deputy-card-rotor" ref={rotor}>
           <canvas
