@@ -14,7 +14,7 @@
   "register": 458,
   "sourceUrl": "https://www.pravno-informacioni-sistem.rs/viewAct/2d0bdaed-40ce-4706-bee7-fc70f62cbe1f",
   "contentUrl": "https://reg.pravno-informacioni-sistem.rs/api/viewAct/2d0bdaed-40ce-4706-bee7-fc70f62cbe1f?lawActId=425342",
-  "fetchedAt": "2026-12-22T11:44:08.778Z",
+  "fetchedAt": "2026-12-24T11:34:35.219Z",
   "sha256": "c50b1f45a4921300ea919e5e5a342a5bbcafa2c9355a80cb8a3d1b179e3fb45f",
   "characters": 13357,
   "hasTables": false,
