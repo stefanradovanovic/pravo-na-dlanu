@@ -805,6 +805,12 @@
           "url": "https://insajder.net/prenosimo/agencija-za-sprecavanje-korupcije-opomenula-ministra-nenada-popovica-zbog-objava-na-instagramu-i-fejsbuku",
           "reportedDate": "2026-12-24",
           "reportedAt": "14:51"
+        },
+        {
+          "label": "021 — Агенција за спречавање корупције: Опомена за министра Поповића због објава на друштвеним мрежама",
+          "url": "https://www.021.rs/info/srbija/465795/agencija-za-sprecavanje-korupcije-opomena-za-ministra-popovica-zbog-objava-na-drustvenim-mrezama",
+          "reportedDate": "2026-12-24",
+          "reportedAt": "18:17"
         }
       ],
       "summary": "Нова економија — Агенција за спречавање корупције изрекла је опомену министру без портфеља у техничком мандату Ненаду Поповићу јер је вести о својим службеним активностима објављивао на налозима на Инстаграму и Фејсбуку који нису означени као службени."
@@ -1218,6 +1224,10 @@
         {
           "label": "Влада Србије — Честитка Дачића поводом Божића по грегоријанском календару",
           "url": "https://www.srbija.gov.rs/vest/1015194/cestitka-dacica-povodom-bozica-po-gregorijanskom-kalendaru.php"
+        },
+        {
+          "label": "Влада Србије — Вујић честитао Божић по грегоријанском календару",
+          "url": "https://www.srbija.gov.rs/vest/1015335/vujic-cestitao-bozic-po-gregorijanskom-kalendaru.php"
         }
       ],
       "summary": "Влада Србије — Влада Републике Србије у техничком мандату честитала је данас Божић београдском надбискупу и метрополиту, кардиналу Ладиславу Немету и верницима који овај велики празник обележавају по грегоријанском календару."
@@ -1381,6 +1391,12 @@
           "url": "https://insajder.net/prenosimo/sudski-savet-u-pristini-raspisao-konkurs-za-24-sudije-iz-srpske-zajednice-u-kosovskoj-mitrovici",
           "reportedDate": "2026-12-24",
           "reportedAt": "15:30"
+        },
+        {
+          "label": "Данас — Судски савет Косова расписао конкурс за пријем 24 судија из српске заједнице у Митровици",
+          "url": "https://www.danas.rs/vesti/politika/sudski-savet-kosova-raspisao-konkurs-za-prijem-24-sudija-iz-srpske-zajednice-u-mitrovici/",
+          "reportedDate": "2026-12-24",
+          "reportedAt": "18:04"
         }
       ],
       "summary": "Инсајдер — Судски савет Косова донео је на данашњој седници одлуку о расписивању конкурса за пријем 24 судије из српске заједнице у Основном суду у Косовској Митровици."
@@ -1393,6 +1409,30 @@
         {
           "label": "РТС — Студентска листа и Студентски покрет вечерас о модалитету формирања Владе",
           "url": "https://www.rts.rs/vesti/politika/6113922/studentska-lista-studentski-pokret-modaliteti-vlada-srbije-mandatar-dejan-soskic.html"
+        },
+        {
+          "label": "Н1 — У току састанак Студентског покрета и Студентске листе о модалитету избора министара",
+          "url": "https://n1info.rs/vesti/sastanak-studentski-pokret-studentska-lista-modalitet-izbor-ministara/",
+          "reportedDate": "2026-12-24",
+          "reportedAt": "18:16"
+        },
+        {
+          "label": "Нова — У току састанак Студентског покрета и Студентске листе о модалитету избора министара",
+          "url": "https://nova.rs/vesti/politika/pocinje-sastanak-studentskog-pokreta-i-studentske-liste-o-modalitetu-izbora-ministara/",
+          "reportedDate": "2026-12-24",
+          "reportedAt": "18:29"
+        },
+        {
+          "label": "Данас — Југослав Гашић се огласио после избора Дејана Шошкића за мандатара",
+          "url": "https://www.danas.rs/vesti/politika/jugoslav-gasic-se-oglasio-posle-izbora-dejana-soskica-za-mandatara/",
+          "reportedDate": "2026-12-24",
+          "reportedAt": "16:56"
+        },
+        {
+          "label": "Инсајдер — Представници Студентског покрета и посланици Студентске листе на састанку у Сава центру о формирању нове владе",
+          "url": "https://insajder.net/prenosimo/predstavnici-studentskog-pokreta-i-poslanici-studentske-liste-na-sastanku-u-sava-centru-o-formiranju-nove-vlade",
+          "reportedDate": "2026-12-24",
+          "reportedAt": "18:37"
         }
       ],
       "summary": "РТС — Представници Студентске листе и Студентског покрета разматраће вечерас модалитете формирања нове Владе, након избора Дејана Шошкића за мандатара."
@@ -1745,6 +1785,18 @@
           "url": "https://vreme.com/vesti/odbor-odbrana-skupstina-cacilend-dacic/",
           "reportedDate": "2026-12-24",
           "reportedAt": "17:16"
+        },
+        {
+          "label": "НИН — Скупштина Србије организује јавно слушање о кампу у Пионирском парку",
+          "url": "https://nin.rs/politika/vesti/133151/javno-slusanje-o-kampu-u-pionirskom-parku-u-ponedeljak-u-skupstini-srbije",
+          "reportedDate": "2026-12-24",
+          "reportedAt": "18:11"
+        },
+        {
+          "label": "021 — Скупштински одбор заказао за понедељак јавно слушање о Ћациленду, позван и Дачић",
+          "url": "https://www.021.rs/info/srbija/465793/skupstinski-odbor-zakazao-za-ponedeljak-javno-slusanje-o-cacilendu-pozvan-i-dacic",
+          "reportedDate": "2026-12-24",
+          "reportedAt": "17:50"
         }
       ],
       "summary": "Подели вест: Скупштински Одбор за одбрану и унутрашње послове заказао је данас за понедељак јавно слушање о камп насељу у Пионирском парку познатом као Ћациленд, који је у центру Београда био дуже од годину дана. Она је нагласила грађани очекују одговоре на та питања и констатовала да тема није значајна само за Београд, где је био тај камп, већ много шире. На јавно слушање биће позвани министар унутрашњих послова у техничком мандату Ивица Дачић, стручњаци из релевантних области, истраживачки новинари, представници разних удружења и НВО, представници међународних организација и мисија у Србији и други."
@@ -2081,6 +2133,12 @@
         {
           "label": "Н1 — Припадници УКП од канцеларије до канцеларије хапсили запослене у Општини Димитровград",
           "url": "https://n1info.rs/vesti/video-pripadnici-ukp-od-kancelarije-do-kancelarije-hapsili-zaposlene-u-opstini-dimitrovgrad/"
+        },
+        {
+          "label": "КоССев — Припадници УКП од канцеларије до канцеларије хапсили запослене у Општини Димитровград",
+          "url": "https://kossev.info/pripadnici-ukp-od-kancelarije-do-kancelarije-hapsili-zaposlene-u-opstini-dimitrovgrad/",
+          "reportedDate": "2026-12-24",
+          "reportedAt": "18:00"
         }
       ],
       "summary": "Н1 — МУП Србије објавио је снимак хапшења руководства Општине Димитровград, њих 28 који су осумњичени за злоупотребу службеног положаја и несавестан рад у служби."
@@ -2096,6 +2154,138 @@
         }
       ],
       "summary": "РТС — Председник Врховног суда Србије Мирољуб Томић позвао је Министарство правде и Владу Републике Србије у техничком мандату да у оквиру својих надлежности предузму све мере како би се омогућио продужетак радног односа запосленима на одређено време у правосуђу."
+    },
+    {
+      "headline": "Чупић зауставио избор повереника за информације, процес креће испочетка",
+      "automatic": true,
+      "reportedAt": "18:35",
+      "sources": [
+        {
+          "label": "Време — Чупић зауставио избор повереника за информације, процес креће испочетка",
+          "url": "https://vreme.com/vesti/izbor-poverenik-za-informacije-izbor-cupic/"
+        },
+        {
+          "label": "РТВ — Обустављен избор повереника",
+          "url": "https://www.rtv.rs/sr_ci/politika/obustavljen-izbor-poverenika_1769240.html",
+          "reportedDate": "2026-12-24",
+          "reportedAt": "18:36"
+        }
+      ],
+      "summary": "Председник Народне скупштине Александар Чупић донео је 24. децембра одлуку о обустављању поступка избора Повереника за информације од јавног значаја и заштиту података о личности. Поступак је покренут у претходном, четрнаестом сазиву Скупштине, јавним позивом од 13. јула. У одлуци објављеној на сајту Скупштине наводи се да се поступак обуставља зато што Одбор за правосуђе из претходног сазива, супротно Закону о слободном приступу информацијама од јавног значаја, није утврдио и објавио списак пријављених који испуњавају услове за избор."
+    },
+    {
+      "headline": "Динчић (РИК): Нема разлога да председнички избори не протекну у најбољем реду",
+      "automatic": true,
+      "reportedAt": "18:20",
+      "sources": [
+        {
+          "label": "Инсајдер — Динчић (РИК): Нема разлога да председнички избори не протекну у најбољем реду",
+          "url": "https://insajder.net/prenosimo/dincic-rik-nema-razloga-da-predsednicki-izbori-ne-proteknu-u-najboljem-redu-video"
+        }
+      ],
+      "summary": "Инсајдер — Кампања за председничке изборе улази у завршницу, а вечерас у поноћ почиње изборна тишина."
+    },
+    {
+      "headline": "Вучић са грађанима Уба: \"Велика се опасност надвила над Србијом\"",
+      "automatic": true,
+      "reportedAt": "17:28",
+      "sources": [
+        {
+          "label": "НИН — Вучић са грађанима Уба: \"Велика се опасност надвила над Србијом\"",
+          "url": "https://nin.rs/politika/vesti/133159/vucic-sa-gradanima-uba"
+        }
+      ]
+    },
+    {
+      "headline": "Одбор Скупштине није усвојио извештај о раду Управе за дијаспору, Гашић: \"Није професионалан и детаљан\"",
+      "automatic": true,
+      "reportedAt": "18:09",
+      "sources": [
+        {
+          "label": "Н1 — Одбор Скупштине није усвојио извештај о раду Управе за дијаспору, Гашић: \"Није професионалан и детаљан\"",
+          "url": "https://n1info.rs/vesti/odbor-skupstine-nije-usvojio-izvestaj-o-radu-uprave-za-dijasporu/"
+        }
+      ],
+      "summary": "Н1 — Одбор Скупштине Србије за дијаспору и Србе у региону данас није усвојио Извештај о раду Управе за сарадњу с дијаспором и Србима у региону за период од августа 2025. године до децембра 2026. године, који је образложио вршилац дужности директора те Управе Владимир Кокан."
+    },
+    {
+      "headline": "Радницима \"Застава оружја\" исплаћена новембарска зарада, у понедељак скуп испред Градске куће",
+      "automatic": true,
+      "reportedAt": "18:21",
+      "sources": [
+        {
+          "label": "РТС — Радницима \"Застава оружја\" исплаћена новембарска зарада, у понедељак скуп испред Градске куће",
+          "url": "https://www.rts.rs/vesti/drustvo/6114053/zastava-oruzje-strajk.html"
+        }
+      ],
+      "summary": "РТС — Радницима крагујевачке фабрике \"Застава оружје\" исплаћен је други део новембарске зараде, потврђено је РТС-у у Синдикалној организацији фабрике."
+    },
+    {
+      "headline": "Вучић: Хапшење Вучевића по политичком налогу, хтели да ухапсе председника СНС",
+      "automatic": true,
+      "reportedAt": "18:19",
+      "sources": [
+        {
+          "label": "РТВ — Вучић: Хапшење Вучевића по политичком налогу, хтели да ухапсе председника СНС",
+          "url": "https://www.rtv.rs/sr_ci/politika/vucic-hapsenje-vucevica-po-politickom-nalogu-hteli-da-uhapse-predsednika-sns_1769238.html"
+        }
+      ],
+      "summary": "РТВ — Председник Српске напредне странке (СНС) Александар Вучић изјавио је данас да је Милош Вучевић ухапшен, јер се није знало шта ће бити на скупу СНС-а, и да је била намера да се ухапси председник највеће опозиционе партије у Србији."
+    },
+    {
+      "headline": "\"Кривци нису зле судије или полицајци, већ систем\": Саговорници Н1 објашњавају зашто је потребна пуна примена Истанбулске конвенције",
+      "automatic": true,
+      "reportedAt": "18:31",
+      "sources": [
+        {
+          "label": "Н1 — \"Кривци нису зле судије или полицајци, већ систем\": Саговорници Н1 објашњавају зашто је потребна пуна примена Истанбулске конвенције",
+          "url": "https://n1info.rs/vesti/jovana-gligorijevic-zasto-je-potrebna-puna-primena-istanbulske-konvencije/"
+        }
+      ],
+      "summary": "Н1 — Истанбулска конвенција, која обезбеђује правну заштиту женама и другим жртвама насиља у породици, није у потпуности имплементирана у српско законодавство."
+    },
+    {
+      "headline": "Трећа седница Одбора за правосуђе, државну управу и локалну самоуправу",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Народна скупштина — Трећа седница Одбора за правосуђе, државну управу и локалну самоуправу",
+          "url": "https://www.parlament.gov.rs/%D0%A2%D1%80%D0%B5%D1%9B%D0%B0__%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D1%86%D0%B0_%D0%9E%D0%B4%D0%B1%D0%BE%D1%80%D0%B0_%D0%B7%D0%B0_%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%81%D1%83%D1%92%D0%B5,.54578.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Пета седница Одбора за одбрану и унутрашње послове",
+      "automatic": true,
+      "sources": [
+        {
+          "label": "Народна скупштина — Пета седница Одбора за одбрану и унутрашње послове",
+          "url": "https://www.parlament.gov.rs/%D0%9F%D0%B5%D1%82%D0%B0_%D1%81%D0%B5%D0%B4%D0%BD%D0%B8%D1%86%D0%B0_%D0%9E%D0%B4%D0%B1%D0%BE%D1%80%D0%B0_%D0%B7%D0%B0_%D0%BE%D0%B4%D0%B1%D1%80%D0%B0%D0%BD%D1%83.54572.43.html"
+        }
+      ]
+    },
+    {
+      "headline": "Студентски покрет: Притисци и спинови не могу да нас поделе, настављамо заједничку борбу",
+      "automatic": true,
+      "reportedAt": "17:54",
+      "sources": [
+        {
+          "label": "021 — Студентски покрет: Притисци и спинови не могу да нас поделе, настављамо заједничку борбу",
+          "url": "https://www.021.rs/info/srbija/465790/studentski-pokret-pritisci-i-spinovi-ne-mogu-da-nas-podele-nastavljamo-zajednicku-borbu"
+        }
+      ],
+      "summary": "021 — Студентски покрет саопштио је данас да је заједно са Студентском листом изложен интензивним притисцима, јавном таргетирању, претњама и ширењу неистинитих и непроверених информација."
+    },
+    {
+      "headline": "Цесид на 400 бирачких места, али овог пута без пројекција и излазности",
+      "automatic": true,
+      "reportedAt": "18:01",
+      "sources": [
+        {
+          "label": "Време — Цесид на 400 бирачких места, али овог пута без пројекција и излазности",
+          "url": "https://vreme.com/izbori-2026/cesid-na-400-birackih-mesta-ali-ovog-puta-bez-projekcija-i-izlaznosti/"
+        }
+      ]
     }
   ],
   "2026-12-23": [
@@ -2598,6 +2788,12 @@
         {
           "label": "Време — Кривична пријава због набавке есДневника: Притисци, претње и спорни услови тендера",
           "url": "https://vreme.com/drustvo/krivicna-prijava-nabavka-esdnevnika-vlasnik-e-gimnazije-istraga-odsteta/"
+        },
+        {
+          "label": "КРИК — Кривична пријава због намештања тендера за есДневник, КРИК о набавци писао пре осам година",
+          "url": "https://www.krik.rs/krivicna-prijava-zbog-namestanja-tendera-za-esdnevnik-krik-o-nabavci-pisao-pre-osam-godina/",
+          "reportedDate": "2026-12-24",
+          "reportedAt": "18:15"
         }
       ],
       "summary": "Време — Док се чека да есДневник проради, у Јавно тужилаштво за организовани криминал (ЈТОК) стигла је кривична пријава у вези са државном набавком овог софтвера."
