@@ -215,6 +215,12 @@
         {
           "label": "Инсајдер — Главаш: Девет повређених у експлозији у Баричу у критичном стању, 26 одсто прегледаних објеката потпуно девастирано",
           "url": "https://insajder.net/prenosimo/glavas-devet-povredenih-u-eksploziji-u-baricu-u-kriticnom-stanju-26-odsto-pregledanih-objekata-potpuno-devastirano"
+        },
+        {
+          "label": "021 — Барич подељен у зоне, деветоро у критичном стању, 26 одсто прегледаних објеката потпуно уништено",
+          "url": "https://www.021.rs/info/srbija/466039/baric-podeljen-u-zone-devetoro-u-kriticnom-stanju-26-odsto-pregledanih-objekata-potpuno-unisteno",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "17:54"
         }
       ],
       "summary": "Он је навео и да је снабдевање електричном енергијом обновљено за 1.699 потрошача, као и да ће део домаћинстава у Баричу и Малој Моштаници ускоро добити воду. Апеловао је на грађане да поштују забране тужилаштва и упутства надлежних служби, као и да приликом санације објеката воде рачуна о безбедности и користе заштитну опрему. Према његовим речима, између 20 и 25 грађана већ је затражило медицинску помоћ због повреда задобијених током радова на својим кућама, нарочито приликом активности на крововима."
@@ -578,8 +584,54 @@
           "url": "https://www.rtv.rs/sr_ci/politika/cupic-pozvao-kompanije-da-se-ukljuce-u-humanitarnu-akciju-paketici-za-decu-iz-barica-i-svratista_1769689.html",
           "reportedDate": "2026-12-26",
           "reportedAt": "15:55"
+        },
+        {
+          "label": "Н1 — Чупић позвао компаније да се прикључе посланицима у хуманитарној акцији прикупљања пакетића за децу из Барича",
+          "url": "https://n1info.rs/vesti/cupic-pozvao-kompanije-da-se-prikljuce-poslanicima-u-humanitarnoj-akciji-prikupljanja-paketica-za-decu-iz-barica/",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "16:15"
+        },
+        {
+          "label": "Инсајдер — Чупић позвао компаније да донирају новогодишње и божићне пакетиће за децу из Барича и свратишта",
+          "url": "https://insajder.net/prenosimo/cupic-pozvao-kompanije-da-doniraju-novogodisnje-i-bozicne-paketice-za-decu-iz-barica-i-svratista",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "15:54"
+        },
+        {
+          "label": "Бета — Чупић позвао компаније да помогну у спремању пакетића за угрожену децу",
+          "url": "https://beta.rs/content/258375-cupic-pozvao-kompanije-da-pomognu-u-spremanju-paketica-za-ugrozenu-decu",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "16:30"
+        },
+        {
+          "label": "Нова — Чупич позвао компаније да помогну у спремању празничних пакетића за угрожену децу из Барича",
+          "url": "https://nova.rs/vesti/politika/cupic-pozvao-kompanije-da-pomognu-u-spremanju-praznicnih-paketica-za-ugrozenu-decu-iz-barica/",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "16:32"
+        },
+        {
+          "label": "Време — Чупић позвао компаније да са посланицима дарују пакетиће деци из Барича",
+          "url": "https://vreme.com/drustvo/cupic-pozvao-kompanije-da-sa-poslanicima-daruju-paketice-deci-iz-barica/",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "18:59"
+        },
+        {
+          "label": "021 — Чупић позвао компаније да помогну у спремању пакетића за угрожену децу",
+          "url": "https://www.021.rs/info/srbija/466040/cupic-pozvao-kompanije-da-pomognu-u-spremanju-paketica-za-ugrozenu-decu",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "19:48"
+        },
+        {
+          "label": "КоССев — Председник Скупштине Србије позвао компаније да донирају новогодишње и божићне пакетиће за децу из Барича",
+          "url": "https://kossev.info/predsednik-skupstine-srbije-pozvao-kompanije-da-doniraju-novogodisnje-i-bozicne-paketice-za-decu-iz-barica/",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "20:00"
         }
-      ]
+      ],
+      "mergedIds": [
+        "vest-2026-12-26-5fy90z"
+      ],
+      "summary": "Инсајдер — Председник Скупштине Србије Александар Чупић позвао је данас све друштвено одговорне компаније и фирме да се прикључе народним посланицима у хуманитарној акцији прикупљања новогодишњих и божићних пакетића за децу из Барича, чије су породице недавно погођене великом несрећом, као и за децу кориснике свратишта."
     },
     {
       "headline": "Шћепановић: Министарство просвете требало би поделити на два ресора",
@@ -665,42 +717,6 @@
       "summary": "Инсајдер — Сутрашње председничке изборе у Србији пратиће велики број страних и домаћих посматрача, а међу њима ће бити и представници Канцеларије ОЕБС-а за демократске институције и људска права (ОДИХР), Парламентарне скупштине Савета Европе (ПССЕ) и Европског парламента."
     },
     {
-      "headline": "Чупић позвао компаније да се прикључе посланицима у хуманитарној акцији прикупљања пакетића за децу из Барича",
-      "automatic": true,
-      "reportedAt": "16:15",
-      "sources": [
-        {
-          "label": "Н1 — Чупић позвао компаније да се прикључе посланицима у хуманитарној акцији прикупљања пакетића за децу из Барича",
-          "url": "https://n1info.rs/vesti/cupic-pozvao-kompanije-da-se-prikljuce-poslanicima-u-humanitarnoj-akciji-prikupljanja-paketica-za-decu-iz-barica/"
-        },
-        {
-          "label": "Инсајдер — Чупић позвао компаније да донирају новогодишње и божићне пакетиће за децу из Барича и свратишта",
-          "url": "https://insajder.net/prenosimo/cupic-pozvao-kompanije-da-doniraju-novogodisnje-i-bozicne-paketice-za-decu-iz-barica-i-svratista",
-          "reportedDate": "2026-12-26",
-          "reportedAt": "15:54"
-        },
-        {
-          "label": "Бета — Чупић позвао компаније да помогну у спремању пакетића за угрожену децу",
-          "url": "https://beta.rs/content/258375-cupic-pozvao-kompanije-da-pomognu-u-spremanju-paketica-za-ugrozenu-decu",
-          "reportedDate": "2026-12-26",
-          "reportedAt": "16:30"
-        },
-        {
-          "label": "Нова — Чупич позвао компаније да помогну у спремању празничних пакетића за угрожену децу из Барича",
-          "url": "https://nova.rs/vesti/politika/cupic-pozvao-kompanije-da-pomognu-u-spremanju-praznicnih-paketica-za-ugrozenu-decu-iz-barica/",
-          "reportedDate": "2026-12-26",
-          "reportedAt": "16:32"
-        },
-        {
-          "label": "Време — Чупић позвао компаније да са посланицима дарују пакетиће деци из Барича",
-          "url": "https://vreme.com/drustvo/cupic-pozvao-kompanije-da-sa-poslanicima-daruju-paketice-deci-iz-barica/",
-          "reportedDate": "2026-12-26",
-          "reportedAt": "18:59"
-        }
-      ],
-      "summary": "Инсајдер — Председник Скупштине Србије Александар Чупић позвао је данас све друштвено одговорне компаније и фирме да се прикључе народним посланицима у хуманитарној акцији прикупљања новогодишњих и божићних пакетића за децу из Барича, чије су породице недавно погођене великом несрећом, као и за децу кориснике свратишта."
-    },
-    {
       "headline": "Држављани Србије у иностранству данас гласају у шест држава",
       "automatic": true,
       "reportedAt": "16:36",
@@ -779,6 +795,18 @@
         {
           "label": "Данас — Уставни суд разматра да ли је Скупштини дозвољено аутентично тумачење закона",
           "url": "https://www.danas.rs/vesti/politika/ustavni-sud-razmatra-da-li-je-skupstini-dozvoljeno-autenticno-tumacenje-zakona/"
+        },
+        {
+          "label": "Н1 — Уставни суд разматра да ли је Скупштини дозвољено аутентично тумачење закона",
+          "url": "https://n1info.rs/vesti/ustavni-sud-razmatra-da-li-je-skupstini-dozvoljeno-autenticno-tumacenje-zakona/",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "20:20"
+        },
+        {
+          "label": "Инсајдер — Уставни суд после више од четири године покренуо поступак по иницијативи Транспарентности Србија о томе да ли је Скупштини дозвољено аутентично тумачење закона",
+          "url": "https://insajder.net/prenosimo/ustavni-sud-posle-vise-od-cetiri-godine-pokrenuo-postupak-po-inicijativi-transparentnosti-srbija-o-tome-da-li-je-skupstini-dozvoljeno-autenticno-tumacenje-zakona",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "20:00"
         }
       ],
       "summary": "Данас — Уставни суд је покренуо поступак за оцену уставности и законитости скупштинских правила која омогућавају доношење аутентичних тумачења закона, више од четири године након што је иницијативу за то поднела организација Транспарентност Србија."
@@ -817,6 +845,48 @@
         }
       ],
       "historical": true
+    },
+    {
+      "headline": "Истрага пожара у Нишу: Ухапшен младић у Краљеву, пронађени пиштољ и кокаин",
+      "automatic": true,
+      "reportedAt": "20:46",
+      "sources": [
+        {
+          "label": "РТС — Истрага пожара у Нишу: Ухапшен младић у Краљеву, пронађени пиштољ и кокаин",
+          "url": "https://www.rts.rs/vesti/hronika/6115727/mup-hapsenje-nis-kraljevo-pozar-droga-pistolj.html"
+        },
+        {
+          "label": "Инсајдер — Ухапшен мушкарац из Краљева у наставку истраге о подметању пожара у продавници техничке робе у Нишу",
+          "url": "https://insajder.net/prenosimo/uhapsen-muskarac-iz-kraljeva-u-nastavku-istrage-o-podmetanju-pozara-u-prodavnici-tehnicke-robe-u-nisu",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "19:30"
+        }
+      ],
+      "summary": "Припадници полиције у Нишу, у сарадњи са колегама из Краљева, ухапсили су Л. С. (2003) из Краљева због постојања основа сумње да је извршио кривична дела недозвољена производња, држање, ношење и промет оружја и експлозивних материја, као и неовлашћена производња и стављање у промет опојних дрога. Хапшење је реализовано по налогу Вишег јавног тужилаштва у Краљеву, у наставку рада на расветљавању околности пожара који је 6. новембра подметнут у једној продавници техничке робе у Нишу, саопштено је из МУП-а."
+    },
+    {
+      "headline": "Кикинда уклања новогодишњу расвету због заштите сова утина, одлука донета после пријаве суграђанке",
+      "automatic": true,
+      "reportedAt": "20:15",
+      "sources": [
+        {
+          "label": "РТС — Кикинда уклања новогодишњу расвету због заштите сова утина, одлука донета после пријаве суграђанке",
+          "url": "https://www.rts.rs/vesti/drustvo/6115706/kikinda-uklanja-novogodisnju-rasvetu-zbog-zastite-sova-utina-odluka-doneta-posle-prijave-sugradjanke.html"
+        }
+      ],
+      "summary": "РТС — Из Градске управе у Кикинди обавестили су грађане да ће новогодишња расвета у граду бити уклоњена сутра увече, поступајући по пријави једне суграђанке."
+    },
+    {
+      "headline": "СНС-у се љуља власт на локалу: Од губитка већине у Кули и Ивањици до хапшења и оставки у Димитровграду, Смедереву и Инђији",
+      "automatic": true,
+      "reportedAt": "20:04",
+      "sources": [
+        {
+          "label": "Нова — СНС-у се љуља власт на локалу: Од губитка већине у Кули и Ивањици до хапшења и оставки у Димитровграду, Смедереву и Инђији",
+          "url": "https://nova.rs/vesti/politika/sns-u-se-ljulja-vlast-na-lokalu-od-gubitka-vecine-u-kuli-i-ivanjici-do-hapsenja-i-ostavki-u-dimitrovgradu-smederevu-i-indjiji/"
+        }
+      ],
+      "summary": "Нова — У више локалних самоуправа у Србији последњих недеља догађају се озбиљни проблеми у функционисању власти коју предводи Српска напредна странка."
     }
   ],
   "2026-12-25": [
