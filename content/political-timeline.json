@@ -878,6 +878,12 @@
         {
           "label": "РТС — Кикинда уклања новогодишњу расвету због заштите сова утина, одлука донета после пријаве суграђанке",
           "url": "https://www.rts.rs/vesti/drustvo/6115706/kikinda-uklanja-novogodisnju-rasvetu-zbog-zastite-sova-utina-odluka-doneta-posle-prijave-sugradjanke.html"
+        },
+        {
+          "label": "Инсајдер — Кикинда уклања новогодишњу расвету због заштите сова утина, након пријаве грађанке",
+          "url": "https://insajder.net/prenosimo/kikinda-uklanja-novogodisnju-rasvetu-zbog-zastite-sova-utina-nakon-prijave-gradanke",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "22:30"
         }
       ],
       "summary": "РТС — Из Градске управе у Кикинди обавестили су грађане да ће новогодишња расвета у граду бити уклоњена сутра увече, поступајући по пријави једне суграђанке."
@@ -956,6 +962,12 @@
           "url": "https://n1info.rs/vesti/podneta-dopuna-prijave-protiv-vucicevica-trazi-se-nadzor-njegove-komunikacije-iz-pritvora/",
           "reportedDate": "2026-12-26",
           "reportedAt": "22:29"
+        },
+        {
+          "label": "Бета — Поднета допуна пријаве против Вучићевића, тражи се надзор његове комуникације из притвора",
+          "url": "https://beta.rs/content/258383-podneta-dopuna-prijave-protiv-vucicevica-trazi-se-nadzor-njegove-komunikacije-iz-pritvora",
+          "reportedDate": "2026-12-26",
+          "reportedAt": "22:55"
         }
       ],
       "summary": "Н1 — Петровић, који заступа 97 грађана у поступку против главног уредника Информера Драгана Ј. Вучићевића, поднео је допуну кривичне пријаве против њега и његовог браниоца, као и одговорног лица Информера, након што је 25. децембра на Јутјуб каналу Информера објављено отворено писмо Вучићевића, којем је тог дана продужен притвор. Према тврдњи тог адвоката, садржајем Вучићевићевог писма застрашују се сведоци који још нису испитани и прети се њиховом пуномоћнику."
@@ -983,6 +995,18 @@
         }
       ],
       "historical": true
+    },
+    {
+      "headline": "Курти: КБС-у стигле хиљаде пушака и бацачи граната из САД",
+      "automatic": true,
+      "reportedAt": "23:16",
+      "sources": [
+        {
+          "label": "Данас — Курти: КБС-у стигле хиљаде пушака и бацачи граната из САД",
+          "url": "https://www.danas.rs/vesti/politika/kurti-kbs-naoruzanje-sad/"
+        }
+      ],
+      "summary": "Данас — Премијер Аљбин Курти присуствовао је данас церемонији пријема новог наоружања за Косовске безбедносне снаге (КБС) набављеног директно из Сједињених Америчких Држава, кроз вишемилионску инвестицију."
     }
   ],
   "2026-12-25": [
