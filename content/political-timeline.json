@@ -301,6 +301,10 @@
         {
           "label": "РИК — Трећа редовна конференција за медије Републичке изборне комисије",
           "url": "https://www.rik.parlament.gov.rs/vest/926192/treca-redovna-konferencija-za-medije-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РИК — Четврта редовна конференција за медије Републичке изборне комисије",
+          "url": "https://www.rik.parlament.gov.rs/vest/926201/cetvrta-redovna-konferencija-za-medije-republicke-izborne-komisije.php"
         }
       ]
     },
@@ -393,6 +397,12 @@
           "url": "https://www.masina.rs/na-vise-birackih-mesta-izostali-pojedini-clanovi-birackih-odbora/",
           "reportedDate": "2026-12-27",
           "reportedAt": "10:48"
+        },
+        {
+          "label": "Време — Изостанак чланова одбора из СНС-а отежава гласање ван бирачког места",
+          "url": "https://vreme.com/izbori-2026/izostanak-clanova-odbora-iz-sns-a-otezava-glasanje-van-birackog-mesta/",
+          "reportedDate": "2026-12-27",
+          "reportedAt": "15:21"
         }
       ],
       "summary": "Данас — Посматрачка мисија Покрета Крени-промени саопштила је данас да су на терену констатовали проблем одусуства чланова сталног састава бирачких одбора, пре свега из редова Српске напредне странке."
@@ -935,6 +945,119 @@
           "url": "https://nova.rs/vesti/politika/u-ivanjici-medju-glasacima-medved-u-srbobranu-jurili-svinje/"
         }
       ]
+    },
+    {
+      "headline": "Јеринић: Комично да исти људи у РИК-у дозвољавају оно што је у октобру било незамисливо",
+      "automatic": true,
+      "reportedAt": "15:39",
+      "sources": [
+        {
+          "label": "021 — Јеринић: Комично да исти људи у РИК-у дозвољавају оно што је у октобру било незамисливо",
+          "url": "https://www.021.rs/info/srbija/466098/jerinic-komicno-da-isti-ljudi-u-rik-u-dozvoljavaju-ono-sto-je-u-oktobru-bilo-nezamislivo"
+        },
+        {
+          "label": "Нова — Јеринић: Помало је комично да исти људи у РИК-у данас дозвољавају оно што је у октобру било незамисливо",
+          "url": "https://nova.rs/vesti/politika/jerinic-pomalo-je-komicno-da-isti-ljudi-u-rik-u-danas-dozvoljavaju-ono-sto-je-u-oktobru-bilo-nezamislivo/",
+          "reportedDate": "2026-12-27",
+          "reportedAt": "15:14"
+        }
+      ],
+      "summary": "021 — Деканка Правног факултета Универзитета Унион и чланица Председништва Зелено-левог фронта Јелена Јеринић упоредила је функционисање Републичке изборне комисије на овим и октобарским изборима."
+    },
+    {
+      "headline": "Излазност у Војводини до 14 часова: Нови Сад на 23,91 одсто",
+      "automatic": true,
+      "reportedAt": "15:08",
+      "sources": [
+        {
+          "label": "021 — Излазност у Војводини до 14 часова: Нови Сад на 23,91 одсто",
+          "url": "https://www.021.rs/novi-sad/vesti/466094/izlaznost-u-vojvodini-do-14-casova-novi-sad-na-2391-odsto"
+        }
+      ],
+      "summary": "021 — Градска изборна комисија Новог Сада саопштила је да је до 14 часова излазност у граду износила 23,91 одсто."
+    },
+    {
+      "headline": "РИК: Излазност до 14 часова 19,25 одсто уписаних бирача",
+      "automatic": true,
+      "reportedAt": "15:32",
+      "sources": [
+        {
+          "label": "Инсајдер — РИК: Излазност до 14 часова 19,25 одсто уписаних бирача",
+          "url": "https://insajder.net/prenosimo/rik-izlaznost-do-14-casova-1925-odsto-upisanih-biraca"
+        }
+      ],
+      "summary": "Инсајдер — Директор Републичког завода за статистику Бранко Јосиповић изјавио је да је на ванредним изборима за председника Републике, који се одржавају данас, до 14 сати на територији Србије, без Косова и Метохије, гласало 19,25 одсто уписаних бирача."
+    },
+    {
+      "headline": "На пет бирачких места у Новом Пазару гласање није ни почело: Председник и чланови одбора нису дошли",
+      "automatic": true,
+      "reportedAt": "15:51",
+      "sources": [
+        {
+          "label": "Н1 — На пет бирачких места у Новом Пазару гласање није ни почело: Председник и чланови одбора нису дошли",
+          "url": "https://n1info.rs/vesti/na-pet-birackih-mesta-u-novom-pazaru-glasanje-nije-ni-pocelo-predsednik-i-clanovi-odbora-nisu-dosli/"
+        }
+      ],
+      "summary": "Н1 — На председничким изборима у Новом Пазару до 14 часова гласало је 7,3 одсто уписаних у бирачки списак, што је скоро пет пута мање него на прошлим парламентарним изборима."
+    },
+    {
+      "headline": "ГРАФИКА: Излазност у Новом Саду - гласало скоро 88.000 мање бирача него у октобру",
+      "automatic": true,
+      "reportedAt": "15:23",
+      "sources": [
+        {
+          "label": "021 — ГРАФИКА: Излазност у Новом Саду - гласало скоро 88.000 мање бирача него у октобру",
+          "url": "https://www.021.rs/novi-sad/vesti/466096/grafika-izlaznost-u-novom-sadu-glasalo-skoro-88000-manje-biraca-nego-u-oktobru"
+        }
+      ],
+      "summary": "021 — Излазност у Новом Саду до 14 часова је најмања у последњих пет година."
+    },
+    {
+      "headline": "Јеринић: Помало је комично да исти људи у РИК-у данас дозвољавају оно што је у октобру било незамисливо, опструкција не утиче на регуларност избора",
+      "automatic": true,
+      "reportedAt": "15:05",
+      "sources": [
+        {
+          "label": "Н1 — Јеринић: Помало је комично да исти људи у РИК-у данас дозвољавају оно што је у октобру било незамисливо, опструкција не утиче на регуларност избора",
+          "url": "https://n1info.rs/vesti/jerinic-pomalo-je-komicno-da-isti-ljudi-u-rik-u-danas-dozvoljavaju-ono-sto-je-u-oktobru-bilo-nezamislivo-opstrukcija-ne-utice-na-regularnost-izbora/"
+        }
+      ]
+    },
+    {
+      "headline": "Шта показују подаци РИК о излазности до 14 часова у поређењу са претходним изборима",
+      "automatic": true,
+      "reportedAt": "15:20",
+      "sources": [
+        {
+          "label": "Н1 — Шта показују подаци РИК о излазности до 14 часова у поређењу са претходним изборима",
+          "url": "https://n1info.rs/vesti/sta-pokazuju-podaci-rik-o-izlaznosti-do-14-casova-u-poredjenju-sa-prethodnim-izborima/"
+        }
+      ],
+      "summary": "Н1 — До 14 часова на председничким изборима у Србији, без Косова и Метохије, гласало је 19,25 одсто уписаних бирача, саопштио је директор Републичког завода за статистику Бранко Јосиповић на конференцији за новинаре РИК-а."
+    },
+    {
+      "headline": "Европски избори (Еуропе Елецтс): Проценти излазност сада и раније у Србији",
+      "automatic": true,
+      "reportedAt": "15:24",
+      "sources": [
+        {
+          "label": "Данас — Европски избори (Еуропе Елецтс): Проценти излазност сада и раније у Србији",
+          "url": "https://www.danas.rs/vesti/politika/evropski-izbori-europe-elects-procenti-izlaznost-sada-i-ranije-u-srbiji/"
+        }
+      ],
+      "summary": "Данас — Платформа Европски избори (Еуропе Елецтс) објавила је податке о излазности у Србији на председничким изборима до 14 сати, на данашњим и на председничким изборима 2022. и 2017."
+    },
+    {
+      "headline": "У Београду уручена признања \"Милунка Савић\": Постхумно одликована мајор Жандармерије Милица Тешић",
+      "automatic": true,
+      "reportedAt": "14:21",
+      "sources": [
+        {
+          "label": "Инсајдер — У Београду уручена признања \"Милунка Савић\": Постхумно одликована мајор Жандармерије Милица Тешић",
+          "url": "https://insajder.net/prenosimo/urucena-priznanja-milunka-savic-posthumno-odlikovana-major-zandarmerije-milica-tesic"
+        }
+      ],
+      "summary": "Инсајдер — Додељена признања \"Милунка Савић\", постхумно одликована мајор Жандармерије Милица Тешић."
     }
   ],
   "2026-12-26": [
