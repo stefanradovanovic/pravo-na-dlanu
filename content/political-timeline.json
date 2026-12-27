@@ -121,8 +121,15 @@
           "url": "https://nova.rs/vesti/politika/srbi-na-kosovu-prvi-put-bez-organizovanog-prevoza-za-glasanje-nema-guzvi-na-birackim-mestima/",
           "reportedDate": "2026-12-27",
           "reportedAt": "07:19"
+        },
+        {
+          "label": "Радио Слободна Европа — Срби са Косова на изборима у Србији без организованог превоза и притисака",
+          "url": "https://www.slobodnaevropa.org/a/izbori-srbija-srbi-kosovo-glasanje-srpska-lista/33928689.html",
+          "reportedDate": "2026-12-27",
+          "reportedAt": "14:41"
         }
-      ]
+      ],
+      "summary": "Радио Слободна Европа — Припадници српске заједнице са Косова наводе како своје право гласа на изборима у Србији по први пут након дужег низа година користе слободно и без уцењивања."
     },
     {
       "headline": "Први гласач на бирачком месту",
@@ -290,6 +297,10 @@
         {
           "label": "РИК — Друга редовна конференција за медије Републичке изборне комисије",
           "url": "https://www.rik.parlament.gov.rs/vest/926087/druga-redovna-konferencija-za-medije-republicke-izborne-komisije.php"
+        },
+        {
+          "label": "РИК — Трећа редовна конференција за медије Републичке изборне комисије",
+          "url": "https://www.rik.parlament.gov.rs/vest/926192/treca-redovna-konferencija-za-medije-republicke-izborne-komisije.php"
         }
       ]
     },
@@ -899,6 +910,29 @@
           "url": "https://insajder.net/prenosimo/vlasnici-milenijum-tima-i-denjub-riversajda-pusteni-da-se-brane-sa-slobode",
           "reportedDate": "2026-12-27",
           "reportedAt": "12:24"
+        }
+      ]
+    },
+    {
+      "headline": "“Одраз нервозе, страха, одсуства плана”: О Вучићевој најави демонстрација и блокада",
+      "automatic": true,
+      "reportedAt": "14:02",
+      "sources": [
+        {
+          "label": "Данас — “Одраз нервозе, страха, одсуства плана”: О Вучићевој најави демонстрација и блокада",
+          "url": "https://www.danas.rs/vesti/politika/odraz-nervoze-straha-odsustva-plana-o-vucicevoj-najavi-demonstracija-i-blokada/"
+        }
+      ],
+      "summary": "Председник Српске напредне странке и бивш председник Републике Александар Вучић најавио је да ће демонстрације и блокаде против нове власти почети за 40 дана, додајући да ће ти протести временом постати масовнији. Вучић је гостујући на Информеру најавио протести и блокаде против нове власти крећу за 40 дана. Како је додао, схватио је у међувремену и да кад се пријави скуп у Пионирском парку, да то није у складу са Уставом."
+    },
+    {
+      "headline": "У Ивањици медвед на бирачком месту, у Србобрану контролори јурили свиње: Изборни дан у Србији не може бити досадан",
+      "automatic": true,
+      "reportedAt": "13:52",
+      "sources": [
+        {
+          "label": "Нова — У Ивањици медвед на бирачком месту, у Србобрану контролори јурили свиње: Изборни дан у Србији не може бити досадан",
+          "url": "https://nova.rs/vesti/politika/u-ivanjici-medju-glasacima-medved-u-srbobranu-jurili-svinje/"
         }
       ]
     }
