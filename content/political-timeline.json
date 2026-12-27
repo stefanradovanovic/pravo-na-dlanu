@@ -44,6 +44,12 @@
         {
           "label": "НИН — Србија бира председника",
           "url": "https://nin.rs/politika/vesti/133304/predsednicki-izbori-u-srbiji"
+        },
+        {
+          "label": "Радио Слободна Европа — Србија бира председника",
+          "url": "https://www.slobodnaevropa.org/a/predsednicki-izbori-srbija/33928584.html",
+          "reportedDate": "2026-12-27",
+          "reportedAt": "08:34"
         }
       ]
     },
@@ -134,6 +140,84 @@
           "url": "https://nova.rs/vesti/politika/gde-ce-glasati-stanovnici-barica-i-umke/"
         }
       ]
+    },
+    {
+      "headline": "Председник РИК-а: Сва бирачка места отворена на време",
+      "automatic": true,
+      "reportedAt": "08:29",
+      "sources": [
+        {
+          "label": "Н1 — Председник РИК-а: Сва бирачка места отворена на време",
+          "url": "https://n1info.rs/vesti/predsednik-rik-vladimir-dimitrijevic-biracka-mesta-otvorena-na-vreme/"
+        },
+        {
+          "label": "Нова — Председник РИК-а: Сва бирачка места отворена на време",
+          "url": "https://nova.rs/vesti/politika/sva-biracka-mesta-otvorena-na-vreme/",
+          "reportedDate": "2026-12-27",
+          "reportedAt": "08:35"
+        }
+      ],
+      "summary": "Н1 — Сва бирачка места на председничким изборима отворена су јутрос на време, саопштио је председник Републичке изборне комисије (РИК) Владимир Димитријевић."
+    },
+    {
+      "headline": "Председнички избори у Србији, отворена биралишта",
+      "automatic": true,
+      "reportedAt": "07:51",
+      "sources": [
+        {
+          "label": "Радио Слободна Европа — Председнички избори у Србији, отворена биралишта",
+          "url": "https://www.slobodnaevropa.org/a/predsednicki-izbori-srbija-glasanje-biralista/33927888.html"
+        }
+      ],
+      "summary": "Радио Слободна Европа — Грађани Србије гласају на председничким изборима на више од 8.000 бирачких места у земљи и иностранству."
+    },
+    {
+      "headline": "У Србији данас председнички избори, бирачи са Косова гласају у четири општине централне Србије",
+      "automatic": true,
+      "reportedAt": "08:30",
+      "sources": [
+        {
+          "label": "КоССев — У Србији данас председнички избори, бирачи са Косова гласају у четири општине централне Србије",
+          "url": "https://kossev.info/predsednicki-izbori-srbija-glasanje-biraci-sa-kosova/"
+        }
+      ],
+      "summary": "КоССев — У Србији се данас одржавају председнички избори, на којима право гласа има 6.448.062 бирача."
+    },
+    {
+      "headline": "Гласао председнички кандидат Саичић",
+      "automatic": true,
+      "reportedAt": "08:48",
+      "sources": [
+        {
+          "label": "Н1 — Гласао председнички кандидат Саичић",
+          "url": "https://n1info.rs/vesti/glasao-predsednicki-kandidat-radomir-saicic/"
+        }
+      ],
+      "summary": "Гласао је председнички кандидат групе грађана \"Студенти поново побеђују\" Радомир Саичић. У Србији се данас одржавају председнички избори, а бирачка места отворена су од 7.00 до 20 часова. Грађани бирају једног од три кандидата - у трци су лидер покрета Снага Србије Богољуб Карић, председник Социјалистичке партије Србије Ивица Дачић и кандидат групе грађана \"Студенти поново побеђују\" Радомир Саичић."
+    },
+    {
+      "headline": "Илија Срдановић гласао у Новом Саду",
+      "automatic": true,
+      "reportedAt": "08:17",
+      "sources": [
+        {
+          "label": "Нова — Илија Срдановић гласао у Новом Саду",
+          "url": "https://nova.rs/vesti/politika/video-ilija-srdanovic-glasao-u-novom-sadu/"
+        }
+      ],
+      "summary": "Нова — Посланик Студентске листе Илија Срдановић гласао је данас у Новом Саду на изборима за председника Србије."
+    },
+    {
+      "headline": "Плате у јавном сектору и даље више од оних у приватном: Највеће су у државним предузећима",
+      "automatic": true,
+      "reportedAt": "06:05",
+      "sources": [
+        {
+          "label": "021 — Плате у јавном сектору и даље више од оних у приватном: Највеће су у државним предузећима",
+          "url": "https://www.021.rs/info/srbija/466073/plate-u-javnom-sektoru-i-dalje-vise-od-onih-u-privatnom-najvece-su-u-drzavnim-preduzecima"
+        }
+      ],
+      "summary": "021 — У Србији су просечне плате у јавном сектору веће него код приватника, показују подаци Републичког завода за статистику."
     }
   ],
   "2026-12-26": [
