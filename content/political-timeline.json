@@ -50,6 +50,12 @@
           "url": "https://www.slobodnaevropa.org/a/predsednicki-izbori-srbija/33928584.html",
           "reportedDate": "2026-12-27",
           "reportedAt": "08:34"
+        },
+        {
+          "label": "Бета — Србија бира председника",
+          "url": "https://beta.rs/content/258391-srbija-bira-predsednika",
+          "reportedDate": "2026-12-27",
+          "reportedAt": "13:05"
         }
       ]
     },
@@ -754,6 +760,145 @@
         {
           "label": "Данас — Излазност у Крагујевцу до 12 сати расте",
           "url": "https://www.danas.rs/vesti/politika/izlaznost-u-kragujevcu-do-12-sati-raste/"
+        }
+      ]
+    },
+    {
+      "headline": "7:54 – Црта посматра на 500 бирачких места у Србији",
+      "automatic": true,
+      "reportedAt": "07:55",
+      "sources": [
+        {
+          "label": "ЦРТА — 7:54 – Црта посматра на 500 бирачких места у Србији",
+          "url": "https://crta.rs/754-crta-posmatra-na-500-birackih-mesta-u-srbiji/"
+        }
+      ],
+      "summary": "Посматрачи Црте, распоређени на 500 бирачких места која представљају случајни и репрезентативни узорак за целу Србију, извештаваће о свим важним појединостима, од припрема за отварање бирачког места до пребројавања гласова и објављивања записника о гласању на том биралишту. Тхе пост 7:54 – Црта посматра на 500 бирачких места у Србији аппеаред фирст он ЦРТА."
+    },
+    {
+      "headline": "РИК се огласила о излазности до 12 часова и о одзиву на прошлим изборима",
+      "automatic": true,
+      "reportedAt": "13:13",
+      "sources": [
+        {
+          "label": "Данас — РИК се огласила о излазности до 12 часова и о одзиву на прошлим изборима",
+          "url": "https://www.danas.rs/vesti/politika/rik-o-izlaznosti-do-12-casova/"
+        },
+        {
+          "label": "Н1 — Какав је одзив до 12х у односу на претходне председничке и парламентарне изборе према подацима РИК-а",
+          "url": "https://n1info.rs/vesti/rik-objavio-kolika-je-izlaznost-do-12h-u-odnosu-na-prethodne-predsednicke-i-parlamentarne-izbore/",
+          "reportedDate": "2026-12-27",
+          "reportedAt": "13:16"
+        }
+      ],
+      "summary": "Данас — Републичка изборна комисија (РИК) саопштила је да је на територији целе Србије до 12 часова на председничким изборима гласало нешто више од 12 осто од укупног броја грађана уписаних у бирачи списак."
+    },
+    {
+      "headline": "Председник РИК-а: Грађани да на мрежама не објављују резултате са бирачких места у инстранству",
+      "automatic": true,
+      "reportedAt": "13:43",
+      "sources": [
+        {
+          "label": "021 — Председник РИК-а: Грађани да на мрежама не објављују резултате са бирачких места у инстранству",
+          "url": "https://www.021.rs/info/srbija/466090/predsednik-rik-a-gradjani-da-na-mrezama-ne-objavljuju-rezultate-sa-birackih-mesta-u-instranstvu"
+        }
+      ],
+      "summary": "021 — Председник РИК-а Владимир Димитријевић замолио је грађане да не објављују на друштвеним мрежама резулатате са бирачких места у иностранству на којима је гласање завршено, јер је и даље у току изборна тишина."
+    },
+    {
+      "headline": "РИК: До 12 часова гласало 12,32 одсто бирача",
+      "automatic": true,
+      "reportedAt": "13:23",
+      "sources": [
+        {
+          "label": "Машина — РИК: До 12 часова гласало 12,32 одсто бирача",
+          "url": "https://www.masina.rs/rik-do-12-casova-glasalo-1232-odsto-biraca/"
+        }
+      ],
+      "summary": "Машина — Републичка изборна комисија (РИК) саопштила је да је до 12 часова на биралишта изашло 12,32 одсто бирача без Косова и Метохије."
+    },
+    {
+      "headline": "Студенти Академије уметности: Члан бирачког одбора из СНС појео паралелни бирачки списак",
+      "automatic": true,
+      "reportedAt": "12:57",
+      "sources": [
+        {
+          "label": "Н1 — Студенти Академије уметности: Члан бирачког одбора из СНС појео паралелни бирачки списак",
+          "url": "https://n1info.rs/vesti/studenti-clan-birackog-odbora-sns-pojeo-paralelni-biracki-spisak-video/"
+        }
+      ]
+    },
+    {
+      "headline": "Јосиповић (РЗС): До поднева гласало 12,32 одсто уписаних бирача",
+      "automatic": true,
+      "reportedAt": "13:38",
+      "sources": [
+        {
+          "label": "Нова економија — Јосиповић (РЗС): До поднева гласало 12,32 одсто уписаних бирача",
+          "url": "https://novaekonomija.rs/vesti-iz-zemlje/josipovic-rzs-do-podneva-glasalo-1232-odsto-upisanih-biraca"
+        }
+      ],
+      "summary": "Нова економија — Директор Републичког завода за статистику (РЗС) Бранко Јосиповић изјавио је да је на ванредним изборима за председника Републике, који се одржавају данас, до 12 сати на територији Србије, без Косова и Метохије, гласало 12,32 одсто уписаних бирача."
+    },
+    {
+      "headline": "Ко је Душан Ђурковић, нови в. д. директора Југоимпорт СДПР-а",
+      "automatic": true,
+      "reportedAt": "13:34",
+      "sources": [
+        {
+          "label": "Време — Ко је Душан Ђурковић, нови в. д. директора Југоимпорт СДПР-а",
+          "url": "https://vreme.com/vesti/ko-je-dusan-djurkovic-novi-v-d-direktora-jugoimport-sdpr-a/"
+        }
+      ]
+    },
+    {
+      "headline": "Појачане снаге Еулекса у близини главних административних прелаза са Косовом",
+      "automatic": true,
+      "reportedAt": "13:22",
+      "sources": [
+        {
+          "label": "Н1 — Појачане снаге Еулекса у близини главних административних прелаза са Косовом",
+          "url": "https://n1info.rs/vesti/pojacane-snage-euleksa-u-blizini-glavnih-administrativnih-prelaza-sa-kosovom/"
+        }
+      ],
+      "summary": "Полицијске јединице Еулекса данас, на дан председничких избора у Србији, патролирају у близини главних административних прелаза са Косовом, уз сталну везу са специјалним изаслаником Европске уније за дијалог Београда и Приштине. Све вести у вези са председничким изборима можете пратити у нашем БЛОГУ."
+    },
+    {
+      "headline": "Објављена излазност до 12х - и колико је мања него у октобру",
+      "automatic": true,
+      "reportedAt": "13:21",
+      "sources": [
+        {
+          "label": "021 — Објављена излазност до 12х - и колико је мања него у октобру",
+          "url": "https://www.021.rs/info/srbija/466089/objavljena-izlaznost-do-12h-i-koliko-je-manja-nego-u-oktobru"
+        }
+      ]
+    },
+    {
+      "headline": "Димовић о 11 година в. д. мандата и плати након гашења установе у Пећи, Пауновић се позива на одбрану државних интереса на Косову",
+      "automatic": true,
+      "reportedAt": "13:00",
+      "sources": [
+        {
+          "label": "КоССев — Димовић о 11 година в. д. мандата и плати након гашења установе у Пећи, Пауновић се позива на одбрану државних интереса на Косову",
+          "url": "https://kossev.info/dimovic-o-11-godina-v-d-mandata-i-plati-nakon-gasenja-ustanove-u-peci-paunovic-se-poziva-na-odbranu-drzavnih-interesa-na-kosovu/"
+        }
+      ]
+    },
+    {
+      "headline": "Власници Миленијум тима пуштени да се бране са слободе",
+      "automatic": true,
+      "reportedAt": "12:41",
+      "sources": [
+        {
+          "label": "Н1 — Власници Миленијум тима пуштени да се бране са слободе",
+          "url": "https://n1info.rs/vesti/vlasnici-milenijum-tima-pusteni-da-se-brane-sa-slobode/"
+        },
+        {
+          "label": "Инсајдер — Власници Миленијум тима и Дењуб риверсајда пуштени да се бране са слободе",
+          "url": "https://insajder.net/prenosimo/vlasnici-milenijum-tima-i-denjub-riversajda-pusteni-da-se-brane-sa-slobode",
+          "reportedDate": "2026-12-27",
+          "reportedAt": "12:24"
         }
       ]
     }
