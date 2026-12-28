@@ -164,8 +164,27 @@
         {
           "label": "Нова — Маринковић: РИК ће вечерас објавити прелиминарни извештај о резултатима председничких избора",
           "url": "https://nova.rs/vesti/politika/marinkovic-rik-ce-veceras-objaviti-preliminarni-izvestaj-o-rezultatima-predsednickih-izbora/"
+        },
+        {
+          "label": "Бета — РИК вечерас објављује прелиминарни извештај о резултатима председничких избора",
+          "url": "https://beta.rs/content/258423-rik-veceras-objavljuje-preliminarni-izvestaj-o-rezultatima-predsednickih-izbora",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "09:35"
+        },
+        {
+          "label": "Данас — Маринковић: РИК ће вечерас објавити прелиминарни извештај о резултатима председничких избора",
+          "url": "https://www.danas.rs/vesti/politika/izbori26/marinkovic-rik-ce-veceras-objaviti-preliminarni-izvestaj-o-rezultatima-predsednickih-izbora/",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "08:53"
+        },
+        {
+          "label": "Инсајдер — Маринковић: РИК ће вечерас објавити прелиминарни извештај о резултатима председничких избора",
+          "url": "https://insajder.net/prenosimo/marinkovic-rik-ce-veceras-objaviti-preliminarni-izvestaj-o-rezultatima-predsednickih-izbora",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "09:01"
         }
-      ]
+      ],
+      "summary": "Данас — Члан Републичке изборне комисије (РИК) Танасије Маринковић изјавио је данас да ће прелиминарни извештај о резултатима председничких избора бити објављен вечерас око 20 часова, након што је обрађено више од 90 одсто бирачких места."
     },
     {
       "headline": "Професор Петровић: Саичић сачувао снагу Студентског покрета, важно је смирити политичке тензије",
@@ -186,6 +205,12 @@
         {
           "label": "Н1 — Такт: Приведени чланови бирачких одбора који се нису појавили на биралиштима у Новом Пазару",
           "url": "https://n1info.rs/vesti/takt-privedeni-clanovi-birackih-odbora-koji-se-nisu-pojavili-na-biralistima-u-novom-pazaru/"
+        },
+        {
+          "label": "Нова — Приведени чланови бирачких одбора који се нису појавили на биралиштима у Новом Пазару",
+          "url": "https://nova.rs/vesti/politika/privedeni-clanovi-birackih-odbora-koji-se-nisu-pojavili-na-biralistima-u-novom-pazaru/",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "09:07"
         }
       ],
       "summary": "Н1 — Новопазарска полиција привела је чланове бирачких одбора у том граду који се нису појавили на пет бирачких места."
@@ -257,6 +282,18 @@
           "url": "https://www.021.rs/novi-sad/vesti/466173/uhapsen-direktor-jgsp-novi-sad-milan-balac-vozace-slao-na-mitinge-pa-angazovao-i-placao-zamene",
           "reportedDate": "2026-12-28",
           "reportedAt": "08:35"
+        },
+        {
+          "label": "РТС — Ухапшен директор ЈГСП \"Нови Сад\" Милан Балаћ - осумњичен да је возаче слао на митинге, па плаћао замене",
+          "url": "https://www.rts.rs/vesti/hronika/6116231/gsp-novi-sad-milan-balac-hapsenje-mitinzi.html",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "09:09"
+        },
+        {
+          "label": "Аутономија — ВЈТ: Ухапшен директор ЈГСП због одвожења запослених на политичке митинге",
+          "url": "https://autonomija.info/vjt-uhapsen-direktor-jgsp-zbog-odvozenja-zaposlenih-na-politicke-mitinge/",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "08:56"
         }
       ],
       "summary": "021 — Директор новосадског Градског саобраћајног предузећа Милан Балаћ ухапшен је јутрос због сумње на продужено кривично дело Злоупотреба службеног положаја."
@@ -269,6 +306,12 @@
         {
           "label": "РТС — Анкетни одбор у Ваљеву: Безбедносне мере у \"Крушику\" подигнуте на виши ниво",
           "url": "https://www.rts.rs/vesti/drustvo/6116204/anketni-odbor-u-valjevu-bezbednosne-mere-u-krusiku-podignute-na-visi-nivo.html"
+        },
+        {
+          "label": "021 — Анкетни одбор у Ваљеву: Пооштрене безбедносне мере у \"Крушику\"",
+          "url": "https://www.021.rs/info/srbija/466181/anketni-odbor-u-valjevu-poostrene-bezbednosne-mere-u-krusiku",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "09:26"
         }
       ],
       "summary": "РТС — После трагедије у Баричу, Скупштина града Ваљева формирала је анкетни одбор који ће се бавити питањима безбедности у Холдинг компанији \"Крушик\"."
@@ -317,6 +360,189 @@
         }
       ],
       "summary": "021 — Професор Факултета политичких наука Бојан Вранић изјавио је за Н1 да је нижа излазност на председничким изборима за њега изненађење, јер су истраживања предвиђала одзив од око 40 одсто."
+    },
+    {
+      "headline": "РИК вечерас усваја прелиминарни извештај о резултатима избора, у Новом Пазару могуће понављање гласања на пет места",
+      "automatic": true,
+      "reportedAt": "09:35",
+      "sources": [
+        {
+          "label": "НИН — РИК вечерас усваја прелиминарни извештај о резултатима избора, у Новом Пазару могуће понављање гласања на пет места",
+          "url": "https://nin.rs/politika/vesti/133408/marinkovic-neodazivanje-clanova-birackih-odbora-moze-biti-krivicno-delo"
+        }
+      ],
+      "summary": "НИН — Танасије Маринковић је рекао да РИК има обавезу да у року од 24 сата од затварања бирачких места објави прелиминарне резултате."
+    },
+    {
+      "headline": "Резултати избора за Нови Сад: Саичић убедљив као да је био једини кандидат",
+      "automatic": true,
+      "reportedAt": "09:39",
+      "sources": [
+        {
+          "label": "021 — Резултати избора за Нови Сад: Саичић убедљив као да је био једини кандидат",
+          "url": "https://www.021.rs/novi-sad/vesti/466184/rezultati-izbora-za-novi-sad-saicic-ubedljiv-kao-da-je-bio-jedini-kandidat"
+        }
+      ],
+      "summary": "021 — Радомир Саичић однео је убедљиву победу у Новом Саду на председничким изборима, освојивши чак 91,5 одсто гласова бирача."
+    },
+    {
+      "headline": "Колико је бирача гласало на Косову и каква је излазност у односу на претходне изборе",
+      "automatic": true,
+      "reportedAt": "09:51",
+      "sources": [
+        {
+          "label": "Н1 — Колико је бирача гласало на Косову и каква је излазност у односу на претходне изборе",
+          "url": "https://n1info.rs/vesti/na-kosovu/"
+        }
+      ],
+      "summary": "Н1 — На председничким изборима у Србији гласао је свега 3.301 од 93.654 уписана бирача са Косова, односно 3,52 одсто, показују прелиминарни подаци Републичке изборне комисије (РИК), на основу обрађених резултата са свих 55 бирачких места намењених овим бирачима, преноси КоССев."
+    },
+    {
+      "headline": "Председнички избори у Србији кроз објективе фоторепортера Ројтерса",
+      "automatic": true,
+      "reportedAt": "09:48",
+      "sources": [
+        {
+          "label": "Н1 — Председнички избори у Србији кроз објективе фоторепортера Ројтерса",
+          "url": "https://n1info.rs/vesti/foto-predsednicki-izbori-objektivi-fotoreportera-rojtersa/"
+        }
+      ],
+      "summary": "Према прелиминарним резултатима РИК-а, на основу готово 99 одсто обрађених бирачких места, Саичић је освојио 84,75 одсто гласова, кандидат СПС-а Ивица Дачић 8,51 одсто, а лидер Покрета Снага Србије Богољуб Карић 4,19 одсто. Погледајте како је јучерашњи дан изгледао из угла фоторепортера агенције Ројтерс."
+    },
+    {
+      "headline": "Брнабић реаговала на победу Саичића и изнела низ оптужби на рачун Студентске листе",
+      "automatic": true,
+      "reportedAt": "09:18",
+      "sources": [
+        {
+          "label": "НИН — Брнабић реаговала на победу Саичића и изнела низ оптужби на рачун Студентске листе",
+          "url": "https://nin.rs/politika/vesti/133389/zestoka-poruka-ane-brnabic-nakon-izbora-nabrojala-sta-zamera-studentskoj-listi"
+        }
+      ],
+      "summary": "НИН — Ана Брнабић огласила се након избора и упутила низ критика на рачун Студентске листе, наводећи њихове, како тврди, највеће проблеме."
+    },
+    {
+      "headline": "Део Сремске Каменице без воде због хаварије",
+      "automatic": true,
+      "reportedAt": "09:43",
+      "sources": [
+        {
+          "label": "021 — Део Сремске Каменице без воде због хаварије",
+          "url": "https://www.021.rs/novi-sad/servisne-informacije/466185/deo-sremske-kamenice-bez-vode-zbog-havarije"
+        }
+      ]
+    },
+    {
+      "headline": "Ухапшен директор новосадског ГСП-а: Возачима плаћао дане проведене на митинзима СНС-а",
+      "automatic": true,
+      "reportedAt": "09:32",
+      "sources": [
+        {
+          "label": "Време — Ухапшен директор новосадског ГСП-а: Возачима плаћао дане проведене на митинзима СНС-а",
+          "url": "https://vreme.com/drustvo/uhapsen-direktor-novi-sad-gsp-mitinzi-sns/"
+        },
+        {
+          "label": "Бета — Хапшење директора ГСП Нови Сад због злоупотребе положаја и политичких скупова",
+          "url": "https://beta.rs/content/258424-hapsenje-direktora-gsp-novi-sad-zbog-zloupotrebe-polozaja-i-politickih-skupova",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "09:40"
+        },
+        {
+          "label": "Инсајдер — Тужилаштво: Ухапшен директор новосадског ГСП-а због злоупотребе службеног положаја",
+          "url": "https://insajder.net/prenosimo/tuzilastvo-uhapsen-direktor-novosadskog-gsp-a-zbog-zloupotrebe-sluzbenog-polozaja",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "08:57"
+        }
+      ],
+      "summary": "Инсајдер — Директор Јавног градског саобраћајног предузећа (ЈГСП) \"Нови Сад\" М.Б. ухапшен је због сумње да је злоупотребио службени положај тако што је омогућавао возачима да одсуствују с посла ради одласка на политичке скупове, митинге и друге активности, саопштило је данас Више јавно тужилаштво у Новом Саду."
+    },
+    {
+      "headline": "Владимир Ђукановић поручио студентском покрету: Студентска листа вас одбацила, ми хоћемо са вама да причамо",
+      "automatic": true,
+      "reportedAt": "09:17",
+      "sources": [
+        {
+          "label": "021 — Владимир Ђукановић поручио студентском покрету: Студентска листа вас одбацила, ми хоћемо са вама да причамо",
+          "url": "https://www.021.rs/info/srbija/466180/vladimir-djukanovic-porucio-studentskom-pokretu-studentska-lista-vas-odbacila-mi-hocemo-sa-vama-da-pricamo"
+        },
+        {
+          "label": "Данас — Ђукановић поручио студентском покрету: Студентска листа вас је одбацила, хоћемо да причамо са вама",
+          "url": "https://www.danas.rs/vesti/politika/izbori26/djukanovic-porucio-studentskom-pokretu-studentska-lista-vas-je-odbacila-hocemo-da-pricamo-sa-vama/",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "09:23"
+        }
+      ],
+      "summary": "021 — Члан председништва СНС Владимир Ђукановић поручио је да је та странка спремна да прича са људима из студентског покрета."
+    },
+    {
+      "headline": "Главаш: Очекујемо сужавање \"црвене зоне\" у Баричу, пункт Сајам од сутра више неће бити оперативан",
+      "automatic": true,
+      "reportedAt": "09:37",
+      "sources": [
+        {
+          "label": "Н1 — Главаш: Очекујемо сужавање \"црвене зоне\" у Баричу, пункт Сајам од сутра више неће бити оперативан",
+          "url": "https://n1info.rs/vesti/glavas-ocekujemo-suzavanje-crvene-zone-u-baricu-punkt-sajam-od-sutra-vise-nece-biti-operativan/"
+        }
+      ],
+      "summary": "Н1 — Данас се очекује потврда тужилаштва о сужавању \"црвене зоне\" у Баричу, док се сутра затвара пункт на Београдском сајму, каже Дарко Главаш."
+    },
+    {
+      "headline": "Тужилаштво за организовани криминал формирало предмет о пословању Телекома Србије",
+      "automatic": true,
+      "reportedAt": "09:23",
+      "sources": [
+        {
+          "label": "021 — Тужилаштво за организовани криминал формирало предмет о пословању Телекома Србије",
+          "url": "https://www.021.rs/info/srbija/466182/tuzilastvo-za-organizovani-kriminal-formiralo-predmet-o-poslovanju-telekoma-srbije"
+        },
+        {
+          "label": "Н1 — ТОК проверава пословање Телекома: Под лупом осам година и наводи о вишемилионској штети",
+          "url": "https://n1info.rs/vesti/tok-proverava-poslovanje-telekoma-pod-lupom-osam-godina-i-navodi-o-visemilionskoj-steti/",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "09:30"
+        }
+      ],
+      "summary": "021 — Јавно тужилаштво за организовани криминал формирало је предмет поводом две кривичне пријаве које се односе на пословање Телекома Србије и одлуке његових садашњих и бивших руководилаца."
+    },
+    {
+      "headline": "Ђукановић: Спремни смо да причамо с људима из Студентског покрета, хоћемо да пробамо да усвојимо оно за шта су се залагали",
+      "automatic": true,
+      "reportedAt": "09:19",
+      "sources": [
+        {
+          "label": "Нова — Ђукановић: Спремни смо да причамо с људима из Студентског покрета, хоћемо да пробамо да усвојимо оно за шта су се залагали",
+          "url": "https://nova.rs/vesti/politika/djukanovic-spremni-smo-da-pricamo-s-ljudima-iz-studentskog-pokreta-hocemo-da-probamo-da-usvojimo-ono-za-sta-su-se-zalagali/"
+        }
+      ]
+    },
+    {
+      "headline": "Бакић: Очекујем хапшење Вучића, нова Влада Србије до краја јануара",
+      "automatic": true,
+      "reportedAt": "09:05",
+      "sources": [
+        {
+          "label": "НИН — Бакић: Очекујем хапшење Вучића, нова Влада Србије до краја јануара",
+          "url": "https://nin.rs/politika/vesti/133386/bakic-ocekujem-hapsenje-vucica-vodeci-ljudi-bivseg-rezima-ce-biti-pred-sudovima"
+        }
+      ]
+    },
+    {
+      "headline": "Ко је све из света честитао Радомиру Саичићу на победи",
+      "automatic": true,
+      "reportedAt": "09:01",
+      "sources": [
+        {
+          "label": "Време — Ко је све из света честитао Радомиру Саичићу на победи",
+          "url": "https://vreme.com/vesti/ko-je-sve-cestitao-radomir-saicic-pobeda/"
+        },
+        {
+          "label": "НИН — Честитке новом председнику Србије, Радомиру Саичићу, стижу из региона и света",
+          "url": "https://nin.rs/politika/vesti/133400/zvanicnici-iz-regiona-i-sveta-cestitali-radomiru-saicicu-pobedu-na-izborima",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "09:43"
+        }
+      ],
+      "summary": "Време — Победа Радомира Саичића на председничким изборима у Србији изазвала је бројне реакције у региону и међународној заједници."
     }
   ],
   "2026-12-27": [
@@ -1354,6 +1580,12 @@
           "url": "https://insajder.net/prenosimo/gik-novi-pazar-do-14-casova-glasalo-73-odsto-biraca-na-pet-birackih-mesta-glasanje-nije-ni-pocelo",
           "reportedDate": "2026-12-27",
           "reportedAt": "15:53"
+        },
+        {
+          "label": "021 — Новопазарска полиција привела чланове бирачких одбора који се нису појавили на биралиштима",
+          "url": "https://www.021.rs/info/srbija/466179/novopazarska-policija-privela-clanove-birackih-odbora-koji-se-nisu-pojavili-na-biralistima",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "09:05"
         }
       ],
       "summary": "Н1 — На председничким изборима у Новом Пазару до 14 часова гласало је 7,3 одсто уписаних у бирачки списак, што је скоро пет пута мање него на прошлим парламентарним изборима.",
@@ -1985,7 +2217,8 @@
           "label": "Бета — Дачић: Ово је гласање и за васкрс СПС, циљ што бољи резултат",
           "url": "https://beta.rs/content/258401-dacic-ovo-je-glasanje-i-za-vaskrs-sps-cilj-sto-bolji-rezultat"
         }
-      ]
+      ],
+      "summary": "Председнички кандидат Ивица Дачић изјавио је, непосредно након гласања у Београду, да очекује бољи резултат него што је Социјалистичка партија Србије коју предводи, постигла на недавним парламентарним изборима. Он је навео да је дошао рано јутрос да гласа како би подстакао људе да у што већем броју гласају и констатовао да је нешто другачија атмосфера, него на парламентарним изборима, да није референдумска. Такође да би тако демантовао, како је навео, политичке противнике који шире гласине да је болестан и одустао од кандидатуре."
     },
     {
       "headline": "Студенти: Испитати одговорност чланова одбора које је предложила СНС, а који нису дошли на бирачка места",
@@ -2914,7 +3147,8 @@
           "label": "Н1 — Саичић: Надам се да ћемо вечерас учинити допунски корак ка изградњи једне боље и срећније Србије",
           "url": "https://n1info.rs/vesti/saicic-nadam-se-da-cemo-veceras-uciniti-dopunski-korak-ka-izgradnji-jedne-bolje-i-srecnije-srbije/"
         }
-      ]
+      ],
+      "summary": "Кандидат студентског покрета за председника Србије Радомир Саичић поручио је данас да се нада да ће одзив бирача на председничким изборима бити солидан и да ће се вечерас \"учинити допунски корак ка изградњи боље и срећније Србије\". Надам се да ће излазност бити солидна и да ће сви показати шта је њихова изборна воља и да ћемо вечерас учинити допунски корак ка изградњи једне боље и срећније Србије\", рекао је Саичић новинарима након гласања. Све вести у вези са председничким изборима пратите у нашем БЛОГУ."
     }
   ],
   "2026-12-26": [
