@@ -211,6 +211,12 @@
           "url": "https://nova.rs/vesti/politika/privedeni-clanovi-birackih-odbora-koji-se-nisu-pojavili-na-biralistima-u-novom-pazaru/",
           "reportedDate": "2026-12-28",
           "reportedAt": "09:07"
+        },
+        {
+          "label": "Машина — Приведени чланови бирачких одбора који се нису појавили на пет бирачких места у Новом Пазару",
+          "url": "https://www.masina.rs/privedeni-clanovi-birackih-odbora-koji-se-nisu-pojavili-na-pet-birackih-mesta-u-novom-pazaru/",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "12:08"
         }
       ],
       "summary": "Н1 — Новопазарска полиција привела је чланове бирачких одбора у том граду који се нису појавили на пет бирачких места."
@@ -647,6 +653,12 @@
         {
           "label": "021 — Град Нови Сад и ове године издваја 30 милиона динара за фонд за лечење деце у иностранству",
           "url": "https://www.021.rs/novi-sad/vesti/466191/grad-novi-sad-i-ove-godine-izdvaja-30-miliona-dinara-za-fond-za-lecenje-dece-u-inostranstvu"
+        },
+        {
+          "label": "Инсајдер — Нови Сад издваја 30 милиона динара за лечење деце у иностранству",
+          "url": "https://insajder.net/prenosimo/novi-sad-izdvaja-30-miliona-dinara-za-lecenje-dece-u-inostranstvu",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "11:33"
         }
       ],
       "summary": "021 — Град Нови Сад је и ове године издвојио 30 милиона динара за Буџетски фонд за лечење обољења, стања и повреда деце и омладине која се не могу успешно лечити у Србији."
@@ -820,6 +832,217 @@
         }
       ],
       "summary": "Инсајдер — Представници скупштинског Одбора за одбрану и унутрашње послове обишли су Барич, Мислођин и Малу Моштаницу, како би се упознали са стањем након разорне експлозије 12. децембра, разговарали са ангажованим службама и волонтерима и утврдили потребе грађана."
+    },
+    {
+      "headline": "Најважнији економски догађаји у Србији у 2026. години",
+      "automatic": true,
+      "reportedAt": "12:15",
+      "sources": [
+        {
+          "label": "Бета — Најважнији економски догађаји у Србији у 2026. години",
+          "url": "https://beta.rs/content/258433-najvazniji-ekonomski-dogadaji-u-srbiji-u-2026-godini"
+        },
+        {
+          "label": "Бета — Најважнији догађаји у региону у 2026. години",
+          "url": "https://beta.rs/content/258435-najvazniji-dogadaji-u-regionu-u-2026-godini",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "12:20"
+        },
+        {
+          "label": "Бета — Најважнији догађаји у Србији у 2026. години",
+          "url": "https://beta.rs/content/258436-najvazniji-dogadaji-u-srbiji-u-2026-godini",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "12:25"
+        }
+      ]
+    },
+    {
+      "headline": "Протест крагујевачких оружара – траже од локалне власти да се укључи у решавање нагомиланих проблема",
+      "automatic": true,
+      "reportedAt": "12:55",
+      "sources": [
+        {
+          "label": "РТС — Протест крагујевачких оружара – траже од локалне власти да се укључи у решавање нагомиланих проблема",
+          "url": "https://www.rts.rs/vesti/drustvo/6116398/kragujevac-zastava-oruzje-radnici-kriza-protest-gradska-vlast.html"
+        }
+      ],
+      "summary": "РТС — Након једночасовних штрајкова упозорења, крагујевачки оружари изашли су на улице и одржали протест испред Градске куће."
+    },
+    {
+      "headline": "СПС: Резултат на изборима потврда Дачићевог значајног места у српској политици",
+      "automatic": true,
+      "reportedAt": "12:48",
+      "sources": [
+        {
+          "label": "021 — СПС: Резултат на изборима потврда Дачићевог значајног места у српској политици",
+          "url": "https://www.021.rs/info/srbija/466203/sps-rezultat-na-izborima-potvrda-dacicevog-znacajnog-mesta-u-srpskoj-politici"
+        }
+      ],
+      "summary": "021 — Гласови освојени на председничким изборима својеврсна су потврда значајног места које Ивица Дачић има у српској политици."
+    },
+    {
+      "headline": "Председник Форума правника поднео кривичну пријаву Јавном тужилаштву за организовни криминал против Загорке Доловац",
+      "automatic": true,
+      "reportedAt": "12:41",
+      "sources": [
+        {
+          "label": "НИН — Председник Форума правника поднео кривичну пријаву Јавном тужилаштву за организовни криминал против Загорке Доловац",
+          "url": "https://nin.rs/drustvo/vesti/133452/nova-krivicna-prijava-protiv-zagorke-dolovac-zbog-sumnje-na-trgovinu-uticajem"
+        }
+      ],
+      "summary": "НИН — Пријава се односи и на наводно неовлашћено копирање споразума о признању кривичног дела из Вишег суда у Београду."
+    },
+    {
+      "headline": "Савет РЕМ-а расписао конкурс за чланове Управних одбора РТС и РТВ",
+      "automatic": true,
+      "reportedAt": "12:43",
+      "sources": [
+        {
+          "label": "Цензоловка — Савет РЕМ-а расписао конкурс за чланове Управних одбора РТС и РТВ",
+          "url": "https://www.cenzolovka.rs/drzava-i-mediji/savet-rem-a-raspisao-konkurs-za-clanove-upravnih-odbora-rts-i-rtv/"
+        }
+      ]
+    },
+    {
+      "headline": "Погледајте у којој београдској општини је Саичић освојио највише гласова, а у којој Дачић и Карић",
+      "automatic": true,
+      "reportedAt": "12:39",
+      "sources": [
+        {
+          "label": "Нова — Погледајте у којој београдској општини је Саичић освојио највише гласова, а у којој Дачић и Карић",
+          "url": "https://nova.rs/vesti/politika/pogledajte-u-kojoj-beogradskoj-opstini-je-saicic-osvojio-najvise-glasova-a-u-kojoj-dacic-i-karic/"
+        }
+      ],
+      "summary": "Нова — Професор Радомир Саичић убедљиви је победник на председничким изборима са 84,75 освојених гласова."
+    },
+    {
+      "headline": "Тужилаштво тражи поништавање Вучићевих помиловања, међу њима и помиловања Дијане Хркаловић",
+      "automatic": true,
+      "reportedAt": "12:24",
+      "sources": [
+        {
+          "label": "НИН — Тужилаштво тражи поништавање Вучићевих помиловања, међу њима и помиловања Дијане Хркаловић",
+          "url": "https://nin.rs/drustvo/vesti/133446/vrhovno-javno-tuzilastvo-u-beogradu-trazi-ponistenje-odluke-o-pomilovanju-dijane-hrkalovic"
+        }
+      ]
+    },
+    {
+      "headline": "Други основни суд: Решење о продужењу притвора Вучићевићу донето у законски прописаном року",
+      "automatic": true,
+      "reportedAt": "12:41",
+      "sources": [
+        {
+          "label": "Н1 — Други основни суд: Решење о продужењу притвора Вучићевићу донето у законски прописаном року",
+          "url": "https://n1info.rs/vesti/drugi-osnovni-sud-resenje-o-produzenju-pritvora-vucicevicu-doneto-u-zakonski-propisanom-roku/"
+        }
+      ],
+      "summary": "Други основни суд у Београду саопштио је данас да је његово Кривично ванпретресно веће 25. децембра донело решење о продужењу притвора власнику Информера Драгану Вучићевићу и да је то учињено у законом прописаном року, након обављене контроле оправданости даљег трајања притвора. Суд је подсетио да је судија за претходни поступак Другог основног суда у Београду донео 26. новембра донео решење о одређењу притвора Вучићевићу, који се рачуна од 25. новембра од десет часова као дана лишења слободе, а који према том решењу може трајати најдуже 30 дана."
+    },
+    {
+      "headline": "РИК има 24 часа за прелиминарне резултате, а локалне комисије 96 сати за збирне извештаје",
+      "automatic": true,
+      "reportedAt": "12:53",
+      "sources": [
+        {
+          "label": "НИН — РИК има 24 часа за прелиминарне резултате, а локалне комисије 96 сати за збирне извештаје",
+          "url": "https://nin.rs/drustvo/vesti/133440/poznato-kada-ce-biti-objavljeni-zvanicni-rezultati-predsednickih-izbora"
+        }
+      ],
+      "summary": "НИН — РИК би данас требало да објави прелиминарне резултате председничких избора, у складу са законским роковима."
+    },
+    {
+      "headline": "Рељановић: Детаљно преиспитати фиктивна запошљавања и отказе због политичке оријентације",
+      "automatic": true,
+      "reportedAt": "12:31",
+      "sources": [
+        {
+          "label": "021 — Рељановић: Детаљно преиспитати фиктивна запошљавања и отказе због политичке оријентације",
+          "url": "https://www.021.rs/info/srbija/466201/reljanovic-detaljno-preispitati-fiktivna-zaposljavanja-i-otkaze-zbog-politicke-orijentacije"
+        },
+        {
+          "label": "Нова — Рељановић: Детаљно преиспитати фиктивно запошљавање и отпуштања због политичке оријентације",
+          "url": "https://nova.rs/vesti/politika/reljanovic-detaljno-preispitati-fiktivno-zaposljavanje-i-otpustanja-zbog-politicke-orijentacije/",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "12:25"
+        }
+      ],
+      "summary": "Нова — Подели вест: Председник Одбора Скупштине Србије за рад, социјална питања, друштвену укљученост и смањење сиромаштва Марио Рељановић изјавио је да у јавном сектору детаљно мора бити преиспитано \"фиктивно запошљавање\" и отпуштање запослених због политичке оријентације или синдикалне припадности. Људи су запошљавани без рационалног објашњења на радна места која нису систематизована или се систематизације мењању преко ноћи\", рекао је Рељановић на седници Одбора. Рељановић је додао да се у сваком појединачном случају морају покренути одговарајући поступци ако се утврде неправилности."
+    },
+    {
+      "headline": "Део Барича добија воду, али само за техничку употребу",
+      "automatic": true,
+      "reportedAt": "12:38",
+      "sources": [
+        {
+          "label": "Н1 — Део Барича добија воду, али само за техничку употребу",
+          "url": "https://n1info.rs/vesti/deo-barica-dobija-vodu-ali-samo-za-tehnicku-upotrebu/"
+        }
+      ]
+    },
+    {
+      "headline": "Шта се дешава са посланичким мандатом Милоша Вучевића док је у притвору и под којим условима може да га изгуби?",
+      "automatic": true,
+      "reportedAt": "12:22",
+      "sources": [
+        {
+          "label": "НИН — Шта се дешава са посланичким мандатом Милоша Вучевића док је у притвору и под којим условима може да га изгуби?",
+          "url": "https://nin.rs/politika/vesti/133448/vucevic-u-pritvoru-ali-i-dalje-narodni-poslanik-kako-njegovo-odsustvo-utice-na-rad-parla"
+        }
+      ],
+      "summary": "НИН — Притвор Милошу Вучевићу отворио је питање његовог посланичког мандата и утицаја на рад Скупштине Србије."
+    },
+    {
+      "headline": "Колико је бирача гласало у Пуковцу код Дољевца?",
+      "automatic": true,
+      "reportedAt": "12:00",
+      "sources": [
+        {
+          "label": "Данас — Колико је бирача гласало у Пуковцу код Дољевца?",
+          "url": "https://www.danas.rs/vesti/politika/koliko-je-biraca-glasalo-u-pukovcu-kod-doljevca/"
+        }
+      ]
+    },
+    {
+      "headline": "Кина честитала Саичићу: Пекинг придаје велики значај развоју односа са Србијом",
+      "automatic": true,
+      "reportedAt": "10:58",
+      "sources": [
+        {
+          "label": "Инсајдер — Кина честитала Саичићу: Пекинг придаје велики значај развоју односа са Србијом",
+          "url": "https://insajder.net/prenosimo/kina-cestitala-saicicu-peking-pridaje-veliki-znacaj-razvoju-odnosa-sa-srbijom"
+        },
+        {
+          "label": "Нова — Кина честитала Саичићу: Пекинг придаје велики значај развоју односа са Србијом",
+          "url": "https://nova.rs/vesti/politika/kina-cestitala-saicicu-peking-pridaje-veliki-znacaj-razvoju-odnosa-sa-srbijom/",
+          "reportedDate": "2026-12-28",
+          "reportedAt": "10:44"
+        }
+      ],
+      "summary": "Инсајдер — Кина је данас честитала Радомиру Саичићу на избору за председника Србије и изразила спремност да јача билатералне односе и унапређује стратешко партнерство са Србијом, преноси агенција Синхуа."
+    },
+    {
+      "headline": "БИРОДИ: Готово 58 одсто испитаника не верује да ће надлежни утврдити стварне узроке експлозије у Баричу",
+      "automatic": true,
+      "reportedAt": "10:34",
+      "sources": [
+        {
+          "label": "Инсајдер — БИРОДИ: Готово 58 одсто испитаника не верује да ће надлежни утврдити стварне узроке експлозије у Баричу",
+          "url": "https://insajder.net/prenosimo/birodi-gotovo-58-odsto-ispitanika-ne-veruje-da-ce-nadlezni-utvrditi-stvarne-uzroke-eksplozije-u-baricu"
+        }
+      ],
+      "summary": "Инсајдер — Готово 58 одсто испитаника не верује да ће надлежне институције утврдити стварне узроке експлозије у фабрици \"Прва искра\" у Баричу, док поверење у исход истраге има 20,27 одсто испитаника, саопштио је данас Биро за друштвена истраживања (БИРОДИ)."
+    },
+    {
+      "headline": "Двомесечна беба хитно хеликоптером превезена из Бањалуке у Београд",
+      "automatic": true,
+      "reportedAt": "11:15",
+      "sources": [
+        {
+          "label": "НИН — Двомесечна беба хитно хеликоптером превезена из Бањалуке у Београд",
+          "url": "https://nin.rs/drustvo/vesti/133438/jos-jedna-hitna-medicinska-evakuacija-dvomesecna-beba-prevezena-u-beograd"
+        }
+      ],
+      "summary": "НИН — Двомесечна беба из Бањалуке хитно је хеликоптером превезена у Београд, где је смештена у Универзитетску дечију клинику у Тиршовој."
     }
   ],
   "2026-12-27": [
