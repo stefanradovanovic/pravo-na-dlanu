@@ -1204,6 +1204,12 @@
           "url": "https://nova.rs/vesti/politika/glumica-eva-ras-ce-biti-pocasni-clan-sns/",
           "reportedDate": "2026-12-31",
           "reportedAt": "19:20"
+        },
+        {
+          "label": "Бета — Глумица Ева Рас ће бити почасни члан СНС",
+          "url": "https://beta.rs/content/258645-glumica-eva-ras-ce-biti-pocasni-clan-sns",
+          "reportedDate": "2026-12-31",
+          "reportedAt": "21:55"
         }
       ],
       "summary": "Данас — Позната глумица Ева Рас постала је почасни члан Српске напредне странке, објавио је лидер СНС Александар Вучић данас на Инстаграм налогу."
@@ -1265,6 +1271,40 @@
         }
       ],
       "summary": "РТС — Док се одбројавају последњи сати старе године, грађани Србије имају списак жеља за 2027. годину који је нешто другачији."
+    },
+    {
+      "headline": "Косовска министарка најављује нова рушења на Газиводама",
+      "automatic": true,
+      "reportedAt": "22:25",
+      "sources": [
+        {
+          "label": "Данас — Косовска министарка најављује нова рушења на Газиводама",
+          "url": "https://www.danas.rs/vesti/politika/kosovska-ministarka-najavljuje-nova-rusenja-na-gazivodama/"
+        }
+      ]
+    },
+    {
+      "headline": "Низ се наставља и последњег дана године: Косовска министарка најављује нова рушења на Газиводама",
+      "automatic": true,
+      "reportedAt": "21:25",
+      "sources": [
+        {
+          "label": "Инсајдер — Низ се наставља и последњег дана године: Косовска министарка најављује нова рушења на Газиводама",
+          "url": "https://insajder.net/prenosimo/niz-se-nastavlja-i-poslednjeg-dana-godine-kosovska-ministarka-najavljuje-nova-rusenja-na-gazivodama"
+        },
+        {
+          "label": "КоССев — Низ се наставља и последњег дана године: Пацоли најављује нова рушења на Газиводама",
+          "url": "https://kossev.info/niz-se-nastavlja-i-poslednjeg-dana-godine-pacoli-najavljuje-nova-rusenja-na-gazivodama/",
+          "reportedDate": "2026-12-31",
+          "reportedAt": "19:53"
+        },
+        {
+          "label": "Н1 — Низ се наставља и последњег дана године: Пацоли најављује нова рушења на Газиводама",
+          "url": "https://n1info.rs/vesti/najava-nova-rusenja-gazivode-2027/",
+          "reportedDate": "2026-12-31",
+          "reportedAt": "21:20"
+        }
+      ]
     }
   ],
   "2026-12-30": [
