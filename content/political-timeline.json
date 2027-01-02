@@ -57,6 +57,42 @@
           "url": "https://www.rts.rs/vesti/politika/6119479/gogic-vlada-ce-morati-da-bude-kao-hobotnica--sada-je-vreme-za-najteze-reforme.html"
         }
       ]
+    },
+    {
+      "headline": "Несторовић: Ванредни избори у Београду су потребни",
+      "automatic": true,
+      "reportedAt": "09:48",
+      "sources": [
+        {
+          "label": "Н1 — Несторовић: Ванредни избори у Београду су потребни",
+          "url": "https://n1info.rs/vesti/nestorovic-vanredni-izbori-u-beogradu-su-potrebni/"
+        }
+      ],
+      "summary": "Н1 — Данијела Несторовић подржава ванредне изборе у Београду, истичући важност локалног поверења и борбе за јавни интерес до 2027. године."
+    },
+    {
+      "headline": "Несторовић (Еколошки устанак): Ванредни избори у Београду су потребни",
+      "automatic": true,
+      "reportedAt": "09:23",
+      "sources": [
+        {
+          "label": "Данас — Несторовић (Еколошки устанак): Ванредни избори у Београду су потребни",
+          "url": "https://www.danas.rs/vesti/politika/nestorovic-ekoloski-ustanak-vanredni-izbori-u-beogradu-su-potrebni/"
+        }
+      ],
+      "summary": "Данас — Представница Еколошког устанка Данијела Несторовић изјавила је да су ванредини збори у Београду потребни и да подржава излазак на локалне изборе, који би, до краја 2027, требали да буду одржани у више од 65 локалних самоуправа."
+    },
+    {
+      "headline": "МУП објавио колико је саобраћајних незгода забележено у Србији прошле године",
+      "automatic": true,
+      "reportedAt": "09:35",
+      "sources": [
+        {
+          "label": "Н1 — МУП објавио колико је саобраћајних незгода забележено у Србији прошле године",
+          "url": "https://n1info.rs/vesti/mup-objavio-koliko-je-saobracajnih-nezgoda-zabelezeno-u-srbiji-prosle-godine/"
+        }
+      ],
+      "summary": "Н1 — Саобраћајна полиција је, у периоду јануар - новембар 2026. године евидентирала 32.668 саобраћајних незгода, речено је агенцији Бета у Министарству унутрашањих послова (МУП)."
     }
   ],
   "2027-01-01": [
