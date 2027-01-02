@@ -329,6 +329,42 @@
           "url": "https://insajder.net/teme/svedocenje-radnika-vodovoda-koji-je-eksploziju-u-prvoj-iskri-video-iz-neposredne-blizine-nadam-se-da-fabrika-namenske-vise-nikada-nece-raditi"
         }
       ]
+    },
+    {
+      "headline": "Иницијатива „Пешаци нису маратонци“ позвала на блокаду радова у Париској улици: Протест сутра у 9 часова",
+      "automatic": true,
+      "reportedAt": "16:15",
+      "sources": [
+        {
+          "label": "Нова — Иницијатива „Пешаци нису маратонци“ позвала на блокаду радова у Париској улици: Протест сутра у 9 часова",
+          "url": "https://nova.rs/vesti/drustvo/inicijativa-pesaci-nisu-maratonci-pozvala-na-blokadu-radova-u-pariskoj-ulici/"
+        }
+      ],
+      "summary": "Нова — Подели вест: Иницијатива \"Пешаци нису маратонци\" позвала је данас грађане и организације на мирну блокаду радова на затварању Париске улице у Београду коју организује сутра у девет часова на углу те улице и Узун Миркове."
+    },
+    {
+      "headline": "Општина Обреновац: У Баричу процена штете сваког дана сем сутра и на Божић 6. и 7. јануара",
+      "automatic": true,
+      "reportedAt": "16:29",
+      "sources": [
+        {
+          "label": "Н1 — Општина Обреновац: У Баричу процена штете сваког дана сем сутра и на Божић 6. и 7. јануара",
+          "url": "https://n1info.rs/vesti/opstina-obrenovac-u-baricu-procena-stete/"
+        },
+        {
+          "label": "Нова — Општина Обреновац: У Баричу процена штете сваког дана сем сутра и на Божић 6. и 7. јануара",
+          "url": "https://nova.rs/vesti/drustvo/u-baricu-procena-stete-svakog-dana-sem-sutra-i-na-bozic-6-i-7-januara/",
+          "reportedDate": "2027-01-02",
+          "reportedAt": "16:19"
+        },
+        {
+          "label": "Инсајдер — Општина Обреновац: У Баричу процена штете сваког дана сем сутра и на Божић 6. и 7. јануара",
+          "url": "https://insajder.net/prenosimo/opstina-obrenovac-u-baricu-procena-stete-svakog-dana-sem-sutra-i-na-bozic-6-i-7-januara",
+          "reportedDate": "2027-01-02",
+          "reportedAt": "16:14"
+        }
+      ],
+      "summary": "Н1 — Општина Обреновац објавила је да је у Баричу, где су од експлозија 12. децембра оштећени бројни објекти, на терен изашло 17 екипа Комисије за процену штете у сектору \"Б3\", који обухавата двадесетак улица."
     }
   ],
   "2027-01-01": [
