@@ -10,6 +10,53 @@
           "url": "https://www.danas.rs/vesti/politika/intervju-dusan-vucicevic-studenti-plenum-poslanici/"
         }
       ]
+    },
+    {
+      "headline": "Миливојевић: Све локалне изборе одржати истовремено, укључујући и у Београду",
+      "automatic": true,
+      "reportedAt": "08:18",
+      "sources": [
+        {
+          "label": "021 — Миливојевић: Све локалне изборе одржати истовремено, укључујући и у Београду",
+          "url": "https://www.021.rs/info/srbija/466618/milivojevic-sve-lokalne-izbore-odrzati-istovremeno-ukljucujuci-i-u-beogradu"
+        },
+        {
+          "label": "Н1 — Миливојевић: Све локалне изборе одржати истовремено, укључујући и у Београду",
+          "url": "https://n1info.rs/vesti/milivojevic-sve-lokalne-izbore-odrzati-istovremeno/",
+          "reportedDate": "2027-01-02",
+          "reportedAt": "08:33"
+        },
+        {
+          "label": "Нова — Миливојевић: Све локалне изборе одржати истовремено, укључујући и у Београду",
+          "url": "https://nova.rs/vesti/politika/milivojevic-sve-lokalne-izbore-odrzati-istovremeno-ukljucujuci-i-u-beogradu/",
+          "reportedDate": "2027-01-02",
+          "reportedAt": "08:43"
+        }
+      ],
+      "summary": "021 — Председник Демократске странке (ДС) Срђан Миливојевић изјавио је да та странка сматра да све локалне изборе у Србији треба одржати истовремено."
+    },
+    {
+      "headline": "Миливојевић (ДС): Све локалне изборе одржати истовремено, укључујући и у Београду",
+      "automatic": true,
+      "reportedAt": "08:13",
+      "sources": [
+        {
+          "label": "Данас — Миливојевић (ДС): Све локалне изборе одржати истовремено, укључујући и у Београду",
+          "url": "https://www.danas.rs/vesti/politika/milivojevic-ds-sve-lokalne-izbore-odrzati-istovremeno-ukljucujuci-i-u-beogradu/"
+        }
+      ],
+      "summary": "Данас — Председник Демократске странке (ДС) Срђан Миливојевић изјавио је да та странка сматра да све локалне изборе у Србији треба одржати истовремено, \"што је један од предуслова за успостављање уређеног демократског поретка\"."
+    },
+    {
+      "headline": "Гогић: Влада ће морати да буде као хоботница – сада је време за најтеже реформе",
+      "automatic": true,
+      "reportedAt": "08:19",
+      "sources": [
+        {
+          "label": "РТС — Гогић: Влада ће морати да буде као хоботница – сада је време за најтеже реформе",
+          "url": "https://www.rts.rs/vesti/politika/6119479/gogic-vlada-ce-morati-da-bude-kao-hobotnica--sada-je-vreme-za-najteze-reforme.html"
+        }
+      ]
     }
   ],
   "2027-01-01": [
