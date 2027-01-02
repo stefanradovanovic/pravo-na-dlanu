@@ -192,9 +192,96 @@
         {
           "label": "Данас — Председник Европске демократске партије позива Европу да пружи подршку новој већини у Србији",
           "url": "https://www.danas.rs/vesti/politika/predsednik-evropske-demokratske-partije-poziva-evropu-da-pruzi-podrsku-novoj-vecini-u-srbiji/"
+        },
+        {
+          "label": "Нова — Председник Европске демократске партије позива Евроу да пружи подршку новој већини у Србији",
+          "url": "https://nova.rs/vesti/politika/predsednik-evropske-demokratske-partije-poziva-evrou-da-pruzi-podrsku-novoj-vecini-u-srbiji/",
+          "reportedDate": "2027-01-02",
+          "reportedAt": "13:18"
         }
       ],
       "summary": "Данас — Генерални секретар Европске демократске партије Сандро Гоци позвао је данас Европу да пружи подршку новој парламентарној већини у Србији која је остварила историјски преокрет."
+    },
+    {
+      "headline": "Мићин о прекиду водоснабдевања у Новом Саду: Није реч о саботажи,већ о хаваријама на трафостаници",
+      "automatic": true,
+      "reportedAt": "13:06",
+      "sources": [
+        {
+          "label": "НИН — Мићин о прекиду водоснабдевања у Новом Саду: Није реч о саботажи,већ о хаваријама на трафостаници",
+          "url": "https://nin.rs/drustvo/vesti/133875/micin-o-prekidu-vodosnabdevanja"
+        }
+      ]
+    },
+    {
+      "headline": "Мићин одбацује тврдње о саботажи: За нестанак воде криве хаварије на трафостаницама",
+      "automatic": true,
+      "reportedAt": "13:19",
+      "sources": [
+        {
+          "label": "021 — Мићин одбацује тврдње о саботажи: За нестанак воде криве хаварије на трафостаницама",
+          "url": "https://www.021.rs/novi-sad/vesti/466643/micin-odbacuje-tvrdnje-o-sabotazi-za-nestanak-vode-krive-havarije-na-trafostanicama"
+        }
+      ],
+      "summary": "021 — Градоначелник Новог Сада Жарко Мићин истиче да људи из новосадског Водовода нису криви за јучерашњи прекид водоснабдевања и одбацује оптужбе да је у питању саботажа градске власти."
+    },
+    {
+      "headline": "СПС: Дачића за почасног председника, на чело странке довести поштене људе",
+      "automatic": true,
+      "reportedAt": "13:35",
+      "sources": [
+        {
+          "label": "Бета — СПС: Дачића за почасног председника, на чело странке довести поштене људе",
+          "url": "https://beta.rs/content/258705-sps-dacica-za-pocasnog-predsednika-na-celo-stranke-dovesti-postene-ljude"
+        }
+      ],
+      "summary": "Бета — Иако су прошла више од два месеца од републичких избора, у Социјалистичкој партији Србије (СПС) се не зна како ће та странка функционисати као ванпарламентарна опозиција и ко ће је водити."
+    },
+    {
+      "headline": "Вучић за Стампу: Одржавао сам равнотежу између Истока и Запада, грешка што нисам више инсистирао на путу ка ЕУ",
+      "automatic": true,
+      "reportedAt": "12:47",
+      "sources": [
+        {
+          "label": "НИН — Вучић за Стампу: Одржавао сам равнотежу између Истока и Запада, грешка што нисам више инсистирао на путу ка ЕУ",
+          "url": "https://nin.rs/politika/vesti/133874/vucic-za-italijanski-list-o-porazu-sns-a-gasu-i-eu-integracijama"
+        }
+      ]
+    },
+    {
+      "headline": "\"Кад попијем мало више – и то сам ја\": Брнабић признала да је претерала с пићем у новогодишњем програму Информера, па се обрушила на представника Студентске листе",
+      "automatic": true,
+      "reportedAt": "13:06",
+      "sources": [
+        {
+          "label": "Нова — \"Кад попијем мало више – и то сам ја\": Брнабић признала да је претерала с пићем у новогодишњем програму Информера, па се обрушила на представника Студентске листе",
+          "url": "https://nova.rs/vesti/politika/kad-popijem-malo-vise-i-to-sam-ja-brnabic-priznala-da-je-preterala-s-picem-u-novogodisnjem-programu-informera-pa-se-obrusila-na-predstavnika-studentske-liste/"
+        }
+      ],
+      "summary": "Нова — Подели вест: Ана Брнабић, бивша премијерка и председница Народне скупштине Србије, огласила се на друштвеној мрежи Икс поводом свог гостовања на телевизији Информер у новогодишњој ноћи, када је њено понашање изазвало бројне реакције јавности."
+    },
+    {
+      "headline": "Вучић за Ла Стампу: Четири тврдње, три без упоришта у чињеницама",
+      "automatic": true,
+      "reportedAt": "13:08",
+      "sources": [
+        {
+          "label": "Време — Вучић за Ла Стампу: Четири тврдње, три без упоришта у чињеницама",
+          "url": "https://vreme.com/vesti/vucic-la-stampa-zvucni-top-ukrajina-izbori-slobode-neistine/"
+        }
+      ],
+      "summary": "Време — Бивши председник Србије Александар Вучић дао је интервју италијанском дневнику Ла Стампа, објављен 2. јануара."
+    },
+    {
+      "headline": "Рељановић (Студентска листа): Ове године биће преиспитани случајеви партијског запошљавања у јавном сектору",
+      "automatic": true,
+      "reportedAt": "12:46",
+      "sources": [
+        {
+          "label": "Инсајдер — Рељановић (Студентска листа): Ове године биће преиспитани случајеви партијског запошљавања у јавном сектору",
+          "url": "https://insajder.net/prenosimo/reljanovic-studentska-lista-ove-godine-bice-preispitani-slucajevi-partijskog-zaposljavanja-u-javnom-sektoru"
+        }
+      ]
     }
   ],
   "2027-01-01": [
